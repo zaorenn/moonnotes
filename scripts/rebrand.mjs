@@ -35,6 +35,8 @@ const words = [
   // the library's own folder, the command line tool and other names that were "quiet" alone; not --quiet, -quiet or quietly
   [/(?<![-\w])\.quiet\b/g, '.moonnotes'],
   [/(?<![-\w.])quiet(?![\w-])/g, 'moonnotes'],
+  // …but "quiet" the adjective stays
+  [/\b(a|stays) moonnotes (place|remote|spell|zone|pill|page|ghost|fill|card|box|band|hairline)\b/g, '$1 quiet $2'],
 ];
 const text = /\.(rs|toml|md|json|js|ts|mjs|html|css|sh|ps1|py|yml|yaml|txt|nsi|iss|desktop|xml|plist|rc|svg|tsv|csv|lock)$|justfile$/;
 let changed = 0;

@@ -734,7 +734,7 @@ fn checked_sync(d: &Device, r: &FakeRemote, seed: u64) {
     // Changed here (a file only moved, unchanged, may take the other side's change at its new path).
     let mine: Vec<String> = d.files().into_iter().filter(|(p, s)| synced(p) && !known.contains(&blob_sha(s.as_bytes()))).map(|(_, s)| s).collect();
     let before = remote_text(r);
-    // Another device's push landing mid-sync replaces files too; only a moonnotes remote tells who did.
+    // Another device's push landing mid-sync replaces files too; only a quiet remote tells who did.
     let racing = r.racing();
     match d.sync_with(r, |o| o.retries = 2) {
         Ok(_) | Err(Error::Offline(_)) | Err(Error::Rejected) => {}
