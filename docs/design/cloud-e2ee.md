@@ -96,7 +96,7 @@ AAD      = "QX1" ‖ 库 id ‖ 对象 id ‖ kind ‖ epoch ‖ refs
 - **对象 id** 是 HMAC-SHA256(K_id[e], kind ‖ 明文)，取前 160 位，写成 40 位十六进制，和现在的 sha 同一个格式，服务端的表结构和校验都不用改。服务器没有 K_id，所以没法拿猜测的内容去算 id、确认你存了某个文件（防确认文件攻击）。同一个库、同一纪元内，相同内容得到相同的 id，去重照常。不同的库之间不去重。
 - AAD 把密文绑定在库、id、种类、纪元和 refs 上：服务器把 A 的密文挂到 B 的 id 下，或者改 refs，解密都会失败。下载后客户端解密，再用明文重算 id 比对，两步都过才算收到。
 - **填充**：明文先按 Padmé 填充再加密。大小只透露到数量级附近：额外开销不超过 12%，小文件的开销更小。配额按密文大小算。
-- **服务端校验**：上传时只检查魔数、种类、refs 个数上限和总大小，算不了 id。如果同一账号里某台坏掉的设备先传了错的内容，以后正确的上传会被去重跳过。所以客户端发现某个对象解不开时，会带 `Quiet-Replace: 1` 重新上传覆盖。只有同一账号的会话能覆盖，有密钥的设备本来就能做更坏的事。
+- **服务端校验**：上传时只检查魔数、种类、refs 个数上限和总大小，算不了 id。如果同一账号里某台坏掉的设备先传了错的内容，以后正确的上传会被去重跳过。所以客户端发现某个对象解不开时，会带 `MoonNotes-Replace: 1` 重新上传覆盖。只有同一账号的会话能覆盖，有密钥的设备本来就能做更坏的事。
 
 ### 3.3 tree、commit、块
 
@@ -131,7 +131,7 @@ AAD      = "QX1" ‖ 库 id ‖ 对象 id ‖ kind ‖ epoch ‖ refs
 | 设备名单：设备个数、公钥、加入和撤销的时间 | 名字加密 |
 | 配对：发生的时间 | 内容是密文 |
 
-看不到：文件内容；文件名和路径；文件夹结构的名字；块 id；评论；置顶、排序等元数据分片（`.quiet/meta/…` 本身就是文件，随 tree 一起加密）；库名；提交里的设备名、说明和 Agent 尾注（`Quiet-By`）；冲突记录（只在本机）；搜索。
+看不到：文件内容；文件名和路径；文件夹结构的名字；块 id；评论；置顶、排序等元数据分片（`.moonnotes/meta/…` 本身就是文件，随 tree 一起加密）；库名；提交里的设备名、说明和 Agent 尾注（`MoonNotes-By`）；冲突记录（只在本机）；搜索。
 
 以后要缩小的泄露（不在这次范围，留了余地）：
 - 对象图形状：可以把一层目录的 tree 打包或填充到固定项数，代价是改一个文件要多写字节。
@@ -205,7 +205,7 @@ AAD      = "QX1" ‖ 库 id ‖ 对象 id ‖ kind ‖ epoch ‖ refs
 
 1. **系统端到端同步托管**（用户无感）。托管的是单独的托管密钥 E，不是 RK（2026-12-10 安全审查）：
    - E 是名单上的一个收件人（`recipient`，kind `escrow`，自己副签），根密钥盒也封给它；它只能签自己这台设备的 `add_device`。
-   - Apple：iCloud 钥匙串的 synchronizable 项，服务名 `md.quiet.cloud`，账户名 `<host>/<user id>/e2ee-escrow`，按账号区分（同一个 Apple ID 上两个 Quiet 账号不会互相覆盖）。iCloud 钥匙串一直是端到端加密的。
+   - Apple：iCloud 钥匙串的 synchronizable 项，服务名 `md.quiet.cloud`，账户名 `<host>/<user id>/e2ee-escrow`，按账号区分（同一个 Apple ID 上两个 MoonNotes 账号不会互相覆盖）。iCloud 钥匙串一直是端到端加密的。
    - Android：Google Block Store，只在 `isEndToEndEncryptionAvailable`（设了锁屏）时才存；不满足时 `Escrow::available` 返回 false，这台设备不建托管。
    - 读到 E，就静默完成恢复：解开 E 那份根密钥盒，用 E 签一条 `add_device`，再把 ARK 加密给本机。其他设备看得到这台是「从系统同步恢复」的。
    - 名单上没有生效的托管密钥时（设立时、撤销设备后），有托管能力的设备自动生成新的 E：先上名单、封盒，再写进系统同步，写不进就立刻在名单上关掉。
@@ -234,7 +234,7 @@ AAD      = "QX1" ‖ 库 id ‖ 对象 id ‖ kind ‖ epoch ‖ refs
 - 4 位数只从承诺/揭示阶段的 base 密钥和记录推出，在 ML-KEM 之前就定死（2026-12-10 安全审查致命 1）：之前它取自混入了 ML-KEM 输出的最终密钥，服务器可以对新设备反复封装，直到数字和持有方屏幕上的一样。ML-KEM 公钥在 base 密钥的 MAC 下，密文进最终的通道密钥，换掉任何一个都只会让欢迎包解不开。
 
 **扫码。** 一台设备显示二维码，另一台扫，哪台显示都行：手机扫电脑屏幕最顺手，电脑也能显示手机扫。
-- 二维码内容：`quietmd://pair?p=<配对 id>&k=<显示方的临时 X25519 公钥>&s=<16 字节秘密>`。
+- 二维码内容：`moonnotes://pair?p=<配对 id>&k=<显示方的临时 X25519 公钥>&s=<16 字节秘密>`。
 - 扫码方把自己的临时公钥经服务器的配对信箱发给显示方。双方算出 `K = HKDF(X25519(临时私钥, 对方临时公钥), salt = s, info = 配对记录)`，再互发 HMAC 确认。
 - 服务器能替换扫码方发出的公钥，但不知道 `s`，所以算不出 `K`，确认也伪造不了。
 - 然后由已有 ARK 的一方用 `K` 加密发出：ARK、设备名单的末条 hash（新设备从这里起验证，不信服务器给的）、签好的 `add_device`（新设备的公钥由它带过来）。
@@ -270,7 +270,7 @@ AAD      = "QX1" ‖ 库 id ‖ 对象 id ‖ kind ‖ epoch ‖ refs
 | iOS / iPadOS | Keychain，`ThisDeviceOnly`，不可同步。RK 的托管副本同 macOS |
 | Android | ARK 和设备私钥用 Android Keystore 里的 AES-GCM 密钥包裹（不可导出，有 StrongBox 就用）后存应用私有目录 |
 | 网页 | IndexedDB，用 WebCrypto 生成的不可导出 AES-GCM 密钥包裹（§9.3）|
-| 本机预览、测试 | 设了 `QUIET_CLOUD_HOME` 时存文件，和登录一样，不碰钥匙串 |
+| 本机预览、测试 | 设了 `MOONNOTES_CLOUD_HOME` 时存文件，和登录一样，不碰钥匙串 |
 
 存的内容：设备的 X-Wing 和 Ed25519 私钥，和设备名单的最后一条 `(seq, hash)` **放在同一个钥匙串项里**（`<host>/<user id>/e2ee`，2026-12-10 安全审查高危 4）：锚点要是只放在应用数据里，iOS 重装后钥匙串还在、锚点没了，就会退回「首次信任」。有密钥没锚点时不解锁，当成新设备重新接入（托管或「允许」）。ARK 每次从根密钥盒解开，库密钥每次从库密钥盒解开，都只在内存里缓存，退出清零。
 
@@ -280,7 +280,7 @@ AAD      = "QX1" ‖ 库 id ‖ 对象 id ‖ kind ‖ epoch ‖ refs
 
 设置 › 同步 › 设备，在任意一台已授权的设备上：
 
-1. 撤销会话：服务器作废那台设备的全部会话，它马上取不到任何东西。实现（2026-12-11）：`Unlocked::revoke` 先调 `KeyService::sign_out_device`，即 `DELETE /v1/sessions?device=<名单上的 id>`，作废会话 `device_id` 等于这个 id、或这个 id 是「会话 device_id + `-后缀`」（重新加入的设备换过 id）的全部会话；网页会话登录时没有设备 id，worker 第一次带 `Quiet-Device` 请求时记到会话上。没登录、或服务不支持，都不妨碍移除。
+1. 撤销会话：服务器作废那台设备的全部会话，它马上取不到任何东西。实现（2026-12-11）：`Unlocked::revoke` 先调 `KeyService::sign_out_device`，即 `DELETE /v1/sessions?device=<名单上的 id>`，作废会话 `device_id` 等于这个 id、或这个 id 是「会话 device_id + `-后缀`」（重新加入的设备换过 id）的全部会话；网页会话登录时没有设备 id，worker 第一次带 `MoonNotes-Device` 请求时记到会话上。没登录、或服务不支持，都不妨碍移除。
 2. 设备名单写 `revoke D`。
 3. 轮换（同一台设备连着做）：
    - 生成 ARK[a+1]，以及每个库的 K_lib[e+1]；
@@ -300,9 +300,9 @@ AAD      = "QX1" ‖ 库 id ‖ 对象 id ‖ kind ‖ epoch ‖ refs
 
 ## 7. 服务端改动（协议 2）
 
-- 请求头 `Quiet-Protocol: 2` 表示客户端会加密。
+- 请求头 `MoonNotes-Protocol: 2` 表示客户端会加密。
   - 明文库在协议 1 和 2 下都照常同步。
-  - 加密库只接受协议 2；旧应用收到 `upgrade_required`，界面已有现成的「请更新 Quiet 以继续同步」。
+  - 加密库只接受协议 2；旧应用收到 `upgrade_required`，界面已有现成的「请更新 MoonNotes 以继续同步」。
 - 库多了一列 `enc`（已有，默认 `none`）和 `meta`（加密的库名等）。
   - 加密库的 `name` 存空串；列出时客户端用 K_meta 解开 `meta`。
   - 改名就是改 `meta`。
@@ -313,7 +313,7 @@ AAD      = "QX1" ‖ 库 id ‖ 对象 id ‖ kind ‖ epoch ‖ refs
 | `/changes`：算出变了的文件、带上小文件内容 | 按 refs 求「`to` 能到、`from` 到不了」的对象：新的 commit、tree 和小 blob 照旧打包带回；文件级的变化由客户端解开 tree 自己比（今天就有这条退路）。请求数不变 |
 | `/history`：按路径查版本 | 推送时客户端附上版本行 `{tag = HMAC(K_hist, 路径), commit, id, size, deleted, row = AEAD(K_hist, {path, sha, device_name, time})}`；按 tag 查，回答密文行 |
 | `/restore` 整库恢复 | 客户端自己写一个以旧 tree 为内容的新提交（签名照常），普通推送。加密库上这个接口回 `bad_request` |
-| 导出 zip | 设置 › 同步 的导出改在客户端打包：桌面直接从同步好的文件夹，网页由 wasm 流式打包。服务端导出只给密文包（对象加上密钥日志），用 `quiet sync decrypt-export --recovery` 解开 |
+| 导出 zip | 设置 › 同步 的导出改在客户端打包：桌面直接从同步好的文件夹，网页由 wasm 流式打包。服务端导出只给密文包（对象加上密钥日志），用 `moonnotes sync decrypt-export --recovery` 解开 |
 | 垃圾回收 | 按 refs 标记，不变 |
 | 删除超过 30 天的文件不再保留旧版本（`KEEP_DELETED`）| 用版本行：最后一行是删除、并且早于 30 天的 tag，它们的行里引用的 id 不再被旧提交标记 |
 | 历史稀疏化、清除历史 | 按服务器时间，不变 |
@@ -390,7 +390,7 @@ libraries.meta, libraries.plaintext_purged_at
 
 - 向量只存在本机（今天就存在文件夹以外的本机缓存），永远不上传到我们的服务器：向量本身能反推出内容。
 - 这个实验会把内容发给 Google 去算向量，和端到端加密的承诺冲突。所以在加密库上，开语义搜索时要单独说明「这些文件夹的内容会发给 Google 计算向量」，并且按文件夹勾选，默认不勾。
-- 向量缓存同样存本机，不进 `.quiet/`，也不同步。
+- 向量缓存同样存本机，不进 `.moonnotes/`，也不同步。
 
 ### 9.3 网页客户端
 
@@ -398,11 +398,11 @@ libraries.meta, libraries.plaintext_purged_at
 - 每个浏览器算一台设备，要单独解锁：用手机扫网页上的二维码，或在已登录的设备上点「允许」（§6.3），不要求输入词。恢复码只作为兜底（「用恢复码找回…」：worker 的 `recover`，词或恢复密码，2026-12-11 接上）。设置 › 云同步 › 设备里可以撤销它。
 - 请求停了（对方没允许、超时）马上显示原因和「再试一次」，worker 过 15 秒也会自己重新发起。被移除后，浏览器丢掉密钥、重新请求加入；同一个 id 不能再上名单，重新加入时换新 id（`<id>-<随机>`）。
 - 实现（2026-12-10，领域 13）：
-  - 同步 worker 登录后先看账号的设备名单：名单为空时网页不设立（代码由服务器下发，不做账号的第一台持钥设备），只提示「先在电脑或手机上打开 Quiet」，每 15 秒再看。否则调 `Home::ensure_keys`，返回 `NeedsDevice` 时用 `account::Asking` 发起「允许」请求。
+  - 同步 worker 登录后先看账号的设备名单：名单为空时网页不设立（代码由服务器下发，不做账号的第一台持钥设备），只提示「先在电脑或手机上打开 MoonNotes」，每 15 秒再看。否则调 `Home::ensure_keys`，返回 `NeedsDevice` 时用 `account::Asking` 发起「允许」请求。
   - `Asking` 是 `request` 的分步版：每 2 秒 `step` 读一次信箱（`Inbox::take`，和阻塞版共用同一份检查：对方 `no:`、同一条消息出现两次都结束），不阻塞；阻塞版 `request` 就是在它上面循环。确认数字之后才发本机的设备信息，超时 `WAIT_MS`。
   - 4 位数在网页上直接确认，只是显示出来，比对和放行都在有密钥的那台设备上。请求失败或超时就重新发起。
   - 设置 › 同步 首页顶部（`ui::e2ee::alerts`，和桌面同一套）显示「让这个浏览器加入」和一句说明，下面是二维码；对方回应后再显示 4 位数。状态是 `E2ee.request`（本机请求的配对 id）和 `E2ee.needs_app`。
-  - 二维码内容是 `quietmd://allow?p=<配对 id>`。手机扫到后先确认这个 id 在本账号的 `account::pending` 里，再对它走 `allow`，界面显示「允许这个浏览器接入？」，照样比对 4 位数。不改协议。
+  - 二维码内容是 `moonnotes://allow?p=<配对 id>`。手机扫到后先确认这个 id 在本账号的 `account::pending` 里，再对它走 `allow`，界面显示「允许这个浏览器接入？」，照样比对 4 位数。不改协议。
   - 没解锁时，加密库不打开、不显示（名字是密封的），记在 `web/waiting.json`；解锁后打开并同步。名字用 `Unlocked::open_name` 解开，worker 缓存。
 - 设备密钥的保管：
   - wasm 的「钥匙串」是 worker 内存里的表（`local::WebKeychain`），只放 `<host>/<user id>/e2ee` 这一项（JSON `{device, trusted}`），从不进文件夹和 OPFS。
@@ -415,21 +415,21 @@ libraries.meta, libraries.plaintext_purged_at
 
 ### 9.4 分享
 
-现在没有公开分享。以后做时，按标准做法：分享链接是 `https://app.quiet.md/s/<id>#<分享密钥>`。
+现在没有公开分享。以后做时，按标准做法：分享链接是 `https://moonnotes.invalid/s/<id>#<分享密钥>`。
 - 片段（`#` 后面）不会发给服务器；
 - 被分享的文件用分享密钥另存一份密文，和库密钥无关；
 - 撤销分享就删掉那份密文。
 
 ### 9.5 Agent 和 CLI
 
-`quiet sync …` 和桌面共用一套代码与密钥存储。新增命令：
-- `quiet sync e2ee setup`
-- `quiet sync e2ee pair [--code CODE | --show]`
-- `quiet sync e2ee recover`（从标准输入读恢复码，不进命令行参数；`--code` 也收）
-- `quiet sync e2ee devices`
-- `quiet sync e2ee revoke DEVICE`
-- `quiet sync e2ee migrate [FOLDER]`
-- `quiet sync e2ee status --json`
+`moonnotes sync …` 和桌面共用一套代码与密钥存储。新增命令：
+- `moonnotes sync e2ee setup`
+- `moonnotes sync e2ee pair [--code CODE | --show]`
+- `moonnotes sync e2ee recover`（从标准输入读恢复码，不进命令行参数；`--code` 也收）
+- `moonnotes sync e2ee devices`
+- `moonnotes sync e2ee revoke DEVICE`
+- `moonnotes sync e2ee migrate [FOLDER]`
+- `moonnotes sync e2ee status --json`
 
 GUI 能做的 CLI 都能做。
 
@@ -454,7 +454,7 @@ GUI 能做的 CLI 都能做。
   - `default`：新库默认加密。
 
   staging 先 `opt-in`；prod 保持 `off`，直到安全审查通过、用户同意。
-- 客户端：`QUIET_E2EE=1` 或 devtools 开关。没开时完全走老路，明文库不受任何影响。阶段性成果可以进 main，因为默认不开。
+- 客户端：`MOONNOTES_E2EE=1` 或 devtools 开关。没开时完全走老路，明文库不受任何影响。阶段性成果可以进 main，因为默认不开。
 
 ---
 
@@ -462,12 +462,12 @@ GUI 能做的 CLI 都能做。
 
 **服务端开关** `E2EE`（wrangler vars）：`off` 不认加密库、`opt-in` 认加密库但不自动迁移、`default` 新文件夹加密并把旧的迁过去。prod 现在没设（等于 off），staging 是 `default`（12-11 起演练）。
 
-**谁能打开加密库**：`Quiet-Protocol` ≥ 3（0.2.8 起），或 `Quiet-App` ≥ 0.2.7（0.2.7 已带完整的端到端加密，协议还是 2）。0.2.6 及更早的版本碰加密库一律 `upgrade_required`，界面显示「更新 Quiet」；拿不到加密对象，也写不进明文提交，不会损坏数据。服务端列表里加密库没有名字（`name` 为空），旧版看到的是一个无名的云端文件夹，加入后同样提示更新。
+**谁能打开加密库**：`MoonNotes-Protocol` ≥ 3（0.2.8 起），或 `MoonNotes-App` ≥ 0.2.7（0.2.7 已带完整的端到端加密，协议还是 2）。0.2.6 及更早的版本碰加密库一律 `upgrade_required`，界面显示「更新 MoonNotes」；拿不到加密对象，也写不进明文提交，不会损坏数据。服务端列表里加密库没有名字（`name` 为空），旧版看到的是一个无名的云端文件夹，加入后同样提示更新。
 
 **顺序**
 1. 0.2.8 的包全部发出（R2 latest、TestFlight/App Store、网页部署）之后，再切服务端：把 prod 的 `E2EE` 设成 `default`，从最新 main 在 `lockf /tmp/quiet-cloud-deploy.lock` 里 `wrangler deploy --env production`，冒烟：`/v1/status` 显示 `"e2ee":"default"`，用测试账号在 0.2.8 上同步一个新文件夹，D1 里库名为空、`enc = 'x1'`。不要提前把 `default` 写进 prod 配置：任何人的一次 prod 部署都会提前打开它。
 2. 切换后，账号里第一台 0.2.8 设备静默建密钥，下次同步时在本机加密已有文件夹（`encrypt_folder`），服务器随即删掉明文版本行和明文对象（约 11 分钟后回收，备份 35 天内过期）。
-3. 同账号的旧设备（≤ 0.2.6）在库被加密后同步时看到「更新 Quiet」；更新到 0.2.8 后等「允许」、扫码或从系统同步拿到密钥。
+3. 同账号的旧设备（≤ 0.2.6）在库被加密后同步时看到「更新 MoonNotes」；更新到 0.2.8 后等「允许」、扫码或从系统同步拿到密钥。
 4. 0.2.7：能读写加密库，但自己不迁移（它发布时 prod 是 off，它会照常读 `/v1/status`，切到 default 后它也会迁移，行为同 0.2.8，协议 2 + 版本号放行）。
 
 **回滚**

@@ -2,18 +2,18 @@
 //! [`Cloud`] global that the interface reads and asks things of. The runtime
 //! behind it (a sync loop per folder, file watching, the live feed) is
 //! [`runtime`], its glue to the app `desktop`, the browser sign-in [`auth`];
-//! what it shares with `quiet sync` (the session in the keychain, the links,
+//! what it shares with `moonnotes sync` (the session in the keychain, the links,
 //! one sync of a folder) is `fdl_core::remote::cloud::local`.
 //!
 //! The interface never talks to the service: it reads [`Cloud::status`]
 //! (re-rendering on `cx.observe_global::<Cloud>`) and calls the actions
 //! below, which return at once and report through the status.
 //!
-//! `QUIET_CLOUD_FAKE=<state>` fills the status with a made-up one and makes
+//! `MOONNOTES_CLOUD_FAKE=<state>` fills the status with a made-up one and makes
 //! the actions play along without a network, for building and checking the
 //! interface: `signed-out`, `signing-in`, `synced`, `syncing`, `attention`,
-//! `offline`, `expired`, `full`. `QUIET_CLOUD_API` points the runtime at another
-//! service (staging: `https://staging.api.quiet.md`).
+//! `offline`, `expired`, `full`. `MOONNOTES_CLOUD_API` points the runtime at another
+//! service (staging: `https://moonnotes.invalid`).
 
 
 #[cfg(not(target_family = "wasm"))]
@@ -36,7 +36,7 @@ use web as backend;
 pub mod ui;
 
 /// Who vouches for the person when signing in: Google, Apple, or a code sent to their email
-/// (asked for and typed in the app, `ui::email`; the web client's own pages on app.quiet.md).
+/// (asked for and typed in the app, `ui::email`; the web client's own pages on moonnotes.invalid).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider { Google, Apple, Email }
 
@@ -75,7 +75,7 @@ pub enum E2eeAct {
     Ignore(String),
     /// 用恢复密码找回 (§6.4, when it was turned on).
     RecoverPassword(String),
-    /// Join through another device's QR code (`quietmd://pair?…`): a phone's scan or the link opened.
+    /// Join through another device's QR code (`moonnotes://pair?…`): a phone's scan or the link opened.
     #[cfg_attr(not(mobile), allow(dead_code))] // open_link sends it, a scanned code's or the system camera's (领域 12)
     JoinQr(String),
 }
@@ -113,7 +113,7 @@ pub struct Cloud {
 impl Global for Cloud {}
 
 pub fn init(cx: &mut App) {
-    let fake = std::env::var("QUIET_CLOUD_FAKE").ok();
+    let fake = std::env::var("MOONNOTES_CLOUD_FAKE").ok();
     let status = fake.as_deref().map(fake_status).unwrap_or_default();
     let off = cfg!(target_family = "wasm") && !web_client();
     cx.set_global(Cloud { status, fake: fake.is_some(), conflicts: HashMap::new(), conflicted: Default::default(), off, view: Default::default(), pairs: Default::default() });
@@ -132,24 +132,24 @@ pub const MOBILE_PUBLIC: bool = false;
 pub fn phones_shown() -> bool { MOBILE_PUBLIC || cfg!(mobile) }
 
 /// Whether the ways to start using a server of one's own show (cloud-self-host.md): deploying, connecting,
-/// a scanned 添加设备 code or `quietmd://` link, 添加设备 itself. On since 0.2.8; `QUIET_SELFHOST=0` hides
+/// a scanned 添加设备 code or `moonnotes://` link, 添加设备 itself. On since 0.2.8; `MOONNOTES_SELFHOST=0` hides
 /// them (in the web client `?selfhost=0` once, kept in localStorage; `?selfhost=1` shows them again).
-/// A device already on its own server keeps it, and can go back to Quiet's.
+/// A device already on its own server keeps it, and can go back to MoonNotes's.
 pub fn selfhost_entries() -> bool {
     #[cfg(not(target_family = "wasm"))]
-    { static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *ON.get_or_init(|| std::env::var("QUIET_SELFHOST").map_or(true, |v| v != "0")) }
+    { static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *ON.get_or_init(|| std::env::var("MOONNOTES_SELFHOST").map_or(true, |v| v != "0")) }
     #[cfg(target_family = "wasm")]
     {
         let Some(w) = web_sys::window() else { return true };
         let Some(s) = w.local_storage().ok().flatten() else { return true };
         let q = w.location().search().unwrap_or_default();
-        if q.contains("selfhost=0") { let _ = s.set_item("quiet.selfhost", "0"); }
-        if q.contains("selfhost=1") { let _ = s.remove_item("quiet.selfhost"); }
-        s.get_item("quiet.selfhost").ok().flatten().as_deref() != Some("0")
+        if q.contains("selfhost=0") { let _ = s.set_item("moonnotes.selfhost", "0"); }
+        if q.contains("selfhost=1") { let _ = s.remove_item("moonnotes.selfhost"); }
+        s.get_item("moonnotes.selfhost").ok().flatten().as_deref() != Some("0")
     }
 }
 
-/// The page is app.quiet.md's web client (always false on the desktop).
+/// The page is moonnotes.invalid's web client (always false on the desktop).
 pub fn web_client() -> bool {
     #[cfg(target_family = "wasm")]
     return web::active();
@@ -177,7 +177,7 @@ impl Cloud {
     /// The folder's sync, if sync is on for it.
     pub fn folder<'a>(key: &str, cx: &'a App) -> Option<&'a FolderSync> { Self::status(cx).folders.iter().find(|f| f.key == key && f.library.is_some()) }
 
-    /// A made-up status (`QUIET_CLOUD_FAKE`) lends its folders' states to the sidebar's top-level
+    /// A made-up status (`MOONNOTES_CLOUD_FAKE`) lends its folders' states to the sidebar's top-level
     /// folders `tops` (key, name), in order, as 设置 › 同步 does, so a harness run shows each mark.
     pub fn is_fake(cx: &App) -> bool { cx.global::<Cloud>().fake }
     pub fn lend_fake(tops: &[(String, String, PathBuf, Option<String>)], cx: &mut App) {
@@ -199,7 +199,7 @@ impl Cloud {
     /// Opens Google's page in the browser; the status goes SigningIn, then SignedIn
     /// (or back to SignedOut with [`Cloud::sign_in_error`] saying why).
     pub fn sign_in(cx: &mut App) { Self::sign_in_with(Provider::Google, cx) }
-    /// Sign in with Apple (iOS: the system's sheet; elsewhere app.quiet.md's page in the browser);
+    /// Sign in with Apple (iOS: the system's sheet; elsewhere moonnotes.invalid's page in the browser);
     /// the status goes as with [`Cloud::sign_in`].
     pub fn sign_in_apple(cx: &mut App) { Self::sign_in_with(Provider::Apple, cx) }
     pub fn sign_in_with(provider: Provider, cx: &mut App) {
@@ -286,7 +286,7 @@ impl Cloud {
         if cx.global::<Cloud>().fake {
             Self::set(cx, |s| match act {
                 E2eeAct::Allow(_) => s.e2ee.pairing = Some(Pairing::Allowing { digits: Some("4729".into()) }),
-                E2eeAct::ShowQr => s.e2ee.pairing = Some(Pairing::Showing { code: "quietmd://pair?p=demo&k=0123456789abcdef".into(), digits: None }),
+                E2eeAct::ShowQr => s.e2ee.pairing = Some(Pairing::Showing { code: "moonnotes://pair?p=demo&k=0123456789abcdef".into(), digits: None }),
                 E2eeAct::Answer(_) | E2eeAct::Cancel | E2eeAct::Retry => { s.e2ee.pairing = None; s.e2ee.joins.clear() }
                 E2eeAct::Remove(id) => s.e2ee.devices.retain(|d| d.id != id),
                 E2eeAct::Dismiss => s.e2ee.remind = false,
@@ -364,7 +364,7 @@ impl Cloud {
     pub fn sync_log(key: &str, cx: &App) -> String {
         let c = cx.global::<Cloud>();
         let f = c.status.folders.iter().find(|f| f.key == key);
-        let mut out = format!("Quiet {} · {} {} · {}\n", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH, fdl_core::time::now_ms());
+        let mut out = format!("MoonNotes {} · {} {} · {}\n", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH, fdl_core::time::now_ms());
         if let Some(f) = f { out += &format!("folder: {} ({})\nstate: {:?}\n", f.name, f.key, f.state); }
         if c.fake || c.off { return out }
         out += &backend::sync_log(key, cx);
@@ -414,7 +414,7 @@ impl Cloud {
     pub fn focused(cx: &mut App) { real!(cx, backend::focused(cx)); }
     /// Checks for new devices asking to join (when opening Settings › Sync).
     pub fn check_joins(cx: &mut App) { real!(cx, backend::check_joins(cx)); }
-    /// Quiet saved `file`: a synced folder holding it pushes it at once (not after the watcher's quiet spell).
+    /// MoonNotes saved `file`: a synced folder holding it pushes it at once (not after the watcher's moonnotes spell).
     pub fn saved(file: &Path, cx: &mut App) { if cx.has_global::<Cloud>() { real!(cx, backend::saved(file, cx)); } }
     /// `file` is synced and another device has its library open: the editor saves sooner (0.3 s, not 0.5).
     pub fn watched(file: &Path, cx: &mut App) -> bool { cx.has_global::<Cloud>() && !cx.global::<Cloud>().fake && !cx.global::<Cloud>().off && backend::watched(file, cx) }
@@ -488,12 +488,12 @@ impl Cloud {
         if cx.global::<Cloud>().fake { Self::set(cx, |s| s.setup = Some(Setup::Choose)); return }
         real!(cx, backend::use_own(cx));
     }
-    /// Back to Quiet's service (its sign-in and folders as they were).
+    /// Back to MoonNotes's service (its sign-in and folders as they were).
     pub fn use_official(cx: &mut App) {
         if cx.global::<Cloud>().fake { Self::set(cx, |s| { s.setup = None; s.server = None }); return }
         real!(cx, backend::use_server(None, cx));
     }
-    /// A connection link from outside (a scanned QR code, a `quietmd://` link): the Sync page (a phone's
+    /// A connection link from outside (a scanned QR code, a `moonnotes://` link): the Sync page (a phone's
     /// sign-in screen) asks whether to connect to its server.
     pub fn offer(link: &str, cx: &mut App) {
         if !selfhost_entries() { return }
@@ -527,12 +527,12 @@ impl Cloud {
     }
     /// A one-time link (and its QR code) to add another device.
     pub fn pair_device(cx: &mut App) {
-        if cx.global::<Cloud>().fake { Self::set(cx, |s| s.setup = Some(Setup::Link { link: "https://quiet-sync.han.workers.dev/pair#qp_fake000000000000000000000".into(), app_link: "quietmd://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qp_fake000000000000000000000".into(), expires: Some(fdl_core::remote::cloud::now() + 600_000), key: false })); return }
+        if cx.global::<Cloud>().fake { Self::set(cx, |s| s.setup = Some(Setup::Link { link: "https://quiet-sync.han.workers.dev/pair#qp_fake000000000000000000000".into(), app_link: "moonnotes://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qp_fake000000000000000000000".into(), expires: Some(fdl_core::remote::cloud::now() + 600_000), key: false })); return }
         real!(cx, backend::pair_device(cx));
     }
     /// A new server key; the old link stops working.
     pub fn rotate_key(cx: &mut App) { real!(cx, backend::rotate_key(cx)); }
-    /// Brings the server to this version of Quiet.
+    /// Brings the server to this version of MoonNotes.
     pub fn upgrade_server(cx: &mut App) {
         #[cfg(not(target_family = "wasm"))]
         real!(cx, backend::upgrade_server(cx));
@@ -545,7 +545,7 @@ impl Cloud {
         real!(cx, backend::dismiss_setup(cx));
     }
 
-    /// One of `QUIET_CLOUD_FAKE`'s made-up states, for the 组件库 panel.
+    /// One of `MOONNOTES_CLOUD_FAKE`'s made-up states, for the 组件库 panel.
     pub fn sample(state: &str) -> CloudStatus { fake_status(state) }
 }
 
@@ -565,19 +565,19 @@ fn fake_status(state: &str) -> CloudStatus {
         "closed-beta" => CloudStatus { sign_in_error: Some(fdl_core::remote::cloud::api::CLOSED_BETA.into()), ..Default::default() },
         "signing-in" => CloudStatus { account: AccountState::SigningIn, ..Default::default() },
         "syncing" => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Syncing { phase: Phase::FirstUpload, done: 312, total: 2048, bytes: None }, true),
+            folder("k1", "MoonNotes", SyncState::Syncing { phase: Phase::FirstUpload, done: 312, total: 2048, bytes: None }, true),
             folder("k2", "Notes", SyncState::Synced { at: now - 120_000 }, true),
         ], elsewhere,
             export: Some(fdl_core::remote::cloud::api::Export { id: "x2".into(), status: "running".into(), history: true, created: now - 20_000, ready: None, expires: None, bytes: 0, files: 0, url: None }),
             ..Default::default() },
         "attention" => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Attention(Reason::TooLarge { files: vec![("videos/demo.mov".into(), 3 << 30)] }), true),
+            folder("k1", "MoonNotes", SyncState::Attention(Reason::TooLarge { files: vec![("videos/demo.mov".into(), 3 << 30)] }), true),
             folder("k2", "Notes", SyncState::Attention(Reason::FirstChoice), true),
             folder("k3", "Archive", SyncState::Off, false),
         ], elsewhere, ..Default::default() },
         // a first download that left one file out (12-13: stopped at 744 of 1,460 every time)
         "missing" => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Attention(Reason::Missing { files: vec![("pictures/IMG_0745.heic".into(), fdl_core::remote::engine::Why::Failed("timed out".into()))] }), true),
+            folder("k1", "MoonNotes", SyncState::Attention(Reason::Missing { files: vec![("pictures/IMG_0745.heic".into(), fdl_core::remote::engine::Why::Failed("timed out".into()))] }), true),
             folder("k2", "Notes", SyncState::Synced { at: now - 120_000 }, true),
         ], elsewhere, ..Default::default() },
         "e2ee-several" => {
@@ -588,7 +588,7 @@ fn fake_status(state: &str) -> CloudStatus {
         "e2ee" | "e2ee-allowing" | "e2ee-qr" => {
             let mut s = fake_status("synced");
             s.e2ee.joins = vec![fake_join("p1", 2)];
-            s.e2ee.pairing = match state { "e2ee-allowing" => Some(Pairing::Allowing { digits: Some("4729".into()) }), "e2ee-qr" => Some(Pairing::Showing { code: "quietmd://pair?p=demo&k=0123456789abcdef".into(), digits: None }), _ => None };
+            s.e2ee.pairing = match state { "e2ee-allowing" => Some(Pairing::Allowing { digits: Some("4729".into()) }), "e2ee-qr" => Some(Pairing::Showing { code: "moonnotes://pair?p=demo&k=0123456789abcdef".into(), digits: None }), _ => None };
             if state == "e2ee" { s.e2ee.devices.truncate(1); s.e2ee.remind = true }
             s
         }
@@ -606,14 +606,14 @@ fn fake_status(state: &str) -> CloudStatus {
             s.elsewhere = ["lib-x1", "lib-x2"].map(|id| fdl_core::remote::cloud::api::Library { id: id.into(), enc: Some(fdl_core::remote::cloud::api::ENC_E2EE.into()), meta: Some("sealed".into()), files: 12, bytes: 3 << 20, ..Default::default() }).to_vec();
             s
         }
-        "offline" => CloudStatus { account, usage, folders: vec![folder("k1", "Quiet.md", SyncState::Offline, true)], elsewhere: vec![], ..Default::default() },
+        "offline" => CloudStatus { account, usage, folders: vec![folder("k1", "MoonNotes", SyncState::Offline, true)], elsewhere: vec![], ..Default::default() },
         // the sign-in ran out: the folders keep working, a phone's drawer says 登录 where the account was
-        "expired" => CloudStatus { account: AccountState::Expired { email: "han.meimei@example.com".into() }, usage, folders: vec![folder("k1", "Quiet.md", SyncState::Attention(Reason::SignIn), true)], elsewhere: vec![], ..Default::default() },
+        "expired" => CloudStatus { account: AccountState::Expired { email: "han.meimei@example.com".into() }, usage, folders: vec![folder("k1", "MoonNotes", SyncState::Attention(Reason::SignIn), true)], elsewhere: vec![], ..Default::default() },
         "full" => {
             // 管理空间 open: a folder whose deleted pages left their pictures behind, and one removed from the cloud
             use fdl_core::remote::cloud::api::{Ages, Amount, Duplicates, Kept, Kinds, LibrarySpace, Sized, Space, SpaceFile, Types};
             let am = |mb: u64, files: u64| Amount { bytes: mb << 20, files };
-            let notes = LibrarySpace { id: "lib-k1".into(), name: "Quiet.md".into(), deleted: None, current: am(1900, 1331),
+            let notes = LibrarySpace { id: "lib-k1".into(), name: "MoonNotes".into(), deleted: None, current: am(1900, 1331),
                 kinds: Kinds { documents: am(1, 8), attachments: am(1897, 655), trash: am(2, 602), other: Amount { bytes: 40 << 10, files: 66 } },
                 history: am(148, 37),
                 largest: vec![Sized { path: ".assets/旅行视频.mov".into(), size: 210 << 20 }, Sized { path: ".assets/IMG_2041.HEIC".into(), size: 18 << 20 }, Sized { path: ".assets/扫描件.pdf".into(), size: 12 << 20 }],
@@ -629,11 +629,11 @@ fn fake_status(state: &str) -> CloudStatus {
                 users: [(".assets/IMG_2041.HEIC".to_string(), vec!["旅行/京都.md".to_string()]), (".assets/files/7c21e9/扫描件.pdf".to_string(), vec!["合同.xml".to_string()]), (".assets/6191bdf9-研究地图.png".to_string(), vec!["研究地图.xml".to_string(), "周报.md".to_string()])].into(),
                 ..Default::default() };
             let unused = [("lib-k1".to_string(), ("k1".to_string(), vec![("旧封面.png".to_string(), 6 << 20), ("截图 3.png".to_string(), 2 << 20)]))].into();
-            CloudStatus { account, usage: Some(usage), folders: vec![folder("k1", "Quiet.md", SyncState::Attention(Reason::QuotaFull), true)], elsewhere: vec![],
+            CloudStatus { account, usage: Some(usage), folders: vec![folder("k1", "MoonNotes", SyncState::Attention(Reason::QuotaFull), true)], elsewhere: vec![],
                 space: Some(SpaceView { space: Some(Space { usage, libraries: vec![notes], deleted: vec![old] }), open: Some(open), unused, ..Default::default() }), ..Default::default() }
         }
         _ => CloudStatus { account, usage, folders: vec![
-            folder("k1", "Quiet.md", SyncState::Synced { at: now - 120_000 }, true),
+            folder("k1", "MoonNotes", SyncState::Synced { at: now - 120_000 }, true),
             folder("k2", "Notes", SyncState::Off, false),
         ], elsewhere, devices: vec![
             device("d1", "app", "Han’s MacBook Pro", "0.2.1", now - 60_000, true),
@@ -653,18 +653,18 @@ fn fake_status(state: &str) -> CloudStatus {
 }
 
 /// An end-to-end encrypted cloud folder this device can't name yet (no keys here): shown locked, never
-/// downloaded (under a made-up name it would come down as an empty 「Quiet」, then 「Quiet (2)」…).
+/// downloaded (under a made-up name it would come down as an empty 「MoonNotes」, then 「MoonNotes (2)」…).
 pub fn locked(l: &fdl_core::remote::cloud::api::Library) -> bool { l.encrypted() && l.name.is_empty() }
 
 /// Where a cloud folder named `name` goes by default: 文稿/<name>, or `<name> (2)`… when that is taken.
 /// A folder of that name holding only the guides as seeded (`guides::pristine`), synced with
 /// nothing, is not taken where it can be put away to be had back (`guides::put_away`): it makes way
-/// for the cloud folder (a phone an older build gave a 「Quiet Notes」 of guides showed the
-/// account's 「Quiet Notes」 as 「Quiet Notes (2)」).
+/// for the cloud folder (a phone an older build gave a 「MoonNotes Notes」 of guides showed the
+/// account's 「MoonNotes Notes」 as 「MoonNotes Notes (2)」).
 pub(crate) fn default_place(name: &str, cx: &App) -> PathBuf {
     let docs = dirs::document_dir().or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"))).unwrap_or_default();
     let clean: String = name.chars().map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') { '_' } else { c }).collect();
-    let clean = if clean.trim().is_empty() { "Quiet".to_string() } else { clean.trim().to_string() };
+    let clean = if clean.trim().is_empty() { "MoonNotes".to_string() } else { clean.trim().to_string() };
     let first = docs.join(&clean);
     let synced = |p: &std::path::Path| {
         let store = cx.global::<crate::shared_store::SharedStore>();

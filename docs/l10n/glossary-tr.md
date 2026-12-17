@@ -1,6 +1,6 @@
 # Turkish (tr) glossary
 
-Reference for translating Quiet's interface into Turkish (`src/l10n/tr.rs`). Add new entries the way this table does. Sources, in order of priority: the Turkish macOS system UI (menu bar, Finder, Çöp Sepeti, Ayarlar), then Notion / Obsidian / Excalidraw in Turkish, and Microsoft Word / Windows for Windows-only strings (e.g. *Dosya Gezgini*, *Ekranı Kapla*). Chinese is the source text; English is a reference.
+Reference for translating MoonNotes's interface into Turkish (`src/l10n/tr.rs`). Add new entries the way this table does. Sources, in order of priority: the Turkish macOS system UI (menu bar, Finder, Çöp Sepeti, Ayarlar), then Notion / Obsidian / Excalidraw in Turkish, and Microsoft Word / Windows for Windows-only strings (e.g. *Dosya Gezgini*, *Ekranı Kapla*). Chinese is the source text; English is a reference.
 
 ## Conventions
 
@@ -13,23 +13,23 @@ Reference for translating Quiet's interface into Turkish (`src/l10n/tr.rs`). Add
 | Success toasts | Short passive past (*Taşındı*, *Silindi*, *Kopyalandı*, *Sabitlendi*). |
 | Capitalization | Menu bar items, window titles and dialog buttons that are Title Case in English are Title Case (*Yeni Not Penceresi*, *Pencereyi Önde Tut*, *Gerçek Boyut*). Everything else sentence case. Turkish casing: *i → İ*, *ı → I*. |
 | Quotation marks | Curly double quotes “ ” around names and quoted UI text (*“{}” kenar çubuğundan kaldırılsın mı?*). No « » and no 「」. Menu paths take no quotes: *Ayarlar › Kitaplık*. A suffix after a closing quote attaches without an apostrophe (*“Elle sıralama”yı*). |
-| Apostrophe | Straight ASCII `'` before suffixes on proper names and product names, following vowel harmony: *Quiet'i, Quiet'te, Quiet'ten, Quiet'in*, *Finder'da*, *Dosya Gezgini'nde*, *iCloud'dan*, *SiYuan'dan*, *Çöp Sepeti'ne / 'ni / 'nde / 'nden*, *Belgelerim'de*, *Ayarlar'dan*. Don't use ’. |
+| Apostrophe | Straight ASCII `'` before suffixes on proper names and product names, following vowel harmony: *MoonNotes'i, MoonNotes'te, MoonNotes'ten, MoonNotes'in*, *Finder'da*, *Dosya Gezgini'nde*, *iCloud'dan*, *SiYuan'dan*, *Çöp Sepeti'ne / 'ni / 'nde / 'nden*, *Belgelerim'de*, *Ayarlar'dan*. Don't use ’. |
 | Ellipsis | The single character … where the source has one; ASCII `...` only where the source has it. |
 | Plurals | Turkish nouns stay singular after a number (*3 belge*, *5 dakika*). `{n}` / `{}` alone is enough; a `{n|one:…|other:…}` form is only needed when the wording really changes (*Seçili öğe* vs *Seçili # öğe*). |
 | Keys | *Enter*, *Esc*, *Boşluk* (Space), *Geri Sil* (Backspace), *Tab*. Keep ⌘⇧⌥⌃ and Ctrl+Shift+M exactly as in the source. |
 | Numbers / dates | Percent sign before the number: *%{}*. Dates day-first with dots: `{d}.{mo}.{y}`, `{d}.{mo}`, `{vm}.{vy}`. Thousands separator `.` (*2.000 × 400*). Weekdays short *Pzt Sal Çar Per Cum Cmt Paz*, full *Pazartesi … Pazar*. Relative: *{} dk önce*, *{} sa önce*, *az önce*, *Evvelsi gün*. |
-| Product | **Quiet** (never Quiet.md). The CLI is `quiet` (lowercase). Keep `.quiet`, `.gitignore`, `.assets`, Markdown, DocxXML, CSV, YAML front matter, iCloud Drive, SiYuan, Obsidian, Feishu, Base, Skill, PATH as they are. |
+| Product | **MoonNotes** (never MoonNotes). The CLI is `moonnotes` (lowercase). Keep `.moonnotes`, `.gitignore`, `.assets`, Markdown, DocxXML, CSV, YAML front matter, iCloud Drive, SiYuan, Obsidian, Feishu, Base, Skill, PATH as they are. |
 | Length | Menu items and buttons stay short; drop *lütfen*. |
 
 ## macOS menus and system terms
 
 | 中文 | English | Türkçe |
 |---|---|---|
-| 关于 Quiet | About Quiet | Quiet Hakkında |
+| 关于 MoonNotes | About MoonNotes | MoonNotes Hakkında |
 | 检查更新… | Check for Updates… | Güncellemeleri Denetle… |
 | 设置… / 设置 | Settings… | Ayarlar… / Ayarlar |
-| 服务 / 隐藏 Quiet / 隐藏其他 / 全部显示 | Services / Hide / Hide Others / Show All | Servisler / Quiet'i Gizle / Diğerlerini Gizle / Tümünü Göster |
-| 退出 Quiet | Quit Quiet | Quiet'ten Çık |
+| 服务 / 隐藏 MoonNotes / 隐藏其他 / 全部显示 | Services / Hide / Hide Others / Show All | Servisler / MoonNotes'i Gizle / Diğerlerini Gizle / Tümünü Göster |
+| 退出 MoonNotes | Quit MoonNotes | MoonNotes'ten Çık |
 | 文件 / 编辑 / 显示 (menu) / 窗口 / 帮助 / 前往 | File / Edit / View / Window / Help / Go | Dosya / Düzen / Görüntü / Pencere / Yardım / Git |
 | 撤销 / 重做 | Undo / Redo | Geri Al / Yinele |
 | 剪切 / 拷贝 · 复制 / 粘贴 | Cut / Copy / Paste | Kes / Kopyala / Yapıştır |

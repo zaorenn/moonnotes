@@ -681,7 +681,7 @@ impl Editor {
                     let fold_w = if touch { 24. } else { 16. };
                     let indent = if touch { 16. } else { INDENT } * (e.level - 1) as f32;
                     let avail = text_w - indent - fold_w;
-                    // The outline: quiet secondary rows, the current one in full text colour.
+                    // The outline: moonnotes secondary rows, the current one in full text colour.
                     let on = Some(e.id) == active;
                     let strong = title || e.h1 || on;
                     let full_w = match &e.rich {

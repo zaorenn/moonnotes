@@ -55,13 +55,13 @@ fn documents(env: &mut JNIEnv, activity: &JObject) {
 
 static DOCUMENTS: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-/// `path` as someone finds it on the phone: 「文件」 › Quiet › … for the app's own storage,
-/// 内部存储 › Documents › Quiet › … for the shared folder; None for a path elsewhere.
+/// `path` as someone finds it on the phone: 「文件」 › MoonNotes › … for the app's own storage,
+/// 内部存储 › Documents › MoonNotes › … for the shared folder; None for a path elsewhere.
 pub fn shown(path: &std::path::Path) -> Option<String> {
     use crate::settings::tr;
     let docs = DOCUMENTS.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
     let rest = path.strip_prefix(&docs).ok()?;
-    let start = if docs.starts_with("/storage/") || docs.starts_with("/sdcard") { tr("内部存储 › Documents › Quiet", "Internal storage › Documents › Quiet") } else { tr("「文件」› Quiet", "Files › Quiet") };
+    let start = if docs.starts_with("/storage/") || docs.starts_with("/sdcard") { tr("内部存储 › Documents › MoonNotes", "Internal storage › Documents › MoonNotes") } else { tr("「文件」› MoonNotes", "Files › MoonNotes") };
     Some(rest.components().fold(start.to_string(), |s, c| format!("{s} › {}", c.as_os_str().to_string_lossy())))
 }
 
@@ -84,12 +84,12 @@ pub(crate) fn string(env: &mut JNIEnv, activity: &JObject, method: &str) -> Opti
 }
 
 /// Variables a debug build's launcher passed in the intent's `env` extras (`KEY=value`
-/// lines): `QUIET_CLOUD_API` and the staging test sign-in for automated runs. Release
+/// lines): `MOONNOTES_CLOUD_API` and the staging test sign-in for automated runs. Release
 /// builds ignore them (QuietActivity reads them only when debuggable).
 fn env_extras(env: &mut JNIEnv, activity: &JObject) -> Vec<(String, String)> {
     string(env, activity, "launchEnv").unwrap_or_default().lines()
         .filter_map(|l| l.split_once('=')).map(|(k, v)| (k.trim().to_string(), v.to_string()))
-        .filter(|(k, _)| k.starts_with("QUIET_")).collect()
+        .filter(|(k, _)| k.starts_with("MOONNOTES_")).collect()
 }
 
 /// The cloud session goes in the Android Keystore (SharedPreferences encrypted with a key
@@ -217,7 +217,7 @@ pub fn open_url(url: &str) {
     call("openUrl", "(Ljava/lang/String;)V", &[JValue::Object(&u)]);
 }
 
-/// 扫码 (QuietActivity.scanQr): Google's code scanner; a `quietmd://` code read comes back as a link.
+/// 扫码 (QuietActivity.scanQr): Google's code scanner; a `moonnotes://` code read comes back as a link.
 pub fn scan_qr() -> bool {
     use crate::settings::tr;
     let Some((vm, _)) = HOST.get() else { return false };
@@ -242,7 +242,7 @@ pub fn has_play_services() -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_google(mut env: JNIEnv, _: JClass, token: JString, error: JString) {
+pub extern "system" fn Java_com_s1dashu_moonnotes_QuietNative_google(mut env: JNIEnv, _: JClass, token: JString, error: JString) {
     let text = |env: &mut JNIEnv, s: &JString| if s.is_null() { None } else { env.get_string(s).ok().map(String::from) };
     let r = match (text(&mut env, &token), text(&mut env, &error)) {
         (Some(t), _) if !t.is_empty() => Ok(t),
@@ -255,6 +255,6 @@ pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_google(mut env: JNIE
 static ONLINE: AtomicBool = AtomicBool::new(false);
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_s1dashu_quietmd_QuietNative_online(_: JNIEnv, _: JClass) { ONLINE.store(true, Ordering::Relaxed) }
+pub extern "system" fn Java_com_s1dashu_moonnotes_QuietNative_online(_: JNIEnv, _: JClass) { ONLINE.store(true, Ordering::Relaxed) }
 
 pub fn take_online() -> bool { ONLINE.swap(false, Ordering::Relaxed) }

@@ -1,7 +1,7 @@
 //! 搜索 dialog: a 540-wide white dialog with the input row, 最近浏览 / hit
 //! rows and a gray footer. Each row's extra line is its tags, the folders it is
 //! in and, faint at the right, when it changed. The design's `Dialog` shell,
-//! quiet row fills, monochrome page glyphs.
+//! moonnotes row fills, monochrome page glyphs.
 
 use crate::app::Workspace;
 use crate::settings::display_title;

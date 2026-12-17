@@ -61,7 +61,7 @@ def wasm_installed(): return installed("wasm32-unknown-unknown")
 def ios():
     # The iOS app's code for the simulator (packaging/ios), on a Mac with the target: lint only, no app.
     if sys.platform == "darwin" and installed("aarch64-apple-ios-sim"):
-        cargo("clippy", "--locked", "--target", "aarch64-apple-ios-sim", "-p", "quiet_md", "-p", "fdl_core", "--", "-D", "warnings",
+        cargo("clippy", "--locked", "--target", "aarch64-apple-ios-sim", "-p", "moonnotes", "-p", "fdl_core", "--", "-D", "warnings",
               env={**os.environ, "IPHONEOS_DEPLOYMENT_TARGET": "17.0"})
 
 def report():
@@ -84,8 +84,8 @@ if args.full:
     # The website's demo builds the app for wasm32 (web/README.md); clippy.toml's panicking std calls are
     # denied there in source. Unused-on-the-web code would warn, so no -D warnings.
     if wasm_installed():
-        cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "--bin", "quiet_md")
-        cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "quiet_web_sync")
+        cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "--bin", "moonnotes")
+        cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "moonnotes_web_sync")
     else: print("Skipping the web (wasm32) check: rustup target add wasm32-unknown-unknown", file=sys.stderr)
     ios()
     web_scripts()
@@ -101,24 +101,24 @@ if not base: sys.exit("check.py: no base to compare with (pass --base REV, or --
 changed = set(git("diff", "--name-only", base).splitlines()) | set(git("ls-files", "--others", "--exclude-standard").splitlines())
 changed.discard("")
 
-ALL = ["fdl_core", "quiet_md", "quiet_cli", "quiet_web_sync"]
+ALL = ["fdl_core", "moonnotes", "moonnotes_cli", "moonnotes_web_sync"]
 crates, guides, wasm, web, cloud, vendor_sync = set(), False, False, False, False, False
 for f in changed:
     top = f.split("/")[0]
-    if top == "shared-mock": crates |= {"quiet_md", "fdl_core"}; guides = True  # build.rs embeds the guides
+    if top == "shared-mock": crates |= {"moonnotes", "fdl_core"}; guides = True  # build.rs embeds the guides
     elif f.endswith(".md") or top in ("docs", "site", "services", ".github", "marketing"): pass
     elif top == "cloud": cloud = True
     elif f.startswith("crates/core/"): crates |= set(ALL); guides = wasm = True
-    elif f.startswith("crates/cli/"): crates.add("quiet_cli")
-    elif f.startswith("crates/web-sync/"): crates.add("quiet_web_sync"); wasm = True
-    elif top in ("src", "tests", "assets") or f == "build.rs": crates.add("quiet_md"); wasm = True
+    elif f.startswith("crates/cli/"): crates.add("moonnotes_cli")
+    elif f.startswith("crates/web-sync/"): crates.add("moonnotes_web_sync"); wasm = True
+    elif top in ("src", "tests", "assets") or f == "build.rs": crates.add("moonnotes"); wasm = True
     elif f.startswith("tools/vendor-sync/"): vendor_sync = True
     elif f.startswith("web/") and not f.startswith("web/fonts/"): web = True
     elif top in ("tools", "scripts") and f not in ("scripts/check.py", "scripts/check.sh"): pass
     # The toolchain, the lockfile, the vendored crates, this script: everything.
     elif top in ("vendor", "Cargo.toml", "Cargo.lock", "clippy.toml", "rust-toolchain.toml", ".cargo", "scripts"):
         crates |= set(ALL); guides = wasm = web = True
-    else: crates |= {"quiet_md", "fdl_core", "quiet_cli"}  # anything else may be compiled in (packaging/, skills/, web/fonts/…)
+    else: crates |= {"moonnotes", "fdl_core", "moonnotes_cli"}  # anything else may be compiled in (packaging/, skills/, web/fonts/…)
 print(f"check: {len(changed)} files changed since {base[:8]} → {', '.join(sorted(crates)) or 'no Rust'}"
       + (", guides" if guides else "") + (", web" if web else "") + (", cloud" if cloud else ""), file=sys.stderr)
 
@@ -129,7 +129,7 @@ profile = ["--profile", "quick"]
 # (a minute each time); the tests themselves take under a minute.
 pkgs = ["--workspace"]
 # One feature set: devtools is a superset (two cfg(not(devtools)) lines; the full tier lints both).
-features = ["--features", "quiet_md/devtools"]
+features = ["--features", "moonnotes/devtools"]
 if crates:
     cargo("clippy", *profile, "--locked", *pkgs, "--all-targets", *features, "--", "-D", "warnings")
 if args.dev is not None:
@@ -140,9 +140,9 @@ if guides: round_trips(profile, pkgs)
 guide_assets()
 # The web build's clippy (see --full); a push to main lints it on CI too, a few minutes later.
 if wasm and wasm_installed():
-    if "quiet_md" in crates: cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "--bin", "quiet_md")
-    if "quiet_web_sync" in crates: cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "quiet_web_sync")
-if wasm and "quiet_md" in crates: ios()
+    if "moonnotes" in crates: cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "--bin", "moonnotes")
+    if "moonnotes_web_sync" in crates: cargo("clippy", "--locked", "--target", "wasm32-unknown-unknown", "-p", "moonnotes_web_sync")
+if wasm and "moonnotes" in crates: ios()
 if web: web_scripts()
 if vendor_sync:
     cargo("test", "--locked", "--manifest-path", "tools/vendor-sync/Cargo.toml", "--target-dir", "target/tools", "--no-fail-fast")

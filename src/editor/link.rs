@@ -103,7 +103,7 @@ fn openable(url: &str) -> bool {
         && !url.chars().any(char::is_control)
 }
 
-/// Opens any link a note can hold that leaves Quiet: a web page, a file or folder on this computer,
+/// Opens any link a note can hold that leaves MoonNotes: a web page, a file or folder on this computer,
 /// another app's link (`external_link::follow`, which asks first where it should). False when it
 /// does not open.
 pub(crate) fn follow(cx: &mut App, url: &str) -> bool {

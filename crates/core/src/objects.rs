@@ -1,6 +1,6 @@
 //! 本机对象库 (docs/design/history-and-sync.md §5.1): a top-level folder's own history,
 //! in the objects cloud sync uses (`remote::cloud::object`: the same kinds, encodings
-//! and ids), kept in the folder itself at `.quiet/objects/` so it goes wherever the
+//! and ids), kept in the folder itself at `.moonnotes/objects/` so it goes wherever the
 //! folder goes (a copy, iCloud, Dropbox).
 //!
 //! Two kinds of file, so a sync drive never sees one file changed on two devices:
@@ -23,13 +23,13 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-/// The folder under `.quiet/`.
+/// The folder under `.moonnotes/`.
 pub const DIR: &str = "objects";
 /// Files past this keep their id only (as the snapshots' limit was).
 pub const BLOB_LIMIT: u64 = 20 << 20;
 /// Saves of one device this close after its last commit join it (the commit in progress).
 pub const WINDOW_MS: u64 = 5 * 60_000;
-/// Quiet's own saves make a commit at most this often while you write (`due`); the rest waits, noted,
+/// MoonNotes's own saves make a commit at most this often while you write (`due`); the rest waits, noted,
 /// for the next one or for the folder to close. An agent's writes are a commit each time.
 pub const COMMIT_EVERY_MS: u64 = 60_000;
 /// How long closing a folder waits for its last commit (`close`).
@@ -52,11 +52,11 @@ pub struct HeadFile {
     /// When the head was last written (ms): `due` paces commits by it.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub at: u64,
-    /// Moves since the head (from, to), for the next commit's `Quiet-Moved:` lines: a file's
+    /// Moves since the head (from, to), for the next commit's `MoonNotes-Moved:` lines: a file's
     /// versions follow it back past a rename (`versions_of`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub moves: Vec<(String, String)>,
-    /// The line the old per-page snapshots (`.quiet/history/`) were imported into (`import`).
+    /// The line the old per-page snapshots (`.moonnotes/history/`) were imported into (`import`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub import: Option<Sha>,
     /// 删除版本: versions hidden here, `<commit>:<path>` (`hide`). Their contents go when no kept
@@ -73,9 +73,9 @@ pub struct HeadFile {
 pub fn version_key(commit: &str, path: &str) -> String { format!("{commit}:{path}") }
 
 /// A commit's trailer for a move.
-pub const MOVED: &str = "Quiet-Moved: ";
-/// An imported snapshot's commit message: `Quiet-Import: <page id>/<snapshot name>`.
-pub const IMPORTED: &str = "Quiet-Import: ";
+pub const MOVED: &str = "MoonNotes-Moved: ";
+/// An imported snapshot's commit message: `MoonNotes-Import: <page id>/<snapshot name>`.
+pub const IMPORTED: &str = "MoonNotes-Import: ";
 
 /// The moves a commit's message names.
 pub fn moves_of(message: &str) -> Vec<(String, String)> {
@@ -104,13 +104,13 @@ pub struct Seen {
     pub device_name: String,
 }
 
-/// An old snapshot to import: a page's text kept under `.quiet/history/<id>/<name>`, put at the
+/// An old snapshot to import: a page's text kept under `.moonnotes/history/<id>/<name>`, put at the
 /// page's path now.
 pub struct Snap { pub key: String, pub ms: u64, pub rel: String, pub file: PathBuf, pub label: Option<String> }
 
 fn is_zero(n: &u64) -> bool { *n == 0 }
 
-/// Who a commit's writers are: its `Quiet-By:` lines' (writer, batch); none for yours alone.
+/// Who a commit's writers are: its `MoonNotes-By:` lines' (writer, batch); none for yours alone.
 fn writers_of(message: &str) -> BTreeSet<(String, String)> { crate::writers::parse(message).into_iter().map(|(w, b, _)| (w, b)).collect() }
 
 #[derive(Clone)]
@@ -130,14 +130,14 @@ fn cache(sha: &str, c: Cached) {
 pub struct Objects { dir: PathBuf, root: PathBuf, device: String, device_name: String }
 
 /// A baseline's message: the files as they were when the history began.
-pub const BASELINE: &str = "Quiet-Baseline";
+pub const BASELINE: &str = "MoonNotes-Baseline";
 
 /// Paths recorded: the folder's files.
-/// Quiet's own `.quiet/` (its metadata, trash, this store) is never part of a folder's history.
-pub fn recorded(rel: &str) -> bool { !(rel.is_empty() || rel == ".quiet" || rel.starts_with(".quiet/")) }
+/// MoonNotes's own `.moonnotes/` (its metadata, trash, this store) is never part of a folder's history.
+pub fn recorded(rel: &str) -> bool { !(rel.is_empty() || rel == ".moonnotes" || rel.starts_with(".moonnotes/")) }
 
 impl Objects {
-    /// The store of the folder at `root` (its `.quiet/` is `quiet_dir`), as `device` writes it.
+    /// The store of the folder at `root` (its `.moonnotes/` is `quiet_dir`), as `device` writes it.
     pub fn at(root: &Path, quiet_dir: &Path, device: &str, device_name: &str) -> Objects {
         Objects { dir: quiet_dir.join(DIR), root: root.to_path_buf(), device: device.into(), device_name: device_name.into() }
     }
@@ -195,7 +195,7 @@ impl Objects {
         crate::vfs::read(self.head_path(device.unwrap_or(&self.device))).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     }
 
-    /// `f` with this device's file to itself: the app and an agent's `quiet` on one computer write the same one.
+    /// `f` with this device's file to itself: the app and an agent's `moonnotes` on one computer write the same one.
     /// Re-entrant on one thread (a commit's message asks `writers`, whose flush reports here).
     fn locked<R>(&self, f: impl FnOnce() -> Result<R>) -> Result<R> {
         thread_local! { static HELD: std::cell::RefCell<Vec<PathBuf>> = const { std::cell::RefCell::new(Vec::new()) }; }
@@ -246,7 +246,7 @@ impl Objects {
         self.locked(|| { let mut h = self.head_file(None); h.moves.extend(moves); self.save_head(&h) })
     }
 
-    /// Whether Quiet's own saves are due a commit now (`COMMIT_EVERY_MS` since the last).
+    /// Whether MoonNotes's own saves are due a commit now (`COMMIT_EVERY_MS` since the last).
     pub fn due(&self, now_ms: u64) -> bool { now_ms.saturating_sub(self.head_file(None).at) >= COMMIT_EVERY_MS }
 
     /// No device has a head yet: the history needs its starting point (`baseline`) before a commit.
@@ -702,18 +702,18 @@ mod live {
         let _ = store(root).prune(limit, budget(bytes));
     }
 
-    /// Whether the store records at all: on (0.2.6), `QUIET_OBJECTS=0` turns it off (the old
-    /// per-page snapshots in `.quiet/history/` then, as before).
+    /// Whether the store records at all: on (0.2.6), `MOONNOTES_OBJECTS=0` turns it off (the old
+    /// per-page snapshots in `.moonnotes/history/` then, as before).
     pub fn wanted() -> bool {
         #[cfg(test)]
         if SNAPSHOTS.with(|s| s.get()) { return false }
-        std::env::var("QUIET_OBJECTS").map_or(true, |v| v != "0")
+        std::env::var("MOONNOTES_OBJECTS").map_or(true, |v| v != "0")
     }
 
     #[cfg(test)]
     thread_local! { static SNAPSHOTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
-    /// Tests of the old per-page snapshots (`.quiet/history/`): `f` with the object store off on this thread.
+    /// Tests of the old per-page snapshots (`.moonnotes/history/`): `f` with the object store off on this thread.
     #[cfg(test)]
     pub fn snapshots<R>(f: impl FnOnce() -> R) -> R {
         SNAPSHOTS.with(|s| s.set(true));
@@ -724,7 +724,7 @@ mod live {
     }
 
     /// The folder at `root` keeps a history from now on (`setup` given), or no longer (None).
-    /// Quiet itself (not an agent's short-lived `quiet`) starts it when there's none (`baseline`, in
+    /// MoonNotes itself (not an agent's short-lived `moonnotes`) starts it when there's none (`baseline`, in
     /// the background: a big folder's files are all read once), imports the old snapshots, commits
     /// what was noted while it was closed and reclaims space.
     pub fn enable(root: &Path, setup: Option<Setup>) {
@@ -755,16 +755,16 @@ mod live {
         if cfg!(test) { start() } else if let Ok(h) = std::thread::Builder::new().name("objects-baseline".into()).spawn(start) { let mut r = RUNNING.lock().unwrap(); r.retain(|(_, h)| !h.is_finished()); r.push((root_key, h)); }
     }
 
-    /// The old snapshots of the folder's pages (`.quiet/history/<id>/`), at each page's path now.
+    /// The old snapshots of the folder's pages (`.moonnotes/history/<id>/`), at each page's path now.
     fn snaps(root: &Path, pages: &std::collections::HashMap<String, String>) -> Vec<Snap> {
-        let quiet = root.join(crate::store::INTERNAL);
-        let Ok(rd) = crate::vfs::read_dir(quiet.join("history")) else { return vec![] };
+        let moonnotes = root.join(crate::store::INTERNAL);
+        let Ok(rd) = crate::vfs::read_dir(moonnotes.join("history")) else { return vec![] };
         let mut out = vec![];
         for d in rd.flatten() {
             let id = d.file_name().to_string_lossy().into_owned();
             let Some(rel) = pages.get(&id) else { continue };
-            for v in crate::versions::list(&quiet, &id, false) {
-                let Ok(file) = crate::versions::path(&quiet, &id, &v.name, false) else { continue };
+            for v in crate::versions::list(&moonnotes, &id, false) {
+                let Ok(file) = crate::versions::path(&moonnotes, &id, &v.name, false) else { continue };
                 out.push(Snap { key: format!("{id}/{}", v.name), ms: v.ms, rel: rel.clone(), file, label: v.label });
             }
         }
@@ -782,7 +782,7 @@ mod live {
     }
 
     /// What a baseline scan has read so far, kept in this computer's local data so a scan cut short
-    /// (Quiet quit, the folder closed) goes on where it stopped: path → (size, modified, blob id).
+    /// (MoonNotes quit, the folder closed) goes on where it stopped: path → (size, modified, blob id).
     type Scanned = BTreeMap<String, (u64, u128, Sha)>;
 
     fn scanned_path(root: &Path) -> PathBuf {
@@ -823,7 +823,7 @@ mod live {
 
     /// From `writers::flush`: a batch of `actor`'s writes under `root` (`paths`, relative), and sync's
     /// (`synced`, another device's changes taken in). An agent's batch is a commit (its round's
-    /// others join it); Quiet's own saves one at most every `COMMIT_EVERY_MS`, the rest when the folder
+    /// others join it); MoonNotes's own saves one at most every `COMMIT_EVERY_MS`, the rest when the folder
     /// closes (`close`); sync's a commit of their own, after what was yours.
     pub fn flushed(root: &Path, paths: &[String], moves: &[(String, String)], synced: &[String], actor: ActorKind, message: &dyn Fn(&[String]) -> String) {
         if !on(root) { return }
@@ -851,7 +851,7 @@ mod live {
         let _ = r;
     }
 
-    /// The folder closes (or Quiet quits): what's noted becomes a commit.
+    /// The folder closes (or MoonNotes quits): what's noted becomes a commit.
     /// No longer than `CLOSE_WAIT`: what isn't done by then goes on in the background, and what a quit
     /// cuts short stays noted in the device's file for the next time the folder opens.
     pub fn close(root: &Path) {
@@ -903,7 +903,7 @@ pub use live::{asked, before_sync, budget, close, enable, flushed, keep, lost_to
 pub use live::snapshots;
 
 /// What a folder's history starts from, from its store: its 保留份数 and its pages (id → path
-/// in the folder), for the old snapshots under `.quiet/history/<id>/`.
+/// in the folder), for the old snapshots under `.moonnotes/history/<id>/`.
 pub struct Setup { pub limit: usize, pub pages: std::collections::HashMap<String, String> }
 #[cfg(target_family = "wasm")]
 pub fn enable(_root: &Path, _setup: Option<Setup>) {}
@@ -942,7 +942,7 @@ pub fn clear(quiet_dir: &Path) -> Result<()> {
 }
 
 /// The message of a commit of sync's writes: another device's changes taken in.
-pub const SYNC: &str = "Quiet-Sync";
+pub const SYNC: &str = "MoonNotes-Sync";
 
 #[cfg(not(target_family = "wasm"))]
 mod past {

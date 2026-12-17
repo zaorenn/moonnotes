@@ -1,4 +1,4 @@
-"""A double click on a picture opens the viewer, in a Markdown page and a Quiet page alike (group report,
+"""A double click on a picture opens the viewer, in a Markdown page and a MoonNotes page alike (group report,
 2026-12-07: 「md 格式，双击无法查看图片，需要分 2 次点击，且间隔不能太快」).
 
 The first click selects the picture; only a click with a click count of 1 on the selected picture opened
@@ -68,4 +68,4 @@ if os.environ.get("SHOTS_DIR"):
     for p in out.glob("*.png"):
         shutil.copy(p, Path(os.environ["SHOTS_DIR"]) / p.name)
 assert not fails, "\n".join(fails)
-print(f"image double click: the viewer opens in the Markdown and the Quiet page ({out})")
+print(f"image double click: the viewer opens in the Markdown and the MoonNotes page ({out})")

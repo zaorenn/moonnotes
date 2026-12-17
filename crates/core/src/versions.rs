@@ -1,5 +1,5 @@
 //! Per-document version history. A snapshot is the previous on-disk text of
-//! a document (or a 数据表's whole `.sqlite` file), kept verbatim under `.quiet/history/<id>/`. The directory is its own
+//! a document (or a 数据表's whole `.sqlite` file), kept verbatim under `.moonnotes/history/<id>/`. The directory is its own
 //! index: no global manifest to merge, back up or corrupt. Older builds do
 //! not read this directory, so the layout needs no FORMAT bump.
 
@@ -33,7 +33,7 @@ pub struct Version {
 /// Longest label kept; longer input is cut rather than refused.
 pub const MAX_LABEL: usize = 40;
 
-// `quiet_dir` is the library's `.quiet/`; the 回收站's snapshots sit beside, not
+// `quiet_dir` is the library's `.moonnotes/`; the 回收站's snapshots sit beside, not
 // inside, `trash/`, whose entries are trashed documents.
 fn history_dir(quiet_dir: &Path) -> PathBuf { quiet_dir.join("history") }
 fn trash_dir(quiet_dir: &Path) -> PathBuf { quiet_dir.join("history-trash") }

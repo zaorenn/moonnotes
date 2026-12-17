@@ -1,5 +1,5 @@
 //! What this device keeps for cloud sync, and one sync of a folder, shared by
-//! the app (`src/cloud/runtime.rs`) and the CLI (`quiet sync`), which count as
+//! the app (`src/cloud/runtime.rs`) and the CLI (`moonnotes sync`), which count as
 //! one device (cloud-sync.md §8): the same session, the same links, the same
 //! sync state, a lock per folder so the two never sync it at once.
 //!
@@ -7,7 +7,7 @@
 //! id, which top-level folders sync with which library), `folders/<key>/`
 //! (the engine's [`State`], the last status), `objects/<user>/` (trees and
 //! commits). The session token is in the system keychain, or in `session`
-//! there for test runs (`QUIET_MD_HOME`, `QUIET_CLOUD_HOME`), which never
+//! there for test runs (`MOONNOTES_HOME`, `MOONNOTES_CLOUD_HOME`), which never
 //! touch the real app data nor the keychain.
 
 use super::api::{self, FileVersion, Libraries, Library, Log, Me, NewLibrary, SignedIn, User};
@@ -24,13 +24,13 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub const DEFAULT_API: &str = "https://api.quiet.md";
+pub const DEFAULT_API: &str = "https://moonnotes.invalid";
 /// A first upload commits this many files at most at a time (§6.4) …
 pub const BATCH_FILES: usize = if cfg!(test) { 50 } else { 500 };
 /// … or this many bytes.
 pub const BATCH_BYTES: u64 = 200 * 1024 * 1024;
 #[cfg(not(target_family = "wasm"))]
-const KEYCHAIN_SERVICE: &str = "md.quiet.cloud";
+const KEYCHAIN_SERVICE: &str = "com.foolmoon.moonnotes.cloud";
 /// A folder that is end-to-end encrypted, on a device without the account's keys.
 pub const LOCKED: &str = "this folder is end-to-end encrypted: unlock it on this device (pair it with another device, or enter the recovery key)";
 /// How long the service keeps a pairing open from when it is made (cloud/api/src/keys.ts `PAIR_MS`).
@@ -54,30 +54,37 @@ fn write_private(p: &Path, b: &[u8]) -> Result<()> {
 /// This device has keys but lost the device log entry they were checked against.
 const LOST: &str = "this device lost track of the device list: let it in again from another device";
 
-/// Quiet's own service: `QUIET_CLOUD_API`, else the one the build was made for (`QUIET_CLOUD_API`
+/// MoonNotes's own service: `MOONNOTES_CLOUD_API`, else the one the build was made for (`MOONNOTES_CLOUD_API`
 /// at compile time: a phone build for staging, which an app on a phone can't be told at launch),
-/// else `https://api.quiet.md`; no trailing `/`.
+/// else `https://moonnotes.invalid`; no trailing `/`.
+/// (MoonNotes) MoonNotes's sync service was its author's; MoonNotes has none of its own, so there is one only where a build or a
+/// run names it (`MOONNOTES_CLOUD_API`). Without it, sync is with a server of the person's own (cloud/selfhost).
+pub fn has_official() -> bool {
+    let named = |s: &str| !s.trim().is_empty();
+    std::env::var("MOONNOTES_CLOUD_API").is_ok_and(|s| named(&s)) || option_env!("MOONNOTES_CLOUD_API").is_some_and(named)
+}
+
 pub fn official_base() -> String {
     let clean = |s: &str| Some(s.trim().trim_end_matches('/').to_string()).filter(|s| !s.is_empty());
-    std::env::var("QUIET_CLOUD_API").ok().and_then(|s| clean(&s)).or_else(|| option_env!("QUIET_CLOUD_API").and_then(clean)).unwrap_or_else(|| DEFAULT_API.into())
+    std::env::var("MOONNOTES_CLOUD_API").ok().and_then(|s| clean(&s)).or_else(|| option_env!("MOONNOTES_CLOUD_API").and_then(clean)).unwrap_or_else(|| DEFAULT_API.into())
 }
 
 /// The service this device syncs with: a server of the person's own when one is chosen
-/// ([`select`], `<app data>/cloud/server.json`), else Quiet's ([`official_base`]).
+/// ([`select`], `<app data>/cloud/server.json`), else MoonNotes's ([`official_base`]).
 pub fn api_base() -> String { selected(&data_dir().0).unwrap_or_else(official_base) }
 
 /// The app data cloud state lives under, and whether its token goes in the keychain:
-/// `QUIET_CLOUD_HOME` (each test device its own), else the app data (temporary for scripted runs).
+/// `MOONNOTES_CLOUD_HOME` (each test device its own), else the app data (temporary for scripted runs).
 fn data_dir() -> (PathBuf, bool) {
-    match std::env::var_os("QUIET_CLOUD_HOME").filter(|v| !v.is_empty()) {
+    match std::env::var_os("MOONNOTES_CLOUD_HOME").filter(|v| !v.is_empty()) {
         Some(d) => (PathBuf::from(d), false),
         // portable (#565): the token in a file beside the rest, so the folder carries its sign-in
-        None => (crate::store::local_data_dir(), !cfg!(test) && std::env::var_os("QUIET_MD_HOME").is_none() && crate::app_dirs::portable().is_none()),
+        None => (crate::store::local_data_dir(), !cfg!(test) && std::env::var_os("MOONNOTES_HOME").is_none() && crate::app_dirs::portable().is_none()),
     }
 }
 
 /// `<data>/cloud/server.json`: the person's own server, when they chose one (`base`), and the last one
-/// they did (`own`, kept while they sync with Quiet's service again, to go back to).
+/// they did (`own`, kept while they sync with MoonNotes's service again, to go back to).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 struct Chosen { #[serde(default)] base: String, #[serde(default, skip_serializing_if = "Option::is_none")] own: Option<String> }
 
@@ -91,7 +98,7 @@ pub fn selected(data: &Path) -> Option<String> { Some(chosen(data).base).filter(
 /// The last server of their own the person chose on this device, chosen now or not.
 pub fn last_own(data: &Path) -> Option<String> { let c = chosen(data); Some(c.base).filter(|b| !b.is_empty()).or(c.own) }
 
-/// Syncs with `base` from now on (None: Quiet's service). Each keeps its own sign-in and folders
+/// Syncs with `base` from now on (None: MoonNotes's service). Each keeps its own sign-in and folders
 /// (`<app data>/cloud/<host>/`), so switching back finds them as they were.
 pub fn select(data: &Path, base: Option<&str>) -> Result<()> {
     let p = chosen_file(data);
@@ -133,14 +140,14 @@ pub fn known_servers(data: &Path) -> Vec<String> {
     out
 }
 
-/// Whether `base` is one of Quiet's own (not a server of the person's).
-pub fn is_official(base: &str) -> bool { base == official_base() || base == DEFAULT_API || host(base).ends_with("quiet.md") }
+/// Whether `base` is one of MoonNotes's own (not a server of the person's).
+pub fn is_official(base: &str) -> bool { base == official_base() || base == DEFAULT_API || host(base).ends_with("MoonNotes") }
 
 // ------------------------------------------------------------ a server of one's own
 
 /// How to reach a self-hosted server: its address and the key or a one-time pairing code
 /// (cloud-self-host.md §2.3). Read from the link the server and the app hand out,
-/// `https://<server>/pair#<secret>`; from `quietmd://open?view=sync&connect=<that link>` (a QR code
+/// `https://<server>/pair#<secret>`; from `moonnotes://open?view=sync&connect=<that link>` (a QR code
 /// a phone scanned); or from the address and the secret pasted side by side.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Connection { pub base: String, pub secret: String }
@@ -152,7 +159,7 @@ impl std::fmt::Debug for Connection {
 impl Connection {
     pub fn parse(s: &str) -> Option<Connection> {
         let s = s.trim();
-        if let Some(rest) = s.strip_prefix("quietmd://").or_else(|| s.strip_prefix("QUIETMD://")) {
+        if let Some(rest) = s.strip_prefix("moonnotes://").or_else(|| s.strip_prefix("QUIETMD://")) {
             let q = rest.split_once('?')?.1;
             let v = q.split('&').find_map(|p| p.strip_prefix("connect="))?;
             return Connection::parse(&unquery(v)?);
@@ -168,7 +175,7 @@ impl Connection {
 
     /// A server's address pasted alone (`https://quiet-sync.x.workers.dev`, a domain, `…/pair` with
     /// its `#…` lost), with no key: what to do next is said, not 「这不是链接」. None for anything with
-    /// a key ([`Connection::parse`]), with spaces, Quiet's own service, or no dot in its name.
+    /// a key ([`Connection::parse`]), with spaces, MoonNotes's own service, or no dot in its name.
     pub fn address_only(s: &str) -> Option<String> {
         let s = s.trim();
         if s.is_empty() || s.contains(char::is_whitespace) || Connection::parse(s).is_some() || s.contains('#') && !s.ends_with('#') { return None }
@@ -179,11 +186,11 @@ impl Connection {
 
     /// The link that carries it, to show or put in a QR code.
     pub fn link(&self) -> String { format!("{}/pair#{}", self.base, self.secret) }
-    /// The same as a `quietmd://` link: a phone's camera offers to open it in Quiet.
-    pub fn app_link(&self) -> String { format!("quietmd://open?view=sync&connect={}", query(&self.link()).replace('/', "%2F")) }
+    /// The same as a `moonnotes://` link: a phone's camera offers to open it in MoonNotes.
+    pub fn app_link(&self) -> String { format!("moonnotes://open?view=sync&connect={}", query(&self.link()).replace('/', "%2F")) }
 }
 
-/// The QR code of `text`, rows of dark modules, with no quiet zone (the one showing it adds its own margin).
+/// The QR code of `text`, rows of dark modules, with no moonnotes zone (the one showing it adds its own margin).
 pub fn qr(text: &str) -> Vec<Vec<bool>> {
     let Ok(c) = qrcode::QrCode::with_error_correction_level(text.as_bytes(), qrcode::EcLevel::M) else { return vec![] };
     let w = c.width();
@@ -233,13 +240,13 @@ fn unquery(s: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-/// `api.quiet.md` from `https://api.quiet.md`, a name for a folder.
+/// `moonnotes.invalid` from `https://moonnotes.invalid`, a name for a folder.
 pub fn host(base: &str) -> String {
     let h = base.split_once("://").map_or(base, |(_, r)| r);
     h.split('/').next().unwrap_or(h).replace(':', "_")
 }
 
-/// The website beside the service: `app.quiet.md` for `api.quiet.md`, `staging.app…` for `staging.api…`.
+/// The website beside the service: `moonnotes.invalid` for `moonnotes.invalid`, `staging.app…` for `staging.api…`.
 pub fn web_base(base: &str) -> String {
     if base.contains("://api.") || base.contains(".api.") { base.replacen("api.", "app.", 1) } else { base.to_string() }
 }
@@ -250,7 +257,7 @@ pub fn platform() -> &'static str {
     match std::env::consts::OS { "macos" => "macos", "windows" => "windows", "ios" => "ios", "android" => "android", _ => "linux" }
 }
 
-/// `Quiet-App`: `<version>/<platform>` (the CLI says `cli`).
+/// `MoonNotes-App`: `<version>/<platform>` (the CLI says `cli`).
 pub fn app_header(platform: &str) -> String { format!("{}/{platform}", env!("CARGO_PKG_VERSION")) }
 
 /// HTTP for `base`, through `proxy` (`http://host:port`, the system's) when given; plain `http://` only for a local `wrangler dev`.
@@ -328,7 +335,7 @@ pub struct Device { pub id: String, pub name: String }
 /// Where this device keeps its cloud state for one service.
 #[derive(Clone, Debug)]
 pub struct Home {
-    /// The app data folder (`quiet-md/`): conflict records go in `roots/` there.
+    /// The app data folder (`moonnotes/`): conflict records go in `roots/` there.
     pub data: PathBuf,
     pub base: String,
     /// The token goes in the system keychain (the real app data), else in a file here.
@@ -374,7 +381,7 @@ pub fn set_escrow(e: Box<dyn Escrow>) { let _ = ESCROW.set(e); }
 fn escrow() -> Option<&'static dyn Escrow> {
     #[cfg(target_os = "ios")]
     { let _ = ESCROW.set(Box::new(ICloudKeychain)); }
-    if cfg!(test) || std::env::var_os("QUIET_MD_HOME").is_some() || std::env::var_os("QUIET_CLOUD_HOME").is_some() { return ESCROW.get().map(|b| &**b).filter(|_| cfg!(test)) }
+    if cfg!(test) || std::env::var_os("MOONNOTES_HOME").is_some() || std::env::var_os("MOONNOTES_CLOUD_HOME").is_some() { return ESCROW.get().map(|b| &**b).filter(|_| cfg!(test)) }
     ESCROW.get().map(|b| &**b).filter(|e| e.available())
 }
 
@@ -404,21 +411,21 @@ impl Escrow for ICloudKeychain {
 struct KeptKeys { device: String, trusted: Option<(u64, String)> }
 
 impl Home {
-    /// This computer's, for the service it syncs with ([`api_base`]): in `QUIET_CLOUD_HOME`
+    /// This computer's, for the service it syncs with ([`api_base`]): in `MOONNOTES_CLOUD_HOME`
     /// when set (each test device its own), else the app data (temporary for scripted runs).
     pub fn new() -> Home { Home::for_base(&api_base()) }
 
     /// This computer's, for the service at `base`.
     pub fn for_base(base: &str) -> Home { let (data, keychain) = data_dir(); Home { data, base: base.into(), keychain, ahead: Default::default(), keys: Default::default(), mode: Default::default() } }
 
-    /// A server of the person's own (not Quiet's service).
+    /// A server of the person's own (not MoonNotes's service).
     pub fn self_hosted(&self) -> bool { !is_official(&self.base) }
 
     /// A home in `data` for `base`, the token kept in a file (tests).
     pub fn at(data: &Path, base: &str) -> Home { Home { data: data.into(), base: base.into(), keychain: false, ahead: Default::default(), keys: Default::default(), mode: Default::default() } }
 
     pub fn dir(&self) -> PathBuf { self.data.join("cloud").join(host(&self.base)) }
-    /// Whether secrets go to the system keychain (not under `QUIET_CLOUD_HOME`, in tests or scripted runs).
+    /// Whether secrets go to the system keychain (not under `MOONNOTES_CLOUD_HOME`, in tests or scripted runs).
     pub fn keychain(&self) -> bool { self.keychain }
     fn config_file(&self) -> PathBuf { self.dir().join("config.json") }
     /// The engine's state and the last status of folder `key`.
@@ -458,7 +465,7 @@ impl Home {
     pub fn folder_lock(&self, key: &str, wait: bool) -> Result<Option<crate::vfs::File>> { self.lock_file(&format!("folders/{key}.lock"), wait) }
 
     /// This device: its id made once (FORMAT 6's own for the app data, the real one or a scripted
-    /// run's; a home of its own, `QUIET_CLOUD_HOME`, is another device) and its name.
+    /// run's; a home of its own, `MOONNOTES_CLOUD_HOME`, is another device) and its name.
     pub fn device(&self) -> Result<Device> {
         let d = crate::store::device();
         let own = self.keychain || (!cfg!(test) && self.data == crate::store::local_data_dir());
@@ -513,7 +520,7 @@ impl Home {
     }
 
     /// The session token, telling a keychain that couldn't be read just now (locked while the computer
-    /// logs in and Quiet starts with it, a prompt not answered) from one that has none: Err then, to try
+    /// logs in and MoonNotes starts with it, a prompt not answered) from one that has none: Err then, to try
     /// again later, never taken for being signed out.
     pub fn read_token(&self) -> std::result::Result<Option<String>, String> {
         let file = || crate::vfs::read_to_string(self.token_file()).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
@@ -705,11 +712,11 @@ impl Home {
 
     pub fn is_encrypted(&self, library: &str) -> bool { self.load().encrypted.contains(library) }
 
-    /// End-to-end encryption here: `QUIET_E2EE=1` / `0` on this device, else `default` once this
+    /// End-to-end encryption here: `MOONNOTES_E2EE=1` / `0` on this device, else `default` once this
     /// device has the account's keys (the service can't turn it off then, finding 3), else what the
     /// service says (`off`, `opt-in`, `default`; read once per run).
     pub fn e2ee_mode(&self, api: &Api) -> String {
-        match std::env::var("QUIET_E2EE").as_deref() { Ok("1") => return "default".into(), Ok("0") => return "off".into(), _ => {} }
+        match std::env::var("MOONNOTES_E2EE").as_deref() { Ok("1") => return "default".into(), Ok("0") => return "off".into(), _ => {} }
         if self.device_keys().is_some() { return "default".into() }
         if let Some(m) = self.mode.get() { return m.clone() }
         match api.status() {
@@ -1056,8 +1063,8 @@ pub fn connect(http: Arc<dyn Http + Send + Sync>, c: &Connection, platform: &str
 /// [`connect`] in `home` (for `c.base`), without choosing it.
 pub fn connect_in(home: &Home, http: Arc<dyn Http + Send + Sync>, c: &Connection, platform: &str) -> Result<User> {
     let api = Api { http: http.clone(), base: c.base.clone(), token: None, app: app_header(platform) };
-    let st = api.status().map_err(|e| match e { Error::Offline(m) => Error::Offline(m), _ => Error::Other(format!("{} isn't a Quiet sync server", c.base)) })?;
-    if !st.self_hosted() { return Err(Error::Other(format!("{} is Quiet's own service: sign in instead", c.base))) }
+    let st = api.status().map_err(|e| match e { Error::Offline(m) => Error::Offline(m), _ => Error::Other(format!("{} isn't a MoonNotes sync server", c.base)) })?;
+    if !st.self_hosted() { return Err(Error::Other(format!("{} is MoonNotes's own service: sign in instead", c.base))) }
     let device = home.device()?;
     // A server deployed a moment ago may still be setting up its database: a failure that isn't the key is tried again.
     let mut tries = 0;
@@ -1247,7 +1254,7 @@ fn cut_short(run: &Run, l: &Library) -> bool {
 fn encrypted_now(e: &Error) -> bool { matches!(e, Error::Other(m) if m.contains("end-to-end encrypted")) }
 
 /// Whether new libraries are made end-to-end encrypted here (cloud-e2ee.md §11): the service's
-/// `default` (or `QUIET_E2EE=1`), and the account's keys on this device (set up now if it has none).
+/// `default` (or `MOONNOTES_E2EE=1`), and the account's keys on this device (set up now if it has none).
 pub fn encrypt_new(home: &Home, api: &Api) -> bool {
     home.e2ee_mode(api) == "default" && home.device().ok().is_some_and(|d| home.ensure_keys(api, &d).is_ok_and(|k| k == Keys::Ready))
 }
@@ -1613,7 +1620,7 @@ impl Borrowing<'_> {
 /// again only when the folder's files or the outer asset folders have changed (names, sizes, times).
 fn borrowed(root: &Path, folder: &dyn Folder) -> Result<BTreeMap<String, PathBuf>> {
     static LAST: std::sync::Mutex<Vec<(PathBuf, u64, BTreeMap<String, PathBuf>)>> = std::sync::Mutex::new(Vec::new());
-    let library = |d: &Path| d.join(".quiet").join("format.json").fs_is_file();
+    let library = |d: &Path| d.join(".moonnotes").join("format.json").fs_is_file();
     let outer: Vec<&Path> = root.ancestors().skip(1).filter(|d| library(d)).collect();
     if outer.is_empty() { return Ok(BTreeMap::new()) }
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -1720,8 +1727,8 @@ pub fn recognize(api: &Api, path: &Path, name: &str, free: &[&Library]) -> Optio
 /// Which of `free` (cloud folders none synced with here) each of `folders` (key, where, name; folders here
 /// not syncing) is, each cloud folder to one folder at most — the same folder whether or not it syncs yet, so
 /// 设置 › 同步 shows it once, and 同步 joins it:
-/// - one of the same name, the folder having nothing of its own yet (Quiet's `.quiet/` aside);
-/// - one whose marker (`.quiet/format.json`) has the folder's id: synced with it before, on this computer or
+/// - one of the same name, the folder having nothing of its own yet (MoonNotes's `.moonnotes/` aside);
+/// - one whose marker (`.moonnotes/format.json`) has the folder's id: synced with it before, on this computer or
 ///   another, whatever either is called now (each cloud folder's tree read once, [`LOOK_AT`] at most, the
 ///   folders' names first);
 /// - one of the same name that holds mostly the same files ([`alike`]): a copy, or the folder made again.
@@ -1731,7 +1738,7 @@ pub fn pair(api: &Api, folders: &[(String, std::path::PathBuf, String)], free: &
     let id = |b: &[u8]| serde_json::from_slice::<serde_json::Value>(b).ok().and_then(|v| v.get("id")?.as_str().map(str::to_string)).filter(|s| !s.is_empty());
     struct Here { key: String, path: std::path::PathBuf, name: String, files: Vec<engine::Local>, marker: Option<String> }
     let mut here: Vec<Here> = folders.iter().filter_map(|(key, path, name)| {
-        let files: Vec<engine::Local> = crate::remote::engine::Dir(path.clone()).list().ok()?.into_iter().filter(|f| !f.path.starts_with(".quiet/")).collect();
+        let files: Vec<engine::Local> = crate::remote::engine::Dir(path.clone()).list().ok()?.into_iter().filter(|f| !f.path.starts_with(".moonnotes/")).collect();
         Some(Here { key: key.clone(), path: path.clone(), name: name.clone(), files, marker: crate::vfs::read(path.join(engine::FORMAT_FILE)).ok().and_then(|b| id(&b)) })
     }).collect();
     // empty folders: the cloud's of their name
@@ -1760,12 +1767,12 @@ pub fn pair(api: &Api, folders: &[(String, std::path::PathBuf, String)], free: &
 const LOOK_AT: usize = 12;
 
 /// Whether a folder and a cloud folder hold mostly the same files: the same path with the same contents for at
-/// least 60% of the larger side's files (`.quiet/` aside), and at least 3 of them (or all, when there are fewer).
+/// least 60% of the larger side's files (`.moonnotes/` aside), and at least 3 of them (or all, when there are fewer).
 /// A copy or a folder made again from one passes; two folders that share only a few files (the guides a new
 /// folder starts with, a subset) don't. Contents are compared by hash where the sizes agree; a file over
 /// 32 MB by its size.
 pub fn alike(path: &Path, own: &[&engine::Local], tree: &[Entry]) -> bool {
-    let theirs: std::collections::HashMap<&str, &Entry> = tree.iter().filter(|e| !e.path.starts_with(".quiet/")).map(|e| (e.path.as_str(), e)).collect();
+    let theirs: std::collections::HashMap<&str, &Entry> = tree.iter().filter(|e| !e.path.starts_with(".moonnotes/")).map(|e| (e.path.as_str(), e)).collect();
     let larger = own.len().max(theirs.len());
     if larger == 0 { return false }
     let same = own.iter().filter(|f| theirs.get(f.path.as_str()).is_some_and(|e| e.size == f.size

@@ -21,10 +21,10 @@ async function webSignIn(email: string): Promise<string> {
 }
 
 const ctx = () => ({ waitUntil() {}, passThroughOnException() {}, props: {} }) as unknown as ExecutionContext;
-const signInAs = (env: any, token: string) => api.fetch(new Request("https://api.test/v1/auth/google", { method: "POST", headers: { "Quiet-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id_token: token, platform: "cli" }) }), env, ctx());
+const signInAs = (env: any, token: string) => api.fetch(new Request("https://api.test/v1/auth/google", { method: "POST", headers: { "MoonNotes-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id_token: token, platform: "cli" }) }), env, ctx());
 
 describe("security review", () => {
-  it("has none of a self-hosted server's ways in on Quiet's own service", async () => {
+  it("has none of a self-hosted server's ways in on MoonNotes's own service", async () => {
     const st = (await (await call(null, "GET", "/v1/status")).json()) as any;
     expect(st.mode).toBeUndefined();
     expect(st.server).toBeUndefined();
@@ -35,7 +35,7 @@ describe("security review", () => {
     for (const path of ["/v1/pair", "/v1/selfhost/key"]) expect((await call(token, "POST", path)).status).toBe(404);
     // No pages, no cross-origin answers.
     for (const path of ["/", "/pair"]) expect((await SELF.fetch(`https://api.test${path}`)).headers.get("Content-Type") ?? "").not.toContain("text/html");
-    const pre = await SELF.fetch("https://api.test/v1/status", { method: "OPTIONS", headers: { Origin: "https://app.quiet.md", "Access-Control-Request-Method": "GET" } });
+    const pre = await SELF.fetch("https://api.test/v1/status", { method: "OPTIONS", headers: { Origin: "https://moonnotes.invalid", "Access-Control-Request-Method": "GET" } });
     expect(pre.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
@@ -57,22 +57,22 @@ describe("security review", () => {
     const cookie = await webSignIn("csrf@example.com");
     const v1 = (path: string, h: Record<string, string>, method = "GET") => SELF.fetch(`${WEB}${path}`, { method, headers: { Cookie: cookie, ...h } });
     // The page's own reads: same-origin, no Origin header.
-    expect((await v1("/v1/me", { "Quiet-Protocol": "1", "Sec-Fetch-Site": "same-origin" })).status).toBe(200);
+    expect((await v1("/v1/me", { "MoonNotes-Protocol": "1", "Sec-Fetch-Site": "same-origin" })).status).toBe(200);
     // A link from another site: the protocol only in the query, no Origin, cross-site.
     expect((await v1("/v1/me?protocol=1", { "Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate" })).status).toBe(426);
     // Even with the header (not something a link can send), a cross-site or same-site read is refused.
-    expect((await v1("/v1/me", { "Quiet-Protocol": "1", "Sec-Fetch-Site": "cross-site" })).status).toBe(401);
-    expect((await v1("/v1/me", { "Quiet-Protocol": "1", "Sec-Fetch-Site": "same-site" })).status).toBe(401);
+    expect((await v1("/v1/me", { "MoonNotes-Protocol": "1", "Sec-Fetch-Site": "cross-site" })).status).toBe(401);
+    expect((await v1("/v1/me", { "MoonNotes-Protocol": "1", "Sec-Fetch-Site": "same-site" })).status).toBe(401);
     // A same-site form POST (no Origin) is refused.
-    expect((await v1("/v1/libraries", { "Quiet-Protocol": "1", "Sec-Fetch-Site": "same-site", "Content-Type": "text/plain" }, "POST")).status).toBe(401);
+    expect((await v1("/v1/libraries", { "MoonNotes-Protocol": "1", "Sec-Fetch-Site": "same-site", "Content-Type": "text/plain" }, "POST")).status).toBe(401);
   });
 
   it("doesn't delete the account with the web cookie alone (the account page wants a recent sign-in)", async () => {
     const email = "nodelete@example.com";
     const cookie = await webSignIn(email);
-    const r = await SELF.fetch(`${WEB}/v1/me`, { method: "DELETE", headers: { Cookie: cookie, Origin: WEB, "Quiet-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ confirm: email }) });
+    const r = await SELF.fetch(`${WEB}/v1/me`, { method: "DELETE", headers: { Cookie: cookie, Origin: WEB, "MoonNotes-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ confirm: email }) });
     expect(r.status).toBe(403);
-    expect((await SELF.fetch(`${WEB}/v1/me`, { headers: { Cookie: cookie, "Quiet-Protocol": "1" } })).status).toBe(200);
+    expect((await SELF.fetch(`${WEB}/v1/me`, { headers: { Cookie: cookie, "MoonNotes-Protocol": "1" } })).status).toBe(200);
   });
 
   it("serves every answer as data: not sniffed, not run as a page under the site's origin", async () => {
@@ -89,16 +89,16 @@ describe("security review", () => {
     const r = await web.fetch(new Request(`${WEB}/auth/sign-out`, { method: "POST", headers: { Cookie: cookie, Origin: WEB }, redirect: "manual" }), webEnv());
     expect(r.status).toBe(303);
     expect(r.headers.get("Clear-Site-Data")).toBe('"cache", "storage"');
-    expect((await SELF.fetch(`${WEB}/v1/me`, { headers: { Cookie: cookie, "Quiet-Protocol": "1" } })).status).toBe(401);
+    expect((await SELF.fetch(`${WEB}/v1/me`, { headers: { Cookie: cookie, "MoonNotes-Protocol": "1" } })).status).toBe(401);
   });
 
   it("signs the web client out without Clear-Site-Data once it has cleared the browser itself", async () => {
     const cookie = await webSignIn("signout-fast@example.com");
-    const r = await web.fetch(new Request(`${WEB}/auth/sign-out`, { method: "POST", headers: { Cookie: cookie, Origin: WEB, "Quiet-Cleared": "1" }, redirect: "manual" }), webEnv());
+    const r = await web.fetch(new Request(`${WEB}/auth/sign-out`, { method: "POST", headers: { Cookie: cookie, Origin: WEB, "MoonNotes-Cleared": "1" }, redirect: "manual" }), webEnv());
     expect(r.status).toBe(303);
     expect(r.headers.get("Clear-Site-Data")).toBeNull();
     expect(r.headers.get("Set-Cookie")).toContain("Max-Age=0");
-    expect((await SELF.fetch(`${WEB}/v1/me`, { headers: { Cookie: cookie, "Quiet-Protocol": "1" } })).status).toBe(401);
+    expect((await SELF.fetch(`${WEB}/v1/me`, { headers: { Cookie: cookie, "MoonNotes-Protocol": "1" } })).status).toBe(401);
   });
 
   it("keeps one account out of another's libraries and objects", async () => {
@@ -106,7 +106,7 @@ describe("security review", () => {
     const lib = await newLibrary(a, "A's");
     const sha = await put(a, "blob", new TextEncoder().encode("A's secret"));
     expect((await call(b, "GET", `/v1/objects/${sha}`)).status).toBe(404);
-    expect((await call(b, "GET", `/v1/objects/${sha}`, undefined, { "Quiet-Object": "blob" })).status).toBe(404);
+    expect((await call(b, "GET", `/v1/objects/${sha}`, undefined, { "MoonNotes-Object": "blob" })).status).toBe(404);
     for (const [m, p] of [["GET", ""], ["GET", "/head"], ["GET", "/log"], ["POST", "/history"], ["PATCH", ""], ["DELETE", ""], ["POST", "/changes"], ["POST", "/restore"], ["GET", "/live"]] as const)
       expect((await call(b, m, `/v1/libraries/${lib}${p}`, m === "GET" || m === "DELETE" ? undefined : { name: "x", from: null, commit: sha, path: "a.md" })).status, `${m} ${p}`).toBe(404);
     expect((await call(b, "POST", `/v1/libraries/${lib}/undelete`)).status).toBe(404);
@@ -127,12 +127,12 @@ describe("logs", () => {
 });
 
 describe("sign-in per address", () => {
-  const fromIp = (ip: string, email: string) => SELF.fetch("https://api.test/v1/auth/google", { method: "POST", headers: { "Quiet-Protocol": "1", "Content-Type": "application/json", "CF-Connecting-IP": ip }, body: JSON.stringify({ id_token: `dev:${email}`, platform: "cli" }) });
+  const fromIp = (ip: string, email: string) => SELF.fetch("https://api.test/v1/auth/google", { method: "POST", headers: { "MoonNotes-Protocol": "1", "Content-Type": "application/json", "CF-Connecting-IP": ip }, body: JSON.stringify({ id_token: `dev:${email}`, platform: "cli" }) });
 
   it(`takes ${P.auth_per_ip_per_minute} sign-ins a minute from one address, counting failures, and others go on`, async () => {
     for (let i = 0; i < P.auth_per_ip_per_minute - 1; i++) expect((await fromIp("203.0.113.7", `ip${i}@example.com`)).status, String(i)).toBe(200);
     // A failed attempt counts too.
-    expect((await SELF.fetch("https://api.test/v1/auth/google", { method: "POST", headers: { "Quiet-Protocol": "1", "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.7" }, body: JSON.stringify({ id_token: "not a token" }) })).status).toBe(401);
+    expect((await SELF.fetch("https://api.test/v1/auth/google", { method: "POST", headers: { "MoonNotes-Protocol": "1", "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.7" }, body: JSON.stringify({ id_token: "not a token" }) })).status).toBe(401);
     const r = await fromIp("203.0.113.7", "one-more@example.com");
     expect(r.status).toBe(429);
     expect(r.headers.get("Retry-After")).toBe("60");
@@ -165,13 +165,13 @@ describe("sign-in per address", () => {
 describe("closed beta", () => {
   // staging and prod: no SIGNUP, so only the list's people make accounts.
   const closed = { ...E, SIGNUP: undefined };
-  const signUp = (email: string, env: any = closed) => api.fetch(new Request("https://api.test/v1/auth/google", { method: "POST", headers: { "Quiet-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id_token: `dev:${email}`, platform: "macos" }) }), env, ctx());
+  const signUp = (email: string, env: any = closed) => api.fetch(new Request("https://api.test/v1/auth/google", { method: "POST", headers: { "MoonNotes-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id_token: `dev:${email}`, platform: "macos" }) }), env, ctx());
   const allow = (entry: string) => E.DB.prepare("INSERT OR IGNORE INTO allowlist (entry, note, added_at) VALUES (?, '', ?)").bind(entry, Date.now()).run();
 
   it("makes an account only for an email or a domain on the list, and says why not in the same words everywhere", async () => {
     let r = await signUp("stranger@example.org");
     expect(r.status).toBe(403);
-    expect(await r.json()).toEqual({ error: { code: "closed_beta", message: "Quiet sync is in a closed beta, and this Google account isn't on the list yet." } });
+    expect(await r.json()).toEqual({ error: { code: "closed_beta", message: "MoonNotes sync is in a closed beta, and this Google account isn't on the list yet." } });
     expect(await E.DB.prepare("SELECT 1 FROM users WHERE email = 'stranger@example.org'").first()).toBeNull();
     await allow("friend@example.org");
     expect((await signUp("Friend@Example.org")).status).toBe(200);
@@ -192,7 +192,7 @@ describe("closed beta", () => {
     const r = await web.fetch(new Request(`${WEB}/auth/test`, { method: "POST", headers: { Origin: WEB, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ id_token: "dev:web-stranger@example.org" }), redirect: "manual" }), env);
     expect(r.headers.get("Location")).toBe("/?error=closed_beta");
     const html = await (await web.fetch(new Request(`${WEB}/?error=closed_beta`), env)).text();
-    expect(html).toContain("Quiet sync is in a closed beta");
+    expect(html).toContain("MoonNotes sync is in a closed beta");
     expect(html).toContain("this account isn&#39;t on the list yet.");
     expect(html).toContain('href="/auth/google"');
   });
@@ -282,7 +282,7 @@ describe("sessions per device", () => {
     const email = "webdevices@example.com";
     const app = await signIn(email);
     const cookie = await webSignIn(email);
-    const v1 = (method: string, path: string, origin = WEB) => SELF.fetch(`${WEB}${path}`, { method, headers: { Cookie: cookie, Origin: origin, "Quiet-Protocol": "1" } });
+    const v1 = (method: string, path: string, origin = WEB) => SELF.fetch(`${WEB}${path}`, { method, headers: { Cookie: cookie, Origin: origin, "MoonNotes-Protocol": "1" } });
     const list = (await (await v1("GET", "/v1/sessions")).json() as any).sessions as any[];
     expect(list.length).toBe(2);
     expect(list.filter((s) => s.current).length).toBe(1);
@@ -300,6 +300,6 @@ describe("sessions per device", () => {
     expect(await (await v1("DELETE", "/v1/sessions")).json()).toEqual({ revoked: 1, current: true });
     const out = await web.fetch(new Request(`${WEB}/auth/sign-out`, { method: "POST", headers: { Cookie: cookie, Origin: WEB }, redirect: "manual" }), webEnv());
     expect(out.headers.get("Set-Cookie")).toContain("Max-Age=0");
-    expect((await SELF.fetch(`${WEB}/v1/me`, { headers: { Cookie: cookie, "Quiet-Protocol": "1" } })).status).toBe(401);
+    expect((await SELF.fetch(`${WEB}/v1/me`, { headers: { Cookie: cookie, "MoonNotes-Protocol": "1" } })).status).toBe(401);
   });
 });

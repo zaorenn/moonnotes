@@ -40,9 +40,9 @@ pub struct Show { pairing: String, eph: StaticSecret, secret: [u8; 16] }
 impl Show {
     pub fn new(pairing: &str) -> Show { Show { pairing: pairing.into(), eph: StaticSecret::from(random::<32>()), secret: random() } }
 
-    /// `quietmd://pair?p=…&k=…&s=…`
+    /// `moonnotes://pair?p=…&k=…&s=…`
     pub fn uri(&self) -> String {
-        format!("quietmd://pair?p={}&k={}&s={}", self.pairing, super::hex(PublicKey::from(&self.eph).as_bytes()), super::hex(&self.secret))
+        format!("moonnotes://pair?p={}&k={}&s={}", self.pairing, super::hex(PublicKey::from(&self.eph).as_bytes()), super::hex(&self.secret))
     }
 
     /// The scanner's hello (its key and its confirmation) → the base key.
@@ -61,7 +61,7 @@ pub struct Scan { pub pairing: String, theirs: [u8; 32], secret: [u8; 16] }
 
 impl Scan {
     pub fn parse(uri: &str) -> Result<Scan> {
-        let q = uri.strip_prefix("quietmd://pair?").ok_or_else(|| Error("not a pairing code".into()))?;
+        let q = uri.strip_prefix("moonnotes://pair?").ok_or_else(|| Error("not a pairing code".into()))?;
         let get = |k: &str| q.split('&').find_map(|kv| kv.strip_prefix(&format!("{k}="))).ok_or_else(|| Error(format!("the pairing code has no {k}")));
         let pairing = get("p")?.to_string();
         if pairing.is_empty() || pairing.len() > 64 || !pairing.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') { return fail("a bad pairing id") }
@@ -157,7 +157,7 @@ impl Typed {
     /// Both devices start the same way; the message goes into the mailbox.
     pub fn start(pairing: &str, code: &str) -> (Typed, Vec<u8>) {
         let (state, msg) = Spake2::<Ed25519Group>::start_symmetric_with_rng(
-            &Password::new(normalise_code(code).as_bytes()), &Identity::new(format!("quiet pair {pairing}").as_bytes()), super::Os);
+            &Password::new(normalise_code(code).as_bytes()), &Identity::new(format!("moonnotes pair {pairing}").as_bytes()), super::Os);
         (Typed { pairing: pairing.into(), state, mine: msg.clone() }, msg)
     }
 

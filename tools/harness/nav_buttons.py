@@ -134,6 +134,6 @@ subprocess.run([sys.executable, str(here / "run.py"), str(script), str(source), 
 log = (run / "log").read_text(errors="replace")
 
 # Nothing of this run is left running.
-left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+left = subprocess.run(["pgrep", "-fl", "moonnotes"], capture_output=True, text=True).stdout
 assert str(run / "lib") not in left and str(script) not in left, f"still running: {left}"
 print(f"ok: side buttons walked the history, also back from a board; see {run / 'log'}")

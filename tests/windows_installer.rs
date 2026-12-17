@@ -1,4 +1,4 @@
-//! Contract tests for the Windows Inno Setup installer script (`packaging/windows/quiet-md.iss`).
+//! Contract tests for the Windows Inno Setup installer script (`packaging/windows/moonnotes.iss`).
 
 use std::collections::HashMap;
 
@@ -41,7 +41,7 @@ fn params(line: &str) -> HashMap<String, String> {
 
 #[test]
 fn windows_installer_tasks_control_start_menu_and_context_menu() {
-    let script = include_str!("../packaging/windows/quiet-md.iss");
+    let script = include_str!("../packaging/windows/moonnotes.iss");
     let secs = sections(script);
 
     // Inno Setup remembers previous task choices on upgrade by default (UsePreviousTasks=yes).
@@ -63,7 +63,7 @@ fn windows_installer_tasks_control_start_menu_and_context_menu() {
 
     // Start Menu shortcut is gated on `startmenu` and cleaned up on upgrade when unticked.
     let icons: Vec<_> = secs.get("icons").expect("[Icons] section").iter().map(String::as_str).map(params).collect();
-    let start_icon = icons.iter().find(|p| p.get("name").is_some_and(|n| n == r"{userprograms}\Quiet"))
+    let start_icon = icons.iter().find(|p| p.get("name").is_some_and(|n| n == r"{userprograms}\MoonNotes"))
         .expect("Start Menu shortcut in [Icons]");
     assert_eq!(start_icon.get("tasks").map(String::as_str), Some("startmenu"));
     assert_eq!(start_icon.get("check").map(String::as_str), Some("not IsStage"));
@@ -71,10 +71,10 @@ fn windows_installer_tasks_control_start_menu_and_context_menu() {
     let deletes: Vec<_> = secs.get("installdelete").expect("[InstallDelete] section").iter().map(String::as_str).map(params).collect();
     assert!(deletes.iter().any(|p|
         p.get("type").map(String::as_str) == Some("files")
-        && p.get("name").map(String::as_str) == Some(r"{userprograms}\Quiet.lnk")
+        && p.get("name").map(String::as_str) == Some(r"{userprograms}\MoonNotes.lnk")
         && p.get("tasks").map(String::as_str) == Some("not startmenu")
         && p.get("check").map(String::as_str) == Some("not IsStage")
-    ), "unchecking startmenu on upgrade must remove existing Quiet.lnk");
+    ), "unchecking startmenu on upgrade must remove existing MoonNotes.lnk");
 
     // Explorer folder context menu writes are gated on `contextmenu`, and unticking removes the old key.
     let regs: Vec<_> = secs.get("registry").expect("[Registry] section").iter().map(String::as_str).map(params).collect();

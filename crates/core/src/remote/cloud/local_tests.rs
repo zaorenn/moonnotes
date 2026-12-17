@@ -121,8 +121,8 @@ fn an_empty_folder_turned_on_joins_the_cloud_folder_of_its_name() {
     a.write("周报.md", "a1");
     let lib = turn_on(&a.home, &a.api(), "k", &a.root, "Notes", None).unwrap().library;
     assert!(synced(&a.state()));
-    // B has only Quiet's own `.quiet/` in an empty folder of that name: on joins A's, and brings its files.
-    b.write(".quiet/format.json", "{}");
+    // B has only MoonNotes's own `.moonnotes/` in an empty folder of that name: on joins A's, and brings its files.
+    b.write(".moonnotes/format.json", "{}");
     let l = turn_on(&b.home, &b.api(), "k", &b.root, "Notes", None).unwrap();
     assert_eq!((l.library.as_str(), l.merge), (lib.as_str(), true));
     assert!(synced(&b.state()), "{:?}", b.state());
@@ -465,10 +465,10 @@ fn github_and_cloud_sync_do_not_mix() {
 
 #[test]
 fn names_and_addresses() {
-    assert_eq!(host("https://staging.api.quiet.md"), "staging.api.quiet.md");
+    assert_eq!(host("https://moonnotes.invalid"), "moonnotes.invalid");
     assert_eq!(host("http://127.0.0.1:8787/"), "127.0.0.1_8787");
-    assert_eq!(web_base("https://api.quiet.md"), "https://app.quiet.md");
-    assert_eq!(web_base("https://staging.api.quiet.md"), "https://staging.app.quiet.md");
+    assert_eq!(web_base("https://api.notes.example"), "https://app.notes.example");
+    assert_eq!(web_base("https://staging.api.notes.example"), "https://staging.app.notes.example");
     assert_eq!(query("周 a/b?c"), "%E5%91%A8%20a/b%3Fc");
 }
 
@@ -532,7 +532,7 @@ fn a_slow_link_gets_smaller_requests_and_finishes() {
     for i in 0..10 { a.write(&format!("文档{i:02}.md"), &format!("第 {i} 篇")) }
     let lib = a.on(None).library;
     assert!(synced(&a.state()), "{:?}", a.state());
-    b.write(".quiet/format.json", "{}");
+    b.write(".moonnotes/format.json", "{}");
     b.home.update(|c| c.folders.push(Link { key: "k".into(), path: b.root.to_path_buf(), library: lib.clone(), merge: true, paused: false, apart: false })).unwrap();
     let slow = Arc::new(Flaky { cloud: cloud.clone(), cut: HashSet::new(), asked: Default::default(), slow: 3 });
     let r = sync_folder(&Run { http: slow.clone(), ..b.run() }, &b.link(), &|| false, &|_, _, _, _| {});
@@ -557,8 +557,8 @@ fn a_first_download_comes_a_batch_at_a_time_and_goes_on_after_a_cut() {
     let lib = a.on(None).library;
     assert!(synced(&a.state()), "{:?}", a.state());
 
-    // The phone joins as the app does (into a folder Quiet made, put together on the first sync).
-    b.write(".quiet/format.json", "{}");
+    // The phone joins as the app does (into a folder MoonNotes made, put together on the first sync).
+    b.write(".moonnotes/format.json", "{}");
     b.home.update(|c| c.folders.push(Link { key: "k".into(), path: b.root.to_path_buf(), library: lib.clone(), merge: true, paused: false, apart: false })).unwrap();
     // The network goes when the second batch of pictures is asked for.
     let cut = (n - 50..n).map(|i| crate::remote::blob_sha(&pic(i))).collect();
@@ -579,7 +579,7 @@ fn a_first_download_comes_a_batch_at_a_time_and_goes_on_after_a_cut() {
     assert!(flaky.asked.lock().unwrap().iter().all(|s| s.len() * 40 * 1024 <= api::MAX_BATCH_BYTES as usize));
 
     // Back online: it goes on, fetching nothing it already has.
-    let had: HashSet<String> = first.iter().filter(|(p, _)| *p != ".quiet/format.json").map(|(_, b)| crate::remote::blob_sha(b)).collect();
+    let had: HashSet<String> = first.iter().filter(|(p, _)| *p != ".moonnotes/format.json").map(|(_, b)| crate::remote::blob_sha(b)).collect();
     let again = Arc::new(Flaky { cloud: cloud.clone(), cut: HashSet::new(), asked: Default::default(), slow: usize::MAX });
     seen.borrow_mut().clear();
     let r = sync_folder(&run(again.clone()), &b.link(), &|| false, &|p, d, t, _| if p == Phase::FirstDownload { seen.borrow_mut().push((d, t)) });
@@ -638,7 +638,7 @@ fn a_batch_cut_off_before_it_settled_comes_again_and_only_it() {
     for i in 0..n { f.write(&format!(".assets/p{i:03}.png"), &pic(i)).unwrap() }
     let lib = a.on(None).library;
     assert!(synced(&a.state()), "{:?}", a.state());
-    b.write(".quiet/format.json", "{}");
+    b.write(".moonnotes/format.json", "{}");
     b.home.update(|c| c.folders.push(Link { key: "k".into(), path: b.root.to_path_buf(), library: lib.clone(), merge: true, paused: false, apart: false })).unwrap();
     let flaky = Arc::new(Flaky { cloud: cloud.clone(), cut: HashSet::new(), asked: Default::default(), slow: usize::MAX });
     let run = Run { http: flaky.clone(), ..b.run() };
@@ -675,7 +675,7 @@ fn a_batch_cut_off_before_it_settled_comes_again_and_only_it() {
 fn signed_out_and_in_again_on_joins_the_folders_library() {
     let cloud = Arc::new(FakeCloud::new());
     let a = Pc::new(&cloud, "Mac");
-    a.write(".quiet/format.json", "{\"format\":6,\"id\":\"lib-notes\"}");
+    a.write(".moonnotes/format.json", "{\"format\":6,\"id\":\"lib-notes\"}");
     a.write("周报.md", "a1");
     let lib = a.on(None).library;
     assert!(synced(&a.state()));
@@ -687,7 +687,7 @@ fn signed_out_and_in_again_on_joins_the_folders_library() {
     assert!(synced(&a.state()));
     // Another copy of the folder, with files of its own and no sync state here: its marker says.
     let b = Pc::new(&cloud, "PC");
-    b.write(".quiet/format.json", "{\"format\":6,\"id\":\"lib-notes\"}");
+    b.write(".moonnotes/format.json", "{\"format\":6,\"id\":\"lib-notes\"}");
     b.write("别的.md", "b");
     assert_eq!(b.on(None).library, lib);
     assert!(synced(&b.state()));
@@ -695,7 +695,7 @@ fn signed_out_and_in_again_on_joins_the_folders_library() {
     assert_eq!(a.api().libraries().unwrap().len(), 1);
     // Another library's marker: a folder of its own.
     let c = Pc::new(&cloud, "Air");
-    c.write(".quiet/format.json", "{\"format\":6,\"id\":\"other\"}");
+    c.write(".moonnotes/format.json", "{\"format\":6,\"id\":\"other\"}");
     c.write("别的.md", "c");
     assert_ne!(c.on(None).library, lib);
 }
@@ -710,11 +710,11 @@ fn a_folder_inside_a_library_takes_its_borrowed_pictures_along() {
     let cloud = Arc::new(FakeCloud::new());
     let (mut a, b) = (Pc::new(&cloud, "Mac"), Pc::new(&cloud, "PC"));
     let outer = a.root.to_path_buf();
-    Dir(outer.clone()).write(".quiet/format.json", b"{\"format\":6}").unwrap();
+    Dir(outer.clone()).write(".moonnotes/format.json", b"{\"format\":6}").unwrap();
     for f in [".assets/a b.png", ".assets/unused.png", ".assets/files/u1/说明.pdf"] { Dir(outer.clone()).write(f, f.as_bytes()).unwrap() }
     let _outer = std::mem::replace(&mut a.root, vfs::TestDir::alias(outer.join("Han Meimei")));
-    a.write(".quiet/format.json", "{\"format\":6}");
-    a.write("Signals & Clocks/Clock.md", "![](/Users/x/Documents/Quiet.md/.assets/a%20b.png)\n\n[说明](../../.assets/files/u1/说明.pdf)\n");
+    a.write(".moonnotes/format.json", "{\"format\":6}");
+    a.write("Signals & Clocks/Clock.md", "![](/Users/x/Documents/MoonNotes/.assets/a%20b.png)\n\n[说明](../../.assets/files/u1/说明.pdf)\n");
     let here = a.files();
     let lib = a.on(None).library;
     assert!(synced(&a.state()));
@@ -735,7 +735,7 @@ fn a_folder_inside_a_library_takes_its_borrowed_pictures_along() {
     assert_eq!(b.files()[".assets/a b.png"], "redrawn");
     assert_eq!(a.files(), here);
     // Another computer edits a page: it comes down, the borrowed files stay where they are.
-    b.write("Signals & Clocks/Clock.md", "![](/Users/x/Documents/Quiet.md/.assets/a%20b.png)\n\n[说明](../../.assets/files/u1/说明.pdf)\n\nmore\n");
+    b.write("Signals & Clocks/Clock.md", "![](/Users/x/Documents/MoonNotes/.assets/a%20b.png)\n\n[说明](../../.assets/files/u1/说明.pdf)\n\nmore\n");
     assert!(synced(&b.state()) && synced(&a.state()));
     assert!(a.files()["Signals & Clocks/Clock.md"].ends_with("more\n"));
     assert!(!a.root.join(".assets/a b.png").exists() && !a.root.join(".assets/files").exists());
@@ -756,7 +756,7 @@ fn a_folder_inside_a_library_takes_its_borrowed_pictures_along() {
 #[test]
 fn a_folder_of_its_own_borrows_nothing() {
     let root = temp("own");
-    Dir(root.to_path_buf()).write("n.md", b"![](/Users/x/Quiet.md/.assets/p.png)").unwrap();
+    Dir(root.to_path_buf()).write("n.md", b"![](/Users/x/MoonNotes/.assets/p.png)").unwrap();
     assert!(crate::store::Store::borrowed_assets_at(&root).unwrap().is_empty());
     assert!(!root.join(".assets").exists());
 }
@@ -775,7 +775,7 @@ fn connection_links_are_read_every_way_they_come() {
         want.app_link(),
     ] { assert_eq!(Connection::parse(&s), Some(want.clone()), "{s}"); }
     assert_eq!(Connection::parse(&want.link()), Some(want.clone()));
-    assert!(want.app_link().starts_with("quietmd://open?view=sync&connect=https%3A%2F%2F"));
+    assert!(want.app_link().starts_with("moonnotes://open?view=sync&connect=https%3A%2F%2F"));
     assert_eq!(Connection::parse("http://localhost:8787/pair#qk_local_dev_key_000000").map(|c| c.base), Some("http://localhost:8787".into()));
     for bad in ["http://evil.example/pair#qk_aaaaaaaaaaaaaaaaaaaa", "https://x.example/pair#short", "https://x.example/pair#qk_aaaaaaaa<script>aaaaaaa", "javascript:alert(1)#qk_aaaaaaaaaaaaaaaaaaaa", "https://x.example", "", "a b c"] {
         assert_eq!(Connection::parse(bad), None, "{bad}");
@@ -786,7 +786,7 @@ fn connection_links_are_read_every_way_they_come() {
     for (s, base) in [("https://quiet-sync.han.workers.dev", "https://quiet-sync.han.workers.dev"), (" quiet-sync.han.workers.dev/ ", "https://quiet-sync.han.workers.dev"), ("https://sync.example.com/pair", "https://sync.example.com"), ("https://sync.example.com/pair#", "https://sync.example.com")] {
         assert_eq!(Connection::address_only(s).as_deref(), Some(base), "{s}");
     }
-    for not in ["", "hello", "a b.example", "https://api.quiet.md", "https://x.example/pair#short", &want.link(), "javascript:alert(1)"] {
+    for not in ["", "hello", "a b.example", "https://moonnotes.invalid", "https://x.example/pair#short", &want.link(), "javascript:alert(1)"] {
         assert_eq!(Connection::address_only(not), None, "{not}");
     }
 }
@@ -795,8 +795,8 @@ fn connection_links_are_read_every_way_they_come() {
 fn servers_connected_before_are_found_again() {
     let data = temp("known");
     assert!(known_servers(&data).is_empty());
-    // state left by two servers (a third is Quiet's own, not offered), none chosen any more
-    for h in ["quiet-sync.han.workers.dev", "sync.example.com", "api.quiet.md"] {
+    // state left by two servers (a third is MoonNotes's own, not offered), none chosen any more
+    for h in ["quiet-sync.han.workers.dev", "sync.example.com", "moonnotes.invalid"] {
         let d = data.join("cloud").join(h);
         vfs::create_dir_all(&d).unwrap();
         vfs::write(d.join("config.json"), b"{}").unwrap();
@@ -838,7 +838,7 @@ fn a_device_connects_with_the_key_and_another_with_a_pairing_code() {
     assert!(connect_in(&c3, cloud.clone(), &c, "ios").is_err());
     connect_in(&c3, cloud.clone(), &Connection { base: BASE.into(), secret: k.key }, "ios").unwrap();
     assert!(b.api(cloud.clone(), "ios").me().is_ok());
-    // Quiet's own service isn't one to connect to with a key.
+    // MoonNotes's own service isn't one to connect to with a key.
     let official = Arc::new(FakeCloud::new());
     let d_dir = temp("self-d");
     assert!(connect_in(&Home::at(&d_dir, BASE), official, &c, "macos").is_err());
@@ -876,9 +876,9 @@ fn the_server_chosen_is_kept_per_device() {
     select(&data, None).unwrap();
     select(&data, None).unwrap();
     assert_eq!(selected(&data), None);
-    // Back on Quiet's service, the own one is remembered to go back to.
+    // Back on MoonNotes's service, the own one is remembered to go back to.
     assert_eq!(last_own(&data).as_deref(), Some("https://quiet-sync.han.workers.dev"));
-    assert!(is_official("https://api.quiet.md") && is_official("https://staging.api.quiet.md") && !is_official("https://quiet-sync.han.workers.dev"));
+    assert!(is_official("https://moonnotes.invalid") && is_official("https://moonnotes.invalid") && !is_official("https://quiet-sync.han.workers.dev"));
     assert!(Home::at(&data, "https://quiet-sync.han.workers.dev").self_hosted());
 }
 
@@ -978,7 +978,7 @@ fn pause_takes_hold_in_the_middle_of_a_download_and_nothing_made_meanwhile_is_lo
     a.write("周报.md", "a");
     let lib = a.on(None).library;
     assert!(synced(&a.state()));
-    b.write(".quiet/format.json", "{}");
+    b.write(".moonnotes/format.json", "{}");
     b.home.update(|c| c.folders.push(Link { key: "k".into(), path: b.root.to_path_buf(), library: lib.clone(), merge: true, paused: false, apart: false })).unwrap();
     let http = Pausing::new(&cloud, "/v1/objects/batch", 1);
     let stop = http.stop.clone();
@@ -1072,7 +1072,7 @@ fn devices_converge_through_a_bad_network() {
         for n in &nets { n.calm.store(true, SeqCst); n.stop.store(false, SeqCst) }
         for (i, p) in pcs.iter().enumerate() { p.write(&format!("最后-{i}.md"), &format!("{seed} last {i}")) }
         for _ in 0..4 { for i in 0..3 { let r = sync(i); assert!(r.is_ok(), "seed {seed}: {r:?}"); } }
-        let all = |p: &Pc| p.files_raw().into_iter().filter(|(n, _)| !n.starts_with(".quiet/")).collect::<BTreeMap<_, _>>();
+        let all = |p: &Pc| p.files_raw().into_iter().filter(|(n, _)| !n.starts_with(".moonnotes/")).collect::<BTreeMap<_, _>>();
         let first = all(&pcs[0]);
         for p in &pcs[1..] { assert_eq!(all(p), first, "seed {seed}: {} differs from Mac", p.name) }
         for i in 0..3 { assert_eq!(first.get(&format!("最后-{i}.md")), Some(&format!("{seed} last {i}").into_bytes()), "seed {seed}") }
@@ -1298,7 +1298,7 @@ fn a_first_download_asks_several_requests_at_a_time() {
     for i in 0..300 { f.write(&format!(".assets/p{i:03}.png"), &pic(i)).unwrap() }
     let lib = a.on(None).library;
     assert!(synced(&a.state()));
-    b.write(".quiet/format.json", "{}");
+    b.write(".moonnotes/format.json", "{}");
     b.home.update(|c| c.folders.push(Link { key: "k".into(), path: b.root.to_path_buf(), library: lib.clone(), merge: true, paused: false, apart: false })).unwrap();
     let crowd = Crowd::new(&cloud, "/v1/objects/batch", 0);
     let r = sync_folder(&Run { http: crowd.clone(), ..b.run() }, &b.link(), &|| false, &|_, _, _, _| {});
@@ -1333,7 +1333,7 @@ fn a_first_download_fetches_the_next_batch_meanwhile_and_asks_for_nothing_twice(
         for i in 0..n { f.write(&format!("n{i:04}.md"), format!("第 {i} 篇").as_bytes()).unwrap() }
         let lib = a.on(None).library;
         assert!(synced(&a.state()));
-        b.write(".quiet/format.json", "{}");
+        b.write(".moonnotes/format.json", "{}");
         b.home.update(|c| c.folders.push(Link { key: "k".into(), path: b.root.to_path_buf(), library: lib.clone(), merge: true, paused: false, apart: false })).unwrap();
         let asked = Arc::new(Asked { cloud: cloud.clone(), shas: Default::default(), drop, n: Default::default() });
         let r = sync_folder(&Run { http: asked.clone(), ..b.run() }, &b.link(), &|| false, &|_, _, _, _| {});
@@ -1393,7 +1393,7 @@ fn an_older_service_is_asked_only_what_it_can_do() {
     assert!(!sp.libraries[0].types.known);
     let e = api.space_files("l", api::SpaceList::Files, None, api::SpaceSort::Size, 0, 8).unwrap_err();
     assert!(api::unsupported(&e), "{e}");
-    // clearing by file, time, deleted files or .quiet would clear it all there: refused before it is sent
+    // clearing by file, time, deleted files or .moonnotes would clear it all there: refused before it is sent
     for what in [api::ClearHistory { deleted: true, ..Default::default() }, api::ClearHistory { before: Some(1), ..Default::default() }, api::ClearHistory { paths: vec!["a.md".into()], ..Default::default() }] {
         assert!(api::unsupported(&api.clear("l", &what).unwrap_err()));
     }
@@ -1410,13 +1410,13 @@ fn an_older_service_is_asked_only_what_it_can_do() {
 fn a_folder_of_the_same_name_is_recognized_or_uploaded_apart() {
     let cloud = Arc::new(FakeCloud::new());
     let a = Pc::new(&cloud, "Mac");
-    a.write(".quiet/format.json", r#"{"format":6,"id":"f-1"}"#);
+    a.write(".moonnotes/format.json", r#"{"format":6,"id":"f-1"}"#);
     for i in 0..5 { a.write(&format!("n{i}.md"), &format!("note {i}")) }
     let lib = a.on(None).library;
     a.sync().unwrap();
     // 1. the same folder (its marker), here with other files: joined, the two put together
     let b = Pc::new(&cloud, "Preview");
-    b.write(".quiet/format.json", r#"{"format":6,"id":"f-1"}"#);
+    b.write(".moonnotes/format.json", r#"{"format":6,"id":"f-1"}"#);
     b.write("only-here.md", "new");
     let l = b.on(None);
     assert_eq!((l.library.as_str(), l.merge), (lib.as_str(), true));
@@ -1465,7 +1465,7 @@ fn folders_alike_by_most_of_their_files() {
 fn folders_here_pair_with_the_clouds_copies() {
     let cloud = Arc::new(FakeCloud::new());
     let a = Pc::new(&cloud, "Mac");
-    a.write(".quiet/format.json", r#"{"format":6,"id":"f-1"}"#);
+    a.write(".moonnotes/format.json", r#"{"format":6,"id":"f-1"}"#);
     for i in 0..5 { a.write(&format!("n{i}.md"), &format!("note {i}")) }
     let lib = a.on(None).library;
     a.sync().unwrap();
@@ -1473,7 +1473,7 @@ fn folders_here_pair_with_the_clouds_copies() {
     let free: Vec<&Library> = free.iter().collect();
     let ask = |pc: &Pc| pair(&pc.api(), &[("k".into(), pc.root.to_path_buf(), "Notes".into())], &free).remove("k");
     let same = Pc::new(&cloud, "Preview");
-    same.write(".quiet/format.json", r#"{"format":6,"id":"f-1"}"#);
+    same.write(".moonnotes/format.json", r#"{"format":6,"id":"f-1"}"#);
     same.write("only-here.md", "x");
     assert_eq!(ask(&same), Some(lib.clone()));
     let copy = Pc::new(&cloud, "Air");
@@ -1544,7 +1544,7 @@ fn a_plaintext_folder_is_encrypted_and_the_other_computer_goes_on() {
     a.write("a.md", "two");
     a.write("计划/b.md", "b");
     assert!(synced(&a.state()));
-    b.write(".quiet/format.json", "{}");
+    b.write(".moonnotes/format.json", "{}");
     b.on(Some(&format!("+{lib}")));
     assert!(synced(&b.state()));
     let (u, rk) = setup(&a.api(), DeviceKeys::generate(&a.id), "Mac").unwrap();

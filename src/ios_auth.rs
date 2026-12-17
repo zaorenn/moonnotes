@@ -6,7 +6,7 @@
 //! here ([`take_callback`]), and `signin::Mobile` trades it without a secret.
 //! Development builds without that client fall back to the desktop's sign-in:
 //! the answer on a 127.0.0.1 port, which then sends the sheet to
-//! `quietmd://signed-in` to close it.
+//! `moonnotes://signed-in` to close it.
 //!
 //! Only the browser part is here; Sign in with Apple has its own sheet (`ios_apple`).
 //!
@@ -24,8 +24,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 unsafe extern "C" {}
 
 /// The scheme the sheet closes on, and the page the port sends it to after the trade.
-pub const SCHEME: &str = "quietmd";
-pub const DONE_URL: &str = "quietmd://signed-in";
+pub const SCHEME: &str = "moonnotes";
+pub const DONE_URL: &str = "moonnotes://signed-in";
 
 thread_local! {
     /// The sheet up now and its presentation anchor (the session holds the anchor weakly).

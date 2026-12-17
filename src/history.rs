@@ -391,7 +391,7 @@ impl Workspace {
         self.restore_to(&id, &name, window, cx);
     }
 
-    /// In an agent's panel: another program (the agent, through the `quiet` CLI) changed the open
+    /// In an agent's panel: another program (the agent, through the `moonnotes` CLI) changed the open
     /// document and the editor took it in. 撤销 writes back what the editor held before, as
     /// 版本历史 › 恢复 would (versions are kept only every so often, so not the newest of them).
     #[cfg(target_family = "wasm")]
@@ -880,7 +880,7 @@ impl Workspace {
     }
 
     /// 撤回这一轮 / 撤回这次改动 on the selected cloud version: what it changed in this page undone,
-    /// later edits kept (history_ops::revert, as `quiet revert`); written back as one edit, so ⌘Z takes it back.
+    /// later edits kept (history_ops::revert, as `moonnotes revert`); written back as one edit, so ⌘Z takes it back.
     /// Where later edits touch the same blocks nothing is written until 仍然撤回 (`take`).
     #[cfg(not(target_family = "wasm"))]
     pub fn undo_cloud(&mut self, round: bool, take: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -946,7 +946,7 @@ pub(crate) fn spaced(name: &str) -> String {
 
 /// `who` (as `history_ops::who_of` words it) for a commit this computer made: without the device,
 /// which every row would repeat; 你 when the device was all it said. By name as well as id: a cloud
-/// session kept apart (`QUIET_CLOUD_HOME`) has an id of its own on the same computer.
+/// session kept apart (`MOONNOTES_CLOUD_HOME`) has an id of its own on the same computer.
 #[cfg(not(target_family = "wasm"))]
 pub(crate) fn here(c: &fdl_core::git_export::Commit, who: String) -> String {
     let d = fdl_core::store::device();

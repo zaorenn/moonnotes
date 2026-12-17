@@ -1,6 +1,6 @@
 //! 扫码 on iOS (pairing a device for end-to-end encryption, cloud-e2ee.md §6.3): a full-screen camera
 //! (AVCaptureSession with a QR metadata output, its preview layer filling a view controller), a
-//! close button and one line saying what to point it at. A `quietmd://` code it reads goes to the
+//! close button and one line saying what to point it at. A `moonnotes://` code it reads goes to the
 //! app as a link does (UIApplication's openURL to our own scheme, back through the scene's URL
 //! contexts), the same way as when the system Camera app opens one; anything else is let go.
 //!
@@ -188,7 +188,7 @@ extern "C-unwind" fn read(_this: &AnyObject, _sel: Sel, _output: *mut AnyObject,
             s.as_ref().map(|s| s.to_string())
         })
     };
-    let Some(code) = code.filter(|c| c.get(..10).is_some_and(|p| p.eq_ignore_ascii_case("quietmd://"))) else { return };
+    let Some(code) = code.filter(|c| c.get(..10).is_some_and(|p| p.eq_ignore_ascii_case("moonnotes://"))) else { return };
     crate::phone::haptic(crate::phone::Haptic::Medium);
     dismiss();
     let Some(app_cls) = AnyClass::get(c"UIApplication") else { return };

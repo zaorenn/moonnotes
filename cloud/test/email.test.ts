@@ -16,7 +16,7 @@ function mailer(fail = false) {
 
 let n = 0;
 const ip = () => `100.64.0.${++n}`;
-const post = (env: any, path: string, b: unknown, from = ip()) => api.fetch(new Request(`https://api.test${path}`, { method: "POST", headers: { "Quiet-Protocol": "1", "Content-Type": "application/json", "CF-Connecting-IP": from }, body: JSON.stringify(b) }), env, ctx());
+const post = (env: any, path: string, b: unknown, from = ip()) => api.fetch(new Request(`https://api.test${path}`, { method: "POST", headers: { "MoonNotes-Protocol": "1", "Content-Type": "application/json", "CF-Connecting-IP": from }, body: JSON.stringify(b) }), env, ctx());
 const start = (env: any, email: string, from?: string) => post(env, "/v1/auth/email/start", { email }, from);
 const verify = (env: any, email: string, code: string, from?: string) => post(env, "/v1/auth/email/verify", { email, code, device_id: "d-email", device_name: "Mac", platform: "macos" }, from);
 const message = async (r: Response) => ((await r.json()) as any).error?.message;
@@ -30,7 +30,7 @@ describe("signing in with an email code", () => {
     expect(m.sent).toHaveLength(1);
     const code = m.last();
     expect(m.sent[0].to).toBe("new.person@example.com");
-    expect(m.sent[0].from).toEqual({ email: "no-reply@quiet.md", name: "Quiet" });
+    expect(m.sent[0].from).toEqual({ email: "no-reply@MoonNotes", name: "MoonNotes" });
     expect(m.sent[0].text).toContain(code);
     expect(m.sent[0].html).toContain(code);
     expect(m.sent[0].text).toContain("验证码");
@@ -177,7 +177,7 @@ describe("signing in with an email code", () => {
     const user = await userOf(token);
     await start(m.env, "other-address@example.com");
     const code = m.last();
-    const link = (b: unknown) => api.fetch(new Request("https://api.test/v1/me/sign-ins", { method: "POST", headers: { "Quiet-Protocol": "1", Authorization: `Bearer ${token}` }, body: JSON.stringify(b) }), m.env, ctx());
+    const link = (b: unknown) => api.fetch(new Request("https://api.test/v1/me/sign-ins", { method: "POST", headers: { "MoonNotes-Protocol": "1", Authorization: `Bearer ${token}` }, body: JSON.stringify(b) }), m.env, ctx());
     const wrong = await link({ provider: "email", email: "other-address@example.com", code: code === "000000" ? "111111" : "000000" });
     expect(wrong.status).toBe(401);
     const ok = await link({ provider: "email", email: "Other-Address@example.com", code });

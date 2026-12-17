@@ -1,5 +1,5 @@
 //! Settings › Sync › a synced folder's 镜像到 Git 仓库 (docs/design/history-and-sync.md §6.2, as
-//! `quiet sync mirror`): its ⋯ opens a form under the folder's row (the repository's https address,
+//! `moonnotes sync mirror`): its ⋯ opens a form under the folder's row (the repository's https address,
 //! the branch, an access token kept in the keychain); saved, it pushes, and from then on a line under
 //! the row says where to and when it last pushed, with 立即推送. A sync that moved the folder pushes it
 //! again, at most once a minute; a push that failed waits for the next change or 重试. One way only:
@@ -180,7 +180,7 @@ impl Workspace {
     }
 
     /// 保存并推送: the address made `https://…/name.git`, the token into the keychain, then a push. A
-    /// new address or branch starts the local copy over (as `quiet sync mirror URL`).
+    /// new address or branch starts the local copy over (as `moonnotes sync mirror URL`).
     fn save_mirror(&mut self, key: &str, cx: &mut Context<Self>) {
         let Some(place) = Cloud::mirror_place(cx) else { return };
         let Some(f) = cx.global::<Mirrors>().form.as_ref().filter(|f| f.key == key) else { return };

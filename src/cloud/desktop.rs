@@ -218,7 +218,7 @@ fn adopt_downloads(cx: &mut App) {
     let mut linked = vec![];
     rt.joining.retain(|(path, lib)| {
         let Some(key) = store.folder_of_path(path) else { return true };
-        // Its first sync brings the library down (put together with the `.quiet/` Quiet just made there).
+        // Its first sync brings the library down (put together with the `.moonnotes/` MoonNotes just made there).
         let link = Link { key: key.clone(), path: path.clone(), library: lib.clone(), merge: true, paused: false, apart: false };
         if let Err(e) = home.update(|c| { c.folders.retain(|x| x.key != key); c.former.remove(&key); c.folders.push(link) }) { runtime::log(&format!("cloud: {e}")); return true }
         linked.push(key);
@@ -494,10 +494,10 @@ pub fn sign_out(everywhere: bool, cx: &mut App) {
         }
         if let Err(e) = local::sign_out(&home, http, local::platform()) { runtime::log(&format!("cloud: sign out: {e}")) }
     });
-    // A phone's sign-in page has no choice of server: off one's own server it is Quiet's again (its
+    // A phone's sign-in page has no choice of server: off one's own server it is MoonNotes's again (its
     // Google and Apple buttons go there), and 使用自己的服务器 connects back.
     if super::sync_first() && rt.home.self_hosted() {
-        match local::select(&rt.home.data, None) { Ok(()) => rt.switch(&local::official_base()), Err(e) => runtime::log(&format!("cloud: back to Quiet's service: {e}")) }
+        match local::select(&rt.home.data, None) { Ok(()) => rt.switch(&local::official_base()), Err(e) => runtime::log(&format!("cloud: back to MoonNotes's service: {e}")) }
     }
     changed(cx)
 }
@@ -602,7 +602,7 @@ pub fn separate(key: &str, cx: &mut App) {
         let _ = local::turn_off(&home, &key);
         let mut api = home.api(http, local::platform());
         api.token = Some(token);
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Quiet".into());
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "MoonNotes".into());
         let r = local::turn_on(&home, &api, &key, &path, &name, Some(""));
         let _ = tx.send(Event::Linked(key, r));
     });
@@ -617,7 +617,7 @@ pub fn sync_log(key: &str, cx: &App) -> String {
     let mut out = match &rt.server {
         Some(s) if rt.home.self_hosted() => format!("server: self-hosted {} ({}, {})\n", s.version, s.storage, s.region),
         _ if rt.home.self_hosted() => "server: self-hosted\n".to_string(),
-        _ => "server: quiet.md\n".to_string(),
+        _ => "server: MoonNotes\n".to_string(),
     };
     match fdl_core::remote::engine::State::load(&rt.home.state_dir(key)) {
         Ok(st) => {
@@ -630,7 +630,7 @@ pub fn sync_log(key: &str, cx: &App) -> String {
     out += "\nlog:\n";
     let home = dirs::home_dir().map(|h| h.display().to_string()).filter(|h| h.len() > 1);
     let log = std::fs::read_to_string(crate::logging::path()).unwrap_or_default();
-    let lines: Vec<&str> = log.lines().filter(|l| l.contains("cloud") || l.contains("sync") || l.starts_with("PANIC") || l.contains("start Quiet")).collect();
+    let lines: Vec<&str> = log.lines().filter(|l| l.contains("cloud") || l.contains("sync") || l.starts_with("PANIC") || l.contains("start MoonNotes")).collect();
     for l in &lines[lines.len().saturating_sub(200)..] {
         out += &match &home { Some(h) => l.replace(h.as_str(), "~"), None => l.to_string() };
         out.push('\n');
@@ -650,7 +650,7 @@ pub fn pause(key: &str, paused: bool, cx: &mut App) {
 pub fn saved(file: &Path, cx: &mut App) { if let Some(rt) = the(cx) { rt.saved(file) } }
 pub fn watched(file: &Path, cx: &mut App) -> bool { the(cx).is_some_and(|rt| rt.watched(file)) }
 pub fn focused(cx: &mut App) {
-    // `quiet sync on|off` meanwhile
+    // `moonnotes sync on|off` meanwhile
     if let Some(rt) = the(cx) && rt.token.is_some() && local::switched_off(&rt.home.data) != rt.off { switched(!rt.off, cx) }
     if let Some(rt) = the(cx) && !rt.off {
         rt.pull_on_focus();
@@ -995,7 +995,7 @@ pub fn merge_first(key: &str, cx: &mut App) {
 }
 
 /// Folder `key`'s conflict records read again (`conflict::pending`, which follows files moved
-/// outside Quiet), and the files they are on for the sidebar.
+/// outside MoonNotes), and the files they are on for the sidebar.
 fn recount(key: &str, cx: &mut App) {
     let list = top_path(key, cx).map(|root| conflict::pending(&Home::new().data, key, &root)).unwrap_or_default();
     let c = cx.global_mut::<Cloud>();
@@ -1092,7 +1092,7 @@ pub fn synced_commit(key: &str, cx: &mut App) -> Option<String> {
     fdl_core::remote::engine::State::load(&rt.home.state_dir(key)).ok()?.commit
 }
 
-/// Push folder `key`'s mirror now: its cloud history exported, what is new pushed (as `quiet sync mirror --now`).
+/// Push folder `key`'s mirror now: its cloud history exported, what is new pushed (as `moonnotes sync mirror --now`).
 pub fn mirror_push(key: &str, root: PathBuf, force: bool, cx: &mut App) -> Task<anyhow::Result<fdl_core::mirror::Report>> {
     let r = run_for(key, cx);
     let key = key.to_string();
@@ -1131,7 +1131,7 @@ fn setup(s: Option<Setup>, cx: &mut App) { if let Some(rt) = the(cx) { rt.setup 
 fn setup_failed(m: impl Into<String>) -> Event { Event::Setup(Some(Setup::Failed { message: m.into() })) }
 
 /// Connects to a server of the person's own with its link (or address and key), pasted or from a
-/// `quietmd://…connect=` link: pairs off the main thread, then syncs with it from now on.
+/// `moonnotes://…connect=` link: pairs off the main thread, then syncs with it from now on.
 pub fn connect(text: &str, cx: &mut App) {
     let Some(c) = local::Connection::parse(text) else {
         // the server's address alone: what's missing and where to get it, not 「这不是链接」
@@ -1161,7 +1161,7 @@ fn connect_error(e: &Error, base: &str) -> String {
     }
 }
 
-/// Deploys Quiet's sync server to the person's Cloudflare account with `token` (Settings › Sync ›
+/// Deploys MoonNotes's sync server to the person's Cloudflare account with `token` (Settings › Sync ›
 /// 自己的服务器 › 部署到 Cloudflare), then connects this computer to it; the token is kept for upgrades.
 pub fn deploy(token: &str, domain: Option<String>, cx: &mut App) {
     use fdl_core::remote::cloud::deploy::{self, Options, Step};
@@ -1238,12 +1238,12 @@ pub fn rotate_key(cx: &mut App) {
     });
 }
 
-/// Brings the server to this version of Quiet with the Cloudflare token kept at deploying (升级服务器).
+/// Brings the server to this version of MoonNotes with the Cloudflare token kept at deploying (升级服务器).
 pub fn upgrade_server(cx: &mut App) {
     use fdl_core::remote::cloud::deploy;
     let Some(rt) = the(cx) else { return };
     let home = rt.home.clone();
-    let Some(token) = home.cloudflare_token() else { return toast(cx, crate::design::ToastTone::Error, crate::settings::tr("这台电脑没有保存 Cloudflare 令牌。在部署它的电脑上升级，或者用命令行 quiet sync upgrade-server。", "This computer has no Cloudflare token saved. Upgrade from the computer that deployed it, or with quiet sync upgrade-server.").into()) };
+    let Some(token) = home.cloudflare_token() else { return toast(cx, crate::design::ToastTone::Error, crate::settings::tr("这台电脑没有保存 Cloudflare 令牌。在部署它的电脑上升级，或者用命令行 moonnotes sync upgrade-server。", "This computer has no Cloudflare token saved. Upgrade from the computer that deployed it, or with moonnotes sync upgrade-server.").into()) };
     let Some(name) = deploy::worker_name(&home.base).or_else(|| home.load().worker.clone()) else { return };
     let (http, own, tx) = (rt.http_to(deploy::API), rt.http.clone(), rt.events.clone());
     runtime::background("cloud-upgrade", move || {
@@ -1260,10 +1260,10 @@ pub fn upgrade_server(cx: &mut App) {
     });
 }
 
-/// Goes back to Quiet's service (None) or to a server of one's own connected before; each keeps its folders.
+/// Goes back to MoonNotes's service (None) or to a server of one's own connected before; each keeps its folders.
 pub fn use_server(base: Option<&str>, cx: &mut App) {
     let Some(rt) = the(cx) else { return };
-    // Quiet's service already: only the setup shown goes.
+    // MoonNotes's service already: only the setup shown goes.
     if base.is_none() && !rt.home.self_hosted() { return setup(None, cx) }
     if let Err(e) = local::select(&rt.home.data, base) { return toast(cx, crate::design::ToastTone::Error, e.to_string()) }
     let base = base.map(String::from).unwrap_or_else(local::official_base);

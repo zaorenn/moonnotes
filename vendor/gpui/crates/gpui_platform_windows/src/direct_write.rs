@@ -77,7 +77,7 @@ struct FontInfo {
     font_collection: IDWriteFontCollection1,
 }
 
-/// quiet.md: public for the app's tests that shape with DirectWrite (src/emoji_style.rs).
+/// MoonNotes: public for the app's tests that shape with DirectWrite (src/emoji_style.rs).
 pub struct DirectWriteTextSystem {
     components: DirectWriteComponents,
     state: RwLock<DirectWriteState>,
@@ -85,7 +85,7 @@ pub struct DirectWriteTextSystem {
 
 struct DirectWriteComponents {
     locale: HSTRING,
-    // quiet.md: the locale text formats are made with (`cjk_text_locale`).
+    // MoonNotes: the locale text formats are made with (`cjk_text_locale`).
     text_locale: HSTRING,
     factory: IDWriteFactory5,
     in_memory_loader: IDWriteInMemoryFontFileLoader,
@@ -123,7 +123,7 @@ impl DirectWriteTextSystem {
         Self::with_text_locale(None)
     }
 
-    /// quiet.md: `text_locale` overrides the one `cjk_text_locale` picks (tests).
+    /// MoonNotes: `text_locale` overrides the one `cjk_text_locale` picks (tests).
     fn with_text_locale(text_locale: Option<&str>) -> Result<Self> {
         let factory: IDWriteFactory5 = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)? };
         // The `IDWriteInMemoryFontFileLoader` here is supported starting from
@@ -186,7 +186,7 @@ impl DirectWriteTextSystem {
 }
 
 impl PlatformTextSystem for DirectWriteTextSystem {
-    // quiet.md: DirectWrite's outline at the design size (font units), y
+    // MoonNotes: DirectWrite's outline at the design size (font units), y
     // flipped up; simulated oblique and bold come with the font face.
     fn glyph_outline(&self, font_id: FontId, glyph_id: GlyphId) -> Option<Vec<GlyphOutlineCmd>> {
         let state = self.state.read();
@@ -380,7 +380,7 @@ impl DirectWriteState {
             let font_set = &system_font_collection.GetFontSet()?;
             let mut unicode_ranges = Vec::new();
             for family_name in fallback_list {
-                // quiet.md: by any of the family's names (`matching_fonts`).
+                // MoonNotes: by any of the family's names (`matching_fonts`).
                 let Some((fonts, family_name)) = matching_fonts(
                     system_font_collection,
                     font_set,
@@ -451,7 +451,7 @@ impl DirectWriteState {
             gpui::font_name_with_fallbacks_shared(&family, &system_ui_font_name)
         };
         let fontset = unsafe { collection.GetFontSet().log_err()? };
-        // quiet.md: by any of the family's names (`matching_fonts`).
+        // MoonNotes: by any of the family's names (`matching_fonts`).
         let (font, font_family_h) = unsafe {
             matching_fonts(collection, &fontset, family.as_str(), font_weight_to_dwrite(weight), font_style_to_dwrite(style))?
         };
@@ -460,7 +460,7 @@ impl DirectWriteState {
             let res = maybe!({
                 let font_face_ref = unsafe { font.GetFontFaceReference(index).log_err()? };
                 let font_face = unsafe { font_face_ref.CreateFontFace().log_err()? };
-                // quiet.md: synthetic bold for bold text in a family whose heaviest face is well
+                // MoonNotes: synthetic bold for bold text in a family whose heaviest face is well
                 // short of it (霞鹜文楷 stops at Medium; 小赖, 朱雀仿宋 have only a Regular), as
                 // the macOS side does (gpui_platform_apple `embolden`) and Word and browsers do.
                 let font_face = unsafe {
@@ -688,12 +688,12 @@ impl DirectWriteState {
                 break_ligatures = !break_ligatures;
             }
 
-            // quiet.md: an emoji sequence goes to Segoe UI Emoji whole. DirectWrite falls back
+            // MoonNotes: an emoji sequence goes to Segoe UI Emoji whole. DirectWrite falls back
             // character by character, so a part the line's font has stays in it and the
             // sequence comes apart: a keycap's digit, # or * apart from its U+20E3 (a 4 struck
             // over a keycap drawn in another font, "444"), a ZWJ family's joiners splitting it
             // into its people, drawn over each other; ©️'s © as text. A run already in an emoji
-            // font (Quiet's pictures) keeps it.
+            // font (MoonNotes's pictures) keeps it.
             for seq in emoji_sequences(text) {
                 let mut at = 0usize;
                 let Some(run) = font_runs.iter().find(|r| { at += r.len; seq.start < at }) else { continue };
@@ -706,7 +706,7 @@ impl DirectWriteState {
 
             self.index_converter.reset(text);
             self.run_order_scratch.clear();
-            // quiet.md: a line that opens with a right-to-left letter reads right
+            // MoonNotes: a line that opens with a right-to-left letter reads right
             // to left, so neutral characters and embedded left-to-right words
             // take their places as on macOS (CoreText picks the paragraph
             // direction from the text). A finite width keeps the run origins
@@ -1345,9 +1345,9 @@ struct RendererContext<'t, 'a, 'b> {
     width: f32,
 }
 
-/// quiet.md: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
+/// MoonNotes: characters of right-to-left scripts (Hebrew, Arabic, Syriac,
 /// Thaana, N'Ko and their presentation forms), as in `gpui::line_layout`.
-/// quiet.md: the byte ranges of the emoji sequences in `text` that per-character fallback would
+/// MoonNotes: the byte ranges of the emoji sequences in `text` that per-character fallback would
 /// split (`layout_line_without_separators`): an emoji-capable character with a presentation
 /// selector (FE0F), a keycap mark, skin tones, tags, or ZWJ and the emoji it joins. Flags (two
 /// regional indicators) aren't: Segoe UI Emoji draws them as letters anyway. ZWJ between letters
@@ -1832,7 +1832,7 @@ fn font_face_to_font(font_face: &IDWriteFontFace3, locale: &HSTRING) -> Option<F
     let family_name = get_name(localized_family_name, locale).log_err()?;
     let weight = unsafe { font_face.GetWeight() };
     let style = unsafe { font_face.GetStyle() };
-    // quiet.md: a face DirectWrite emboldened (bold text in a family with no bold face) is
+    // MoonNotes: a face DirectWrite emboldened (bold text in a family with no bold face) is
     // bold, so the face found for it is emboldened too (`make_font_from_font_collection`).
     let bold = unsafe { font_face.GetSimulations().0 & DWRITE_FONT_SIMULATIONS_BOLD.0 != 0 };
     let weight = font_weight_from_dwrite(weight);
@@ -1907,7 +1907,7 @@ const fn make_direct_write_tag(tag_name: &str) -> DWRITE_FONT_FEATURE_TAG {
 }
 
 #[inline]
-/// quiet.md: the fonts of `family` in `fontset`, and the name that found
+/// MoonNotes: the fonts of `family` in `fontset`, and the name that found
 /// them. A font set matches a family by its name in this system's language
 /// only, so on a Chinese Windows "Microsoft YaHei" finds nothing (微软雅黑
 /// does), and a family saved on an English system or a Mac would quietly be
@@ -1936,7 +1936,7 @@ unsafe fn matching_fonts(
         .find_map(|other| find(&other).map(|fonts| (fonts, other)))
 }
 
-/// quiet.md: the other names, in every language, of the family one of whose
+/// MoonNotes: the other names, in every language, of the family one of whose
 /// names is `family` (`other_names`): the collection's own lookup first,
 /// else every family's names.
 unsafe fn family_names(collection: &IDWriteFontCollection1, family: &str) -> Vec<String> {
@@ -1951,7 +1951,7 @@ unsafe fn family_names(collection: &IDWriteFontCollection1, family: &str) -> Vec
     other_names(family, (0..count).filter_map(|i| unsafe { collection.GetFontFamily(i) }.ok()).map(names_of))
 }
 
-/// quiet.md: every name in `names`, whatever its language.
+/// MoonNotes: every name in `names`, whatever its language.
 unsafe fn all_names(names: &IDWriteLocalizedStrings) -> Vec<String> {
     (0..unsafe { names.GetCount() })
         .filter_map(|i| {
@@ -1963,7 +1963,7 @@ unsafe fn all_names(names: &IDWriteLocalizedStrings) -> Vec<String> {
         .collect()
 }
 
-/// quiet.md: of the families' names (each family's in all its languages),
+/// MoonNotes: of the families' names (each family's in all its languages),
 /// those of the first family `family` is one of, ignoring case, other than
 /// `family` itself and each once: what to look for when `family` finds nothing.
 fn other_names(family: &str, families: impl IntoIterator<Item = Vec<String>>) -> Vec<String> {
@@ -1981,7 +1981,7 @@ fn other_names(family: &str, families: impl IntoIterator<Item = Vec<String>>) ->
     out
 }
 
-/// quiet.md: the locale DirectWrite lays text out in, which decides the face
+/// MoonNotes: the locale DirectWrite lays text out in, which decides the face
 /// its system fallback draws Han characters with (#529). The user's regional
 /// format alone is not enough: on an English Windows it is en-US, and Han
 /// fell to a face with Japanese or Traditional forms, so Simplified Chinese
@@ -2204,7 +2204,7 @@ mod tests {
         Ok(())
     }
 
-    /// quiet.md (#529): on an English Windows Han falls back to a Simplified
+    /// MoonNotes (#529): on an English Windows Han falls back to a Simplified
     /// Chinese face, not to one with Japanese or Traditional forms.
     #[test]
     fn han_falls_back_to_a_simplified_chinese_face() -> Result<()> {
@@ -2764,7 +2764,7 @@ mod tests {
     }
 }
 
-/// quiet.md: collects `GetGlyphRunOutline`'s figures (y down) as
+/// MoonNotes: collects `GetGlyphRunOutline`'s figures (y down) as
 /// `GlyphOutlineCmd`s (y up).
 #[implement(windows::Win32::Graphics::Direct2D::Common::ID2D1SimplifiedGeometrySink)]
 struct OutlineSink {

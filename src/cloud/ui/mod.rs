@@ -31,7 +31,7 @@ use std::rc::Rc;
 pub enum Act {
     SignIn,
     SignInApple,
-    /// A code sent to the email (the app's dialog; app.quiet.md's page on the web).
+    /// A code sent to the email (the app's dialog; moonnotes.invalid's page on the web).
     SignInEmail,
     /// Sign in again after the session ran out, the way the account signed in (Google when unknown).
     SignInAgain,
@@ -112,9 +112,9 @@ pub enum Act {
     Merge(String),
     /// A file in a top-level folder (key, path in it) shown in the file manager.
     Reveal(String, String),
-    /// Get the new version of Quiet.
+    /// Get the new version of MoonNotes.
     Update,
-    /// Sync with Quiet's service (its account).
+    /// Sync with MoonNotes's service (its account).
     UseOfficial,
     /// Sync with a server of one's own: the one connected before, or connecting to or deploying one.
     UseOwn,
@@ -203,7 +203,7 @@ pub fn error_text(e: &fdl_core::remote::Error) -> String {
         E::NotFound(_) => tr("云端找不到要处理的内容，可能已经删除了。", "That isn’t in the cloud any more; it may have been removed."),
         E::RateLimited { .. } => tr("操作太频繁了，稍等一会儿再试。", "Too many requests. Wait a moment and try again."),
         E::Quota(_) => tr("云端空间不够了。", "Your cloud storage is full."),
-        E::Upgrade => tr("请更新 Quiet 后继续同步。", "Update Quiet to keep syncing."),
+        E::Upgrade => tr("请更新 MoonNotes 后继续同步。", "Update MoonNotes to keep syncing."),
         E::Local(_) => tr("这台设备上的文件读写失败。", "Files on this device couldn’t be read or written."),
         E::Locked(_) => tr("这个文件夹已端到端加密，先在这台设备上解锁。", "This folder is end-to-end encrypted. Unlock it on this device first."),
         E::Rejected | E::Other(_) => tr("云端出了点问题，稍后再试。", "Something went wrong in the cloud. Try again later."),
@@ -312,7 +312,7 @@ pub fn reason(f: &FolderSync, r: &Reason, quota: Option<u64>) -> (String, Vec<Fi
             tr("登录已过期。改动先保存在这台电脑上，重新登录后自动补传。", "Your sign-in has expired. Changes stay on this computer and upload once you sign in again.").to_string(),
             vec![fix(tr("重新登录", "Sign in again"), Act::SignIn, true)],
         ),
-        Reason::Upgrade => (tr("请更新 Quiet 以继续同步。", "Update Quiet to keep syncing.").to_string(), vec![fix(tr("更新", "Update"), Act::Update, true)]),
+        Reason::Upgrade => (tr("请更新 MoonNotes 以继续同步。", "Update MoonNotes to keep syncing.").to_string(), vec![fix(tr("更新", "Update"), Act::Update, true)]),
         Reason::FirstChoice => (
             tr("这个文件夹和云端的同名文件夹里都有文件。可以把两边合到一起，也可以把云端的下载到一个新文件夹。", "This folder and the one in the cloud with the same name both have files. Put them together, or download the cloud one into a new folder.").to_string(),
             vec![fix(tr("合到一起", "Put them together"), Act::Merge(key.clone()), true),
@@ -455,7 +455,7 @@ impl Workspace {
             Act::OpenFile(key, path) => {
                 if let Some((_, dir)) = self.store.top_keys_dirs().into_iter().find(|(k, _)| *k == key) {
                     let p = dir.join(&path);
-                    // a file under a top-level folder that is inside another one (Quiet Notes and Quiet Notes/Han Meimei) has
+                    // a file under a top-level folder that is inside another one (MoonNotes Notes and MoonNotes Notes/Han Meimei) has
                     // a row in each: the one of `key`'s, where its records and bars are
                     let ids: Vec<String> = self.entries.iter().map(|e| e.id.clone()).filter(|id| self.store.file_path(id).is_some_and(|f| f == p)).collect();
                     let id = ids.iter().find(|id| self.store.top_of(id).as_deref() == Some(key.as_str())).or(ids.first()).cloned();
@@ -536,7 +536,7 @@ impl Workspace {
             Act::SaveLink(link) => {
                 let base = fdl_core::remote::cloud::local::Connection::parse(&link).map(|c| c.base).unwrap_or_default();
                 let text = own::link_file(&link, &base);
-                let name = crate::localized_format!("Quiet 服务器连接链接（{}）.txt", "Quiet server link ({}).txt", own::host(&base));
+                let name = crate::localized_format!("MoonNotes 服务器连接链接（{}）.txt", "MoonNotes server link ({}).txt", own::host(&base));
                 let picked = crate::devtools::take_pick().and_then(|p| p.into_iter().next());
                 let docs = dirs::document_dir().or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"))).unwrap_or_default();
                 let prompt = picked.is_none().then(|| cx.prompt_for_new_path(&docs, Some(&name)));

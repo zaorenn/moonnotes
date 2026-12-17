@@ -1,10 +1,10 @@
 # 数据统计与埋点体系
 
-这份文档规定 Quiet 统计什么、怎么统计、哪些永远不统计。新增任何统计项之前先读它。
+这份文档规定 MoonNotes 统计什么、怎么统计、哪些永远不统计。新增任何统计项之前先读它。
 
 文中「**批注**」写的是这样定的理由和要注意的坑，给以后改这套体系的人看。
 
-- 现有实现：桌面端 `src/usage.rs`，命令行 `crates/cli/src/usage.rs`，服务端 `services/stats`，看板 stats.quiet.md（代码不在本仓库）。
+- 现有实现：桌面端 `src/usage.rs`，命令行 `crates/cli/src/usage.rs`，服务端 `services/stats`，看板 moonnotes.invalid（代码不在本仓库）。
 - CLI 统计的细节见 [CLI.md](CLI.md)「使用统计」一节。
 
 ---
@@ -32,12 +32,12 @@
 2. **一台设备一个随机 ID，各个端分开。** ID 是本地生成的 UUID v4，不和账号、硬件、IP 挂钩。应用和 CLI 各用各的 ID，以后的网页端和 iOS 也一样。
 3. **服务端不存 IP。** Worker 从 Cloudflare 的统计接口读到 IP 后，只在内存里用来按天去重，不写进数据库。安装 ID 的上报接口不读也不存 IP。
 4. **在本地按天汇总，按天上报。** 不做实时事件流，不记时间戳和操作顺序。上报只有「哪天、某个计数是多少」。当天的计数当天就会先发一个「至今」的值，之后再发更大的值把它补齐（见批注 4b）；服务端按 `(天, 安装)` 只留一行，取较大的计数，收到时间只存日期。
-5. **一个开关管全部，关掉就把本地数据清空。** 开关在「设置 › 网络与隐私 › 匿名使用统计」。设置了 `DO_NOT_TRACK`、`QUIET_NO_TELEMETRY`，或者在 CI、测试库、开发版和预览版里，一律不统计。
+5. **一个开关管全部，关掉就把本地数据清空。** 开关在「设置 › 网络与隐私 › 匿名使用统计」。设置了 `DO_NOT_TRACK`、`MOONNOTES_NO_TELEMETRY`，或者在 CI、测试库、开发版和预览版里，一律不统计。
 6. **不接第三方统计 SDK。** 只用自己的 Worker 加 D1。
 7. **所有字段在开源仓库里都能查到。** 客户端发什么、服务端收什么，都在代码和这份文档里写明。服务端只收登记过的计数名，没登记的整份丢弃。
 8. **只用固定的几档值。** 能分组的维度只能是有限的枚举（系统、版本、语言、数量分档）。任何自由文本都不能当维度。
 
-> **批注 1–2**：用户能信任 Quiet，靠的是「笔记就是普通文件，默认不联网」（README 的说法）。统计是其中的例外，所以必须小到用户看了说明就能放心。随机 ID 而不是硬件指纹，是为了让关闭开关能真正把人「忘掉」：本地 ID 一删，服务端就再也连不上以前的记录。
+> **批注 1–2**：用户能信任 MoonNotes，靠的是「笔记就是普通文件，默认不联网」（README 的说法）。统计是其中的例外，所以必须小到用户看了说明就能放心。随机 ID 而不是硬件指纹，是为了让关闭开关能真正把人「忘掉」：本地 ID 一删，服务端就再也连不上以前的记录。
 >
 > **批注 4**：不做事件流是这套体系最重要的取舍。代价是没法分析「点了 A 之后点 B」这样的路径。换来的是：上报体积小，绝大多数分析能在服务端用 SQL 算完，也不可能还原出某个人的操作过程。如果哪天真的需要分析路径，应该做一次性的、用户明确同意的调研，而不是放进默认开启的统计里。
 >
@@ -59,8 +59,8 @@
 
 | 来源 | 粒度 | 去重方式 | 回答 | 局限 |
 |---|---|---|---|---|
-| Cloudflare：download.quiet.md | 每天 | IP | 下载（Q3）、检查更新的设备（Q1 的旧口径） | 只保留 31 天；按 IP 去重，换网络会多算；免费套餐看不到来源和查询参数 |
-| Cloudflare：quiet.md 首页 | 每天 | IP | 官网访客（Q3） | 同上；走代理的显示成代理所在地 |
+| Cloudflare：moonnotes.invalid | 每天 | IP | 下载（Q3）、检查更新的设备（Q1 的旧口径） | 只保留 31 天；按 IP 去重，换网络会多算；免费套餐看不到来源和查询参数 |
+| Cloudflare：MoonNotes 首页 | 每天 | IP | 官网访客（Q3） | 同上；走代理的显示成代理所在地 |
 | GitHub | 每天一次快照 | 无 | Release 下载、star、fork | 只有累计值；某天采集失败会缺一天 |
 | 应用上报 `/v1/app`（0.2.0 起） | 每天 × 安装 ID | 安装 ID | 日活、周活、月活、打开次数、新安装、留存、版本（Q1、Q2、Q6） | 只覆盖 0.2.0 及以后、开着统计的安装。0.2.3 及以前：一天的数据要等下次打开才发，晚到 1 到 2 天，只打开过一次的安装永远不出现；0.2.4 起当天就发（批注 4b），只漏掉 10 秒内就关掉、或一直没联网的 |
 | CLI 上报 `/v1/cli` | 每天 × 安装 ID | 安装 ID | CLI 用户、调用次数、命令分布 | 同上 |
@@ -104,7 +104,7 @@
 现在的 v1 是两套专用字段：应用发 `opens`，CLI 发 `runs`、`errors`、`commands`。要统计更多东西，就得把协议改成通用的「计数表」。v1 继续收，不影响老版本。
 
 ```jsonc
-POST https://telemetry.quiet.md/v2/report
+POST https://moonnotes.invalid/v2/report
 {
   "v": 2,
   "surface": "app",              // app | cli | web | ios
@@ -189,7 +189,7 @@ POST https://telemetry.quiet.md/v2/report
 | P2 | 协议 v2 和登记表，加第 6.1、6.4 节（激活、规模、环境），设置页的说明链接到登记表 | 是，下一版 | 待做 |
 | P3 | 第 6.2、6.3 节（功能使用、质量），看板加「功能渗透率」「各版本质量」 | 是 | 待做 |
 | P4 | 网页端、iOS 接入同一套协议（`surface` 不同）；云同步服务端的账号数、同步量等服务端指标 | 是 | 待做 |
-| P5 | 下载来源归因：README、各平台帖子、官网各用不同的下载路径（如 `download.quiet.md/r/<渠道>/…` 重定向到 latest），Cloudflare 按路径就能区分来源 | 否（改链接和 Worker） | 待做 |
+| P5 | 下载来源归因：README、各平台帖子、官网各用不同的下载路径（如 `moonnotes.invalid/r/<渠道>/…` 重定向到 latest），Cloudflare 按路径就能区分来源 | 否（改链接和 Worker） | 待做 |
 
 > **批注 P5**：免费套餐的统计看不到查询参数和来源页，所以只能靠不同的路径来区分来源。这样不需要 cookie，也不需要在客户端做任何事，符合第 2 节。
 
@@ -199,7 +199,7 @@ POST https://telemetry.quiet.md/v2/report
 
 - **明细**（`app_reports`、`cli_reports`、以后的 `reports_v2`）保留 400 天：留存分析最长看一年。超过 400 天的按天汇总后删掉明细。
 - **汇总**（`metrics`）长期保留：里面只有计数，没有安装 ID。
-- **删除**：关掉统计开关后，本地 ID 和待发数据立即删除。服务端用的是随机 ID，用户如果要求删除，可以在设置里看到自己的 ID（以后加，CLI 用 `quiet telemetry status`），按 ID 删明细。
+- **删除**：关掉统计开关后，本地 ID 和待发数据立即删除。服务端用的是随机 ID，用户如果要求删除，可以在设置里看到自己的 ID（以后加，CLI 用 `moonnotes telemetry status`），按 ID 删明细。
 
 > **批注**：400 天这个上限现在还没实现（cron 里要加一条清理语句），排在 P1 一起做。
 
@@ -221,19 +221,19 @@ POST https://telemetry.quiet.md/v2/report
 
 ## 10. 崩溃报告
 
-和匿名使用统计分开：一个独立开关 设置 › 网络与隐私 › **发送崩溃报告**（默认开，`crash_reports`；CLI `quiet settings --set crash_reports=off`）。为的是不再靠用户手动贴 `.ips` 来猜画板为什么崩。
+和匿名使用统计分开：一个独立开关 设置 › 网络与隐私 › **发送崩溃报告**（默认开，`crash_reports`；CLI `moonnotes settings --set crash_reports=off`）。为的是不再靠用户手动贴 `.ips` 来猜画板为什么崩。
 
 **记什么**（`src/crash.rs`）：
 - panic：出错的源码位置（`src/…:行:列`）、消息（去掉引号里的文字、非 ASCII、路径、`@`、长数字，最多 300 字）、线程名、栈（模块名 + 偏移，没有地址）。
-- 原生崩溃：Linux/Android 用信号处理（SEGV、BUS、ILL、FPE、ABRT），Windows 用未处理异常过滤器，写同样的记录；macOS 下次启动时读系统的 `~/Library/Logs/DiagnosticReports/quiet_md-*.ips`，只抄出错线程的栈和异常类型，不抄路径。
+- 原生崩溃：Linux/Android 用信号处理（SEGV、BUS、ILL、FPE、ABRT），Windows 用未处理异常过滤器，写同样的记录；macOS 下次启动时读系统的 `~/Library/Logs/DiagnosticReports/moonnotes-*.ips`，只抄出错线程的栈和异常类型，不抄路径。
 - 「之前的操作」：最近 40 个操作名（如 `open.board`、`board.tool rectangle`），只有固定的名字，没有标题、文件名或内容。
 - 版本、提交、系统、系统大版本、架构、日期、随机安装 ID（`crashes/.id`，和使用统计的 ID 无关）。
 
-**怎么发**：崩溃时只写本地文件（`<日志目录>/crashes/`），下次启动 20 秒后在后台 POST 到 `telemetry.quiet.md/v1/crash`，不弹窗。发完改名 `.sent.json`，最多留 30 份。开关关掉、`DO_NOT_TRACK`、`QUIET_NO_TELEMETRY`、`QUIET_NO_CRASH_REPORTS`、CI、预览和测试实例：只记本地，不发。
+**怎么发**：崩溃时只写本地文件（`<日志目录>/crashes/`），下次启动 20 秒后在后台 POST 到 `moonnotes.invalid/v1/crash`，不弹窗。发完改名 `.sent.json`，最多留 30 份。开关关掉、`DO_NOT_TRACK`、`MOONNOTES_NO_TELEMETRY`、`MOONNOTES_NO_CRASH_REPORTS`、CI、预览和测试实例：只记本地，不发。
 
-**服务端**（`services/stats`）：`crash_reports` 表按 `(install, rid)` 去重；签名 `sig` = panic 的位置和消息（数字换成 `#`），原生崩溃取异常类型加栈顶五个 Quiet 自己的偏移。看板 stats.quiet.md 的「崩溃」页按签名分组，显示次数、设备、版本、首次和最近，点开看栈。
+**服务端**（`services/stats`）：`crash_reports` 表按 `(install, rid)` 去重；签名 `sig` = panic 的位置和消息（数字换成 `#`），原生崩溃取异常类型加栈顶五个 MoonNotes 自己的偏移。看板 moonnotes.invalid 的「崩溃」页按签名分组，显示次数、设备、版本、首次和最近，点开看栈。
 
-**符号化**：发版时把调试符号（macOS dSYM、Windows PDB、Linux `.dwp`）用 `scripts/upload-symbols.sh` 传到私有 R2 桶 `quiet-md-symbols/<版本>/<系统>-<架构>/`（绝不进公开下载）。`node services/stats/symbolicate.mjs` 把还没符号化的签名解成函数名和行号，写回 `crash_symbols`，看板就显示可读的栈。
+**符号化**：发版时把调试符号（macOS dSYM、Windows PDB、Linux `.dwp`）用 `scripts/upload-symbols.sh` 传到私有 R2 桶 `moonnotes-symbols/<版本>/<系统>-<架构>/`（绝不进公开下载）。`node services/stats/symbolicate.mjs` 把还没符号化的签名解成函数名和行号，写回 `crash_symbols`，看板就显示可读的栈。
 
 > **批注**：崩溃报告比使用统计多带了一段文字（panic 消息）。所以要过滤：消息只留 Rust 标准库和我们自己写的固定文字，用户的内容在源头就去掉了；服务端还会再校验一遍长度和字符。设置页的说明写的是「只包含出错位置和版本，不含文档内容」，新加字段如果超出这句话，就要退回重做。
 
@@ -241,7 +241,7 @@ POST https://telemetry.quiet.md/v2/report
 
 ## 11. 日活、周活、月活（照 Brave 的 usage ping）
 
-不靠 ID，也不受「匿名使用统计」开关影响：0.2.13 起，每份 Quiet 每个 UTC 日第一次读更新策略（`latest/policy.json`，启动时读一次，之后每小时一次；关掉「自动检查更新」就不读，日活请求也一起停，#771，用户 2026-12-16 定）时，先多请求一次 `latest/a/<平台>/<标记>/policy.json`。标记由 `d`（今天第一次）、`w`（本 ISO 周第一次）、`m`（本月第一次）组成。下载站有一条 URL 改写规则，把这个路径换成 `latest/policy.json`，返回的内容和原文件一样；Cloudflare 的分析数据里保留的是原始路径，所以能按标记计数。
+不靠 ID，也不受「匿名使用统计」开关影响：0.2.13 起，每份 MoonNotes 每个 UTC 日第一次读更新策略（`latest/policy.json`，启动时读一次，之后每小时一次；关掉「自动检查更新」就不读，日活请求也一起停，#771，用户 2026-12-16 定）时，先多请求一次 `latest/a/<平台>/<标记>/policy.json`。标记由 `d`（今天第一次）、`w`（本 ISO 周第一次）、`m`（本月第一次）组成。下载站有一条 URL 改写规则，把这个路径换成 `latest/policy.json`，返回的内容和原文件一样；Cloudflare 的分析数据里保留的是原始路径，所以能按标记计数。
 
 - 本地只记一个数：上次请求送达是哪一天（`active-day`，放在更新缓存旁边）。服务器有回应（404 也算）才记，没送达的下个小时重发，同一天不会发第二次。
 - 服务端（`services/stats`）按原始请求次数（不按独立 IP）计入 `active.daily`、`active.weekly`、`active.monthly`，按平台分。日活就是当天的 `active.daily`；周活是一周内 `active.weekly` 的和；月活是一个月内 `active.monthly` 的和。

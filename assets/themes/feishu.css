@@ -1,5 +1,5 @@
 /*
- * Quiet document theme: Feishu
+ * MoonNotes document theme: Feishu
  *
  * Each property shows its current value. Save edits to see them immediately.
  * See docs/THEMES.md for selectors and properties.
@@ -8,7 +8,7 @@
 :root {
   --theme-name: "飞书";
   --theme-name-en: "Feishu";
-  --theme-author: "quiet.md";
+  --theme-author: "MoonNotes";
   --theme-description: "飞书文档的正文样式：16 / 26，标题 Medium，蓝色链接。";
   /* Block rendering style: craft or feishu */
   --theme-base: feishu;

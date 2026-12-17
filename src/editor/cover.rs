@@ -389,7 +389,7 @@ impl Editor {
                 .w(px(cw))
                 .h(px(ch))
                 .overflow_hidden()
-                // Edge to edge under the header, square corners: the quiet
+                // Edge to edge under the header, square corners: the moonnotes
                 // fill shows until the image loads.
                 .bg(Theme::bg_overlay())
                 .children(image)

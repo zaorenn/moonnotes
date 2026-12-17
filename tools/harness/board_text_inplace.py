@@ -67,7 +67,7 @@ def run(tag, appearance, cache):
     out.mkdir(exist_ok=True)
     (out / "script.txt").write_text(script(tag))
     # nothing listens at the URL: Xiaolai comes from the cache
-    env = {**os.environ, "QUIET_MD_FONT_URL": "http://127.0.0.1:9/", "QUIET_MD_FONT_DIR": str(cache), "FDL_NOBLINK": "1"}
+    env = {**os.environ, "MOONNOTES_FONT_URL": "http://127.0.0.1:9/", "MOONNOTES_FONT_DIR": str(cache), "FDL_NOBLINK": "1"}
     subprocess.run([sys.executable, str(here / "run.py"), str(out / "script.txt"), str(lib), str(out)], env=env, check=True)
     return out
 

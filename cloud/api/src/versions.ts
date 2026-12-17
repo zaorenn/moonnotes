@@ -38,22 +38,22 @@ const LAST = "WITH last AS (SELECT path, sha, size, MAX(seq) AS seq FROM file_ve
 const OLD = `${LAST}, cur AS (SELECT sha FROM last WHERE sha IS NOT NULL),
   old AS (SELECT DISTINCT path, sha, size FROM file_versions WHERE sha IS NOT NULL AND sha NOT IN (SELECT sha FROM cur))`;
 /** Pictures and PDFs count as attachments wherever a folder keeps them (an Obsidian vault's `attachments/` as much as `.assets/`), as clients sync them (`shown::ATTACHMENTS`). */
-const KIND = `CASE WHEN path LIKE '.quiet/trash/%' THEN 'trash' WHEN path LIKE '.quiet/%' THEN 'other'
+const KIND = `CASE WHEN path LIKE '.moonnotes/trash/%' THEN 'trash' WHEN path LIKE '.moonnotes/%' THEN 'other'
   WHEN path LIKE '.assets/%' OR path LIKE '%/.assets/%' OR ${["png", "jpg", "jpeg", "gif", "webp", "bmp", "pdf"].map((e) => `lower(path) LIKE '%.${e}'`).join(" OR ")} THEN 'attachments' ELSE 'documents' END`;
 /** The largest files and kept versions a folder lists. */
 const LARGEST = 20;
 const ext = (es: string[]) => es.map((e) => `lower(path) LIKE '%.${e}'`).join(" OR ");
 const IN_ASSETS = "(path LIKE '.assets/%' OR path LIKE '%/.assets/%')";
-/** A file as people sort them (docs/design/cloud-space.md): the document kinds Quiet opens (`shown::LIBRARY_FILES`, 数据表 apart), pictures, the rest. */
-const TYPE = `CASE WHEN path LIKE '.quiet/trash/%' THEN 'trash' WHEN path LIKE '.quiet/%' THEN 'internal'
+/** A file as people sort them (docs/design/cloud-space.md): the document kinds MoonNotes opens (`shown::LIBRARY_FILES`, 数据表 apart), pictures, the rest. */
+const TYPE = `CASE WHEN path LIKE '.moonnotes/trash/%' THEN 'trash' WHEN path LIKE '.moonnotes/%' THEN 'internal'
   WHEN lower(path) LIKE '%.sqlite' THEN 'tables'
   WHEN ${ext(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "heic", "avif", "tif", "tiff"])} THEN 'pictures'
   WHEN NOT ${IN_ASSETS} AND (${ext(["xml", "md", "markdown", "mdown", "mdx", "excalidraw"])}) THEN 'documents' ELSE 'files' END`;
 /** A row of the history index that an older version only is (later rows at its path, or a removal). */
 const SUPERSEDED = "(f.sha IS NULL OR EXISTS (SELECT 1 FROM file_versions g WHERE g.path = f.path AND g.seq > f.seq))";
-const USER_PATH = "path NOT LIKE '.quiet/%'";
-/** `.quiet/`'s own files (索引和设置): metadata, comments, the format; not its 回收站, which holds pages. */
-const INTERNAL = "(path LIKE '.quiet/%' AND path NOT LIKE '.quiet/trash/%')";
+const USER_PATH = "path NOT LIKE '.moonnotes/%'";
+/** `.moonnotes/`'s own files (索引和设置): metadata, comments, the format; not its 回收站, which holds pages. */
+const INTERNAL = "(path LIKE '.moonnotes/%' AND path NOT LIKE '.moonnotes/trash/%')";
 
 const all = (sql: SqlStorage, q: string, ...args: unknown[]) => sql.exec(q, ...args).toArray() as any[];
 const one = (sql: SqlStorage, q: string, ...args: unknown[]) => (sql.exec(q, ...args).toArray()[0] ?? {}) as any;
@@ -117,7 +117,7 @@ const SORTS: SpaceSort[] = ["size", "name", "time", "versions"];
 /**
  * 云端空间's list of one folder: its current files, what its history holds by file (deleted files too), or its
  * duplicates (current files sharing contents, a group after another, the largest first); of one type, sorted, a
- * page at a time. `.quiet/` is never listed (the page shows it as one row).
+ * page at a time. `.moonnotes/` is never listed (the page shows it as one row).
  */
 export function files(sql: SqlStorage, q: Record<string, string | null>): SpaceFiles {
   const pick = <T extends string>(v: string | null, all: T[]): T => (all.includes(v as T) ? (v as T) : all[0]);
@@ -147,7 +147,7 @@ export function files(sql: SqlStorage, q: Record<string, string | null>): SpaceF
 }
 
 /**
- * 清除历史版本 by file: `paths`, every file no longer there (`deleted`), `.quiet/`'s own (`internal`). The index rows that
+ * 清除历史版本 by file: `paths`, every file no longer there (`deleted`), `.moonnotes/`'s own (`internal`). The index rows that
  * were only older versions of them go; the versions those rows named are returned, for the collection to pass over in
  * older commits.
  */

@@ -1,7 +1,7 @@
 {
   "name": "quiet-sync",
   "private": true,
-  "description": "Quiet's sync server, on your own Cloudflare account",
+  "description": "MoonNotes's sync server, on your own Cloudflare account",
   "scripts": {
     "deploy": "wrangler deploy"
   },
@@ -9,7 +9,7 @@
     "wrangler": "^4.40.0"
   },
   "cloudflare": {
-    "label": "Quiet sync server",
+    "label": "MoonNotes sync server",
     "products": [
       "Workers",
       "D1",

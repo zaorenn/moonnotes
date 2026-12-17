@@ -70,7 +70,7 @@ fn other_name(family: &str, cx: &App) -> bool {
 
 /// A family no system has: what the text system falls back to. GPUI warns of it each time;
 /// `logging` leaves that out (#660's log read like a font was missing).
-pub(crate) const NO_SUCH_FAMILY: &str = "Quiet: no such family";
+pub(crate) const NO_SUCH_FAMILY: &str = "MoonNotes: no such family";
 
 /// Whether the text system finds `family` itself: a family it does not have
 /// resolves to the same fallback face as any other it does not have.

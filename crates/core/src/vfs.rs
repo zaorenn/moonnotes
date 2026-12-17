@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 pub use std::fs::*;
 
 // The calls that change a library tell `writers` who changed what (shadowing `std::fs`'s).
-// A file with 锁定's mark (`lock_flag`) is Quiet's own to change: what decides whether it may
+// A file with 锁定's mark (`lock_flag`) is MoonNotes's own to change: what decides whether it may
 // is the library (`store::Locked`); here the mark is lifted for the change and put back after.
 #[cfg(not(target_family = "wasm"))]
 pub fn write<P: AsRef<Path>, C: AsRef<[u8]>>(p: P, contents: C) -> io::Result<()> {
@@ -247,7 +247,7 @@ pub fn temp_dir() -> PathBuf {
 }
 
 /// A test's own folder under [`temp_dir`], removed with everything in it when the guard drops (a
-/// failed test's too: unwinding drops it). Derefs to its path. `QUIET_KEEP_TEST_DIRS=1` keeps it and
+/// failed test's too: unwinding drops it). Derefs to its path. `MOONNOTES_KEEP_TEST_DIRS=1` keeps it and
 /// prints where it is. Tests run all day on a shared machine, so none may leave its folder behind.
 pub struct TestDir { root: PathBuf, path: PathBuf, owned: bool }
 impl TestDir {
@@ -279,7 +279,7 @@ impl AsRef<std::ffi::OsStr> for TestDir { fn as_ref(&self) -> &std::ffi::OsStr {
 impl Drop for TestDir {
     fn drop(&mut self) {
         if !self.owned { return }
-        if std::env::var_os("QUIET_KEEP_TEST_DIRS").is_some_and(|v| v == "1") { eprintln!("kept test folder {}", self.root.display()); return }
+        if std::env::var_os("MOONNOTES_KEEP_TEST_DIRS").is_some_and(|v| v == "1") { eprintln!("kept test folder {}", self.root.display()); return }
         // A library in it starts its history in the background: done first, or it puts the folder back.
         #[cfg(not(target_family = "wasm"))] crate::objects::settle(&self.root);
         // not `writers`' copy: nobody watches a test's end; a locked page's mark lifted when it is in the way
@@ -560,9 +560,9 @@ mod mem {
     // OPFS files): every path written, made, removed or renamed while the journal is on. Only
     // paths are kept; what each is now is read when the journal is taken.
     static JOURNAL: Mutex<Option<std::collections::BTreeSet<PathBuf>>> = Mutex::new(None);
-    thread_local! { static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+    thread_local! { static MOONNOTES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
     fn note(p: &Path) {
-        if QUIET.with(|q| q.get()) { return }
+        if MOONNOTES.with(|q| q.get()) { return }
         if let Some(j) = JOURNAL.lock().unwrap().as_mut() { j.insert(p.to_path_buf()); }
     }
     /// Starts (or stops and forgets) noting changes.
@@ -571,9 +571,9 @@ mod mem {
     pub fn take_journal() -> Vec<PathBuf> { JOURNAL.lock().unwrap().as_mut().map(|j| std::mem::take(j).into_iter().collect()).unwrap_or_default() }
     /// `f` without noting what it changes: files that came from the copy elsewhere.
     pub fn unjournaled<R>(f: impl FnOnce() -> R) -> R {
-        let was = QUIET.with(|q| q.replace(true));
+        let was = MOONNOTES.with(|q| q.replace(true));
         let r = f();
-        QUIET.with(|q| q.set(was));
+        MOONNOTES.with(|q| q.set(was));
         r
     }
 

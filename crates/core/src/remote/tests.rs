@@ -62,7 +62,7 @@ fn head_reads_the_branch_and_tells_empty_from_missing() {
     assert_eq!(hub(&r).head("main"), Ok(Some(C1.to_string())));
     let req = r.log.borrow()[0].clone();
     assert_eq!(req.url, format!("{API}/repos/o/r/git/ref/heads/main"));
-    for (k, v) in [("Accept", "application/vnd.github+json"), ("X-GitHub-Api-Version", "2022-11-28"), ("Authorization", "Bearer ghs_secret"), ("User-Agent", "Quiet")] {
+    for (k, v) in [("Accept", "application/vnd.github+json"), ("X-GitHub-Api-Version", "2022-11-28"), ("Authorization", "Bearer ghs_secret"), ("User-Agent", "MoonNotes")] {
         assert!(req.headers.iter().any(|(a, b)| a == k && b == v), "{k}: {:?}", req.headers);
     }
     // An empty repository.
@@ -240,7 +240,7 @@ fn a_snapshot_is_the_tarball_unpacked() {
 
 #[test]
 fn unsafe_paths_are_not_written() {
-    for p in ["a.xml", "方案/方案.xml", ".assets/x.png", ".quiet/meta/d.json"] { assert!(safe_path(p), "{p}") }
+    for p in ["a.xml", "方案/方案.xml", ".assets/x.png", ".moonnotes/meta/d.json"] { assert!(safe_path(p), "{p}") }
     for p in ["", "/etc/passwd", "../x.xml", "a/../../x", "a//b", "./a", "a\\b.xml", "c:x.xml", "a?.md", "trail. /x.md", "x.md."] { assert!(!safe_path(p), "{p}") }
 }
 
@@ -337,23 +337,23 @@ mod with_curl {
         assert!(matches!(r, Err(Error::Local(_))), "{r:?}");
     }
 
-    /// Against a real repository (set QUIET_MD_GITHUB_TOKEN and
-    /// QUIET_MD_GITHUB_REPO=owner/name, a repository made for this: it gets commits).
+    /// Against a real repository (set MOONNOTES_GITHUB_TOKEN and
+    /// MOONNOTES_GITHUB_REPO=owner/name, a repository made for this: it gets commits).
     #[test]
     #[ignore]
     fn real_github() {
-        let (Ok(token), Ok(repo)) = (std::env::var("QUIET_MD_GITHUB_TOKEN"), std::env::var("QUIET_MD_GITHUB_REPO")) else { return };
+        let (Ok(token), Ok(repo)) = (std::env::var("MOONNOTES_GITHUB_TOKEN"), std::env::var("MOONNOTES_GITHUB_REPO")) else { return };
         let gh = GitHub::github_com(CurlHttp::default(), &repo, &token);
         let head = gh.head("main").unwrap();
         let name = format!("sync-test/{}.md", uuid::Uuid::new_v4());
-        let c = gh.commit("main", head.as_deref(), &[(name.clone(), Some(b"# test\n".to_vec()))], "Quiet sync test").unwrap();
+        let c = gh.commit("main", head.as_deref(), &[(name.clone(), Some(b"# test\n".to_vec()))], "MoonNotes sync test").unwrap();
         assert_eq!(gh.head("main").unwrap(), Some(c.clone()));
         let tree = gh.tree(&c).unwrap();
         let e = tree.iter().find(|e| e.path == name).unwrap();
         assert_eq!(gh.blob(&e.sha).unwrap(), b"# test\n");
         assert!(gh.snapshot(&c).unwrap().iter().any(|(p, b)| *p == name && b == b"# test\n"));
         if let Some(h) = head { assert!(gh.changed(&h, &c).unwrap().iter().any(|ch| ch.path == name && ch.status == Status::Added)) }
-        let c2 = gh.commit("main", Some(&c), &[(name.clone(), None)], "Quiet sync test: clean up").unwrap();
+        let c2 = gh.commit("main", Some(&c), &[(name.clone(), None)], "MoonNotes sync test: clean up").unwrap();
         assert_eq!(gh.commit("main", Some(&c), &[(name, None)], "stale"), Err(Error::Rejected));
         assert_eq!(gh.head("main").unwrap(), Some(c2));
     }

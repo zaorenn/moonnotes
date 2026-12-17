@@ -96,8 +96,8 @@ impl BaseState {
         if let Some(s) = cx.default_global::<Hub>().0.get(path).and_then(|w| w.upgrade()) { return s; }
         let path = path.to_path_buf();
         let s = cx.new(|cx| {
-            // a version kept under .quiet/history is history: look, don't touch
-            let read_only = path.components().any(|c| c.as_os_str() == ".quiet") && path.components().any(|c| c.as_os_str() == "history");
+            // a version kept under .moonnotes/history is history: look, don't touch
+            let read_only = path.components().any(|c| c.as_os_str() == ".moonnotes") && path.components().any(|c| c.as_os_str() == "history");
             let mut s = BaseState { doc: Doc::default(), path: path.clone(), error: None, stamp: None, save: None, read_only, folder: None };
             s.read();
             cx.on_release(|s: &mut BaseState, _| s.write()).detach();
@@ -957,7 +957,7 @@ impl Render for TableView {
             .children(side)
             .children(notes::ask(self, window, cx))
             .children(pages_ask::render(self, window, cx));
-        // In a page, as 飞书 docx embeds a base: one quiet header line (the table's
+        // In a page, as 飞书 docx embeds a base: one moonnotes header line (the table's
         // name; its tools only while the pointer is over the table), no frame
         // around the block, and as tall as its rows. Full pane: the whole chrome.
         let root = if self.full {

@@ -112,7 +112,7 @@ const CLEAR_PATHS = 1000;
 
 /**
  * 清除历史版本 for a folder (docs/design/cloud-space.md §2): all of it (only its current files stay), the history older
- * than `before`, or by file — `paths`, every file no longer there (`deleted`), `.quiet/`'s own (`internal`). What
+ * than `before`, or by file — `paths`, every file no longer there (`deleted`), `.moonnotes/`'s own (`internal`). What
  * the rest held is freed within minutes (a collection that removes what was let go of at once).
  */
 export async function clearHistory(env: Env, user: string, id: string, b: ClearHistory = {}): Promise<Space> {
@@ -274,7 +274,7 @@ export async function downloadExport(env: Env, ctx: ExecutionContext, id: string
   ctx.waitUntil(o.body.pipeTo(writable).catch(() => { /* cut short: download it again */ }));
   return new Response(readable, { headers: {
     "Content-Type": "application/zip",
-    "Content-Disposition": `attachment; filename="Quiet export ${exportDay(r.created_at, day, zone)}.zip"`,
+    "Content-Disposition": `attachment; filename="MoonNotes export ${exportDay(r.created_at, day, zone)}.zip"`,
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   } });
@@ -288,7 +288,7 @@ export function exportDay(t: number, day: string | null, zone: string | null): s
 }
 
 /**
- * End-to-end encryption here (cloud-e2ee.md §11): E2EE as set; unset, off on Quiet's service and
+ * End-to-end encryption here (cloud-e2ee.md §11): E2EE as set; unset, off on MoonNotes's service and
  * `opt-in` on a self-hosted one (cloud-self-host.md §4.4): the person's devices choose, folder by folder.
  */
 export function e2eeMode(env: Env): "off" | "opt-in" | "default" {

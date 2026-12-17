@@ -1,6 +1,6 @@
-//! [`super::Cloud`] in the browser (app.quiet.md, cloud-sync.md §12): the
+//! [`super::Cloud`] in the browser (moonnotes.invalid, cloud-sync.md §12): the
 //! page's side of the web client. Sync runs in a Web Worker
-//! (`web/sync-worker.js`, the `quiet_web_sync` crate): it keeps the cloud
+//! (`web/sync-worker.js`, the `moonnotes_web_sync` crate): it keeps the cloud
 //! libraries open in this browser (in memory and in OPFS), syncs them and
 //! listens for other devices. The page holds the same folders in its own
 //! memory (`fdl_core::vfs`), one top-level folder per library (its key the
@@ -12,11 +12,11 @@
 //!   comes back with its generation and is put in unnoted; the app's own look
 //!   every two seconds takes it in as it takes in any outside change.
 //!
-//! Signing in is app.quiet.md's (its cookie goes with the worker's requests). A server of the
+//! Signing in is moonnotes.invalid's (its cookie goes with the worker's requests). A server of the
 //! person's own (docs/design/cloud-self-host.md §1.3) is connected with its link on Settings › Sync
 //! instead: the worker pairs with it, keeps the session token in OPFS beside the copies, and syncs
 //! with it across origins; the page's own calls go there with the token too. Nothing goes through
-//! quiet.md, and signing out (断开连接) clears the token with the copies.
+//! MoonNotes, and signing out (断开连接) clears the token with the copies.
 //! Signed out, the app opens all the same, on the folders only in this browser
 //! (`/Local`, kept in OPFS by the worker too; the guides on a first visit), and
 //! the sidebar's footer offers to sign in (src/sidebar.rs).
@@ -86,7 +86,7 @@ struct Page {
     /// Libraries whose nameless devices have been looked for this visit (`tidy_devices`).
     tidied: HashSet<String>,
     /// A server of the person's own, as the worker said (its address; `info` from its `/v1/status`),
-    /// and the session's token there, which the page's own calls carry. None: Quiet's service.
+    /// and the session's token there, which the page's own calls carry. None: MoonNotes's service.
     server: Option<OwnServer>,
     token: Option<String>,
     /// Connecting to one, a link to add a device with, or why that didn't work (Settings › Sync).
@@ -121,7 +121,7 @@ fn use_device(d: &serde_json::Value) {
     fdl_core::store::set_device_name(name);
 }
 
-/// A file of the worker's OPFS copy (`quiet/<path>`), read by the page itself.
+/// A file of the worker's OPFS copy (`moonnotes/<path>`), read by the page itself.
 async fn opfs_read(path: &str) -> Result<Vec<u8>, JsValue> {
     use wasm_bindgen_futures::JsFuture;
     let call = |o: &JsValue, m: &str, args: &[JsValue]| -> Result<js_sys::Promise, JsValue> {
@@ -130,7 +130,7 @@ async fn opfs_read(path: &str) -> Result<Vec<u8>, JsValue> {
     };
     let storage = Reflect::get(&Reflect::get(&js_sys::global(), &"navigator".into())?, &"storage".into())?;
     let mut dir = JsFuture::from(call(&storage, "getDirectory", &[])?).await?;
-    let parts: Vec<&str> = std::iter::once("quiet").chain(path.split('/').filter(|s| !s.is_empty())).collect();
+    let parts: Vec<&str> = std::iter::once("moonnotes").chain(path.split('/').filter(|s| !s.is_empty())).collect();
     let (name, dirs) = parts.split_last().ok_or(JsValue::NULL)?;
     for d in dirs { dir = JsFuture::from(call(&dir, "getDirectoryHandle", &[(*d).into()])?).await?; }
     let file = JsFuture::from(call(&JsFuture::from(call(&dir, "getFileHandle", &[(*name).into()])?).await?, "getFile", &[])?).await?;
@@ -181,15 +181,15 @@ thread_local! {
 }
 
 /// The worker's directory in the origin's private file system (web/sync-worker.js `ROOT`).
-const CLOUD_DIR: &str = "quiet";
+const CLOUD_DIR: &str = "moonnotes";
 /// Where the worker opens libraries (crates/web-sync: `/Cloud/<name>`).
 const CLOUD_ROOT: &str = "/Cloud";
 /// Folders only in this browser (crates/web-sync `LOCAL`): kept, never synced.
 const LOCAL_ROOT: &str = "/Local";
 
-/// The page is the web client (web/cloud.html sets `QUIET_CLOUD`), not the site's demo.
+/// The page is the web client (web/cloud.html sets `MOONNOTES_CLOUD`), not the site's demo.
 pub fn active() -> bool {
-    web_sys::window().and_then(|w| Reflect::get(&w, &"QUIET_CLOUD".into()).ok()).is_some_and(|v| v.is_truthy())
+    web_sys::window().and_then(|w| Reflect::get(&w, &"MOONNOTES_CLOUD".into()).ok()).is_some_and(|v| v.is_truthy())
 }
 
 fn get(o: &JsValue, k: &str) -> JsValue { Reflect::get(o, &k.into()).unwrap_or(JsValue::UNDEFINED) }
@@ -468,11 +468,11 @@ fn save_shell(folders: Vec<String>, user: Option<&User>) {
     // Signing out: localStorage has just been cleared, and the next visit mustn't take the account's name from it.
     if leaving() { return }
     let shell = serde_json::json!({ "folders": folders, "signin": crate::settings::tr("登录", "Sign in"), "user": user.map(|u| serde_json::json!({ "name": u.name, "email": u.email, "picture": u.picture })) });
-    if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) { let _ = s.set_item("quiet.shell", &shell.to_string()); }
+    if let Some(s) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) { let _ = s.set_item("moonnotes.shell", &shell.to_string()); }
 }
 
 fn cached_user() -> Option<User> {
-    let s = web_sys::window()?.local_storage().ok()??.get_item("quiet.shell").ok()??;
+    let s = web_sys::window()?.local_storage().ok()??.get_item("moonnotes.shell").ok()??;
     let v: serde_json::Value = serde_json::from_str(&s).ok()?;
     let u = v.get("user")?;
     Some(User { id: String::new(), email: u.get("email")?.as_str()?.into(), name: u.get("name")?.as_str().unwrap_or_default().into(), picture: u.get("picture").and_then(|p| p.as_str()).map(Into::into), plan: String::new() })
@@ -644,7 +644,7 @@ fn rebuild(cx: &mut App) {
     let mut pending = std::collections::BTreeMap::new();
     let status = PAGE.with(|p| {
         let p = p.borrow();
-        // A server of one's own has no account to show (its one user is `Quiet`): the server, by its address.
+        // A server of one's own has no account to show (its one user is `MoonNotes`): the server, by its address.
         let user = p.user.as_ref().map(|u| match &p.server {
             Some(srv) => User { name: crate::settings::tr("自己的服务器", "Your own server").into(), email: super::ui::own::host(&srv.base), picture: None, ..u.clone() },
             None => u.clone(),
@@ -672,7 +672,7 @@ fn rebuild(cx: &mut App) {
 
 // ------------------------------------------------------------ Cloud's actions
 
-/// Signing in happens on app.quiet.md's own page.
+/// Signing in happens on moonnotes.invalid's own page.
 pub fn sign_in(provider: super::Provider, _: &mut App) { go(&format!("/auth/{}?next=%2F", provider.id())) }
 /// Adding a way to sign in too: the worker's page, then back to Settings › Sync (`linked=` or `link_error=`).
 pub fn add_sign_in(provider: super::Provider, _: &mut App) { go(&format!("/auth/{}?link=1", provider.id())) }
@@ -702,7 +702,7 @@ pub fn sign_out(everywhere: bool, _: &mut App) {
 }
 /// Signing out, from the page: the worker stops where it is (it may be in the middle of a sync,
 /// whose requests are synchronous: a message would wait for the whole pass, and the click seemed to
-/// do nothing); its copies (OPFS `quiet/`) go while the session ends, then the page starts over.
+/// do nothing); its copies (OPFS `moonnotes/`) go while the session ends, then the page starts over.
 async fn forget_here() {
     if SIGNING_OUT.with(|s| s.replace(true)) { return }
     BRIDGE.with(|b| if let Some(b) = b.borrow_mut().take() { b.worker.terminate() });
@@ -723,7 +723,7 @@ async fn clear_keys() {
     drop(done);
 }
 
-/// This browser's copies (OPFS `quiet/`) go, all but its device id (`fdl_core::store::device`): signed
+/// This browser's copies (OPFS `moonnotes/`) go, all but its device id (`fdl_core::store::device`): signed
 /// in again it is the same device, not one more in every folder's metadata, as a computer stays one
 /// across signing out (the worker's own `forget` keeps it too). A stopped worker's open files are let
 /// go of a moment later, and a busy one's (signing out mid-download) can take seconds: tried until
@@ -756,7 +756,7 @@ fn js_call(o: &JsValue, m: &str, args: &[JsValue]) -> Result<JsValue, JsValue> {
     f.apply(o, &args.iter().collect::<Array>())
 }
 
-/// Everything in the OPFS folder `dir` (at `prefix` under `quiet/`) goes but the file at `keep` and the folders on its way.
+/// Everything in the OPFS folder `dir` (at `prefix` under `moonnotes/`) goes but the file at `keep` and the folders on its way.
 fn clear_except<'a>(dir: JsValue, prefix: String, keep: &'a str) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), JsValue>> + 'a>> {
     Box::pin(async move {
         use wasm_bindgen_futures::JsFuture;
@@ -788,7 +788,7 @@ fn clear_except<'a>(dir: JsValue, prefix: String, keep: &'a str) -> std::pin::Pi
 /// What the page keeps in localStorage goes (the account row, the pictures of the sidebar and the
 /// window, the settings and the window as left: nothing of the account stays on a shared computer;
 /// web/boot.js keeps no more pictures from here on, one being encoded is dropped), then the
-/// session. The request says this browser is cleared already (`Quiet-Cleared`), so the site sends
+/// session. The request says this browser is cleared already (`MoonNotes-Cleared`), so the site sends
 /// no Clear-Site-Data, over which Chrome took 13–16 s.
 async fn end_session() {
     let Some(w) = web_sys::window() else { return };
@@ -796,7 +796,7 @@ async fn end_session() {
     if let Ok(Some(s)) = w.local_storage() { let _ = s.clear(); }
     let init = web_sys::RequestInit::new();
     init.set_method("POST");
-    if let Ok(h) = web_sys::Headers::new() { let _ = h.set("Quiet-Cleared", "1"); init.set_headers(&h); }
+    if let Ok(h) = web_sys::Headers::new() { let _ = h.set("MoonNotes-Cleared", "1"); init.set_headers(&h); }
     let _ = wasm_bindgen_futures::JsFuture::from(w.fetch_with_str_and_init("/auth/sign-out", &init)).await;
 }
 
@@ -1196,7 +1196,7 @@ pub fn version_at(key: &str, commit: &str, path: &str, cx: &mut App) -> Task<any
 
 
 // ---- a server of one's own (docs/design/cloud-self-host.md §1.3): connected with its link on Settings ›
-// Sync (signed out of Quiet's service); the worker pairs, keeps the token in OPFS and the page starts
+// Sync (signed out of MoonNotes's service); the worker pairs, keeps the token in OPFS and the page starts
 // over on the server. One at a time, as on a computer: to go back, 断开连接 (the copies and the token
 // go) and sign in. No deploying from here (Cloudflare's API takes no calls from a web page).
 
@@ -1206,11 +1206,11 @@ fn own_failed(message: impl Into<String>) { set_setup(Some(Setup::Failed { messa
 
 /// 自己的服务器 picked: its link is asked for.
 pub fn use_own(_cx: &mut App) { if !own() { set_setup(Some(Setup::Choose)) } }
-/// Quiet 账号 picked (only offered while none is connected): back to signing in.
+/// MoonNotes 账号 picked (only offered while none is connected): back to signing in.
 pub fn use_server(_base: Option<&str>, _cx: &mut App) { set_setup(None) }
 
 /// Connects to a server of the person's own with a connection link (or address and key), pasted: the
-/// worker pairs (across origins, nothing through quiet.md), then the page starts over on it, at
+/// worker pairs (across origins, nothing through MoonNotes), then the page starts over on it, at
 /// Settings › Sync, where its folders come down.
 pub fn connect(text: &str, _cx: &mut App) {
     use fdl_core::remote::cloud::local::Connection;
@@ -1220,7 +1220,7 @@ pub fn connect(text: &str, _cx: &mut App) {
         return own_failed(super::ui::own::not_a_link());
     };
     if PAGE.with(|p| p.borrow().user.is_some()) {
-        return own_failed(crate::settings::tr("先退出 Quiet 账号，再连接自己的服务器。", "Sign out of your Quiet account first, then connect to your own server."));
+        return own_failed(crate::settings::tr("先退出 MoonNotes 账号，再连接自己的服务器。", "Sign out of your MoonNotes account first, then connect to your own server."));
     }
     set_setup(Some(Setup::Connecting));
     let host = super::ui::own::host(&c.base);
@@ -1242,10 +1242,10 @@ fn connect_error(e: &str, host: &str) -> String {
         Some("auth") => crate::settings::tr("密钥或配对码不对：可能已经更换了密钥，或者配对码用过、过期了。在已连接的设备上点「添加设备」拿一个新的。", "The key or code didn’t work: the key may have been replaced, or the code used or expired. Get a new one with Add Device on a connected device.").into(),
         // A network error, or the server's CORS not letting this page in (the browser says no more).
         Some("offline") => {
-            let m = crate::localized_format!("连不上 {}。检查地址是否正确；如果服务器设置了 ALLOWED_ORIGINS，要把 https://app.quiet.md 加进去。", "Can’t reach {}. Check the address; if the server sets ALLOWED_ORIGINS, it needs to include https://app.quiet.md.", host);
+            let m = crate::localized_format!("连不上 {}。检查地址是否正确；如果服务器设置了 ALLOWED_ORIGINS，要把 https://moonnotes.invalid 加进去。", "Can’t reach {}. Check the address; if the server sets ALLOWED_ORIGINS, it needs to include https://moonnotes.invalid.", host);
             if host.ends_with(".workers.dev") { format!("{m}{}", crate::settings::tr("workers.dev 的地址在部分地区（比如中国大陆）连接不稳定，可以给服务器绑一个自己的域名。", " workers.dev addresses are unreliable in some regions (such as mainland China); a domain of your own for the server helps.")) } else { m }
         }
-        Some("signed_in") => crate::settings::tr("先退出 Quiet 账号，再连接自己的服务器。", "Sign out of your Quiet account first, then connect to your own server.").into(),
+        Some("signed_in") => crate::settings::tr("先退出 MoonNotes 账号，再连接自己的服务器。", "Sign out of your MoonNotes account first, then connect to your own server.").into(),
         _ => message,
     }
 }
@@ -1273,7 +1273,7 @@ pub fn rotate_key(_cx: &mut App) {
     });
 }
 
-/// The `quietmd://` link a phone's camera opens Quiet with.
+/// The `moonnotes://` link a phone's camera opens MoonNotes with.
 fn app_link(link: &str) -> String { fdl_core::remote::cloud::local::Connection::parse(link).map(|c| c.app_link()).unwrap_or_else(|| link.to_string()) }
 
 fn toast_failed(title: &str, e: String) { MAKE_FAILED.with(|f| *f.borrow_mut() = Some((title.to_string(), e))) }
@@ -1286,7 +1286,7 @@ pub fn await_token(_recover: Option<String>, _cx: &mut App) {}
 pub fn recover(_token: Option<&str>, _base: &str, _cx: &mut App) {}
 /// A browser holds one server at a time and nothing of one it left: what's needed to connect to it.
 pub fn reconnect(base: &str, _cx: &mut App) { set_setup(Some(Setup::Address { base: base.to_string(), cloudflare: false })) }
-/// What the worker says of this browser and the account's keys (`quiet_web_sync::core::Unlock`).
+/// What the worker says of this browser and the account's keys (`moonnotes_web_sync::core::Unlock`).
 #[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
 enum Unlock {

@@ -1,10 +1,10 @@
 {
-  "name": "quiet",
-  "interface": { "displayName": "Quiet" },
+  "name": "moonnotes",
+  "interface": { "displayName": "MoonNotes" },
   "plugins": [
     {
-      "name": "quiet",
-      "source": { "source": "local", "path": "./integrations/codex/plugins/quiet" },
+      "name": "moonnotes",
+      "source": { "source": "local", "path": "./integrations/codex/plugins/moonnotes" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Productivity"
     }

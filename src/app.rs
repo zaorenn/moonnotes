@@ -53,20 +53,20 @@ fn menu_bar(markdown: bool) -> Vec<Menu> {
     use crate::settings::tr;
     vec![
         Menu {
-            name: "Quiet".into(),
+            name: "MoonNotes".into(),
             items: vec![
-                MenuItem::action(tr("关于 Quiet", "About Quiet"), OpenAbout),
+                MenuItem::action(tr("关于 MoonNotes", "About MoonNotes"), OpenAbout),
                 MenuItem::action(tr("检查更新…", "Check for Updates…"), CheckForUpdates),
                 MenuItem::separator(),
                 MenuItem::action(tr("设置…", "Settings…"), OpenSettings),
                 MenuItem::separator(),
                 MenuItem::os_submenu(tr("服务", "Services"), SystemMenuType::Services),
                 MenuItem::separator(),
-                MenuItem::action(tr("隐藏 Quiet", "Hide Quiet"), HideApp),
+                MenuItem::action(tr("隐藏 MoonNotes", "Hide MoonNotes"), HideApp),
                 MenuItem::action(tr("隐藏其他", "Hide Others"), HideOthers),
                 MenuItem::action(tr("全部显示", "Show All"), ShowAll),
                 MenuItem::separator(),
-                MenuItem::action(tr("退出 Quiet", "Quit Quiet"), Quit),
+                MenuItem::action(tr("退出 MoonNotes", "Quit MoonNotes"), Quit),
             ],
             disabled: false,
         },
@@ -386,7 +386,7 @@ pub enum Confirm {
     DeleteAccount(String),
     /// Settings › Sync's 更换密钥 for a server of one's own: the old link stops working.
     RotateKey,
-    /// 转换为 Markdown / 转换为 Quiet 文档 when the other format drops something.
+    /// 转换为 Markdown / 转换为 MoonNotes 文档 when the other format drops something.
     Convert { id: String, markdown: bool, losses: Vec<crate::markdown::Loss> },
     /// Dropped on the sidebar from outside: import it into the library there?
     Import { what: DropImport, target: crate::sidebar_drop::SidebarDropAt },
@@ -761,8 +761,8 @@ impl Workspace {
             cx.on_focus_lost(window, |this, window, cx| if !crate::design::focus::restore(window, cx) {
                 let f = window.focus_lost_restore_target(cx).unwrap_or_else(|| this.focus.clone());
                 // (the image viewer closed over a note read without the keyboard: not the note)
-                let quiet = this.editor.as_ref().is_some_and(|e| e.read(cx).focus == f && e.read(cx).quiet_blur());
-                window.focus(if quiet { &this.focus } else { &f }, cx);
+                let moonnotes = this.editor.as_ref().is_some_and(|e| e.read(cx).focus == f && e.read(cx).quiet_blur());
+                window.focus(if moonnotes { &this.focus } else { &f }, cx);
             }),
             // The system switched between light and dark (or the app's own look changed).
             cx.observe_window_appearance(window, |this, _, cx| if crate::settings::sync_dark(cx) { crate::settings::refresh_all(this, cx); }),
@@ -2113,7 +2113,7 @@ impl Workspace {
                 }
                 // The same file through a nested top-level folder: what was written is its baseline too.
                 self.store.saved(&id);
-                // A synced folder pushes it now, not after the watcher's quiet spell.
+                // A synced folder pushes it now, not after the watcher's moonnotes spell.
                 if let Some(p) = self.store.file_path(&id) { crate::cloud::Cloud::saved(&p, cx); }
                 // A mirrored edit was saved by this window. A sibling must not
                 // later write it a second time over a newer external edit.

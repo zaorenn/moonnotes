@@ -1,4 +1,4 @@
-// The web client's service worker (docs/design/cloud-sync.md §12), at app.quiet.md/sw.js:
+// The web client's service worker (docs/design/cloud-sync.md §12), at moonnotes.invalid/sw.js:
 // a visit after the first opens at once, and offline, from what is kept here.
 //
 // - The page (`/`, the client, signed in or not) comes from here and is asked for again
@@ -30,7 +30,7 @@ self.addEventListener("install", (e) => {
     }))),
     caches.open(SHELL).then(async (c) => {
       const r = await fetch("/", { cache: "no-store" });
-      if (r.ok && r.headers.get("X-Quiet-Shell")) await c.put("/", r);
+      if (r.ok && r.headers.get("X-MoonNotes-Shell")) await c.put("/", r);
     }).catch(() => {}),
   ]));
 });
@@ -54,14 +54,14 @@ async function view(e) {
   const c = await caches.open(VIEW);
   // older ones go (their <when> is the first part of the path)
   e.waitUntil(c.keys().then((ks) => Promise.all(ks.filter((k) => Date.now() - parseInt(new URL(k.url).pathname.split("/")[2], 10) > VIEW_KEPT).map((k) => c.delete(k)))));
-  return (await c.match(e.request)) || new Response("This file is no longer open here: open it again from Quiet.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return (await c.match(e.request)) || new Response("This file is no longer open here: open it again from MoonNotes.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
 
 async function page(e) {
   const c = await caches.open(SHELL);
   const kept = await c.match("/");
   const fresh = fetch(e.request).then(async (r) => {
-    if (r.ok && r.headers.get("X-Quiet-Shell")) await c.put("/", r.clone());
+    if (r.ok && r.headers.get("X-MoonNotes-Shell")) await c.put("/", r.clone());
     else if (r.status < 500) await c.delete("/");
     return r;
   });

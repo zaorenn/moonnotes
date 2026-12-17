@@ -23,7 +23,7 @@
 //!   selection <file> (write the editor's selected text to a file) |
 //!   showing <title> (the document or folder page in front has that title; else the run ends with exit code 3) |
 //!   frame (logs `frame <w> <h> sidebar <open> <width>`: the window's size and its sidebar) |
-//!   url <quietmd://…> | url @<file> (a link handed over as `quiet open` hands one, or the one in that file; logs the block selected after it) |
+//!   url <moonnotes://…> | url @<file> (a link handed over as `moonnotes open` hands one, or the one in that file; logs the block selected after it) |
 //!   origin board | origin window (the points of the mouse and file steps after it count from the open
 //!   画板's top-left corner, or again from the window's; no board open ends the run with exit code 3)
 //!   board-state <label> (logs the open 画板's tool, viewport, selection, line editor and menu, and its canvas aids) |
@@ -319,7 +319,7 @@ pub fn start(window: &mut Window, cx: &mut App) {
                     eprintln!("devtools: {cmd}: wanted {}, {} open", rest.trim(), all.len());
                     std::process::exit(3);
                 }
-                // `url <quietmd://…>`: a link handed over as the system hands one (`quiet open`);
+                // `url <moonnotes://…>`: a link handed over as the system hands one (`moonnotes open`);
                 // logs the block selected afterwards, if any.
                 "url" => {
                     // `url @file`: the link another process wrote there meanwhile.

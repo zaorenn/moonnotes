@@ -45,7 +45,7 @@ struct TrackedWindow {
     /// Whether the window was presentable at the last vsync. Only the vsync
     /// thread uses it.
     presentable: AtomicBool,
-    /// quiet.md: the window wants a frame (see `want_frame`).
+    /// MoonNotes: the window wants a frame (see `want_frame`).
     frame_wanted: Arc<AtomicBool>,
 }
 
@@ -476,7 +476,7 @@ impl WindowsPlatform {
             .name("VSyncProvider".to_owned())
             .spawn(move || {
                 let vsync_provider = VSyncProvider::new();
-                // quiet.md: asleep until a window wants a frame, then one vsync at a time while
+                // MoonNotes: asleep until a window wants a frame, then one vsync at a time while
                 // any shown window still wants one.
                 'parked: loop {
                     if park_vsync(&stop) {
@@ -488,7 +488,7 @@ impl WindowsPlatform {
                         if stop.load(Ordering::Acquire) {
                             break 'parked;
                         }
-                        // quiet.md: the device is still lost (a driver restart can take
+                        // MoonNotes: the device is still lost (a driver restart can take
                         // longer than the retries): the next vsync tries again.
                         let mut wanted = device_monitor()
                             .inspect_err(|err| log::error!("Device lost: {err:#}"))
@@ -1615,7 +1615,7 @@ fn open_target(target: impl AsRef<OsStr>) -> Result<()> {
     }
 }
 
-/// quiet.md: the path the shell parses. `ParseDisplayName` takes neither forward slashes
+/// MoonNotes: the path the shell parses. `ParseDisplayName` takes neither forward slashes
 /// (E_INVALIDARG: a path joined from a relative key like `clip/a.mp4`, as 云端空间's file list
 /// does, came to nothing) nor a verbatim `\\?\` prefix (`canonicalize`).
 fn shell_path(target: &Path) -> PathBuf {
@@ -1625,11 +1625,11 @@ fn shell_path(target: &Path) -> PathBuf {
 }
 
 fn open_target_in_explorer(target: &Path) -> Result<()> {
-    // quiet.md: a missing target opens the nearest folder that is there instead of failing.
+    // MoonNotes: a missing target opens the nearest folder that is there instead of failing.
     let target = shell_path(target);
     let target = target.ancestors().find(|p| p.exists()).context("No such path")?.to_path_buf();
     let Some(dir) = target.parent() else { return open_target(&target) };
-    // quiet.md: this runs on a background thread, where COM isn't initialized and
+    // MoonNotes: this runs on a background thread, where COM isn't initialized and
     // SHOpenFolderAndSelectItems fails with CO_E_NOTINITIALIZED.
     let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
     let result = select_in_explorer(dir, &target);
@@ -1949,7 +1949,7 @@ mod tests {
     #[test]
     #[ignore]
     fn reveals_from_a_background_thread() {
-        let base = std::env::temp_dir().join("quiet reveal 测试");
+        let base = std::env::temp_dir().join("moonnotes reveal 测试");
         std::fs::create_dir_all(base.join("a b/云 端")).unwrap();
         std::fs::write(base.join("a b/云 端/clip.mp4"), b"x").unwrap();
         for p in [base.join(r"a b\云 端\clip.mp4"), base.join("a b/云 端/clip.mp4"), base.join("a b/nope.mp4")] {

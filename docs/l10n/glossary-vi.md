@@ -1,6 +1,6 @@
 # Vietnamese (vi) glossary
 
-Reference for translating Quiet's interface into Vietnamese (`src/l10n/vi.rs`). New strings follow this table. Sources, in order of priority: the Vietnamese macOS system UI (menus *Tệp / Sửa / Xem / Cửa sổ / Trợ giúp*, *Sao chép / Dán*, Finder, *Thùng rác*, *Cài đặt*), then Obsidian and Lark in Vietnamese, then Microsoft Word / Windows for Windows-only strings (*Trình khám phá Tệp*). Board strings (Excalidraw-based) follow common Excalidraw / PowerPoint Vietnamese wording where it does not clash with the terms below.
+Reference for translating MoonNotes's interface into Vietnamese (`src/l10n/vi.rs`). New strings follow this table. Sources, in order of priority: the Vietnamese macOS system UI (menus *Tệp / Sửa / Xem / Cửa sổ / Trợ giúp*, *Sao chép / Dán*, Finder, *Thùng rác*, *Cài đặt*), then Obsidian and Lark in Vietnamese, then Microsoft Word / Windows for Windows-only strings (*Trình khám phá Tệp*). Board strings (Excalidraw-based) follow common Excalidraw / PowerPoint Vietnamese wording where it does not clash with the terms below.
 
 ## Conventions
 
@@ -18,17 +18,17 @@ Reference for translating Quiet's interface into Vietnamese (`src/l10n/vi.rs`). 
 | Plurals | Vietnamese has only the CLDR `other` form: write `{n}` / `{}` directly, never a plural block. |
 | Numbers / dates | Thousands separator `.` (*2.000 × 400*). Dates day-first: `{d}/{mo}/{y}`, `{d}/{mo}`, *Tháng {vm} năm {vy}*. Format specs (`:02`) only work in the template, so translations write plain `{d}`. Weekdays *Thứ Hai … Chủ Nhật*, short *T2 … CN*. Relative: *vừa xong*, *{} phút trước*, *hôm qua*, *hôm kia*. |
 | Keys | *Enter*, *Esc*, *Backspace*, *phím cách* (in prose) / *Space* (in Markdown syntax hints). Keep ⌘⇧⌥⌃ and *Ctrl+Shift+M* exactly as in the source. |
-| Product | **Quiet** (never Quiet.md). CLI `quiet` lowercase. Keep `.quiet`, `.gitignore`, `.assets`, `.excalidraw`, Markdown, DocxXML, CSV, YAML front matter, iCloud Drive, SiYuan, Obsidian, Feishu/Lark, Skill, Agent, CLI as is. |
+| Product | **MoonNotes** (never MoonNotes). CLI `moonnotes` lowercase. Keep `.moonnotes`, `.gitignore`, `.assets`, `.excalidraw`, Markdown, DocxXML, CSV, YAML front matter, iCloud Drive, SiYuan, Obsidian, Feishu/Lark, Skill, Agent, CLI as is. |
 | Length | Menu items and buttons stay short (*Bỏ ghim*, not *Gỡ khỏi “Ghim”*). |
 
 ## macOS menus and system terms
 
 | 中文 | English | Tiếng Việt |
 |---|---|---|
-| 关于 Quiet | About Quiet | Giới thiệu về Quiet |
+| 关于 MoonNotes | About MoonNotes | Giới thiệu về MoonNotes |
 | 设置 / 设置… | Settings | Cài đặt / Cài đặt… |
-| 服务 / 隐藏 Quiet / 隐藏其他 / 全部显示 | Services / Hide / Hide Others / Show All | Dịch vụ / Ẩn Quiet / Ẩn ứng dụng khác / Hiển thị tất cả |
-| 退出 Quiet | Quit Quiet | Thoát Quiet |
+| 服务 / 隐藏 MoonNotes / 隐藏其他 / 全部显示 | Services / Hide / Hide Others / Show All | Dịch vụ / Ẩn MoonNotes / Ẩn ứng dụng khác / Hiển thị tất cả |
+| 退出 MoonNotes | Quit MoonNotes | Thoát MoonNotes |
 | 文件 / 编辑 / 显示 (menu) / 窗口 / 帮助 / 前往 | File / Edit / View / Window / Help / Go | Tệp / Sửa / Xem / Cửa sổ / Trợ giúp / Đi |
 | 后退 / 前进 | Back / Forward | Quay lại / Tiến tới |
 | 撤销 / 重做 | Undo / Redo | Hoàn tác / Làm lại |
@@ -137,7 +137,7 @@ Reference for translating Quiet's interface into Vietnamese (`src/l10n/vi.rs`). 
 |---|---|---|
 | 检查更新 / 自动检查更新 | Check for updates | Kiểm tra cập nhật / Tự động kiểm tra cập nhật |
 | 下载更新 / 重启以更新 | Download / Restart to Update | Tải xuống / Khởi động lại để cập nhật |
-| 已是最新版本 | up to date | Quiet đã là phiên bản mới nhất |
+| 已是最新版本 | up to date | MoonNotes đã là phiên bản mới nhất |
 | 同步 | sync | đồng bộ |
 | 导入为文档 / 从其他应用导入 | Import as Document / from Another App | Nhập thành tài liệu / Nhập từ ứng dụng khác |
 | 导出为 CSV / 下载为 | Export as CSV / Download as | Xuất dưới dạng CSV / Tải xuống dưới dạng |

@@ -214,7 +214,7 @@ pub(crate) mod native {
         if !numbers { return lay_out(html, title, job, ns_view, cx).await }
         let print = matches!(job, Job::Print);
         let fail = || crate::settings::text(if print { "打印失败，请重试" } else { "导出失败，请重试" }).to_string();
-        let temp = |s: &str| fdl_core::vfs::temp_dir().join(format!("quiet-md-print-{}-{s}.pdf", fdl_core::vfs::process_id()));
+        let temp = |s: &str| fdl_core::vfs::temp_dir().join(format!("moonnotes-print-{}-{s}.pdf", fdl_core::vfs::process_id()));
         let (bare, numbered) = (temp("bare"), temp("numbered"));
         let to = match &job { Job::Pdf(path) => path.clone(), Job::Print => numbered.clone() };
         let res = match lay_out(html, title.clone(), Job::Pdf(bare.clone()), ns_view, cx).await {
@@ -585,7 +585,7 @@ pub(crate) mod webview2 {
             },
             Job::Pdf(_) => None,
         };
-        let page = fdl_core::vfs::temp_dir().join(format!("quiet-md-print-{}.html", fdl_core::vfs::process_id()));
+        let page = fdl_core::vfs::temp_dir().join(format!("moonnotes-print-{}.html", fdl_core::vfs::process_id()));
         std::fs::write(&page, html).map_err(|_| fail())?;
         let host = unsafe {
             CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("STATIC"), PCWSTR::null(), WS_POPUP, -20000, -20000, 800, 1000, (parent != 0).then_some(owner), None, None, None)
@@ -616,7 +616,7 @@ pub(crate) mod webview2 {
     /// for `print_in`.
     pub(crate) async fn controller(host: HWND, cx: &mut AsyncApp) -> Result<(ICoreWebView2Environment, ICoreWebView2Controller), Option<String>> {
         // The profile can't live next to the exe (Program Files is read-only).
-        let data = fdl_core::app_dirs::data_local().unwrap_or_else(fdl_core::vfs::temp_dir).join("quiet.md").join("WebView2");
+        let data = fdl_core::app_dirs::data_local().unwrap_or_else(fdl_core::vfs::temp_dir).join("MoonNotes").join("WebView2");
         let env_slot: Slot<windows::core::Result<ICoreWebView2Environment>> = Rc::default();
         let s = env_slot.clone();
         let made = unsafe {

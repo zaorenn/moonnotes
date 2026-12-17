@@ -1,5 +1,5 @@
 // The web client's sync worker (docs/design/cloud-sync.md §12), beside the
-// editor (src/cloud/web.rs). The engine is the `quiet_web_sync` crate
+// editor (src/cloud/web.rs). The engine is the `moonnotes_web_sync` crate
 // (quiet_sync.js), which blocks on synchronous requests here as it blocks on
 // HTTP on the desktop; this script gives it what a browser has instead of a
 // desktop's: the origin private file system for the copies (each file the
@@ -15,8 +15,8 @@
 // A server of the person's own (docs/design/cloud-self-host.md §1.3), once connected (`connect`):
 // the engine's requests go there across origins with the session as a bearer token, kept in OPFS
 // beside the copies (signing out clears it with them), and the live feed offers it as a
-// WebSocket subprotocol (`quiet, bearer.<token>`; the server answers `quiet`). Nothing goes
-// through quiet.md.
+// WebSocket subprotocol (`moonnotes, bearer.<token>`; the server answers `moonnotes`). Nothing goes
+// through MoonNotes.
 //
 // When a library syncs, as on the desktop (src/cloud/runtime.rs): 1.5 s after
 // the page's edits stop (at most 30 s after the first); when the live feed says
@@ -41,9 +41,9 @@ import { fetchAll } from "./ahead.js";
  * by side is what makes a first download fast; the browser sends them over one connection (HTTP/2).
  */
 const AHEAD = 6, AHEAD_BYTES = 8 << 20, STALL = 30_000;
-const STEP = 3000, QUIET = 1500, MOST = 30_000, POLL = 60_000, FULL = 3_600_000, PING = 45_000, MAX_BACKOFF = 300_000;
+const STEP = 3000, MOONNOTES = 1500, MOST = 30_000, POLL = 60_000, FULL = 3_600_000, PING = 45_000, MAX_BACKOFF = 300_000;
 /** The copies' folder in OPFS. */
-const ROOT = "quiet";
+const ROOT = "moonnotes";
 /** This tab's mark beside the browser's id (QuietSync's `tab`): its commits reach the browser's other tabs too. */
 const TAB = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -239,7 +239,7 @@ async function handle(m) {
       const url = URL.createObjectURL(new Blob([w.unsynced_zip()], { type: "application/zip" }));
       // named by the day where the person is, not in UTC
       const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      return post({ t: "download", url, name: `Quiet — not uploaded ${day}.zip` });
+      return post({ t: "download", url, name: `MoonNotes — not uploaded ${day}.zip` });
     }
     case "req": return request(m);
     case "rename": {
@@ -407,7 +407,7 @@ function open_window(early) {
   ready = true;
 }
 
-/** A server of the person's own, for the page's own calls (`{base, token}`); null for Quiet's service. */
+/** A server of the person's own, for the page's own calls (`{base, token}`); null for MoonNotes's service. */
 const server = () => (w.own ? JSON.stringify({ base: w.base, token: w.token ?? "" }) : null);
 
 /** `made`: a library the page just made (POST /v1/libraries), not in the account's list yet. */
@@ -473,14 +473,14 @@ function edited(id) {
   if (!s.first) s.first = now;
   s.last = now;
   clearTimeout(s.timer);
-  s.timer = setTimeout(() => later(() => sync(id, true)), Math.max(0, Math.min(s.last + QUIET, s.first + MOST) - now));
+  s.timer = setTimeout(() => later(() => sync(id, true)), Math.max(0, Math.min(s.last + MOONNOTES, s.first + MOST) - now));
 }
 
 /**
  * One sync of `id`; `edit`: only edits here since the last (the head is taken to be where it was).
  * A first download stops after a step (`more`): it is queued to go on, after the smaller libraries'.
  */
-async function sync(id, edit, quiet = false) {
+async function sync(id, edit, moonnotes = false) {
   if (signedOut) return;
   const s = lib(id);
   clearTimeout(s.timer); clearTimeout(s.retry);
@@ -494,7 +494,7 @@ async function sync(id, edit, quiet = false) {
   if (unlock?.state === "ready" && !w.has_keys) { unlock = null; later(checkKeys); }
   if (r.more) enqueue(id);
   if (r.retry_in != null) s.retry = setTimeout(() => later(() => sync(id, false)), Math.max(1000, r.retry_in));
-  if (!quiet || ready) status();
+  if (!moonnotes || ready) status();
   return r;
 }
 
@@ -544,7 +544,7 @@ function live(id, s) {
   if (s.ws || !libs.has(id) || signedOut) return;
   const url = `${w.base.replace(/^http/, "ws")}/v1/libraries/${id}/live?protocol=${w.protocol}&device=${encodeURIComponent(`${w.device_id}-${TAB}`)}`;
   const token = w.token;
-  const ws = token ? new WebSocket(url, ["quiet", `bearer.${token}`]) : new WebSocket(url);
+  const ws = token ? new WebSocket(url, ["moonnotes", `bearer.${token}`]) : new WebSocket(url);
   s.ws = ws;
   let ping = 0, opened = false;
   ws.onopen = () => { opened = true; s.backoff = 1000; ping = setInterval(() => { try { ws.send(JSON.stringify({ type: "ping" })); } catch {} }, PING); };

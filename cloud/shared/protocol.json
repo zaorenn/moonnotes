@@ -17,7 +17,7 @@
   "commits_per_window": 20,
   "commit_window_seconds": 10,
   "auth_per_ip_per_minute": 20,
-  "headers": { "protocol": "Quiet-Protocol", "app": "Quiet-App", "object": "Quiet-Object" },
+  "headers": { "protocol": "MoonNotes-Protocol", "app": "MoonNotes-App", "object": "MoonNotes-Object" },
   "errors": {
     "bad_request": 400,
     "bad_object": 400,

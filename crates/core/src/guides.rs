@@ -1,7 +1,7 @@
 //! The 开始指南 built into the binaries (shared-mock/library, built by
 //! shared-mock/guides/build.py; crates/core/build.rs embeds it): the app seeds
 //! a new library with them (its `guides.rs`), and 导入最新的开始指南 in the
-//! app and `quiet guide import` put them into a folder of their own
+//! app and `moonnotes guide import` put them into a folder of their own
 //! (`Store::import_guides`).
 
 include!(concat!(env!("OUT_DIR"), "/guides.rs"));
@@ -36,4 +36,4 @@ fn bundled() -> (&'static [(&'static str, &'static [u8])], &'static [(&'static s
 
 /// The folder an import makes, by the guides' language (the app's other
 /// languages name it through their own tables).
-pub fn folder_name(chinese: bool) -> &'static str { if chinese { "Quiet 指南" } else { "Quiet Guide" } }
+pub fn folder_name(chinese: bool) -> &'static str { if chinese { "MoonNotes 指南" } else { "MoonNotes Guide" } }

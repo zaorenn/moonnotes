@@ -116,7 +116,7 @@ impl Workspace {
         page.pt(px(top)).pb(px(bottom.max(16.).max(keyboard) + 8.)).px(px(24.)).flex().flex_col().items_center()
             .child(div().flex_1().min_h(px(24.)))
             .when(!folded, |d| d.child(img(crate::settings::about_icon()).size(px(88.)).flex_none()))
-            .child(div().when(!folded, |d| d.pt(px(20.))).text_size(px(34.)).line_height(px(41.)).font_weight(FontWeight::BOLD).text_color(color::foreground()).child("Quiet"))
+            .child(div().when(!folded, |d| d.pt(px(20.))).text_size(px(34.)).line_height(px(41.)).font_weight(FontWeight::BOLD).text_color(color::foreground()).child("MoonNotes"))
             .when(!folded, |d| d.child(div().pt(px(8.)).max_w(px(col)).text_center().text_size(px(text(17.))).line_height(px(text(24.))).text_color(color::muted_foreground())
                 .child(tr("登录后，你在电脑上同步的文件夹都在这里，改动随写随存，回到电脑上接着写。", "Sign in and the folders you sync on your computer are here. What you write saves as you go and is waiting back on your computer."))))
             .child(if phone { div().flex_1().min_h(px(if folded { 16. } else { 32. })) } else { div().h(px(40.)).flex_none() })
@@ -125,7 +125,7 @@ impl Workspace {
             .children(error.map(|e| div().pb(px(16.)).max_w(px(col)).text_center().text_size(px(text(15.))).line_height(px(text(20.))).text_color(color::destructive())
                 .child(if e == fdl_core::remote::cloud::api::CLOSED_BETA {
                     // Google or Apple: the account, not the provider
-                    tr("Quiet 云同步正在封闭测试，这个账号还不在测试名单里。", "Quiet sync is in a closed beta, and this account isn’t on the list yet.").to_string()
+                    tr("MoonNotes 云同步正在封闭测试，这个账号还不在测试名单里。", "MoonNotes sync is in a closed beta, and this account isn’t on the list yet.").to_string()
                 } else { super::page::unreachable_text(&e, false).unwrap_or_else(|| crate::localized_format!("没能登录：{}", "Couldn’t sign in: {}", e)) })))
             .child(buttons)
             .when(!signing && !emailing && super::super::selfhost_entries(), |d| d.child(own_server(col, cx)))
@@ -205,7 +205,7 @@ impl Workspace {
             .child(icon("folder", 40., color::muted_foreground()))
             .child(div().text_size(px(text(17.))).font_weight(FontWeight::SEMIBOLD).text_color(color::foreground()).child(tr("还没有文件夹", "No folders yet")))
             .child(div().max_w(px(320.)).text_center().text_size(px(text(15.))).line_height(px(text(20.))).text_color(color::muted_foreground())
-                .child(tr("新建一个文件夹开始写。它会同步到云端，在电脑上的 Quiet 里也能打开。", "Make a folder to start writing. It syncs to the cloud, and opens in Quiet on your computer too.")))
+                .child(tr("新建一个文件夹开始写。它会同步到云端，在电脑上的 MoonNotes 里也能打开。", "Make a folder to start writing. It syncs to the cloud, and opens in MoonNotes on your computer too.")))
             .child(div().pt(px(10.)).child(crate::design::Button::primary("cloud-new-folder").icon("folder-plus").label(tr("新建文件夹", "New Folder"))
                 .on_click(cx.listener(|w, _, window, cx| { haptic(Haptic::Light); w.new_cloud_folder(window, cx); })))));
 
@@ -263,7 +263,7 @@ fn own_server(col: f32, cx: &mut Context<Workspace>) -> Div {
         }
         // a server's address on the clipboard, no key with it: where the key comes from
         Some(Setup::Address { base, .. }) => d
-            .child(note(crate::localized_format!("{} 是服务器的地址，还差它的钥匙。在已经连上的电脑上打开「设置 › 同步」，点「添加设备」，用相机扫它显示的二维码。没有已经连上的设备，就在电脑上的 Quiet 里粘贴这个地址，选「用 Cloudflare 找回」。", "{} is the server’s address; its key is missing. On a computer that’s connected, open Settings › Sync, choose Add Device and scan its QR code with the Camera. With no device connected, paste this address in Quiet on a computer and choose Find with Cloudflare.", super::own::host(&base)), color::foreground()))
+            .child(note(crate::localized_format!("{} 是服务器的地址，还差它的钥匙。在已经连上的电脑上打开「设置 › 同步」，点「添加设备」，用相机扫它显示的二维码。没有已经连上的设备，就在电脑上的 MoonNotes 里粘贴这个地址，选「用 Cloudflare 找回」。", "{} is the server’s address; its key is missing. On a computer that’s connected, open Settings › Sync, choose Add Device and scan its QR code with the Camera. With no device connected, paste this address in MoonNotes on a computer and choose Find with Cloudflare.", super::own::host(&base)), color::foreground()))
             .child(small("sign-in-own-cancel", tr("知道了", "OK")).on_click(cx.listener(|_, _, _, cx| { Cloud::dismiss_setup(cx); cx.notify(); }))),
         Some(Setup::Connecting) => d.child(div().h(px(44.)).flex().items_center().gap(px(8.)).text_size(px(text(15.))).text_color(color::muted_foreground()).child(Spinner::new(16.).id("sign-in-own-spin")).child(tr("正在连接…", "Connecting…"))),
         failed => d
@@ -278,17 +278,17 @@ fn own_server(col: f32, cx: &mut Context<Workspace>) -> Div {
 
 /// 扫码 when this device is let into end-to-end encrypted sync (cloud-e2ee.md §6.3): the platform's own
 /// scanner (iOS: `ios_scan`'s camera screen; Android: Google's code scanner, QuietActivity.scanQr). The
-/// other device's `quietmd://pair?…` code comes back as a link does, as when the system camera opens it
+/// other device's `moonnotes://pair?…` code comes back as a link does, as when the system camera opens it
 /// (`local_files::open_link`). Err: what to say instead (no camera here, or it isn't allowed).
 #[cfg(mobile)]
 pub fn scan_pair() -> Result<(), &'static str> {
     #[cfg(target_os = "ios")]
     return match crate::ios_scan::scan() {
         crate::ios_scan::Scan::Started => Ok(()),
-        crate::ios_scan::Scan::Denied => Err(tr("Quiet 没有使用相机的权限，可以在系统设置里打开。", "Quiet isn’t allowed to use the camera. You can turn it on in Settings.")),
+        crate::ios_scan::Scan::Denied => Err(tr("MoonNotes 没有使用相机的权限，可以在系统设置里打开。", "MoonNotes isn’t allowed to use the camera. You can turn it on in Settings.")),
         crate::ios_scan::Scan::Unavailable => Err(tr("这台设备上没有可用的相机。", "There’s no camera available on this device.")),
     };
     #[cfg(target_os = "android")]
     return if crate::android::has_play_services() && crate::android::scan_qr() { Ok(()) }
-        else { Err(tr("这台设备不能在 Quiet 里扫码，可以用系统相机扫另一台设备上的二维码。", "This device can’t scan in Quiet. Scan the code on your other device with the system camera instead.")) };
+        else { Err(tr("这台设备不能在 MoonNotes 里扫码，可以用系统相机扫另一台设备上的二维码。", "This device can’t scan in MoonNotes. Scan the code on your other device with the system camera instead.")) };
 }

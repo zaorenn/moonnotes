@@ -29,7 +29,7 @@ const idToken = (claims: Record<string, unknown>) => new SignJWT({ email_verifie
 const ctx = () => ({ waitUntil() {}, passThroughOnException() {}, props: {} }) as unknown as ExecutionContext;
 const withSecret = { ...E, ENVIRONMENT: "prod", GOOGLE_DESKTOP_CLIENT_ID: DESKTOP, GOOGLE_DESKTOP_CLIENT_SECRET: "s3cret", SIGNUP: "open" };
 const post = (env: any, path: string, b: Record<string, unknown>, token?: string) => api.fetch(new Request(`https://api.test${path}`, {
-  method: "POST", headers: { "Quiet-Protocol": "1", "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  method: "POST", headers: { "MoonNotes-Protocol": "1", "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   body: JSON.stringify(b),
 }), env, ctx());
 const code = (over: Record<string, unknown> = {}) => ({ code: "4/0Ab", code_verifier: "v".repeat(43), redirect_uri: "http://127.0.0.1:53682", nonce: "n1", device_id: "pc", device_name: "PC", platform: "windows", ...over });

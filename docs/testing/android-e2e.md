@@ -8,25 +8,25 @@
 ## 环境
 
 - **模拟器**：Android 16（API 36），google_apis，arm64-v8a，无窗口运行（`-no-window -gpu swiftshader_indirect`）。
-- **安装包**：调试版 APK。原生库用 release 构建，编进 `QUIET_GOOGLE_DESKTOP_SECRET`。
-- **云端**：staging。调试版启动时用 intent 的 `env` 字段传变量，只认 `QUIET_*`，只在可调试的包里生效：
+- **安装包**：调试版 APK。原生库用 release 构建，编进 `MOONNOTES_GOOGLE_DESKTOP_SECRET`。
+- **云端**：staging。调试版启动时用 intent 的 `env` 字段传变量，只认 `MOONNOTES_*`，只在可调试的包里生效：
 
   ```sh
   SEC=$(security find-generic-password -s quiet-cloud-test-secret -a staging -w)
-  adb shell am start -n com.s1dashu.quietmd/.QuietActivity --es env "'QUIET_CLOUD_API=https://staging.api.quiet.md
-  QUIET_CLOUD_TEST_SECRET=$SEC
-  QUIET_CLOUD_TEST_EMAIL=android-e2e@example.com'"
+  adb shell am start -n com.foolmoon.moonnotes/.QuietActivity --es env "'MOONNOTES_CLOUD_API=https://moonnotes.invalid
+  MOONNOTES_CLOUD_TEST_SECRET=$SEC
+  MOONNOTES_CLOUD_TEST_EMAIL=android-e2e@example.com'"
   ```
-- **对端「电脑」**：本仓库编的 `quiet` CLI，用临时的 `QUIET_MD_HOME`、`QUIET_MD_FOLDERS`、`QUIET_CLOUD_HOME`，同一个 staging 测试账号。用 `sync clone` 和 `sync now` 收发。
+- **对端「电脑」**：本仓库编的 `moonnotes` CLI，用临时的 `MOONNOTES_HOME`、`MOONNOTES_FOLDERS`、`MOONNOTES_CLOUD_HOME`，同一个 staging 测试账号。用 `sync clone` 和 `sync now` 收发。
 - **中文输入**：模拟器上的 Gboard 拼音装不上语言包（没有 Google 账号），系统自己的搜索框里也只打出字母。所以用调试版的测试输入法，按真输入法的顺序调用 InputConnection：
 
   ```sh
-  adb shell am broadcast -a com.s1dashu.quietmd.TEST_IME --es op compose --es text nihao   # 组字
-  adb shell am broadcast -a com.s1dashu.quietmd.TEST_IME --es op compose --es text 你好    # 候选替换组字
-  adb shell am broadcast -a com.s1dashu.quietmd.TEST_IME --es op commit --es text 你好     # 上屏
+  adb shell am broadcast -a com.foolmoon.moonnotes.TEST_IME --es op compose --es text nihao   # 组字
+  adb shell am broadcast -a com.foolmoon.moonnotes.TEST_IME --es op compose --es text 你好    # 候选替换组字
+  adb shell am broadcast -a com.foolmoon.moonnotes.TEST_IME --es op commit --es text 你好     # 上屏
   ```
 - **断网**：`adb shell svc wifi disable; adb shell svc data disable`（恢复用 `enable`）。
-- **不碰的东西**：真实文档库 `~/Documents/Quiet.md` 和正式环境。
+- **不碰的东西**：真实文档库 `~/Documents/MoonNotes` 和正式环境。
 
 ## 用例
 
@@ -54,11 +54,11 @@
 | 20 | 导入 Markdown（系统文件选择器） | 通过（`15`） |
 | 21 | 导出 Markdown 到「下载」（另存为） | 通过；对话框原来比屏幕宽，已修（`17`） |
 | 22 | 分享文档 | 通过：系统分享面板里是文档文件（`16`） |
-| 23 | 正式包：从 `https://download.quiet.md/latest/quiet-md-android-arm64.apk` 下载，核对 SHA-256、minisign（`packaging/update-key.pub`）和证书 SHA-1，卸载调试版后安装、打开 | 通过：登录页正常 |
-| 24 | `quietmd://` 链接（0.2.8 起默认就理会 `connect=`；带 `--es env QUIET_SELFHOST=0` 启动则不理会）：`adb shell am start -a android.intent.action.VIEW -d 'quietmd://open?view=sync&connect=<quiet sync pair 的配对链接>'`，冷启动和应用已在运行时各一次；点「连接」；再 `quietmd://open?view=trash` | 通过：登录页问「连接到你的服务器 quiet-selfhost-test…？」，点连接后连上自部署测试服务器，云端文件夹下来；回收站链接打开回收站。设置 › 同步里断开后回到官方服务器的登录页 |
-| 25 | 系统「文件」应用（2026-12-12）：侧栏出现「Quiet」，点进去能看到顶层文件夹和里面的文档（不显示 `.quiet`）；从「下载」用「复制到…」复制一个 .md 进 Quiet › lib | 通过：文件落在 Quiet 的文件夹里，Quiet 的列表里马上出现，能打开 |
-| 26 | 别的应用改 Quiet 里的文件：自己编的测试应用（`ACTION_OPEN_DOCUMENT` 选 Quiet › lib › 那个 .md，读出来追加一行再写回） | 通过：切回 Quiet，打开的文档显示了追加的那行 |
-| 27 | 文档信息 › 存储位置 | 通过：显示「「文件」› Quiet › lib › 安卓文件测试.md」，不再是 `/data/…` |
+| 23 | 正式包：从 `https://moonnotes.invalid/latest/moonnotes-android-arm64.apk` 下载，核对 SHA-256、minisign（`packaging/update-key.pub`）和证书 SHA-1，卸载调试版后安装、打开 | 通过：登录页正常 |
+| 24 | `moonnotes://` 链接（0.2.8 起默认就理会 `connect=`；带 `--es env MOONNOTES_SELFHOST=0` 启动则不理会）：`adb shell am start -a android.intent.action.VIEW -d 'moonnotes://open?view=sync&connect=<moonnotes sync pair 的配对链接>'`，冷启动和应用已在运行时各一次；点「连接」；再 `moonnotes://open?view=trash` | 通过：登录页问「连接到你的服务器 quiet-selfhost-test…？」，点连接后连上自部署测试服务器，云端文件夹下来；回收站链接打开回收站。设置 › 同步里断开后回到官方服务器的登录页 |
+| 25 | 系统「文件」应用（2026-12-12）：侧栏出现「MoonNotes」，点进去能看到顶层文件夹和里面的文档（不显示 `.moonnotes`）；从「下载」用「复制到…」复制一个 .md 进 MoonNotes › lib | 通过：文件落在 MoonNotes 的文件夹里，MoonNotes 的列表里马上出现，能打开 |
+| 26 | 别的应用改 MoonNotes 里的文件：自己编的测试应用（`ACTION_OPEN_DOCUMENT` 选 MoonNotes › lib › 那个 .md，读出来追加一行再写回） | 通过：切回 MoonNotes，打开的文档显示了追加的那行 |
+| 27 | 文档信息 › 存储位置 | 通过：显示「「文件」› MoonNotes › lib › 安卓文件测试.md」，不再是 `/data/…` |
 
 ## 留给真机
 

@@ -1523,7 +1523,7 @@ pub struct Window {
     sprite_atlas: Arc<dyn PlatformAtlas>,
     image_atlas_cache: WindowImageAtlasCache,
     last_atlas_scale_factor: f32,
-    /// quiet.md: hollow images painted without a tile since the last take.
+    /// MoonNotes: hollow images painted without a tile since the last take.
     missing_images: Vec<crate::ImageId>,
     text_system: Rc<WindowTextSystem>,
     glyph_cache: WindowGlyphCache,
@@ -1563,9 +1563,9 @@ pub struct Window {
     pub(crate) focus_lost_listeners: SingleSubscriberSet<AnyObserver>,
     focus_lost_path: SmallVec<[FocusId; 8]>,
     default_prevented: bool,
-    /// Quiet: the mouse wheel's notches still gliding in (`glide_wheel`).
+    /// MoonNotes: the mouse wheel's notches still gliding in (`glide_wheel`).
     wheel_glide: Option<WheelGlide>,
-    /// Quiet: a glide's step is being dispatched, not a notch to glide.
+    /// MoonNotes: a glide's step is being dispatched, not a notch to glide.
     wheel_gliding: bool,
     mouse_position: Point<Pixels>,
     mouse_hit_test: HitTest,
@@ -1582,7 +1582,7 @@ pub struct Window {
         SingleSubscriberSet<Box<dyn FnMut(WindowVisibility, &mut Window, &mut App) -> bool>>,
     hovered: Rc<Cell<bool>>,
     pub(crate) needs_present: Rc<Cell<bool>>,
-    /// quiet.md: see [`Window::present_next_frame_in_transaction`].
+    /// MoonNotes: see [`Window::present_next_frame_in_transaction`].
     present_in_transaction: Cell<bool>,
     /// The rendered scene's [`Scene::animation_frame_interval`]. While it is
     /// `Some`, the scene must keep being presented even when nothing is redrawn.
@@ -2843,17 +2843,17 @@ pub struct DispatchEventResult {
     pub default_prevented: bool,
 }
 
-/// Quiet: how long a mouse wheel's notch glides in (`Window::glide_wheel`); Safari's and Chrome's
+/// MoonNotes: how long a mouse wheel's notch glides in (`Window::glide_wheel`); Safari's and Chrome's
 /// take about as long.
 const WHEEL_GLIDE: Duration = Duration::from_millis(140);
 
 static WHEEL_GLIDE_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
-/// Quiet: turns the mouse wheel's glide (`Window::glide_wheel`) on or off; on by default. Off, a
+/// MoonNotes: turns the mouse wheel's glide (`Window::glide_wheel`) on or off; on by default. Off, a
 /// notch scrolls its lines at once, as GPUI's did (scripts compare the two).
 pub fn set_wheel_glide(on: bool) { WHEEL_GLIDE_ON.store(on, std::sync::atomic::Ordering::Relaxed) }
 
-/// Quiet: a mouse wheel's glide, in lines: from `from` at `start` to `to`, `done` dispatched so far.
+/// MoonNotes: a mouse wheel's glide, in lines: from `from` at `start` to `to`, `done` dispatched so far.
 struct WheelGlide { modifiers: Modifiers, start: Instant, from: Point<f32>, to: Point<f32>, done: Point<f32> }
 
 impl WheelGlide {
@@ -3042,7 +3042,7 @@ impl Window {
     {
         let view = cx.new(|cx| build_view(self, cx));
         self.root = Some(view.clone().into());
-        // quiet.md: the window's handle says what its root is: `downcast` to
+        // MoonNotes: the window's handle says what its root is: `downcast` to
         // the new type must find it.
         self.handle.state_type = TypeId::of::<E>();
         cx.window_handles.insert(self.handle.id, self.handle);
@@ -3143,7 +3143,7 @@ impl Window {
         }
     }
 
-    /// quiet.md: the last frame's tab stops in tab order (a focus trap keeps to those it contains).
+    /// MoonNotes: the last frame's tab stops in tab order (a focus trap keeps to those it contains).
     pub fn tab_stops(&mut self) -> Vec<FocusHandle> {
         self.rendered_frame.tab_stops.ordered()
     }
@@ -3593,13 +3593,13 @@ impl Window {
     /// Renders the current frame's scene to a texture and returns the pixel data as an RGBA image.
     /// This does not present the frame to screen - useful for visual testing where we want
     /// to capture what would be rendered without displaying it or requiring the window to be visible.
-    // quiet.md: also outside tests, for scripted captures (devtools).
+    // MoonNotes: also outside tests, for scripted captures (devtools).
     pub fn render_to_image(&self) -> anyhow::Result<image::RgbaImage> {
         self.platform_window
             .render_to_image(&self.rendered_frame.scene)
     }
 
-    /// quiet.md: runs pending next-frame callbacks, as the platform does before it draws a frame;
+    /// MoonNotes: runs pending next-frame callbacks, as the platform does before it draws a frame;
     /// for scripts that draw frames themselves (the display link may be asleep).
     pub fn run_next_frame_callbacks(&mut self, cx: &mut App) {
         let callbacks = self.next_frame_callbacks.take();
@@ -3608,7 +3608,7 @@ impl Window {
         }
     }
 
-    /// quiet.md: runs pending next-frame callbacks, draws a frame and renders
+    /// MoonNotes: runs pending next-frame callbacks, draws a frame and renders
     /// it offscreen without presenting. Works while the display link is
     /// stopped (occluded window, locked screen). For scripted captures.
     pub fn render_offscreen(&mut self, cx: &mut App) -> anyhow::Result<image::RgbaImage> {
@@ -3622,13 +3622,13 @@ impl Window {
         image
     }
 
-    /// quiet.md: hollow images (`RenderImage::hollow`) this window could not
+    /// MoonNotes: hollow images (`RenderImage::hollow`) this window could not
     /// draw since the last call: their owner should decode them again.
     pub fn take_missing_images(&mut self) -> Vec<crate::ImageId> {
         std::mem::take(&mut self.missing_images)
     }
 
-    /// quiet.md: whether something was invalidated since the last frame was drawn.
+    /// MoonNotes: whether something was invalidated since the last frame was drawn.
     pub fn needs_draw(&self) -> bool {
         self.invalidator.is_dirty()
     }
@@ -3660,12 +3660,12 @@ impl Window {
         self.platform_window.resize(size);
     }
 
-    /// quiet.md: the window's top-left from the top-left of its display (`PlatformWindow::position_on_display`).
+    /// MoonNotes: the window's top-left from the top-left of its display (`PlatformWindow::position_on_display`).
     pub fn position_on_display(&self) -> Option<Point<Pixels>> {
         self.platform_window.position_on_display()
     }
 
-    /// quiet.md: moves the window to `origin` from the top-left of `display`, or of the one it is on
+    /// MoonNotes: moves the window to `origin` from the top-left of `display`, or of the one it is on
     /// (`PlatformWindow::move_to`); false where the system does not allow it.
     pub fn move_to(&mut self, origin: Point<Pixels>, display: Option<DisplayId>) -> bool {
         self.platform_window.move_to(origin, display)
@@ -3821,14 +3821,14 @@ impl Window {
         self.platform_window.window_controls()
     }
 
-    /// quiet.md: show the next frame in the same Core Animation transaction
+    /// MoonNotes: show the next frame in the same Core Animation transaction
     /// as native views changed while rendering it (macOS), so they appear
     /// together instead of the native change landing a refresh ahead.
     pub fn present_next_frame_in_transaction(&self) {
         self.present_in_transaction.set(true);
     }
 
-    /// quiet.md: change the smallest content size the user can resize the
+    /// MoonNotes: change the smallest content size the user can resize the
     /// window to (macOS and Windows; elsewhere the size given at creation stays).
     pub fn set_window_min_size(&self, size: Size<Pixels>) {
         self.platform_window.set_min_size(size);
@@ -4121,7 +4121,7 @@ impl Window {
     #[inline]
     fn snap_bounds(&self, bounds: Bounds<Pixels>) -> Bounds<ScaledPixels> {
         let scale_factor = self.scale_factor();
-        // quiet.md: a non-empty side keeps at least one device pixel (#500)
+        // MoonNotes: a non-empty side keeps at least one device pixel (#500)
         let (left, right) =
             snap_device_span(bounds.left().0 * scale_factor, bounds.right().0 * scale_factor);
         let (top, bottom) =
@@ -5511,7 +5511,7 @@ impl Window {
                 corner_radii: Corners::default(),
                 color: shadow.color.opacity(opacity),
                 shape_bounds,
-                // quiet.md: grow the corners with the spread as CSS does, so a ring drawn by a
+                // MoonNotes: grow the corners with the spread as CSS does, so a ring drawn by a
                 // spread shadow (a focus halo) is as wide at the corners as along the sides.
                 shape_corner_radii: spread_corners(corner_radii, shadow.spread_radius).scale(scale_factor),
                 inset: false.into(),
@@ -6068,7 +6068,7 @@ impl Window {
             .saturating_mul(frame_size.height.0.max(0) as usize)
             .saturating_mul(4);
 
-        // quiet.md: a hollow image not in this atlas is skipped and listed.
+        // MoonNotes: a hollow image not in this atlas is skipped and listed.
         let Some(tile) = self
             .sprite_atlas
             .get_or_insert_with(AtlasKey::from(params), &mut || {
@@ -6730,7 +6730,7 @@ impl Window {
             .unwrap_or_else(|| action.name().to_string())
     }
 
-    /// Quiet: a mouse wheel's notch (lines, from a pointer, no ⌃ ⌘ ⌥: those zoom, step by step)
+    /// MoonNotes: a mouse wheel's notch (lines, from a pointer, no ⌃ ⌘ ⌥: those zoom, step by step)
     /// glides in over `WHEEL_GLIDE` with an ease-out, as Safari and Chrome scroll one, instead of
     /// jumping lines at once; notches turned while it glides add to where it is heading (turned
     /// the other way, it heads from where it is). Each frame dispatches the part gone since the
@@ -6769,7 +6769,7 @@ impl Window {
         Some(DispatchEventResult { propagate: false, default_prevented: false })
     }
 
-    /// Quiet: one frame of the wheel's glide (`glide_wheel`).
+    /// MoonNotes: one frame of the wheel's glide (`glide_wheel`).
     fn step_wheel_glide(&mut self, cx: &mut App) {
         let now = cx.background_executor().now();
         let Some(g) = &mut self.wheel_glide else { return };
@@ -6811,7 +6811,7 @@ impl Window {
         self.last_input_modality = match &event {
             PlatformInput::KeyDown(_) => InputModality::Keyboard,
             PlatformInput::MouseMove(_) | PlatformInput::MouseDown(_) => InputModality::Mouse,
-            // Quiet: files dragged in come with the pointer (the drop's targets go by hover), not
+            // MoonNotes: files dragged in come with the pointer (the drop's targets go by hover), not
             // as mouse moves: right after typing, a drop would otherwise land on nothing.
             PlatformInput::FileDrop(FileDropEvent::Entered { .. } | FileDropEvent::Pending { .. } | FileDropEvent::Submit { .. }) => InputModality::Mouse,
             PlatformInput::Touch(_) => InputModality::Touch,
@@ -7076,7 +7076,7 @@ impl Window {
                 self.dispatch_mouse_event(&down, cx);
                 cx.propagate_event = true;
                 self.dispatch_mouse_event(&up, cx);
-                // quiet.md: a finger leaves nothing hovered once lifted (UIKit has no hover for
+                // MoonNotes: a finger leaves nothing hovered once lifted (UIKit has no hover for
                 // touches): park the pointer outside the window so the tapped row's hover style
                 // doesn't stay until the next touch.
                 self.mouse_position = point(px(-1.0e4), px(-1.0e4));
@@ -7890,12 +7890,12 @@ impl Window {
         self.platform_window.toggle_simple_fullscreen();
     }
 
-    /// quiet.md: whether the system input method may compose in this window (`PlatformWindow::set_ime_active`).
+    /// MoonNotes: whether the system input method may compose in this window (`PlatformWindow::set_ime_active`).
     pub fn set_ime_active(&self, active: bool) {
         self.platform_window.set_ime_active(active);
     }
 
-    /// quiet.md: the system's edit menu at `position`, or moved there when it already shows the
+    /// MoonNotes: the system's edit menu at `position`, or moved there when it already shows the
     /// same `items` (`PlatformWindow::show_edit_menu`). `pick` runs with the item chosen, `None`
     /// when it was closed without one. `false` where there is no system menu: draw one instead.
     pub fn show_edit_menu(&self, position: Point<Pixels>, items: Vec<crate::EditMenuItem>, pick: impl Fn(Option<usize>, &mut Window, &mut App) + 'static, cx: &App) -> bool {
@@ -7909,7 +7909,7 @@ impl Window {
         }))
     }
 
-    /// quiet.md: puts away the system edit menu `show_edit_menu` showed.
+    /// MoonNotes: puts away the system edit menu `show_edit_menu` showed.
     pub fn hide_edit_menu(&self) {
         self.platform_window.hide_edit_menu();
     }
@@ -11335,7 +11335,7 @@ mod tests {
         });
     }
 
-    /// quiet.md (#500): a 0.5pt rule, laid out (`h(px(0.5))` like a menu separator) or painted as a
+    /// MoonNotes (#500): a 0.5pt rule, laid out (`h(px(0.5))` like a menu separator) or painted as a
     /// quad, is at least one device pixel at 1x, 1.25x, 1.5x, 2x and 3x, wherever it falls.
     #[gpui::test]
     fn test_half_point_rules_keep_a_device_pixel(cx: &mut TestAppContext) {
@@ -12713,7 +12713,7 @@ mod inspector_tests {
     }
 }
 
-/// quiet.md: CSS's outer shadow corner, the radius plus the spread, easing to sharp for a sharp
+/// MoonNotes: CSS's outer shadow corner, the radius plus the spread, easing to sharp for a sharp
 /// corner (css-backgrounds-3 §7.1.1) and shrinking to zero for a negative spread.
 fn spread_corners(r: Corners<Pixels>, s: Pixels) -> Corners<Pixels> {
     let grow = |r: Pixels| {

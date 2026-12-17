@@ -130,15 +130,15 @@ export const GOOGLE = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#
 
 export function page(o: PageOpts, body: string, headers: Record<string, string> = {}): Response {
   const nav = o.signedIn
-    ? `<div class="links"><a class="btn" href="/">Open Quiet</a><a class="btn" href="/?settings=sync">Account</a><form class="inline" method="post" action="/auth/sign-out"><button class="btn">Sign out</button></form></div>`
-    : `<div class="links"><a class="btn" href="https://quiet.md">quiet.md</a></div>`;
+    ? `<div class="links"><a class="btn" href="/">Open MoonNotes</a><a class="btn" href="/?settings=sync">Account</a><form class="inline" method="post" action="/auth/sign-out"><button class="btn">Sign out</button></form></div>`
+    : `<div class="links"><a class="btn" href="https://github.com/zaorenn/moonnotes">MoonNotes</a></div>`;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-    `<title>${h(o.title)}</title><meta name="color-scheme" content="light dark"><link rel="icon" href="https://quiet.md/icon.png">` +
+    `<title>${h(o.title)}</title><meta name="color-scheme" content="light dark"><link rel="icon" href="https://github.com/zaorenn/moonnotes">` +
     (o.refresh ? `<meta http-equiv="refresh" content="${o.refresh}">` : "") + (o.noindex ? `<meta name="robots" content="noindex">` : "") +
     `<style>${CSS}</style></head><body>` +
-    `<nav><a class="brand" href="/"><img src="https://quiet.md/icon.png" alt="">Quiet</a>${nav}</nav>` +
+    `<nav><a class="brand" href="/"><img src="https://github.com/zaorenn/moonnotes" alt="">MoonNotes</a>${nav}</nav>` +
     `<main${o.narrow ? ` class="narrow"` : ""}>${body}</main>` +
-    `<footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/status">Status</a><a href="https://quiet.md">quiet.md</a></footer></body></html>`;
+    `<footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/status">Status</a><a href="https://github.com/zaorenn/moonnotes">MoonNotes</a></footer></body></html>`;
   return new Response(html, { status: o.status ?? 200, headers: { "Content-Type": "text/html; charset=utf-8", ...SECURITY, ...headers } });
 }
 
@@ -150,7 +150,7 @@ export function page(o: PageOpts, body: string, headers: Record<string, string> 
  * opened in a tab is shown in a frame of its blob (src/web.rs, show_file), titled by its name.
  */
 export const APP_SECURITY: Record<string, string> = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://quiet.md https://*.googleusercontent.com; font-src 'self' data:; frame-src blob:; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://github.com/zaorenn/moonnotes https://*.googleusercontent.com; font-src 'self' data:; frame-src blob:; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -176,7 +176,7 @@ export const NEXT_SECURITY: Record<string, string> = {
 };
 
 export const SECURITY: Record<string, string> = {
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https://quiet.md https://*.googleusercontent.com data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https://github.com/zaorenn/moonnotes https://*.googleusercontent.com data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",

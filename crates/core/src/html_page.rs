@@ -54,7 +54,7 @@ mod tests {
         std::fs::create_dir_all(d.join("img")).unwrap();
         std::fs::write(d.join("img/a b.png"), b"png").unwrap();
         let src = "<!doctype html><html><head><title> 设计 &amp; 说明 </title><style>p{color:red}</style><script>alert(1)</script></head>\
-            <body><h1>概览</h1><p>正文 <a href=\"https://quiet.md\">链接</a></p><img src=\"https://cdn.example.com/x.png\" alt=\"远程图\">\
+            <body><h1>概览</h1><p>正文 <a href=\"https://github.com/zaorenn/moonnotes\">链接</a></p><img src=\"https://cdn.example.com/x.png\" alt=\"远程图\">\
             <img src=\"img/a%20b.png\"><iframe src=\"https://evil.example\"></iframe><ul><li>一</li></ul></body></html>";
         let doc = read(src, "spec.html", Some(&d));
         assert_eq!(doc.title.text, "设计 & 说明");

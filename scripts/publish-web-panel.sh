@@ -1,23 +1,23 @@
 #!/bin/bash
-# Publish the web build Quiet shows in an agent's side panel (`quiet mcp --app`, integrations/codex/PANEL.md,
-# "The web build") to the download.quiet.md R2 bucket, apart from the packages, which don't carry it:
+# Publish the web build MoonNotes shows in an agent's side panel (`moonnotes mcp --app`, integrations/codex/PANEL.md,
+# "The web build") to the moonnotes.invalid R2 bucket, apart from the packages, which don't carry it:
 #   web-panel/<build>/…                 the files, and a brotli copy beside most (<file>.br); immutable
-#   web-panel/<channel>.json(.minisig)  the list `quiet` reads: the newest build of the channel, signed
+#   web-panel/<channel>.json(.minisig)  the list `moonnotes` reads: the newest build of the channel, signed
 # The channel is a<API>-f<FORMAT>: `API` in crates/cli/src/panel/mod.rs and `store::FORMAT` of this commit;
-# every `quiet` of that channel takes the build, so publish from a commit whose web build works with all of
+# every `moonnotes` of that channel takes the build, so publish from a commit whose web build works with all of
 # them (main, usually). The build's name is <version>-<commit>. Run it when the panel should change, and
 # before a release whose channel has no build yet (scripts/publish-downloads.sh refuses to go on without one).
 # Committed source only: the build comes from a clean copy of HEAD.
 # DRY_RUN=1 builds and prints the uploads without signing or sending them. WRANGLER overrides the wrangler
-# command; MINISIGN_KEY the key (default ~/.minisign/quiet-md.key), its password from the login keychain
-# (quiet-md-minisign) when stored there, else minisign asks.
+# command; MINISIGN_KEY the key (default ~/.minisign/moonnotes.key), its password from the login keychain
+# (moonnotes-minisign) when stored there, else minisign asks.
 set -euo pipefail
 export PYTHONIOENCODING=utf-8
 cd "$(dirname "$0")/.."
-bucket=quiet-md-downloads
-host=https://download.quiet.md
+bucket=moonnotes-downloads
+host=https://moonnotes.invalid
 wrangler=${WRANGLER:-npx -y wrangler@4}
-key=${MINISIGN_KEY:-$HOME/.minisign/quiet-md.key}
+key=${MINISIGN_KEY:-$HOME/.minisign/moonnotes.key}
 pub=packaging/update-key.pub
 api=$(sed -n 's/^pub const API: u32 = \([0-9]*\);.*/\1/p' crates/cli/src/panel/mod.rs)
 format=$(sed -n 's/^pub const FORMAT: u32 = \([0-9]*\);.*/\1/p' crates/core/src/store.rs)
@@ -38,7 +38,7 @@ put() {  # key file content-type cache-control
 if [ -z "${DRY_RUN:-}" ]; then
   command -v minisign >/dev/null || { echo "minisign is not installed (brew install minisign)" >&2; exit 1; }
   [ -f "$key" ] || { echo "Missing signing key $key (set MINISIGN_KEY)" >&2; exit 1; }
-  password=$(security find-generic-password -s quiet-md-minisign -a "$USER" -w 2>/dev/null || true)
+  password=$(security find-generic-password -s moonnotes-minisign -a "$USER" -w 2>/dev/null || true)
 fi
 command -v brotli >/dev/null || { echo "brotli is not installed (brew install brotli)" >&2; exit 1; }
 
@@ -48,7 +48,7 @@ trap 'git worktree remove --force "$work/src" 2>/dev/null; rm -rf "$work"' EXIT
 built="$work/web" packed="$work/web-br" list="$work/$channel.json"
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}" "$work/src/web/build.sh" "$built" >/dev/null || { echo "web/build.sh failed" >&2; exit 1; }
 rm -rf "$built/libraries" "$built/index.html"
-# Beside each file a brotli copy where that is much smaller (the wasm 26 → 7 MB): `quiet` fetches it instead
+# Beside each file a brotli copy where that is much smaller (the wasm 26 → 7 MB): `moonnotes` fetches it instead
 # and unpacks it (R2 doesn't compress application/wasm, and a proxy may not pass it on).
 (cd "$built" && find . -type f | sed 's|^\./||') | while read -r f; do
   mkdir -p "$packed/$(dirname "$f")"; brotli -q 11 -c "$built/$f" >"$packed/$f.br"
@@ -65,11 +65,11 @@ type_of() { case "$1" in *.js) echo text/javascript ;; *.wasm) echo application/
   put "web-panel/$build/$f" "$built/$f" "$(type_of "$f")" "public, max-age=31536000, immutable"
   [ -f "$packed/$f.br" ] && put "web-panel/$build/$f.br" "$packed/$f.br" application/octet-stream "public, max-age=31536000, immutable"
 done
-# The list last, once every file it names is there; kept short in caches, so a new build reaches `quiet` soon.
+# The list last, once every file it names is there; kept short in caches, so a new build reaches `moonnotes` soon.
 put "web-panel/$channel.json.minisig" "$list.minisig" "text/plain; charset=utf-8" "public, max-age=300"
 put "web-panel/$channel.json" "$list" "application/json" "public, max-age=300"
 if [ -z "${DRY_RUN:-}" ]; then
-  curl -sf "$host/web-panel/$build/quiet_md.js" >/dev/null || { echo "web-panel/$build is not served" >&2; exit 1; }
+  curl -sf "$host/web-panel/$build/moonnotes.js" >/dev/null || { echo "web-panel/$build is not served" >&2; exit 1; }
   curl -sf "$host/web-panel/$channel.json?check=$RANDOM" | grep -q "\"build\": \"$build\"" || echo "note: $host/web-panel/$channel.json does not name $build yet (cached for up to 5 minutes)" >&2
 fi
-echo "$host/web-panel/$build/ for $channel ($(wc -c <"$built/quiet_md_bg.wasm" | tr -d ' ') bytes of wasm, $(wc -c <"$packed/quiet_md_bg.wasm.br" | tr -d ' ') as brotli)"
+echo "$host/web-panel/$build/ for $channel ($(wc -c <"$built/moonnotes_bg.wasm" | tr -d ' ') bytes of wasm, $(wc -c <"$packed/moonnotes_bg.wasm.br" | tr -d ' ') as brotli)"

@@ -1,7 +1,7 @@
 """A page or folder moved into another top-level folder (crates/core/src/across.rs).
 
 Build with --release --features devtools, then run this file. Two top-level
-folders, One and Two (`QUIET_MD_FOLDERS`); every write is held back
+folders, One and Two (`MOONNOTES_FOLDERS`); every write is held back
 (`FDL_TREE_WRITE_DELAY`) so each case also sees the rows before the files move:
 
   sidebar_folder  Project dragged onto Two's heading: under Two at once, its files in Two once
@@ -37,8 +37,8 @@ def library(src):
     """One: a folder with a page (a picture, a mention of a page left in One, which mentions it
     back), a page at its top. Two: a folder with a page."""
     for name in ("One", "Two"):
-        (src / name / ".quiet").mkdir(parents=True)
-        (src / name / ".quiet" / "preferences.json").write_text(PREFS)
+        (src / name / ".moonnotes").mkdir(parents=True)
+        (src / name / ".moonnotes" / "preferences.json").write_text(PREFS)
     (src / "One" / "Project").mkdir()
     (src / "One" / ".assets").mkdir()
     (src / "One" / ".assets" / "p.png").write_bytes(PNG)
@@ -63,8 +63,8 @@ def run(name, script, locked=None, tops=("One", "Two")):
     folders = out / "folders.json"
     folders.write_text(json.dumps({"v": 1, "folders": [{"key": f"k-{t.lower()}", "path": str(lib / t), "added": i + 1} for i, t in enumerate(tops)]}))
     (out / "s.txt").write_text("resize 1300 850\nwait 300\nmove 700 500\nwait 1200\n" + script + "\nquit\n")
-    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "quiet_md")
-    env = {"HOME": os.path.expanduser("~"), "QUIET_MD_HOME": str(lib), "QUIET_MD_FOLDERS": str(folders), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
+    binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "release" / "moonnotes")
+    env = {"HOME": os.path.expanduser("~"), "MOONNOTES_HOME": str(lib), "MOONNOTES_FOLDERS": str(folders), "FDL_SCRIPT": str(out / "s.txt"), "FDL_SHOTS": str(out),
            "PATH": "/usr/bin:/bin", "FDL_NOBLINK": "1", "FDL_TREE_WRITE_DELAY": "1500"}
     if "TMPDIR" in os.environ: env["TMPDIR"] = os.environ["TMPDIR"]
     if locked: os.chmod(lib / locked, 0o555)
@@ -78,7 +78,7 @@ def run(name, script, locked=None, tops=("One", "Two")):
 def ids(lib, top):
     """The pages top-level folder `top` keeps a record of, by path: their ids (FORMAT 6 shards, each field `[value, stamp]`)."""
     out = {}
-    for f in (lib / top / ".quiet" / "meta").rglob("*.json"):
+    for f in (lib / top / ".moonnotes" / "meta").rglob("*.json"):
         for i, fields in json.loads(f.read_text()).get("items", {}).items():
             path = (fields.get("path") or [None])[0]
             if isinstance(path, str): out[path] = i

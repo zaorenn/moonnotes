@@ -3,7 +3,7 @@
 //! the release's `dist/notes-<version>.md` with its date), so the page reads offline; a Chinese
 //! interface reads the Chinese half, every other the English one.
 //!
-//! 回滚 stands first, a group of one row. The look of the list follows a changelog's quiet form (shadcn's, Linear's): a version and its date as a
+//! 回滚 stands first, a group of one row. The look of the list follows a changelog's moonnotes form (shadcn's, Linear's): a version and its date as a
 //! small heading, a muted outline badge on the current one, the points as a list. The newest
 //! stands open (its notes are long: the rollback row stays in sight above it), the rest fold
 //! to one line each and open on a click. Only the newest `PAGE_SIZE` versions show at first;
@@ -196,7 +196,7 @@ impl Workspace {
                     Some(why) => why.into(),
                     None => tr("文档、文件夹和设置都会保留。", "Your documents, folders and settings stay.").into(),
                 };
-                crate::settings::row(crate::localized_format!("Quiet {}（{}）", "Quiet {} ({})", r.version, r.date), Some(desc), self.rollback_control(r.version, r.format, library, &busy, cx)).into_any_element()
+                crate::settings::row(crate::localized_format!("MoonNotes {}（{}）", "MoonNotes {} ({})", r.version, r.date), Some(desc), self.rollback_control(r.version, r.format, library, &busy, cx)).into_any_element()
             }).collect()
         };
         let mut card = Card::new("changelog").w_full().overflow_hidden();
@@ -260,7 +260,7 @@ impl Workspace {
                 .child(crate::localized_format!("正在下载 {}…", "Downloading {}…", version)).into_any_element();
         }
         if !crate::update::can_replace_itself() {
-            let url = format!("https://github.com/s1dashu/quiet-md/releases/tag/v{version}");
+            let url = format!("https://github.com/zaorenn/moonnotes/releases/tag/v{version}");
             return Button::outline(id).sized(ButtonSize::Sm).label(crate::localized_format!("下载上一版（{}）", "Download {}", version))
                 .on_click(move |_, _, cx| { crate::editor::open_link(cx, &url); }).into_any_element();
         }

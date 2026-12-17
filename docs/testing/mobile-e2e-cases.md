@@ -6,10 +6,10 @@
 
 - 模拟器只用 iPhone 17 Pro 和 iPad Pro 13 寸，覆盖安装（`packaging/ios/simulator.sh <UDID>`），不 uninstall、不 erase、不重置钥匙串。
 - 真机用 iPhone 17 Pro Max，装 TestFlight 包或 `device.sh` 开发包，覆盖安装。
-- 会新建、编辑、删除的自动化用例：staging，用 `test:` 测试登录，不碰真实云端文件夹。编译时设 `QUIET_CLOUD_API=https://staging.api.quiet.md`，启动时带上 `QUIET_CLOUD_TEST_SECRET` 和 `QUIET_CLOUD_TEST_EMAIL`，再用临时的 `QUIET_MD_HOME`。
+- 会新建、编辑、删除的自动化用例：staging，用 `test:` 测试登录，不碰真实云端文件夹。编译时设 `MOONNOTES_CLOUD_API=https://moonnotes.invalid`，启动时带上 `MOONNOTES_CLOUD_TEST_SECRET` 和 `MOONNOTES_CLOUD_TEST_EMAIL`，再用临时的 `MOONNOTES_HOME`。
 - 只看不改的手测：正式环境，用你的账号。
 - 跨端用例：正式环境，只在专门建的「E2E 测试」云端文件夹里做，测完删掉。
-- 不碰 `~/Documents/Quiet.md`。
+- 不碰 `~/Documents/MoonNotes`。
 
 每条记「通过 / 失败（现象 + 截图）/ 未测（原因）」，结果写在文末「执行记录」。
 标「★」的是已经碰到过的问题，回归必测；标「真机」的只能在真机上测，模拟器上没有对应的系统能力或签名。
@@ -44,7 +44,7 @@
 | B7 ★ | 别的设备从云端删掉的文件夹 | 标「已在别的设备上从云端删除」，给「重新上传」「找回」「移除」；不自动删本机文件 |
 | B8 ★ | 只在本机的文件夹（老开发版留下的） | 名字旁有琥珀点，点开给「上传到云端」和「移除」 |
 | B9 | 「移除」 | 确认框写明文件留在「文件」App；确认后只从列表去掉 |
-| B10 | 「文件」App › 我的 iPhone › Quiet | 能看到文件夹和文档，就地打开 |
+| B10 | 「文件」App › 我的 iPhone › MoonNotes | 能看到文件夹和文档，就地打开 |
 
 ## C 文档显示
 
@@ -95,7 +95,7 @@
 | E4 | App 进后台再回前台 | 补收后台期间的改动 |
 | E5 | 断网编辑 → 联网 | 改动补传，不丢 |
 | E6 | 两端同时改同一文档 | 生成冲突记录，不丢内容 |
-| E7 | 加入云端文件夹 | 下载到 Documents，`.quiet/format.json` 以云端为准，不算冲突 |
+| E7 | 加入云端文件夹 | 下载到 Documents，`.moonnotes/format.json` 以云端为准，不算冲突 |
 | E8 ★ | 跨文件夹同 id（中英两套指南） | 两个文件夹并排显示，不串内容 |
 | E9 | 特殊文件名（全角冒号、emoji、很长） | 能建能同步 |
 
@@ -105,7 +105,7 @@
 |---|---|---|
 | F1 | 手机新建 / 修改 → 桌面 | 桌面几秒内收到 |
 | F2 | 桌面修改 → 手机 | 手机实时出现 |
-| F3 | 手机修改 → 网页 app.quiet.md | 网页实时出现 |
+| F3 | 手机修改 → 网页 moonnotes.invalid | 网页实时出现 |
 | F4 | 网页修改 → 手机 | 手机实时出现 |
 | F5 | 手机删除 → 桌面 | 桌面进回收站 |
 
@@ -135,7 +135,7 @@
 | # | 场景 | 期望 |
 |---|---|---|
 | I1 | TestFlight 里的版本号 | 0.2.x（build = 提交数），「测试内容」写了本次重点 |
-| I2 真机 | TestFlight 包连正式环境 | 登录的是 api.quiet.md（设置 › 同步 里能看出） |
+| I2 真机 | TestFlight 包连正式环境 | 登录的是 moonnotes.invalid（设置 › 同步 里能看出） |
 | I3 真机 | TestFlight 包的 Apple 登录 | 能登录（开发通配描述文件做不到，只能在这里测） |
 | I4 | 正式包里没有桌面 Google 密钥 | `strings` 查不到，只有 iOS 客户端 ID |
 | I5 | 出口合规 | 上传后不再问加密问题 |
@@ -154,15 +154,15 @@
 
 ### 第一轮：2026-12-05 凌晨，feat/mobile-sync 166f39a4 + 本轮修复，iPhone 17 Pro 模拟器（iOS 26.5），staging `test:` 登录
 
-第二个客户端是 Mac 上的 `quiet` CLI（同一测试账号，`QUIET_CLOUD_HOME` 等都指临时目录），用它在服务端那头改文件、核对手机传上来的改动。
+第二个客户端是 Mac 上的 `moonnotes` CLI（同一测试账号，`MOONNOTES_CLOUD_HOME` 等都指临时目录），用它在服务端那头改文件、核对手机传上来的改动。
 
 | # | 结果 | 备注 |
 |---|---|---|
 | A1 | 通过 | |
 | A2 | 部分 | 浅色通过；深色未测 |
-| A7 | 通过 | 测试账号要用 `@example.com`（staging 白名单只放行这个域）；`@test.quiet.md` 被拒 |
+| A7 | 通过 | 测试账号要用 `@example.com`（staging 白名单只放行这个域）；`@test.moonnotes.invalid` 被拒 |
 | A8 ★ | 通过 | 覆盖安装后仍登录，文件还在 |
-| A11 | **失败 → 合并后修** | 拒收时页面直接显示英文原文 `not signed in or not allowed: Quiet sync is in a closed beta…`，中文界面里很突兀，而且 Apple 登录也写成「Google account」。云同步分支的桌面端已经单独处理了 `CLOSED_BETA`，合进 `merge/0.2.2` 后手机登录页照它本地化 |
+| A11 | **失败 → 合并后修** | 拒收时页面直接显示英文原文 `not signed in or not allowed: MoonNotes sync is in a closed beta…`，中文界面里很突兀，而且 Apple 登录也写成「Google account」。云同步分支的桌面端已经单独处理了 `CLOSED_BETA`，合进 `merge/0.2.2` 后手机登录页照它本地化 |
 | B2 | 通过 | 抽屉开合 |
 | B5 | 通过 | 文件夹页卡片正常 |
 | B8 ★ | 通过 | 琥珀点 → 说明 +「上传到云端」「移除」；上传后点消失 |
@@ -194,7 +194,7 @@
 |---|---|---|
 | A1 | 通过 | iPad 首次登录 |
 | A2 | 通过 | 深色补测：设置页和文档都正常 |
-| A11 | **已修** | 拒收时显示「Quiet 云同步正在封闭测试，这个账号还不在测试名单里。」（八种语言），Apple 登录同样处理 |
+| A11 | **已修** | 拒收时显示「MoonNotes 云同步正在封闭测试，这个账号还不在测试名单里。」（八种语言），Apple 登录同样处理 |
 | C1 | 通过 | iPad 宽屏：侧栏 + 文档并排 |
 | D13 | 部分 | iPad 拼音键盘组字、候选上屏正确；iPhone 中文输入仍要真机 |
 | E3 | 通过 | iPad 打的字几秒内出现在 iPhone 开着的同一篇文档里 |
@@ -208,7 +208,7 @@
 
 ### 第三轮：2026-12-05 上午，`merge/0.2.2` 64379561（同步引擎修「回答丢失后和自己冲突」），iPhone 17 Pro + iPad 13 寸 Pro 模拟器，staging `test:` 登录
 
-两台模拟器的 `QUIET_CLOUD_API` 指向本机一个可切换的反向代理（转发到 staging），用它模拟断网、5xx 和「提交在服务器上生效、回答丢了」；两台共用一个代理，所以断网是两台一起断。iPhone 把自己的文件夹开同步，iPad 加入它，两边都打开「欢迎使用 Quiet」。冲突记录看各自 App 数据里的 `roots/<key>/conflicts/`。
+两台模拟器的 `MOONNOTES_CLOUD_API` 指向本机一个可切换的反向代理（转发到 staging），用它模拟断网、5xx 和「提交在服务器上生效、回答丢了」；两台共用一个代理，所以断网是两台一起断。iPhone 把自己的文件夹开同步，iPad 加入它，两边都打开「欢迎使用 MoonNotes」。冲突记录看各自 App 数据里的 `roots/<key>/conflicts/`。
 
 | # | 结果 | 备注 |
 |---|---|---|

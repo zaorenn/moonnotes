@@ -22,7 +22,7 @@ impl Session {
             Ok(n) if n >= 1 && n <= list.len() && s.len() < 6 => list.get(n - 1).cloned(),
             _ => list.iter().find(|v| v.name == s || v.label.as_deref() == Some(s)).cloned(),
         };
-        hit.ok_or_else(|| fail("not_found", format!("no version {spec:?} ({} kept)", list.len())).hint("`quiet history DOC` lists them; 1 is the newest"))
+        hit.ok_or_else(|| fail("not_found", format!("no version {spec:?} ({} kept)", list.len())).hint("`moonnotes history DOC` lists them; 1 is the newest"))
     }
 
     /// Versions of a document, newest first; with `version`, what changed from it to now.
@@ -90,7 +90,7 @@ impl Session {
         let hits = if hits.is_empty() { list.iter().filter(|(_, t)| t.title.to_lowercase().contains(&spec.to_lowercase())).collect() } else { hits };
         match hits.as_slice() {
             [(k, t)] => Ok((k.clone(), t.clone())),
-            [] => Err(fail("not_found", format!("nothing called {spec:?} in the trash")).hint("`quiet trash` lists it")),
+            [] => Err(fail("not_found", format!("nothing called {spec:?} in the trash")).hint("`moonnotes trash` lists it")),
             many => Err(fail("ambiguous", format!("{} items match {spec:?}: {}", many.len(), many.iter().map(|(k, t)| format!("{} ({}, in {})", t.title, t.id, self.top_name(k))).collect::<Vec<_>>().join(", "))).hint("pass the id")),
         }
     }
@@ -109,7 +109,7 @@ impl Session {
     /// Settings › 文档库, per top-level folder: 自动删除 days of the 回收站 (the app sets them on
     /// every top-level folder at once) and 版本历史's versions kept per document. Read, or set at commit.
     pub(crate) fn settings(&mut self, a: &Value) -> R<Value> {
-        let only = match arg(a, "folder") { Some(f) => match self.landing(Some(f))? { (k, None) => Some(k), _ => return Err(fail("usage", "settings belong to a top-level folder")).map_err(|f| f.hint("--in one of the folders `quiet ls` lists")) }, None => None };
+        let only = match arg(a, "folder") { Some(f) => match self.landing(Some(f))? { (k, None) => Some(k), _ => return Err(fail("usage", "settings belong to a top-level folder")).map_err(|f| f.hint("--in one of the folders `moonnotes ls` lists")) }, None => None };
         let days = a.get("trash_days").and_then(Value::as_u64);
         let keep = a.get("history_limit").and_then(Value::as_u64);
         if let Some(d) = days && !(1..=fdl_core::store::TRASH_DAYS).contains(&d) { return Err(fail("bad_args", format!("trash days: 1 to {}", fdl_core::store::TRASH_DAYS))); }
@@ -181,7 +181,7 @@ impl Session {
     pub(crate) fn assets_clean(&mut self, a: &Value) -> R<Value> {
         let unused = self.unused_assets()?;
         let want: Option<Vec<&str>> = match a.get("names") { Some(Value::Array(l)) => Some(l.iter().filter_map(Value::as_str).collect()), _ => None };
-        if let Some(w) = &want && let Some(n) = w.iter().find(|n| !unused.iter().any(|(_, x, _)| x == **n)) { return Err(fail("not_found", format!("{n:?} is not an unused asset")).hint("`quiet check` lists the unused ones")); }
+        if let Some(w) = &want && let Some(n) = w.iter().find(|n| !unused.iter().any(|(_, x, _)| x == **n)) { return Err(fail("not_found", format!("{n:?} is not an unused asset")).hint("`moonnotes check` lists the unused ones")); }
         let mut out = vec![];
         let mut by_top: Vec<(String, Vec<String>)> = vec![];
         for (k, name, size) in unused.into_iter().filter(|(_, n, _)| want.as_ref().is_none_or(|w| w.contains(&n.as_str()))) {
@@ -194,7 +194,7 @@ impl Session {
 
     /// A file from outside the library, brought in when the command ends.
     pub(crate) fn import(&mut self, a: &Value) -> R<Value> {
-        if self.sandbox { return Err(fail("sandbox", "a script cannot read files outside the library").hint("run `quiet import FILE` from the shell")); }
+        if self.sandbox { return Err(fail("sandbox", "a script cannot read files outside the library").hint("run `moonnotes import FILE` from the shell")); }
         let path = std::path::absolute(need(a, "path")?).map_err(|e| fail("bad_args", e.to_string()))?;
         if !path.exists() { return Err(fail("not_found", format!("no file or folder {}", path.display()))); }
         // A 思源笔记 workspace, notebook or `.sy.zip`; a folder of notes (Obsidian, Typora, …); one file.
@@ -208,7 +208,7 @@ impl Session {
     }
 }
 
-/// What `quiet import` brings in at commit: a file, a folder of notes as a folder (its
+/// What `moonnotes import` brings in at commit: a file, a folder of notes as a folder (its
 /// sub-folders kept, each file's times kept), or 思源笔记 through `fdl_core::siyuan`.
 /// The new item's id and what to report besides.
 pub(crate) fn import_any(store: &mut Store, top: &Path, path: &Path, parent: Option<&str>) -> R<(String, Value)> {
@@ -310,14 +310,14 @@ fn keep_times(store: &mut Store, id: &str, src: &Path) {
 }
 
 impl Session {
-    /// `quiet guide import`: this build's 开始指南 as a new folder (numbered when the name is
-    /// taken) at the top of the top-level folder `--in` names, else the one Quiet first put
-    /// them in (the default library), else the first; in `--lang zh|en`, else Quiet's language.
+    /// `moonnotes guide import`: this build's 开始指南 as a new folder (numbered when the name is
+    /// taken) at the top of the top-level folder `--in` names, else the one MoonNotes first put
+    /// them in (the default library), else the first; in `--lang zh|en`, else MoonNotes's language.
     pub(crate) fn guide_import(&mut self, a: &Value) -> R<Value> {
         let top = match arg(a, "folder") {
             Some(spec) => match self.landing(Some(spec))? {
                 (top, None) => top,
-                _ => return Err(fail("usage", "the guide goes to the top of a top-level folder")).map_err(|f| f.hint("pass one of the folders `quiet ls` lists, e.g. --in \"Quiet Notes\"")),
+                _ => return Err(fail("usage", "the guide goes to the top of a top-level folder")).map_err(|f| f.hint("pass one of the folders `moonnotes ls` lists, e.g. --in \"MoonNotes Notes\"")),
             },
             None => { let home = Store::legacy_dir(); match self.tops.folders.iter().find(|r| r.store.is_some() && r.path == home) { Some(r) => r.key.clone(), None => self.landing(None)?.0 } }
         };
@@ -333,14 +333,14 @@ impl Session {
     }
 }
 
-/// Quiet's interface language is 简体中文 (its preferences, as the app reads them):
+/// MoonNotes's interface language is 简体中文 (its preferences, as the app reads them):
 /// the guide it would import is the Chinese one.
 fn app_language_is_chinese() -> bool { app_language() == "zh" }
 
-/// Quiet's interface language's code (`settings::Lang::code`), from its preferences as the app
+/// MoonNotes's interface language's code (`settings::Lang::code`), from its preferences as the app
 /// reads them; "en" when it has none.
 pub(crate) fn app_language() -> String {
-    let prefs = [Store::settings_dir(), Store::legacy_dir().join(".quiet")].map(|d| d.join("preferences.json"));
+    let prefs = [Store::settings_dir(), Store::legacy_dir().join(".moonnotes")].map(|d| d.join("preferences.json"));
     let Some(p) = prefs.iter().find_map(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { return "en".into() };
     match p.get("language").and_then(Value::as_str).filter(|l| !l.is_empty()) {
         Some(l) => l.to_string(),
@@ -421,7 +421,7 @@ pub(crate) fn picture_copy(top: &Path, assets: &Path, src: &str, n: usize) -> Op
     Some((from.clone(), assets.join(format!("{}-{}.{ext}", &tag[..8], if stem.is_empty() { "image" } else { stem }))))
 }
 
-/// A setting of 设置 › 编辑 as `quiet settings` shows and sets it: its name here, its field in
+/// A setting of 设置 › 编辑 as `moonnotes settings` shows and sets it: its name here, its field in
 /// the app's preferences.json (`src/settings.rs` `Preferences`), the words it takes with the JSON
 /// each writes, and the app's default.
 pub(crate) struct EditPref { pub key: &'static str, field: &'static str, values: &'static [(&'static str, &'static str)], default: &'static str }
@@ -455,7 +455,7 @@ pub(crate) const EDITING: &[EditPref] = &[
     switch("grammar_check", "grammar_check", "false"),
 ];
 
-/// 设置 › 网络与隐私's switches that are the app's alone (匿名使用统计 is `quiet telemetry`'s):
+/// 设置 › 网络与隐私's switches that are the app's alone (匿名使用统计 is `moonnotes telemetry`'s):
 /// 发送崩溃报告 (`src/crash.rs`).
 pub(crate) const PRIVACY: &[EditPref] = &[
     switch("crash_reports", "crash_reports", "true"),

@@ -1,6 +1,6 @@
 # 数据表 (Data table) — 设计与路线图
 
-目标:在 quiet.md 里加一个「数据表」文档类型,**高度参考飞书多维表格 (Bitable)**,
+目标:在 MoonNotes 里加一个「数据表」文档类型,**高度参考飞书多维表格 (Bitable)**,
 在产品设计、UI 和交互细节上尽可能 100% 还原。本文件记录对飞书实物的研究、落地的
 架构、以及分阶段路线图。实现以代码里的 `feishu_theme` token 为准;和本文对不上时以代码为准。
 
@@ -25,7 +25,7 @@
 | 表头行高 | 40px | `HEADER_H` |
 | 正文字体 | LarkHackSafariFont → PingFang SC / system | `UI_FONT` |
 
-> quiet.md 的 `src/feishu_theme.rs` 已内置整套飞书 UD 色板(N/B/R/O 色阶),实测值
+> MoonNotes 的 `src/feishu_theme.rs` 已内置整套飞书 UD 色板(N/B/R/O 色阶),实测值
 > 与之完全吻合(`B600=0x1456f0`、`N900=0x1f2329`)。数据表直接复用这些语义 token。
 
 ### 2. 架构事实:网格是 canvas 自绘的
@@ -181,5 +181,5 @@
   滚轮事件在网格根上取横向分量。最大偏移按窗口宽减去侧栏、冻结块和详情面板估算。
 - 界面回放:`tools/harness/examples/datatable.txt`,第一部分要在新布局的空文档库里跑
   (`run.py … "$(mktemp -d)"`),`lib_clean` 还是旧布局。
-- 截图回路:`scratchpad/iterate.sh`(同步到 MacBook `~/projects/previews/quiet-md-datatable`
+- 截图回路:`scratchpad/iterate.sh`(同步到 MacBook `~/projects/previews/moonnotes-datatable`
   → 编译 devtools → `open -n` 取 Aqua 会话 → harness 离屏 `shot` → scp 回本机)。

@@ -107,7 +107,7 @@ impl Host {
             }
         }
     }
-    /// quiet.md: `GpuiActivity.pickFiles`, `types` the extensions to offer, comma-separated (empty: any file).
+    /// MoonNotes: `GpuiActivity.pickFiles`, `types` the extensions to offer, comma-separated (empty: any file).
     pub fn pick(&self, folder: bool, multiple: bool, types: &str) {
         if let Ok(mut env) = self.vm.attach_current_thread() {
             if let Ok(value) = env.new_string(types) {
@@ -134,7 +134,7 @@ impl Host {
             }
         }
     }
-    /// quiet.md: a String-returning method of the Activity with no arguments.
+    /// MoonNotes: a String-returning method of the Activity with no arguments.
     pub fn string(&self, method: &str) -> Option<String> {
         let mut env = self.vm.attach_current_thread().ok()?;
         let value = env.call_method(self.activity.as_obj(), method, "()Ljava/lang/String;", &[]);
@@ -270,9 +270,9 @@ pub struct AndroidPlatform {
     dimensions: Cell<(i32, i32, f32)>,
     window: RefCell<Option<Rc<State>>>,
     callbacks: RefCell<PlatformCallbacks>,
-    /// quiet.md: the system's dark mode, from the Activity's configuration.
+    /// MoonNotes: the system's dark mode, from the Activity's configuration.
     dark: Cell<bool>,
-    /// quiet.md: an open (files or a folder) or save picker waiting for the Activity's answer (`picked`).
+    /// MoonNotes: an open (files or a folder) or save picker waiting for the Activity's answer (`picked`).
     picking: RefCell<Option<oneshot::Sender<Result<Option<Vec<PathBuf>>>>>>,
     saving: RefCell<Option<oneshot::Sender<Result<Option<PathBuf>>>>>,
 }
@@ -280,7 +280,7 @@ impl AndroidPlatform {
     fn new(host: Arc<Host>, native: NativeWindow, width: i32, height: i32, scale: f32) -> Self {
         let (dispatcher, main) = Dispatcher::new(host.clone());
         let locale = || host.string("languageTag").unwrap_or_else(|| "en-US".into());
-        // quiet.md: system fonts memory-mapped, with Android's own fallback order (gpui_renderer_wgpu patch 0064).
+        // MoonNotes: system fonts memory-mapped, with Android's own fallback order (gpui_renderer_wgpu patch 0064).
         let text = Arc::new(CosmicTextSystem::new_android("Roboto", &locale()));
         Self {
             host,
@@ -298,7 +298,7 @@ impl AndroidPlatform {
             saving: RefCell::new(None),
         }
     }
-    /// quiet.md: the Activity's answer to a picker (GpuiActivity.pickFiles / pickSaveTarget): the
+    /// MoonNotes: the Activity's answer to a picker (GpuiActivity.pickFiles / pickSaveTarget): the
     /// chosen files as paths in the app's cache (a copy of each document or folder; a save target
     /// whose writes the Activity copies to the chosen document), none when cancelled.
     pub(crate) fn picked(&self, save: bool, paths: Option<String>) {
@@ -428,10 +428,10 @@ impl AndroidPlatform {
             self.host.wake();
         }
     }
-    // quiet.md: Back the app didn't take sends it to the background (GpuiActivity.toBackground),
+    // MoonNotes: Back the app didn't take sends it to the background (GpuiActivity.toBackground),
     // as Android's own apps do since 12, instead of finishing the Activity and the app with it.
-    // quiet.md: a link the system handed the Activity (an ACTION_VIEW intent: a scanned QR code, a tapped
-    // `quietmd://` link), at launch or while running, goes to `on_open_urls` as on macOS and iOS.
+    // MoonNotes: a link the system handed the Activity (an ACTION_VIEW intent: a scanned QR code, a tapped
+    // `moonnotes://` link), at launch or while running, goes to `on_open_urls` as on macOS and iOS.
     pub(crate) fn open_urls(&self, urls: Vec<String>) {
         let cb = self.callbacks.borrow_mut().urls.take();
         if let Some(mut cb) = cb {
@@ -458,7 +458,7 @@ impl AndroidPlatform {
             self.host.call("toBackground", "()V", &[]);
         }
     }
-    /// quiet.md: the system switched between light and dark.
+    /// MoonNotes: the system switched between light and dark.
     pub(crate) fn appearance(&self, dark: bool) {
         if self.dark.replace(dark) == dark { return }
         if let Some(s) = self.state() {
@@ -572,7 +572,7 @@ impl Platform for AndroidPlatform {
     fn register_url_scheme(&self, _: &str) -> Task<Result<()>> {
         Task::ready(Err(anyhow!("declare URL schemes in AndroidManifest.xml")))
     }
-    // quiet.md: the system's document picker (Storage Access Framework); the answer comes back through `picked`.
+    // MoonNotes: the system's document picker (Storage Access Framework); the answer comes back through `picked`.
     fn prompt_for_paths(
         &self,
         options: PathPromptOptions,
@@ -580,7 +580,7 @@ impl Platform for AndroidPlatform {
         let (tx, rx) = oneshot::channel();
         if let Some(old) = self.picking.borrow_mut().replace(tx) { let _ = old.send(Ok(None)); }
         let folder = options.directories && !options.files;
-        // quiet.md: the extensions asked for (pictures for 插入图片) narrow the picker to their types
+        // MoonNotes: the extensions asked for (pictures for 插入图片) narrow the picker to their types
         let types = options.extensions.map(|e| e.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")).unwrap_or_default();
         self.host.pick(folder, options.multiple, &types);
         rx
@@ -599,7 +599,7 @@ impl Platform for AndroidPlatform {
         false
     }
     fn reveal_path(&self, _: &Path) {}
-    // quiet.md: a file goes to the Activity (GpuiActivity.openWithSystem: the app's share sheet), not to openUrl as a bare path.
+    // MoonNotes: a file goes to the Activity (GpuiActivity.openWithSystem: the app's share sheet), not to openUrl as a bare path.
     fn open_with_system(&self, p: &Path) {
         self.host.text("openWithSystem", &p.to_string_lossy());
     }
@@ -1250,14 +1250,14 @@ pub(crate) fn shutdown() {
     });
 }
 
-/// quiet.md: the status and navigation bars' icons, dark over a light page (`light`) or light over a dark one.
+/// MoonNotes: the status and navigation bars' icons, dark over a light page (`light`) or light over a dark one.
 pub fn set_system_bars_light(light: bool) {
     if is_initialized() {
         with_platform(|p| p.host.call("systemBars", "(Z)V", &[JValue::Bool(light as u8)]));
     }
 }
 
-/// quiet.md: a haptic tick, as `View.performHapticFeedback` gives it.
+/// MoonNotes: a haptic tick, as `View.performHapticFeedback` gives it.
 #[derive(Clone, Copy)]
 pub enum Haptic { Light, Medium, Selection, Warning }
 
@@ -1268,7 +1268,7 @@ pub fn haptic(kind: Haptic) {
     }
 }
 
-/// quiet.md: the system's font size setting (1.0 is the default).
+/// MoonNotes: the system's font size setting (1.0 is the default).
 pub fn font_scale() -> f32 {
     if !is_initialized() { return 1. }
     with_platform(|p| {

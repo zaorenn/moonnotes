@@ -42,7 +42,7 @@ async function commit(token: string, files: Record<string, string>, parent: stri
 }
 
 async function newLibrary(token: string): Promise<string> {
-  const r = await call(token, "POST", "/v1/libraries", { name: "Quiet.md", format: 6 });
+  const r = await call(token, "POST", "/v1/libraries", { name: "MoonNotes", format: 6 });
   expect(r.status).toBe(201);
   return ((await r.json()) as Library).id;
 }

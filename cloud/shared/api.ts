@@ -45,7 +45,7 @@ export interface Amount { bytes: number; files: number }
 /**
  * `GET /v1/me/space` (Settings › Sync's 管理空间): where the account's space goes, by folder.
  * A folder's current files by kind (`documents`; `attachments`, what an asset folder holds;
- * `trash`, Quiet's 回收站 in `.quiet/trash/`; `other`, the rest of `.quiet/`), its largest,
+ * `trash`, MoonNotes's 回收站 in `.moonnotes/trash/`; `other`, the rest of `.moonnotes/`), its largest,
  * and what only older versions hold (each kept version counted once), the largest first. From
  * the history index, so a file in two folders counts in both; `usage` is the account's own count.
  */
@@ -55,11 +55,11 @@ export interface LibrarySpace {
   current: Amount; kinds: { documents: Amount; attachments: Amount; trash: Amount; other: Amount };
   history: Amount; largest: { path: string; size: number }[];
   largest_history: { path: string; bytes: number; versions: number; deleted: boolean }[];
-  /** Current files as people sort them (docs/design/cloud-space.md §2); `internal`: `.quiet/` but its 回收站. */
+  /** Current files as people sort them (docs/design/cloud-space.md §2); `internal`: `.moonnotes/` but its 回收站. */
   types: SpaceTypes;
   /** What only the history of files no longer there holds. */
   history_deleted: Amount;
-  /** What only the history of `.quiet/`'s own files holds (索引和设置, shown as one). */
+  /** What only the history of `.moonnotes/`'s own files holds (索引和设置, shown as one). */
   history_internal: Amount;
   /** About what clearing the history older than 7, 30 and 90 days frees (bytes). */
   history_age: { d7: number; d30: number; d90: number };
@@ -79,12 +79,12 @@ export interface SpaceFile { path: string; size: number; sha: string | null; tim
 export interface SpaceFiles { total: number; items: SpaceFile[] }
 /**
  * `POST /v1/libraries/:id/history/clear`'s body: nothing clears all of it; `before` (ms) the history older than that;
- * `paths` those files' older versions; `deleted` every file no longer there; `internal` `.quiet/`'s own (索引和设置).
+ * `paths` those files' older versions; `deleted` every file no longer there; `internal` `.moonnotes/`'s own (索引和设置).
  */
 export interface ClearHistory { before?: number; paths?: string[]; deleted?: boolean; internal?: boolean }
 /** One way to sign in to the account (`Me.sign_ins`): the provider and the address it gave (Apple's may be its relay). */
 /** Why adding a way to sign in was refused (`forbidden`'s message), which the clients tell apart. */
-export const LINK_IN_USE = "it signs in to another Quiet account that has folders";
+export const LINK_IN_USE = "it signs in to another MoonNotes account that has folders";
 export const LINK_HAS_ONE = "this account already signs in with another account of that kind";
 export interface SignInMethod { provider: "google" | "apple" | "email"; email: string }
 /**
@@ -197,7 +197,7 @@ export interface Missing { missing: string[] }
 export interface Status { ok: boolean; protocol: number; min_protocol: number; min_app: string | null; message: string | null; mode?: "selfhost"; server?: ServerInfo; /** End-to-end encryption here (cloud-e2ee.md §11): "default" makes new folders encrypted and moves the old ones over. */ e2ee: "off" | "opt-in" | "default" }
 /**
  * A self-hosted server: the code's version, where files are kept (`do`: Durable Objects, `r2`), the region its
- * data was placed in, whether a usable key is set (`weak`: QUIET_KEY under 16 characters), the space allowed.
+ * data was placed in, whether a usable key is set (`weak`: MOONNOTES_KEY under 16 characters), the space allowed.
  */
 export interface ServerInfo { version: string; storage: "do" | "r2"; region: string; key: "set" | "weak" | "missing"; quota: number }
 /** `POST /v1/auth/pair` (self-hosted): the server key or a one-time pairing code (`qp_…`), for a session like a sign-in's. */

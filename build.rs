@@ -90,11 +90,11 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Quiet\0"
+      VALUE "FileDescription", "MoonNotes\0"
       VALUE "FileVersion", "{version}\0"
-      VALUE "ProductName", "Quiet\0"
+      VALUE "ProductName", "MoonNotes\0"
       VALUE "ProductVersion", "{version}\0"
-      VALUE "OriginalFilename", "quiet_md.exe\0"
+      VALUE "OriginalFilename", "moonnotes.exe\0"
     END
   END
   BLOCK "VarFileInfo"
@@ -103,12 +103,12 @@ BEGIN
   END
 END
 "#);
-    let source = out.join("quiet-md.rc");
-    let resource = out.join("quiet-md.res");
+    let source = out.join("moonnotes.rc");
+    let resource = out.join("moonnotes.res");
     std::fs::write(&source, rc).unwrap();
-    let status = std::process::Command::new("rc.exe").arg("/nologo").arg("/fo").arg(&resource).arg(&source).status().expect("Windows SDK rc.exe is required; build from a Visual Studio developer shell");
+    let status = std::process::Command::new(rc_exe()).arg("/nologo").arg("/fo").arg(&resource).arg(&source).status().expect("Windows SDK rc.exe is required (install the Windows SDK)");
     assert!(status.success(), "Windows resource compilation failed");
-    println!("cargo:rustc-link-arg-bin=quiet_md={}", resource.display());
+    println!("cargo:rustc-link-arg-bin=moonnotes-app={}", resource.display());
 }
 
 /// Files under assets/ the binary never reads: source art, the preview's dev
@@ -218,4 +218,17 @@ fn collect(root: &Path, dir: &Path, out: &mut Vec<(String, String)>) {
             out.push((rel, p.to_string_lossy().into_owned()));
         }
     }
+}
+
+/// (MoonNotes) rc.exe from PATH, else the newest x64 one the Windows SDK installed: a plain shell builds too, not only a
+/// Visual Studio developer shell.
+#[allow(dead_code)]
+fn rc_exe() -> std::path::PathBuf {
+    let on_path = std::env::var_os("PATH").into_iter().flat_map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).map(|d| d.join("rc.exe")).find(|p| p.is_file());
+    on_path.or_else(|| {
+        let kits = std::path::PathBuf::from(std::env::var_os("ProgramFiles(x86)")?).join("Windows Kits").join("10").join("bin");
+        let mut found: Vec<_> = std::fs::read_dir(kits).ok()?.flatten().map(|e| e.path().join("x64").join("rc.exe")).filter(|p| p.is_file()).collect();
+        found.sort();
+        found.pop()
+    }).unwrap_or_else(|| "rc.exe".into())
 }

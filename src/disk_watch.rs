@@ -350,9 +350,9 @@ mod tests {
     #[test]
     fn a_followed_folder_let_go_can_be_renamed() {
         let root = fdl_core::vfs::TestDir::new("quiet-watch");
-        std::fs::create_dir_all(root.join("top/.quiet")).unwrap();
+        std::fs::create_dir_all(root.join("top/.moonnotes")).unwrap();
         let mut w = Watch::default();
-        let targets = |top: &str| vec![Target { path: root.join(top), deep: true }, Target { path: root.join(top).join(".quiet"), deep: false }];
+        let targets = |top: &str| vec![Target { path: root.join(top), deep: true }, Target { path: root.join(top).join(".moonnotes"), deep: false }];
         w.follow(targets("top"));
         drop_under(&root.join("top"));
         assert!(w.held.borrow().os.is_none());

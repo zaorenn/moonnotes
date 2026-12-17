@@ -1,4 +1,4 @@
-//! `quietmd://` links: how another program (the `quiet` CLI's `quiet open`) asks the
+//! `moonnotes://` links: how another program (the `moonnotes` CLI's `moonnotes open`) asks the
 //! app to show something. They only navigate: open a document (at one block, or at
 //! an element of one of its boards: `board::element_link`) or a folder's page. Nothing in one writes, runs or reaches outside what is already
 //! open, and anything else in one (another action, an unknown or repeated
@@ -6,7 +6,7 @@
 
 use crate::block_ref;
 
-pub const SCHEME: &str = "quietmd";
+pub const SCHEME: &str = "moonnotes";
 
 /// What a link shows.
 #[derive(Clone, Debug, PartialEq)]
@@ -24,8 +24,8 @@ pub enum Target {
     /// (`https://<server>/pair#<secret>`, the QR code 添加设备 shows), which the page offers and connects
     /// to only once the person says so (cloud-self-host.md §1.3).
     Sync { connect: Option<String> },
-    /// Nothing more than the app itself (`quietmd://open`): it comes forward as it is. The
-    /// website's 打开 Quiet after the desktop signs in.
+    /// Nothing more than the app itself (`moonnotes://open`): it comes forward as it is. The
+    /// website's 打开 MoonNotes after the desktop signs in.
     App,
 }
 
@@ -141,23 +141,23 @@ mod tests {
             Target::App,
         ] {
             let url = t.to_url();
-            assert!(url.starts_with("quietmd://open?") || t == Target::App, "{url}");
+            assert!(url.starts_with("moonnotes://open?") || t == Target::App, "{url}");
             assert_eq!(Target::parse(&url), Ok(t), "{url}");
         }
-        assert_eq!(Target::parse("quietmd://open/"), Ok(Target::App));
-        assert_eq!(Target::parse("QuietMD://open/?doc=d&block=%232"), Ok(Target::Doc { top: None, doc: "d".into(), block: Some("#2".into()), comment: None, element: None }));
+        assert_eq!(Target::parse("moonnotes://open/"), Ok(Target::App));
+        assert_eq!(Target::parse("MoonNotes://open/?doc=d&block=%232"), Ok(Target::Doc { top: None, doc: "d".into(), block: Some("#2".into()), comment: None, element: None }));
     }
 
     #[test]
     fn anything_but_opening_is_refused() {
         for bad in [
-            "quietmd://delete?doc=d", "quietmd://open?doc=d&run=x", "quietmd://open?doc=d&doc=e", "quietmd://open?doc=..%2F..%2Fetc", "quietmd://open?doc=a%20b",
-            "quietmd://open?doc=d&block=rm%20-rf", "quietmd://open?doc=d&block=%230", "quietmd://open?doc=d&block=%231~toolong", "quietmd://open?block=%231",
-            "quietmd://open?doc=d&folder=f", "quietmd://open?", "quietmd://open?doc=%ZZ", "quietmd://open?view=settings", "quietmd://open?view=trash&doc=d", "quietmd://open?doc=%E4",
-            "quietmd://open?view=sync&connect=nope", "quietmd://open?connect=https%3A%2F%2Fa.b%2Fpair%23qp_5k2m7q3x9w4z6v8t2r5n7p3c", "quietmd://open?view=sync&doc=d",
-            "quietmd://open?view=sync&connect=quietmd%3A%2F%2Fopen%3Fview%3Dsync", "http://open?doc=d", "file:///tmp/a.md", "quietmd:open?doc=d",
-            "quietmd://open?element=x", "quietmd://open?doc=d&element=a%20b", "quietmd://open?doc=d&element=", "quietmd://open?view=trash&element=x",
+            "moonnotes://delete?doc=d", "moonnotes://open?doc=d&run=x", "moonnotes://open?doc=d&doc=e", "moonnotes://open?doc=..%2F..%2Fetc", "moonnotes://open?doc=a%20b",
+            "moonnotes://open?doc=d&block=rm%20-rf", "moonnotes://open?doc=d&block=%230", "moonnotes://open?doc=d&block=%231~toolong", "moonnotes://open?block=%231",
+            "moonnotes://open?doc=d&folder=f", "moonnotes://open?", "moonnotes://open?doc=%ZZ", "moonnotes://open?view=settings", "moonnotes://open?view=trash&doc=d", "moonnotes://open?doc=%E4",
+            "moonnotes://open?view=sync&connect=nope", "moonnotes://open?connect=https%3A%2F%2Fa.b%2Fpair%23qp_5k2m7q3x9w4z6v8t2r5n7p3c", "moonnotes://open?view=sync&doc=d",
+            "moonnotes://open?view=sync&connect=moonnotes%3A%2F%2Fopen%3Fview%3Dsync", "http://open?doc=d", "file:///tmp/a.md", "moonnotes:open?doc=d",
+            "moonnotes://open?element=x", "moonnotes://open?doc=d&element=a%20b", "moonnotes://open?doc=d&element=", "moonnotes://open?view=trash&element=x",
         ] { assert!(Target::parse(bad).is_err(), "{bad}"); }
-        assert!(Target::parse(&format!("quietmd://open?doc={}", "a".repeat(3000))).is_err());
+        assert!(Target::parse(&format!("moonnotes://open?doc={}", "a".repeat(3000))).is_err());
     }
 }

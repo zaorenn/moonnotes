@@ -1,6 +1,6 @@
 # 移动端验证记录（第 1–2 天）
 
-日期 2026-11-22。对应 [mobile.md](mobile.md) 第 7 节的第 1–2 天。环境：Xcode 27.2，iPad Pro 11-inch (M5) 模拟器，iPadOS 26.5，Rust 1.99.1，debug 构建。测试文档库放在临时目录（用 `QUIET_MD_HOME` 指定）：内置指南用 `shared-mock/guides/build.py` 生成；长文档用 `tools/perf/gen_library.py` 生成（100 万字合订本）。截图在 [mobile-spike/](mobile-spike/)。
+日期 2026-11-22。对应 [mobile.md](mobile.md) 第 7 节的第 1–2 天。环境：Xcode 27.2，iPad Pro 11-inch (M5) 模拟器，iPadOS 26.5，Rust 1.99.1，debug 构建。测试文档库放在临时目录（用 `MOONNOTES_HOME` 指定）：内置指南用 `shared-mock/guides/build.py` 生成；长文档用 `tools/perf/gen_library.py` 生成（100 万字合订本）。截图在 [mobile-spike/](mobile-spike/)。
 
 **结论：M1（GPUI 上 iOS + 薄原生外壳）可以确认。** 整个应用不改架构就能在 iPad 上跑起来，编辑、中文输入、自动保存都可用。跑的过程中暴露了三个平台层问题，都已经用 vendor 补丁修好，每个补丁几十行。剩下要做的是第 3 节的适配清单，都在 mobile.md 3.1 的估算范围内，没有发现需要换路线的阻塞。
 
@@ -89,7 +89,7 @@ iOS 版比 macOS 版略小：iOS 上不编 Mac 专属的模块。App Store 实�
 ```sh
 rustup target add aarch64-apple-ios-sim aarch64-apple-ios
 python3 shared-mock/guides/build.py <空临时目录>
-QUIET_MD_HOME=<那个目录> packaging/ios/simulator.sh   # 编译、打包、装到已启动的模拟器并运行，控制台输出在 target/ios/console.log
+MOONNOTES_HOME=<那个目录> packaging/ios/simulator.sh   # 编译、打包、装到已启动的模拟器并运行，控制台输出在 target/ios/console.log
 ```
 
 构建入口：`packaging/ios/simulator.sh` 和 `packaging/ios/Info.plist`。这不是发版用的流程：没有 Xcode 工程，只做临时签名。上游示例当时单独建了一个 crate 来跑，没有保留在仓库里。

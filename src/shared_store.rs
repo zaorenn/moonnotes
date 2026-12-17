@@ -123,7 +123,7 @@ impl SharedStore {
     }
     pub fn retry_folder(&self, key: &str) { self.0.borrow_mut().tops.retry(key); crate::disk_watch::look_again(); }
     /// `folders.json` as it is now against the list here: top-level folders another program
-    /// (the `quiet` CLI) added there, and the keys of those it removed (`TopFolders::changed_elsewhere`).
+    /// (the `moonnotes` CLI) added there, and the keys of those it removed (`TopFolders::changed_elsewhere`).
     pub fn changed_elsewhere(&self, now: &[fdl_core::top_folders::TopFolderEntry]) -> (Vec<fdl_core::top_folders::TopFolderEntry>, Vec<String>) { self.0.borrow().tops.changed_elsewhere(now) }
     /// Top-level folders another program added to the list, opened here; their keys.
     pub fn adopt_folders(&self, added: Vec<fdl_core::top_folders::TopFolderEntry>) -> Vec<String> {
@@ -143,13 +143,13 @@ impl SharedStore {
         top_hint(&tops, &key_path)
     }
     /// The newest library layout (`store::FORMAT`) among the top-level folders, as their
-    /// `.quiet/format.json` say: what an older release would have to read (更新日志's 回滚).
+    /// `.moonnotes/format.json` say: what an older release would have to read (更新日志's 回滚).
     pub fn library_format(&self) -> u32 {
         let read = |p: &Path| fdl_core::vfs::read(p.join(crate::store::INTERNAL).join("format.json")).ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()).and_then(|v| v.get("format")?.as_u64()).map(|f| f as u32);
         self.top_folders().iter().filter_map(|t| read(&t.2)).max().unwrap_or(crate::store::FORMAT)
     }
-    /// Each top-level folder against the disk: one whose folder is gone (no `.quiet/format.json`
+    /// Each top-level folder against the disk: one whose folder is gone (no `.moonnotes/format.json`
     /// any more) closes and leaves the window; one gone before that is back opens again.
     /// The keys lost and found.
     pub fn check_presence(&self) -> (Vec<String>, Vec<String>) {
@@ -895,7 +895,7 @@ mod tests {
         let (ka, kb) = (tops.add(&a).unwrap(), tops.add(&b).unwrap());
         // The second's library sorts first: by itself it would keep the id.
         for (top, id) in [(&a, "ffffffff-sorts-last"), (&b, "00000000-sorts-first")] {
-            let f = top.join(".quiet").join("format.json");
+            let f = top.join(".moonnotes").join("format.json");
             let mut v: serde_json::Value = serde_json::from_slice(&fdl_core::vfs::read(&f).unwrap()).unwrap();
             v["id"] = id.into();
             fdl_core::vfs::write(&f, serde_json::to_vec(&v).unwrap()).unwrap();

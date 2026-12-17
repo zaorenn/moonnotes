@@ -181,7 +181,7 @@ impl CloudHistory {
     }
 }
 
-/// Who wrote a commit, from its first `Quiet-By: <author>\t<path>\t…` line; empty when it has none.
+/// Who wrote a commit, from its first `MoonNotes-By: <author>\t<path>\t…` line; empty when it has none.
 pub fn by(message: &str) -> String {
-    message.lines().find_map(|l| l.strip_prefix("Quiet-By: ")).map(|r| r.split('\t').next().unwrap_or("").trim().to_string()).unwrap_or_default()
+    message.lines().find_map(|l| l.strip_prefix("MoonNotes-By: ")).map(|r| r.split('\t').next().unwrap_or("").trim().to_string()).unwrap_or_default()
 }

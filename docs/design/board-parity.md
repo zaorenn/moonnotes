@@ -493,7 +493,7 @@ D 表（外围界面）另计：外观大部分已经在 09ce3edb 换成设计�
 
 | 功能 | 上游位置 | 我们的位置 | 状态 | 说明 |
 |---|---|---|---|---|
-| 复制为 `excalidraw/clipboard` JSON（选区、标签、frame 子元素、files） | `clipboard.ts` `serializeAsClipboardJSON` / `copyToClipboard`、`actions/actionClipboard.tsx` | `crates/core/src/board/clipboard.rs`；`src/board/run.rs` `copy` | 部分 | JSON 本身一致。但 **files 里只有 `path`、没有 `dataURL`**：粘到 excalidraw.com 图片是坏的；粘到另一个 Quiet.md 文档库，相对路径也对不上。应在复制时内联成 data URL（可以设大小上限） |
+| 复制为 `excalidraw/clipboard` JSON（选区、标签、frame 子元素、files） | `clipboard.ts` `serializeAsClipboardJSON` / `copyToClipboard`、`actions/actionClipboard.tsx` | `crates/core/src/board/clipboard.rs`；`src/board/run.rs` `copy` | 部分 | JSON 本身一致。但 **files 里只有 `path`、没有 `dataURL`**：粘到 excalidraw.com 图片是坏的；粘到另一个 MoonNotes 文档库，相对路径也对不上。应在复制时内联成 data URL（可以设大小上限） |
 | 剪切 | `actionCut` | `run.rs` `Cut` | 已有 | |
 | 粘贴 excalidraw / clipboard / `excalidraw-api/clipboard`（skeleton） | `clipboard.ts` `parseClipboard`、`App.clipboard.ts` | `clipboard.rs` `parse_clipboard` / `route_paste`；`transform.rs` | 已有 | |
 | 粘贴纯文本（按行拆成多个文本，⇧⌘V 粘成一个） | `App.clipboard.ts` `addTextFromPaste` | `clipboard.rs` `text_elements_from_paste` | 已有 | |

@@ -8,7 +8,7 @@
 - **推理**：用 **candle**，纯 Rust 编进程序，安装包大约增加 4–8 MB。candle-transformers 里已经有 SigLIP 和 Chinese-CLIP 的实现，Mac 上可以用 Metal 加速。ort（ONNX Runtime）作为备选，只在 candle 的速度不达标时才换。
 - **存储**：放在**本机应用数据目录**里，用现有的 rusqlite（已经编进程序）存元数据，用 FTS5 存 OCR 出来的文字。向量直接存成 BLOB，搜索时用 Rust 逐条算相似度，一万张图大约 2 ms，所以不需要 sqlite-vec。**向量不同步**：每台设备自己算，按文件内容的 SHA-256 取用。
 - **OCR**：macOS 和 iOS 用 Vision；Windows 和 Linux 用 PP-OCRv5 mobile（Apache-2.0，十几 MB）。Windows.Media.Ocr 要用户自己装中文语言包，不能靠它。
-- **模型不进安装包**：第一次打开这个功能时，从 download.quiet.md 下载（签名清单，每个文件核对 SHA-256），和 web-panel、字体的下载方式一样。功能**默认关**，在设置里打开；全部在本机处理。
+- **模型不进安装包**：第一次打开这个功能时，从 moonnotes.invalid 下载（签名清单，每个文件核对 SHA-256），和 web-panel、字体的下载方式一样。功能**默认关**，在设置里打开；全部在本机处理。
 - **移动端**：这一版不做。数据格式先留出余地，以后可以让桌面把算好的向量同步给手机（§8）。
 - **人脸**：这一版不做。InsightFace 的预训练模型禁止商用；而且人脸属于生物特征数据，隐私上要单独设计（§9）。
 - **工期**：分 6 条线并行，墙上时间大约 5 天，其中 1 天是集成和手测（§10）。
@@ -39,7 +39,7 @@
    - 输入「图：日落」或 `img:` 前缀时，只搜图片。
 2. **图库视图**：就是现在的「图片与附件」对话框（assets_page.rs）。在顶部「全部 / 图片 / 附件 / 未被引用」那一行加一个搜索框，输入后，下面的网格换成按相关度排序的结果。范围是当前顶层文件夹。
 3. **命令行和 Agent**（CLI 与 GUI 对等）：
-   - `quiet search --images "海边的日落" [--in 文件夹] [--json]` 输出图片路径、分数，以及引用它的文档和块 id；
+   - `moonnotes search --images "海边的日落" [--in 文件夹] [--json]` 输出图片路径、分数，以及引用它的文档和块 id；
    - MCP 增加同名工具，Agent 可以「找出我笔记里所有白板照片」。
 
 ### 结果怎么展示、点了去哪
@@ -119,7 +119,7 @@
 
 ### 存在哪
 
-存在**本机应用数据目录**：`<local data>/quiet-md/vision/<library_key>/<model-id>.sqlite`（`store::local_base`，和 cloud 同步状态放在一起），**不放进文档库**。
+存在**本机应用数据目录**：`<local data>/moonnotes/vision/<library_key>/<model-id>.sqlite`（`store::local_base`，和 cloud 同步状态放在一起），**不放进文档库**。
 
 原因：
 
@@ -149,7 +149,7 @@ meta(key TEXT PRIMARY KEY, value TEXT)   -- 模型 id、预处理版本、索引
 
 - **每台设备自己算。** 桌面设备算力够，同一张图在两台设备各算一次，成本可以接受。
 - 新设备第一次打开这个功能，要把整库补算一遍（时间见 §5）。设置页会提示要多久。
-- 以后要给手机用的话（§8）：在库的 `.quiet/vision/<model-id>/<device>.vec` 里放一份只读分片，按哈希索引，写法和元数据分片相同（每台设备只写自己的文件，所以没有冲突）。这个文件夹跟着库同步，云同步时照常加密。这一期**只把格式定下来，不写**。
+- 以后要给手机用的话（§8）：在库的 `.moonnotes/vision/<model-id>/<device>.vec` 里放一份只读分片，按哈希索引，写法和元数据分片相同（每台设备只写自己的文件，所以没有冲突）。这个文件夹跟着库同步，云同步时照常加密。这一期**只把格式定下来，不写**。
 
 ---
 
@@ -157,9 +157,9 @@ meta(key TEXT PRIMARY KEY, value TEXT)   -- 模型 id、预处理版本、索引
 
 ### 下载
 
-- 发布位置：`https://download.quiet.md/models/<model-id>/<build>/{image.safetensors, text.safetensors, tokenizer.json, ocr-det.safetensors, ocr-rec.safetensors, ocr-dict.txt}`。文件不可变，设一年缓存。
-- 清单 `models/<model-id>.json` 列出每个文件的 SHA-256 和大小，用更新密钥（minisign）签名，trusted comment 写 `quiet-model <model-id>`。照抄 `crates/cli/src/panel/web.rs` 的做法：验签 → 下载 → 核对每个文件 → 放进 `<local data>/quiet-md/models/<model-id>/<build>/`，以后加载时再核对一次。用 curl 下载、走系统代理，这部分和 font_downloads.rs 共用。
-- 新写一个脚本 `scripts/publish-models.sh`：从上游拿权重，转换和量化后上传到 R2 桶 quiet-md-downloads（模型放在 `models/` 前缀下）。上游权重的版本和许可证记在 THIRD_PARTY.md。
+- 发布位置：`https://moonnotes.invalid/models/<model-id>/<build>/{image.safetensors, text.safetensors, tokenizer.json, ocr-det.safetensors, ocr-rec.safetensors, ocr-dict.txt}`。文件不可变，设一年缓存。
+- 清单 `models/<model-id>.json` 列出每个文件的 SHA-256 和大小，用更新密钥（minisign）签名，trusted comment 写 `quiet-model <model-id>`。照抄 `crates/cli/src/panel/web.rs` 的做法：验签 → 下载 → 核对每个文件 → 放进 `<local data>/moonnotes/models/<model-id>/<build>/`，以后加载时再核对一次。用 curl 下载、走系统代理，这部分和 font_downloads.rs 共用。
+- 新写一个脚本 `scripts/publish-models.sh`：从上游拿权重，转换和量化后上传到 R2 桶 moonnotes-downloads（模型放在 `models/` 前缀下）。上游权重的版本和许可证记在 THIRD_PARTY.md。
 - 下载大小（int8）：SigLIP 2 B/16 约 370 MB（其中图像塔约 90 MB，文本塔约 280 MB），PP-OCR 约 15 MB；如果选 Chinese-CLIP B/16，约 190 MB。打开开关时先说清楚要下载多大，可以暂停，失败后能续传（HTTP Range）。
 
 ### 每张图要多久（估算，L0 实测后替换）
@@ -194,7 +194,7 @@ meta(key TEXT PRIMARY KEY, value TEXT)   -- 模型 id、预处理版本、索引
 
 ## 6. 隐私
 
-- **完全在本机处理**：图片、向量、OCR 文字都不离开这台设备，也不进同步。唯一的网络请求是从 download.quiet.md 下载模型，请求里不带任何库的信息。
+- **完全在本机处理**：图片、向量、OCR 文字都不离开这台设备，也不进同步。唯一的网络请求是从 moonnotes.invalid 下载模型，请求里不带任何库的信息。
 - **默认关**。在 设置 › 搜索 新加「图片搜索（本机 AI）」一组：
   - 总开关，下面一句说明：「在这台电脑上识别图片内容和图中的文字，用来搜索。图片不会上传。」
   - 打开后显示：要下载的大小、下载进度、建索引进度（已建 3,210 / 10,000 张）、「暂停」，以及「现在建好」（不限速）。
@@ -224,7 +224,7 @@ OCR 出来的文字进 FTS5，用 trigram 分词，中文不用另外做分词�
 
 留出的余地：
 
-1. 格式定好（§4 的 `.quiet/vision/` 分片）：桌面以后可以把算好的向量写进库，跟着同步到手机；手机只需要下载文本塔（int8 约 280 MB，选 Chinese-CLIP 时约 100 MB）。
+1. 格式定好（§4 的 `.moonnotes/vision/` 分片）：桌面以后可以把算好的向量写进库，跟着同步到手机；手机只需要下载文本塔（int8 约 280 MB，选 Chinese-CLIP 时约 100 MB）。
 2. iOS 有免费的 Vision，可以先在手机本机做「搜图中文字」，不用下载任何东西。这个成本低，可以作为下一步的候选。
 
 两件都不在这一期的工作量里。
@@ -233,7 +233,7 @@ OCR 出来的文字进 FTS5，用 trigram 分词，中文不用另外做分词�
 
 ## 9. 人脸（只评估）
 
-- InsightFace 的检测代码是 MIT，但 **buffalo_l 等预训练模型只许非商业研究使用**，不能随 Quiet 发。
+- InsightFace 的检测代码是 MIT，但 **buffalo_l 等预训练模型只许非商业研究使用**，不能随 MoonNotes 发。
 - 可以商用的组合：YuNet 检测（OpenCV Zoo，MIT）加 SFace 识别（Apache-2.0）。效果不如 InsightFace，但做按人物聚类够用。
 - Apple Vision 能检测人脸，但没有公开的人脸特征向量接口。
 - 人脸特征属于生物特征数据（GDPR 第 9 条规定的特殊类别数据），要单独的开关、单独的说明，删除也要单独处理。
@@ -252,7 +252,7 @@ OCR 出来的文字进 FTS5，用 trigram 分词，中文不用另外做分词�
 | **L2 索引管线** | `fdl_core::vision`：扫描（复用 asset_users，包括画板里的图）、按哈希去重、任务队列、限速和暂停、sqlite 存储、增量更新、清理；FORMAT 不变 | 2 个月 | 2 天 |
 | **L3 OCR** | Mac 和 iOS 的 Vision 桥接；PP-OCRv5 移植到 candle（Windows 和 Linux）；Windows.Media.Ocr 作辅助；FTS5 | 2 个月 | 2 天 |
 | **L4 界面** | ⌘K 的图片组、「图片与附件」里的搜索框、跳到块或画板元素、设置页的一组、进度提示；10 种语言；浅色、深色截图给用户确认 | 1.5 个月 | 1.5 天 |
-| **L5 CLI、MCP 和验收** | `quiet search --images`、MCP 工具；harness 脚本（临时库，粘贴图片 → 建索引 → 搜得到 → 点击跳转）；打字延迟基准；文档和指南 | 1 个月 | 1 天 |
+| **L5 CLI、MCP 和验收** | `moonnotes search --images`、MCP 工具；harness 脚本（临时库，粘贴图片 → 建索引 → 搜得到 → 点击跳转）；打字延迟基准；文档和指南 | 1 个月 | 1 天 |
 
 - 依赖关系：L2 依赖 L1 提供推理接口（第 1 天先定好 trait，用假向量就能开工）；L4 依赖 L2 的查询接口（同样先定 trait）；L3 和 L1 并行；L0 的结论最晚在第 2 天开始时出来，换模型只影响 L1。
 - **墙上时间约 4 天加 1 天集成和手测，合计约 5 天**；同时开 5 个会话（L0 和 L5 由同一个会话先后做）。

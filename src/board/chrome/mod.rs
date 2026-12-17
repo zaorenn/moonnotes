@@ -98,10 +98,10 @@ impl ChromeView {
     pub(crate) fn new(board: &Entity<BoardView>, cx: &mut Context<Self>) -> Self {
         let watch = cx.observe(board, |me, board, cx| {
             let b = board.read(cx);
-            let quiet = b.chrome_quiet.replace(false);
+            let moonnotes = b.chrome_quiet.replace(false);
             // (the stats panel shows where things are: any change redraws it)
             let same = me.seen.as_ref().is_some_and(|(s, a)| *a == b.app && b.scope_unchanged(s) && !(b.app.stats.open && s.content != b.scene.content_nonce()));
-            if quiet && same { return; }
+            if moonnotes && same { return; }
             if !same { me.seen = Some((b.scope_stamp(), b.app.clone())); }
             cx.notify();
         });

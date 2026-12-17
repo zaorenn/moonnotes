@@ -1,5 +1,5 @@
 //! The web client's sync worker (docs/design/cloud-sync.md §12): cloud sync
-//! for app.quiet.md, run in a Web Worker (`web/sync-worker.js`) beside the
+//! for moonnotes.invalid, run in a Web Worker (`web/sync-worker.js`) beside the
 //! editor so the engine keeps its blocking shape. HTTP is the worker's
 //! synchronous XMLHttpRequest to the page's own origin, which carries the
 //! session cookie (`fetch` can't be waited on without SharedArrayBuffer and
@@ -97,12 +97,12 @@ mod bind {
     const ROOT: &str = "/Cloud";
 
     #[wasm_bindgen]
-    /// `requester`: the browser's id and this tab's mark, its requests' `Quiet-Device`.
+    /// `requester`: the browser's id and this tab's mark, its requests' `MoonNotes-Device`.
     pub struct QuietSync { w: Worker, requester: String }
 
     #[wasm_bindgen]
     impl QuietSync {
-        /// `origin`: the page's origin (its `/v1` reaches Quiet's service with the session cookie),
+        /// `origin`: the page's origin (its `/v1` reaches MoonNotes's service with the session cookie),
         /// unless a server of the person's own is connected (`connect`): then that server, across
         /// origins, with the token kept here; `device`: this browser's name in commits (`Chrome on
         /// macOS`); `tab`: this tab's own mark, added to the browser's id in its requests and its live
@@ -132,7 +132,7 @@ mod bind {
         #[wasm_bindgen(getter)]
         pub fn own(&self) -> bool { fdl_core::remote::cloud::local::selected(&self.w.home.data).is_some() }
         /// The session's token on a server of one's own (the live feed offers it as a subprotocol,
-        /// the page sends it with its own calls); none for Quiet's service, whose cookie the browser keeps.
+        /// the page sends it with its own calls); none for MoonNotes's service, whose cookie the browser keeps.
         #[wasm_bindgen(getter)]
         pub fn token(&self) -> Option<String> { if self.own() { self.w.home.token() } else { None } }
 
@@ -253,7 +253,7 @@ mod bind {
         /// to fetch ahead) or `{error}`. Each answer goes to `take_ahead`.
         pub fn ahead(&self, id: &str, room: f64) -> String {
             match self.w.ahead(id, room as u64) {
-                Ok(mut a) => { if !a.groups.is_empty() { a.headers.push(("Quiet-Device".into(), self.requester.clone())) } serde_json::to_string(&a).expect("encodes") }
+                Ok(mut a) => { if !a.groups.is_empty() { a.headers.push(("MoonNotes-Device".into(), self.requester.clone())) } serde_json::to_string(&a).expect("encodes") }
                 Err(e) => err(&e).to_string(),
             }
         }

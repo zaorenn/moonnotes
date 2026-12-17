@@ -4,7 +4,7 @@
 //! disabled) to compare against. The bar on top switches 浅色 / 深色; 浅深对照 lays the page out
 //! light and dark side by side.
 //!
-//! Its own launch mode, not a window of the app: `quiet_md --components` (or `QUIET_MD_COMPONENTS=1`,
+//! Its own launch mode, not a window of the app: `moonnotes --components` (or `MOONNOTES_COMPONENTS=1`,
 //! which UI scripts use; scripts/components.sh builds and opens it) opens this window alone and
 //! never opens, reads or sets up a library.
 
@@ -21,7 +21,7 @@ use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
 /// Is this launch the panel's?
-pub fn wanted() -> bool { std::env::args().any(|a| a == "--components") || std::env::var_os("QUIET_MD_COMPONENTS").is_some() }
+pub fn wanted() -> bool { std::env::args().any(|a| a == "--components") || std::env::var_os("MOONNOTES_COMPONENTS").is_some() }
 
 /// The panel's launch: field keys, Chinese labels and the bundled theme (never the library's
 /// preferences), then its window.
@@ -42,7 +42,7 @@ fn open(cx: &mut App) {
     let bounds = Bounds::centered(None, size(px(1360.), px(900.)), cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
-        titlebar: Some(TitlebarOptions { title: Some("Quiet 组件库".into()), ..Default::default() }),
+        titlebar: Some(TitlebarOptions { title: Some("MoonNotes 组件库".into()), ..Default::default() }),
         window_min_size: Some(size(px(720.), px(480.))),
         focus: !crate::devtools::scripted(),
         ..Default::default()

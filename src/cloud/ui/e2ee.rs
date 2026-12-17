@@ -1,5 +1,5 @@
 //! End-to-end encryption in 设置 › 同步 (docs/design/cloud-e2ee.md §15; the user, 2026-12-10: 足够安全，又不给用户增加
-//! 心智负担): one quiet 端到端加密 row with a lock on the home and its page (what it means in a sentence, the devices
+//! 心智负担): one moonnotes 端到端加密 row with a lock on the home and its page (what it means in a sentence, the devices
 //! that can open the files with 移除, a QR code for a phone, the recovery code, optional), a lock beside each
 //! encrypted folder, and on top of the home only what needs the person: a new device asking (允许, after the four
 //! digits match), this device waiting to be let in, how a pairing ended, and once, 导出恢复码 while only this
@@ -90,16 +90,16 @@ pub fn note(e: &E2ee) -> (Option<AnyElement>, String) {
 /// they go on syncing) the next ones will be once an app has made the keys.
 fn needs_app_text(e: &E2ee) -> &'static str {
     match (e.encrypted.is_empty(), crate::cloud::phones_shown()) {
-        (true, true) => tr("这个账号开启了端到端加密，但还没有设备生成密钥。现在的文件夹照常同步；在电脑或手机上打开 Quiet 之后，就能在那里允许这个浏览器。", "End-to-end encryption is on for this account, but no device has made the keys yet. Your folders keep syncing as they are. Once you open Quiet on a computer or phone, you can allow this browser from there."),
-        (true, false) => tr("这个账号开启了端到端加密，但还没有设备生成密钥。现在的文件夹照常同步；在电脑上打开 Quiet 之后，就能在那里允许这个浏览器。", "End-to-end encryption is on for this account, but no device has made the keys yet. Your folders keep syncing as they are. Once you open Quiet on a computer, you can allow this browser from there."),
-        (false, true) => tr("这个账号的文件夹是端到端加密的。在电脑或手机上登录 Quiet 之后，就能在那里允许这个浏览器。", "This account’s folders are end-to-end encrypted. Once you sign in to Quiet on a computer or phone, you can allow this browser from there."),
-        (false, false) => tr("这个账号的文件夹是端到端加密的。在电脑上登录 Quiet 之后，就能在那里允许这个浏览器。", "This account’s folders are end-to-end encrypted. Once you sign in to Quiet on a computer, you can allow this browser from there."),
+        (true, true) => tr("这个账号开启了端到端加密，但还没有设备生成密钥。现在的文件夹照常同步；在电脑或手机上打开 MoonNotes 之后，就能在那里允许这个浏览器。", "End-to-end encryption is on for this account, but no device has made the keys yet. Your folders keep syncing as they are. Once you open MoonNotes on a computer or phone, you can allow this browser from there."),
+        (true, false) => tr("这个账号开启了端到端加密，但还没有设备生成密钥。现在的文件夹照常同步；在电脑上打开 MoonNotes 之后，就能在那里允许这个浏览器。", "End-to-end encryption is on for this account, but no device has made the keys yet. Your folders keep syncing as they are. Once you open MoonNotes on a computer, you can allow this browser from there."),
+        (false, true) => tr("这个账号的文件夹是端到端加密的。在电脑或手机上登录 MoonNotes 之后，就能在那里允许这个浏览器。", "This account’s folders are end-to-end encrypted. Once you sign in to MoonNotes on a computer or phone, you can allow this browser from there."),
+        (false, false) => tr("这个账号的文件夹是端到端加密的。在电脑上登录 MoonNotes 之后，就能在那里允许这个浏览器。", "This account’s folders are end-to-end encrypted. Once you sign in to MoonNotes on a computer, you can allow this browser from there."),
     }
 }
 
-/// 「先在电脑或手机上打开 Quiet」, phones left out while they aren't offered ([`crate::cloud::MOBILE_PUBLIC`]).
+/// 「先在电脑或手机上打开 MoonNotes」, phones left out while they aren't offered ([`crate::cloud::MOBILE_PUBLIC`]).
 fn open_app_first() -> &'static str {
-    if crate::cloud::phones_shown() { tr("先在电脑或手机上打开 Quiet", "Open Quiet on a computer or phone first") } else { tr("先在电脑上打开 Quiet", "Open Quiet on a computer first") }
+    if crate::cloud::phones_shown() { tr("先在电脑或手机上打开 MoonNotes", "Open MoonNotes on a computer or phone first") } else { tr("先在电脑上打开 MoonNotes", "Open MoonNotes on a computer first") }
 }
 
 /// The main area's note while this device (a browser above all) waits to be let in and no folder is open: what
@@ -173,8 +173,8 @@ pub fn alerts(e: &E2ee, on: &OnAct) -> Vec<AnyElement> {
                 .title(join_title()).into_any_element());
             if let Some(id) = e.request.as_ref().filter(|_| crate::cloud::phones_shown()) {
                 out.push(Card::new("sync-e2ee-request").w_full().items_center().py(px(24.)).child(div().flex().flex_col().items_center().gap(px(12.))
-                    .child(qr(&format!("quietmd://allow?p={id}")))
-                    .child(div().text_size(px(geo().text)).line_height(px(geo().text * 1.5)).text_color(color::muted_foreground()).child(tr("也可以用已登录 Quiet 的手机扫这个码。", "Or scan this code with a phone that’s signed in to Quiet."))))
+                    .child(qr(&format!("moonnotes://allow?p={id}")))
+                    .child(div().text_size(px(geo().text)).line_height(px(geo().text * 1.5)).text_color(color::muted_foreground()).child(tr("也可以用已登录 MoonNotes 的手机扫这个码。", "Or scan this code with a phone that’s signed in to MoonNotes."))))
                     .into_any_element());
             }
         }
@@ -224,7 +224,7 @@ pub fn page(e: &E2ee, on: &OnAct) -> Vec<AnyElement> {
     out.push(group("sync-e2ee-about", None, vec![div().w_full().px(px(g.item_px)).py(px(g.item_py)).flex().items_start().gap(px(12.))
         .child(div().h(px(g.text * 1.5)).flex().items_center().child(icon("lock", 16., color::foreground())))
         .child(div().flex_1().min_w_0().text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(color::muted_foreground())
-            .child(crate::ui::ui_para(SharedString::from(tr("文件在你的设备上加密后才上传。Quiet 的服务器只存加密后的内容，只有你允许过的设备能打开。", "Files are encrypted on your devices before they upload. Quiet’s servers keep only the encrypted copy; only devices you’ve allowed can open it.")))))
+            .child(crate::ui::ui_para(SharedString::from(tr("文件在你的设备上加密后才上传。MoonNotes 的服务器只存加密后的内容，只有你允许过的设备能打开。", "Files are encrypted on your devices before they upload. MoonNotes’s servers keep only the encrypted copy; only devices you’ve allowed can open it.")))))
         .into_any_element()]).into_any_element());
     if let Some(Pairing::Showing { code, digits: d }) = &e.pairing { out.push(showing(code, d.as_deref(), on)) }
     if !e.devices.is_empty() {
@@ -279,7 +279,7 @@ fn showing(code: &str, d: Option<&str>, on: &OnAct) -> AnyElement {
         None if code.is_empty() => div().h(px(QR + 40.)).flex().items_center().justify_center().child(Spinner::new(16.).id("sync-e2ee-qr-wait")).into_any_element(),
         None => div().flex().flex_col().items_center().gap(px(12.))
             .child(qr(code))
-            .child(div().text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(color::muted_foreground()).child(tr("在手机上登录 Quiet，扫这个码。", "Sign in to Quiet on your phone and scan this code.")))
+            .child(div().text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(color::muted_foreground()).child(tr("在手机上登录 MoonNotes，扫这个码。", "Sign in to MoonNotes on your phone and scan this code.")))
             .child(Button::outline("sync-e2ee-qr-cancel").sized(ButtonSize::Sm).label(tr("取消", "Cancel")).on_click(act(on, E2eeAct::Cancel)))
             .into_any_element(),
     };

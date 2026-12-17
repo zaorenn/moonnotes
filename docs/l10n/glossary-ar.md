@@ -1,6 +1,6 @@
 # Arabic (ar) glossary
 
-Reference for translating Quiet's interface into Modern Standard Arabic (`src/l10n/ar.rs`). New strings should follow the terms and conventions below. Sources: the Arabic macOS system UI (menu names, Finder, Trash, Settings, edit commands), Arabic Microsoft Windows / Office (File Explorer, Word formatting terms), Apple Freeform (board), Excalidraw's Arabic translation (canvas tools), and the conventions of Notion / Obsidian / Lark where they have Arabic equivalents. Chinese is the source; English is a reference.
+Reference for translating MoonNotes's interface into Modern Standard Arabic (`src/l10n/ar.rs`). New strings should follow the terms and conventions below. Sources: the Arabic macOS system UI (menu names, Finder, Trash, Settings, edit commands), Arabic Microsoft Windows / Office (File Explorer, Word formatting terms), Apple Freeform (board), Excalidraw's Arabic translation (canvas tools), and the conventions of Notion / Obsidian / Lark where they have Arabic equivalents. Chinese is the source; English is a reference.
 
 ## Conventions
 
@@ -13,9 +13,9 @@ Reference for translating Quiet's interface into Modern Standard Arabic (`src/l1
 | Punctuation | Arabic comma `،`, semicolon `؛`, question mark `؟`. The full stop is `.`. Quotation marks are guillemets `«…»` (for UI names and placeholders such as `«{}»`). Ellipsis is the single character `…`, as in the source. The colon is `:` with no space before it. |
 | Numbers | Western digits (0–9), as everywhere else in the app. |
 | Plurals | Use CLDR categories `zero/one/two/few/many/other` in `{n|…}` forms. `one` → `مستند واحد`, `two` → dual (`مستندان`, or `مستندين` after a preposition/verbal noun), `few` (3–10) → `# مستندات` (plural, genitive), `many` (11–99) → `# مستندًا` (singular, accusative tanwin), `other` (100+, 0) → `# مستند` (singular, genitive). `other` is mandatory. |
-| Direction | The UI may lay out LTR. Don't add bidi control marks unless mixed text needs them to render correctly (e.g. `‏` RLM before a Latin token that starts a clause, `‎` LRM before `.quiet`). Arrows in "A → B" lists are written `←` because Arabic text is shaped RTL. |
-| Kept as is | Placeholders `{}`, `{n}`, `#`, key glyphs `⌘ ⇧ ⌥ ⌃`, `Ctrl+Shift+J`, key names `Enter`, `Esc`, `Backspace`, `Space` in key hints, file names and commands (`quiet`, `.quiet`, `.gitignore`, `.assets`), format names (Markdown, DocxXML, CSV, YAML front matter, PDF, PNG, SVG, LaTeX, Mermaid), product names (iCloud Drive, Finder, Obsidian, SiYuan, Feishu, Notion, Craft). |
-| Product name | **Quiet** (never Quiet.md). The CLI is lowercase `quiet`. Skill and CLI are kept in Latin script (`Skill`, `CLI`). |
+| Direction | The UI may lay out LTR. Don't add bidi control marks unless mixed text needs them to render correctly (e.g. `‏` RLM before a Latin token that starts a clause, `‎` LRM before `.moonnotes`). Arrows in "A → B" lists are written `←` because Arabic text is shaped RTL. |
+| Kept as is | Placeholders `{}`, `{n}`, `#`, key glyphs `⌘ ⇧ ⌥ ⌃`, `Ctrl+Shift+J`, key names `Enter`, `Esc`, `Backspace`, `Space` in key hints, file names and commands (`moonnotes`, `.moonnotes`, `.gitignore`, `.assets`), format names (Markdown, DocxXML, CSV, YAML front matter, PDF, PNG, SVG, LaTeX, Mermaid), product names (iCloud Drive, Finder, Obsidian, SiYuan, Feishu, Notion, Craft). |
+| Product name | **MoonNotes** (never MoonNotes). The CLI is lowercase `moonnotes`. Skill and CLI are kept in Latin script (`Skill`, `CLI`). |
 
 ## Core concepts
 
@@ -59,7 +59,7 @@ Reference for translating Quiet's interface into Modern Standard Arabic (`src/l1
 |---|---|---|
 | 文件 / 编辑 / 显示 / 窗口 / 帮助 | File / Edit / View / Window / Help | ملف / تحرير / عرض / نافذة / مساعدة |
 | 设置 | Settings | الإعدادات |
-| 关于 Quiet / 退出 Quiet | About / Quit | حول Quiet / إنهاء Quiet |
+| 关于 MoonNotes / 退出 MoonNotes | About / Quit | حول MoonNotes / إنهاء MoonNotes |
 | 撤销 / 重做 | Undo / Redo | تراجع / إعادة |
 | 剪切 / 拷贝 / 粘贴 | Cut / Copy / Paste | قص / نسخ / لصق |
 | 全选 | Select All | تحديد الكل |

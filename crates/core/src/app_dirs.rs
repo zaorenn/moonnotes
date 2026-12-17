@@ -1,4 +1,4 @@
-//! Where Quiet keeps its own files on this computer: settings, the folder list, logs, caches,
+//! Where MoonNotes keeps its own files on this computer: settings, the folder list, logs, caches,
 //! cloud sync's state. The system's app-data and cache folders, unless the program is portable
 //! (#565): a `portable.txt` beside it (Windows' ZIP, a Scoop install) keeps all of that in a
 //! `data` folder beside it instead, and nothing in %APPDATA% / %LOCALAPPDATA%.

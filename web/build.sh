@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build the web demo (wasm32) into an output folder: quiet_md.js, the optimized
+# Build the web demo (wasm32) into an output folder: moonnotes.js, the optimized
 # wasm, the parts fetched when first needed (quiet_katex.js, quiet_mermaid.js and their
 # wasm), assets-late.bin, fonts/ and index.html. Libraries go into <out>/libraries/ separately
 # (web/bundle.py).
@@ -16,16 +16,16 @@ wb=${WASM_BINDGEN:-$HOME/.local/wasm-bindgen-$ver/bin/wasm-bindgen}
 cd "$repo"
 # FAST=1: the everyday release profile and no wasm-opt, for quick rebuilds.
 profile=${FAST:+release}; profile=${profile:-web}
-cargo build --profile $profile --target wasm32-unknown-unknown --bin quiet_md
-"$wb" --target web --no-typescript --out-dir "$out" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/quiet_md.wasm"
+cargo build --profile $profile --target wasm32-unknown-unknown --bin moonnotes
+"$wb" --target web --no-typescript --out-dir "$out" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/moonnotes.wasm"
 if [ -z "$FAST" ] && command -v wasm-opt > /dev/null; then
   wasm-opt -Oz --enable-bulk-memory --enable-simd --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types \
-    "$out/quiet_md_bg.wasm" -o "$out/quiet_md_bg.wasm.opt" && mv "$out/quiet_md_bg.wasm.opt" "$out/quiet_md_bg.wasm"
+    "$out/moonnotes_bg.wasm" -o "$out/moonnotes_bg.wasm.opt" && mv "$out/moonnotes_bg.wasm.opt" "$out/moonnotes_bg.wasm"
 fi
 # The parts fetched when first needed (crates/web-parts, src/web_parts.rs): quiet_<part>.js and its wasm.
 for part in katex mermaid; do
-  cargo build --profile $profile --target wasm32-unknown-unknown -p quiet_web_parts --lib --features $part
-  "$wb" --target web --no-typescript --out-name quiet_$part --out-dir "$out" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/quiet_web_parts.wasm"
+  cargo build --profile $profile --target wasm32-unknown-unknown -p moonnotes_web_parts --lib --features $part
+  "$wb" --target web --no-typescript --out-name quiet_$part --out-dir "$out" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/moonnotes_web_parts.wasm"
   if [ -z "$FAST" ] && command -v wasm-opt > /dev/null; then
     wasm-opt -Oz --enable-bulk-memory --enable-simd --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types \
       "$out/quiet_${part}_bg.wasm" -o "$out/quiet_${part}_bg.wasm.opt" && mv "$out/quiet_${part}_bg.wasm.opt" "$out/quiet_${part}_bg.wasm"
@@ -40,4 +40,4 @@ cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/"l10n-*.bin "$ou
 mkdir -p "$out/fonts" "$out/libraries"
 cp "$here"/fonts/* "$out/fonts/"
 cp "$here/index.html" "$out/"
-ls -la "$out/quiet_md_bg.wasm"
+ls -la "$out/moonnotes_bg.wasm"

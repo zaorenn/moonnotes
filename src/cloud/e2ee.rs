@@ -125,17 +125,17 @@ impl PairUi for Ui {
         }
     }
     fn cancelled(&self) -> bool { self.stop.load(Ordering::SeqCst) }
-    // This device asking by itself looks every 2.5 s while a window of Quiet's is in front; behind, a computer every 10 s
+    // This device asking by itself looks every 2.5 s while a window of MoonNotes's is in front; behind, a computer every 10 s
     // (the person may be at the other device tapping 允许), a phone not at all (the system suspends it anyway).
     fn pace(&self) -> Option<Duration> {
         if FRONT.load(Ordering::Relaxed) { Some(Duration::from_millis(2500)) } else if cfg!(mobile) { None } else { Some(Duration::from_secs(10)) }
     }
 }
 
-/// Whether a window of Quiet's is in front (app.rs's activation observer): this device's own asking reads its mailbox only then.
+/// Whether a window of MoonNotes's is in front (app.rs's activation observer): this device's own asking reads its mailbox only then.
 pub static FRONT: AtomicBool = AtomicBool::new(true);
 
-/// What starts a pairing. `Join`: this device scanned another's QR code (`quietmd://pair?…`, a phone's camera or the
+/// What starts a pairing. `Join`: this device scanned another's QR code (`moonnotes://pair?…`, a phone's camera or the
 /// link opened): it joins through it, its digits shown as when asking.
 #[derive(Clone, Debug)]
 pub enum Start { Allow(String), Ask, Show, Join(String), Recover(String), Password(String) }
@@ -372,7 +372,7 @@ impl State {
             let api = w.api();
             let r = (|| match what {
                 Start::Allow(id) => {
-                    // A code scanned off another screen (a browser's `quietmd://allow?p=`) names a pairing: only one
+                    // A code scanned off another screen (a browser's `moonnotes://allow?p=`) names a pairing: only one
                     // of this account's devices asking is let in, else nothing is done.
                     let asking = acc::pending(&api).map_err(|e| e.0)?;
                     if !asking.contains(&id) { return Err("not asking: the code is no longer valid".to_string()) }

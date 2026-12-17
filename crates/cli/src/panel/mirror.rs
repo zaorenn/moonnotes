@@ -116,15 +116,15 @@ fn token_now(real: &Path) -> String {
 /// Whether a file comes with its bytes (record kind 1).
 fn inline(virt: &str, size: u64) -> bool {
     let ext = virt.rsplit('/').next().and_then(|n| n.rsplit_once('.')).map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
-    size <= INLINE_MAX && !REMOTE_EXT.contains(&ext.as_str()) && !virt.contains("/.quiet/history/") && !virt.contains("/.quiet/trash/")
+    size <= INLINE_MAX && !REMOTE_EXT.contains(&ext.as_str()) && !virt.contains("/.moonnotes/history/") && !virt.contains("/.moonnotes/trash/")
 }
 
 impl Mirror {
-    /// `tops`: (key, folder); `local`: Quiet's local data; `settings`: its 应用级设置.
+    /// `tops`: (key, folder); `local`: MoonNotes's local data; `settings`: its 应用级设置.
     pub fn new(tops: &[(String, PathBuf)], local: PathBuf, settings: PathBuf) -> Mirror {
         let mount = |virt: String, real: PathBuf, rw: bool, kind: MountKind| Mount { canon: fs::canonicalize(&real).unwrap_or_else(|_| real.clone()), virt, real, rw, kind };
         let mut mounts: Vec<Mount> = tops.iter().map(|(_, p)| mount(virt_of(p), p.clone(), true, MountKind::Top)).collect();
-        mounts.push(mount("/tmp/quiet-md".into(), local, true, MountKind::Local));
+        mounts.push(mount("/tmp/moonnotes".into(), local, true, MountKind::Local));
         mounts.push(mount("/quiet-settings".into(), settings, false, MountKind::Settings));
         let (mut keys, mut owners) = (vec![], vec![]);
         for (k, p) in tops {
@@ -451,7 +451,7 @@ impl Mirror {
             let dir = real.parent().ok_or(Fail::Forbidden)?;
             if !dir.is_dir() { return Err(Fail::NotFound); }
             // A crash midway leaves a stray temporary file, never half of this one.
-            let tmp = dir.join(format!(".{}.quiet-put-{}", real.file_name().unwrap_or_default().to_string_lossy(), uuid::Uuid::new_v4().simple()));
+            let tmp = dir.join(format!(".{}.moonnotes-put-{}", real.file_name().unwrap_or_default().to_string_lossy(), uuid::Uuid::new_v4().simple()));
             let r = fs::File::create(&tmp).and_then(|mut f| { f.write_all(bytes)?; f.sync_all() }).and_then(|_| fs::rename(&tmp, &real));
             if r.is_err() { let _ = fs::remove_file(&tmp); }
             Ok(r?)
@@ -637,12 +637,12 @@ mod tests {
         for r in 0..200 {
             let rel = format!("f{}/n{}.md", r * 7 % 20, r % 50);
             fs::write(top.join(&rel), format!("text {r}")).unwrap();
-            let Ok(Some((b, n))) = m.lock("x", "/tmp/quiet-md/locks/other.lock", since, Duration::ZERO) else { panic!("no lock") };
+            let Ok(Some((b, n))) = m.lock("x", "/tmp/moonnotes/locks/other.lock", since, Duration::ZERO) else { panic!("no lock") };
             let got = paths(&b);
             assert!(got.contains(&(1, format!("{}/{rel}", virt_of(&top)))), "{r}: {got:?}");
             assert!(!got.iter().any(|(_, p)| p.contains(MARK)), "{got:?}");
             since = n;
-            m.unlock("x", "/tmp/quiet-md/locks/other.lock");
+            m.unlock("x", "/tmp/moonnotes/locks/other.lock");
         }
         assert!(!paths(&m.snapshot().0).iter().any(|(_, p)| p.contains(MARK)));
         assert!(fs::read_dir(d.join("local/locks")).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().contains(MARK)));
@@ -659,7 +659,7 @@ mod tests {
         if !m.in_order { return; }
         *m.watcher.lock().unwrap() = notify::recommended_watcher(|_: notify::Result<notify::Event>| {}).ok();
         fs::write(top.join("a.md"), "a").unwrap();
-        let Ok(Some((b, _))) = m.lock("x", "/tmp/quiet-md/locks/other.lock", 0, Duration::ZERO) else { panic!("no lock") };
+        let Ok(Some((b, _))) = m.lock("x", "/tmp/moonnotes/locks/other.lock", 0, Duration::ZERO) else { panic!("no lock") };
         assert!(paths(&b).contains(&(1, format!("{}/a.md", virt_of(&top)))));
     }
 

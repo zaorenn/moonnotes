@@ -1,5 +1,5 @@
-// Quiet's self-hosted sync server, built by cloud/scripts/build-selfhost.mjs from cloud/api; don't edit.
-// Source: https://github.com/s1dashu/quiet-md/tree/main/cloud — docs/design/cloud-self-host.md
+// MoonNotes's self-hosted sync server, built by cloud/scripts/build-selfhost.mjs from cloud/api; don't edit.
+// Source: https://github.com/zaorenn/moonnotes/tree/main/cloud — docs/design/cloud-self-host.md
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -26,7 +26,7 @@ var protocol_default = {
   commits_per_window: 20,
   commit_window_seconds: 10,
   auth_per_ip_per_minute: 20,
-  headers: { protocol: "Quiet-Protocol", app: "Quiet-App", object: "Quiet-Object" },
+  headers: { protocol: "MoonNotes-Protocol", app: "MoonNotes-App", object: "MoonNotes-Object" },
   errors: {
     bad_request: 400,
     bad_object: 400,
@@ -51,7 +51,7 @@ var P = protocol_default;
 var H = protocol_default.headers;
 var EMAIL_CODE_WRONG = "that code isn't right";
 var EMAIL_CODE_EXPIRED = "that code has expired or was used; ask for a new one";
-var LINK_IN_USE = "it signs in to another Quiet account that has folders";
+var LINK_IN_USE = "it signs in to another MoonNotes account that has folders";
 var LINK_HAS_ONE = "this account already signs in with another account of that kind";
 var CAPS_CHANGES = "changes";
 var CAPS_PEERS = "peers";
@@ -2302,7 +2302,7 @@ async function clientSecret(env, client) {
 __name(clientSecret, "clientSecret");
 async function sealKey(env) {
   const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pem(env.APPLE_P8)), "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("quiet apple refresh token"), info: new Uint8Array() }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("moonnotes apple refresh token"), info: new Uint8Array() }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 __name(sealKey, "sealKey");
 var b64 = /* @__PURE__ */ __name((u) => btoa(String.fromCharCode(...u)), "b64");
@@ -2443,7 +2443,7 @@ async function start(env, email, ip) {
   const code = newCode();
   await env.DB.prepare("INSERT INTO email_codes (email, code_hash, tries, created_at, expires_at) VALUES (?, ?, 0, ?, ?) ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, tries = 0, created_at = excluded.created_at, expires_at = excluded.expires_at").bind(email, await hmac(key, email, code), t, t + CODE_TTL).run();
   try {
-    await env.EMAIL.send({ to: email, from: { email: env.EMAIL_FROM, name: "Quiet" }, subject: subject(code), text: text(code), html: html(code) });
+    await env.EMAIL.send({ to: email, from: { email: env.EMAIL_FROM, name: "MoonNotes" }, subject: subject(code), text: text(code), html: html(code) });
   } catch (e) {
     console.error("email: sending failed", e.code ?? "", String(e));
     await env.DB.prepare("DELETE FROM email_codes WHERE email = ? AND created_at = ?").bind(email, t).run();
@@ -2476,30 +2476,30 @@ async function check(env, email, code) {
   fail("unauthorized", EMAIL_CODE_WRONG);
 }
 __name(check, "check");
-var subject = /* @__PURE__ */ __name((code) => `${code} \u662F\u4F60\u7684 Quiet \u9A8C\u8BC1\u7801 \xB7 Your Quiet code`, "subject");
-var text = /* @__PURE__ */ __name((code) => `\u4F60\u7684 Quiet \u767B\u5F55\u9A8C\u8BC1\u7801\uFF1A
+var subject = /* @__PURE__ */ __name((code) => `${code} \u662F\u4F60\u7684 MoonNotes \u9A8C\u8BC1\u7801 \xB7 Your MoonNotes code`, "subject");
+var text = /* @__PURE__ */ __name((code) => `\u4F60\u7684 MoonNotes \u767B\u5F55\u9A8C\u8BC1\u7801\uFF1A
 
     ${code}
 
 10 \u5206\u949F\u5185\u6709\u6548\uFF0C\u53EA\u80FD\u7528\u4E00\u6B21\u3002\u5982\u679C\u4E0D\u662F\u4F60\u672C\u4EBA\u5728\u767B\u5F55\uFF0C\u5FFD\u7565\u8FD9\u5C01\u90AE\u4EF6\u5373\u53EF\u3002
 
-Your Quiet sign-in code:
+Your MoonNotes sign-in code:
 
     ${code}
 
 It works once, for 10 minutes. If you didn't try to sign in, you can ignore this email.
 
-Quiet \xB7 https://quiet.md
+MoonNotes \xB7 https://github.com/zaorenn/moonnotes
 `, "text");
 var html = /* @__PURE__ */ __name((code) => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"></head>
 <body style="margin:0;padding:0;background:#ffffff">
 <div style="max-width:480px;margin:0 auto;padding:40px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;font-size:15px;line-height:1.6">
-<p style="margin:0 0 4px">\u4F60\u7684 Quiet \u767B\u5F55\u9A8C\u8BC1\u7801</p>
-<p style="margin:0 0 20px;color:#646a73">Your Quiet sign-in code</p>
+<p style="margin:0 0 4px">\u4F60\u7684 MoonNotes \u767B\u5F55\u9A8C\u8BC1\u7801</p>
+<p style="margin:0 0 20px;color:#646a73">Your MoonNotes sign-in code</p>
 <p style="margin:0 0 24px;font-size:32px;line-height:1.2;font-weight:600;letter-spacing:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${code}</p>
 <p style="margin:0 0 4px">10 \u5206\u949F\u5185\u6709\u6548\uFF0C\u53EA\u80FD\u7528\u4E00\u6B21\u3002\u5982\u679C\u4E0D\u662F\u4F60\u672C\u4EBA\u5728\u767B\u5F55\uFF0C\u5FFD\u7565\u8FD9\u5C01\u90AE\u4EF6\u5373\u53EF\u3002</p>
 <p style="margin:0 0 32px;color:#646a73">It works once, for 10 minutes. If you didn't try to sign in, you can ignore this email.</p>
-<p style="margin:0;font-size:13px;color:#8f959e"><a href="https://quiet.md" style="color:#8f959e">Quiet</a></p>
+<p style="margin:0;font-size:13px;color:#8f959e"><a href="https://github.com/zaorenn/moonnotes" style="color:#8f959e">MoonNotes</a></p>
 </div></body></html>`, "html");
 
 // src/auth.ts
@@ -2534,7 +2534,7 @@ async function google(env, token, nonce) {
   }
 }
 __name(google, "google");
-var CLOSED_BETA = "Quiet sync is in a closed beta, and this Google account isn't on the list yet.";
+var CLOSED_BETA = "MoonNotes sync is in a closed beta, and this Google account isn't on the list yet.";
 async function invited(env, email) {
   const e = email.trim().toLowerCase(), domain = e.slice(e.lastIndexOf("@"));
   return !!await env.DB.prepare("SELECT 1 FROM allowlist WHERE entry IN (?, ?) LIMIT 1").bind(e, domain).first();
@@ -2630,7 +2630,7 @@ async function open(env, provider, id, b, appVersion, ip) {
     if (row) await env.DB.prepare("INSERT INTO identities (provider, subject, user_id, email, created_at) VALUES (?, ?, ?, ?, ?)").bind(provider, id.subject, row.id, id.email, t).run();
   }
   if (!row) {
-    if (!id.email) fail("bad_request", "Apple didn't share an email: remove Quiet under Settings \u203A Apple Account \u203A Sign in with Apple, then sign in again");
+    if (!id.email) fail("bad_request", "Apple didn't share an email: remove MoonNotes under Settings \u203A Apple Account \u203A Sign in with Apple, then sign in again");
     if (env.SIGNUP !== "open" && !await invited(env, id.email)) fail("closed_beta", CLOSED_BETA);
     const uid = newId("u_");
     const quota2 = id.quota ?? P.quota_bytes;
@@ -2751,7 +2751,7 @@ function socketBearer(req) {
 }
 __name(socketBearer, "socketBearer");
 function webDevice(req) {
-  const d = req.headers.get("Quiet-Device") ?? new URL(req.url).searchParams.get("device") ?? "";
+  const d = req.headers.get("MoonNotes-Device") ?? new URL(req.url).searchParams.get("device") ?? "";
   return /^[A-Za-z0-9-]{8,64}$/.test(d) ? d : "web";
 }
 __name(webDevice, "webDevice");
@@ -3204,7 +3204,7 @@ CREATE TABLE allowlist (
   },
   {
     "name": "0006_selfhost.sql",
-    "sql": "-- A server on someone's own Cloudflare account (docs/design/cloud-self-host.md): its key and\n-- one-time pairing codes. Empty tables on Quiet's own service, which never reads them.\nCREATE TABLE IF NOT EXISTS selfhost (\n  k TEXT PRIMARY KEY,              -- key_hash (SHA-256 of the server key), key_set_at\n  v TEXT NOT NULL\n);\n\n-- Codes a connected device makes for another (POST /v1/pair): good once, for ten minutes.\nCREATE TABLE IF NOT EXISTS pair_codes (\n  hash TEXT PRIMARY KEY,           -- SHA-256 of the code\n  created_at INTEGER NOT NULL,\n  expires_at INTEGER NOT NULL,\n  used_at INTEGER,\n  by_session TEXT NOT NULL DEFAULT ''\n);\n"
+    "sql": "-- A server on someone's own Cloudflare account (docs/design/cloud-self-host.md): its key and\n-- one-time pairing codes. Empty tables on MoonNotes's own service, which never reads them.\nCREATE TABLE IF NOT EXISTS selfhost (\n  k TEXT PRIMARY KEY,              -- key_hash (SHA-256 of the server key), key_set_at\n  v TEXT NOT NULL\n);\n\n-- Codes a connected device makes for another (POST /v1/pair): good once, for ten minutes.\nCREATE TABLE IF NOT EXISTS pair_codes (\n  hash TEXT PRIMARY KEY,           -- SHA-256 of the code\n  created_at INTEGER NOT NULL,\n  expires_at INTEGER NOT NULL,\n  used_at INTEGER,\n  by_session TEXT NOT NULL DEFAULT ''\n);\n"
   },
   {
     "name": "0007_e2ee.sql",
@@ -3266,7 +3266,7 @@ async function keyState(env) {
     throw e;
   });
   if (hash) return { hash, state: "set" };
-  const k = env.QUIET_KEY?.trim();
+  const k = env.MOONNOTES_KEY?.trim();
   if (!k) return { hash: null, state: "missing" };
   if (k.length < MIN_KEY) return { hash: null, state: "weak" };
   return { hash: await sha256hex(k), state: "set" };
@@ -3291,7 +3291,7 @@ __name(setKey, "setKey");
 async function owner(env) {
   let u = await env.DB.prepare("SELECT id, email, name, picture, plan FROM users WHERE id = ?").bind(OWNER).first();
   if (!u) {
-    await env.DB.prepare("INSERT OR IGNORE INTO users (id, email, name, picture, plan, quota_bytes, created_at) VALUES (?, '', 'Quiet', NULL, 'self', ?, ?)").bind(OWNER, quota(env), now()).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO users (id, email, name, picture, plan, quota_bytes, created_at) VALUES (?, '', 'MoonNotes', NULL, 'self', ?, ?)").bind(OWNER, quota(env), now()).run();
     u = await env.DB.prepare("SELECT id, email, name, picture, plan FROM users WHERE id = ?").bind(OWNER).first();
   }
   return u;
@@ -3320,8 +3320,8 @@ async function pair(env, req) {
     return newSession(env, await owner(env), b, app, ip, " pair");
   }
   const k = await keyState(env);
-  if (k.state === "weak") fail("forbidden", `the server's key (QUIET_KEY) is shorter than ${MIN_KEY} characters; set a longer one in Cloudflare and try again`);
-  if (!k.hash) fail("forbidden", "the server has no key yet: set QUIET_KEY in Cloudflare (Workers \u203A quiet-sync \u203A Settings \u203A Variables and Secrets)");
+  if (k.state === "weak") fail("forbidden", `the server's key (MOONNOTES_KEY) is shorter than ${MIN_KEY} characters; set a longer one in Cloudflare and try again`);
+  if (!k.hash) fail("forbidden", "the server has no key yet: set MOONNOTES_KEY in Cloudflare (Workers \u203A quiet-sync \u203A Settings \u203A Variables and Secrets)");
   if (!same(await sha256hex(secret2), k.hash)) fail("unauthorized", "that isn't this server's key");
   return newSession(env, await owner(env), b, app, ip, " key");
 }
@@ -3356,11 +3356,11 @@ __name(lazyDue, "lazyDue");
 function allowedOrigin(env, req) {
   const o = req.headers.get("Origin");
   if (!o) return null;
-  const list = (env.ALLOWED_ORIGINS ?? "https://app.quiet.md").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+  const list = (env.ALLOWED_ORIGINS ?? "https://moonnotes.invalid").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
   return list.includes(o) ? o : null;
 }
 __name(allowedOrigin, "allowedOrigin");
-var CORS_HEADERS = "Authorization, Content-Type, Quiet-Protocol, Quiet-App, Quiet-Object, Quiet-Device";
+var CORS_HEADERS = "Authorization, Content-Type, MoonNotes-Protocol, MoonNotes-App, MoonNotes-Object, MoonNotes-Device";
 function preflight(env, req) {
   const o = allowedOrigin(env, req);
   if (!o) return new Response(null, { status: 403 });
@@ -3372,7 +3372,7 @@ function withCors(env, req, r) {
   if (!o || r.status === 101) return r;
   const h = new Headers(r.headers);
   h.set("Access-Control-Allow-Origin", o);
-  h.set("Access-Control-Expose-Headers", "Quiet-Object, Retry-After");
+  h.set("Access-Control-Expose-Headers", "MoonNotes-Object, Retry-After");
   h.append("Vary", "Origin");
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
@@ -3393,37 +3393,37 @@ function claimOpen(env, t = Date.now()) {
   return Number.isFinite(at) && t - at >= -6e4 && t - at < CLAIM_MINUTES * 6e4;
 }
 __name(claimOpen, "claimOpen");
-var appLink = /* @__PURE__ */ __name((link2) => `quietmd://open?view=sync&connect=${encodeURIComponent(link2)}`, "appLink");
+var appLink = /* @__PURE__ */ __name((link2) => `moonnotes://open?view=sync&connect=${encodeURIComponent(link2)}`, "appLink");
 function linkPage(req, base, key, fresh) {
   const link2 = `${base}/pair#${key}`;
-  return page(req, tr(req, "\u8FDE\u63A5\u5230 Quiet", "Connect Quiet"), `<h1>${fresh ? tr(req, "\u670D\u52A1\u5668\u8BBE\u7F6E\u597D\u4E86", "Your server is ready") : tr(req, "\u8FDE\u63A5\u94FE\u63A5", "Connection link")}</h1>
-<p>${tr(req, "\u5728\u88C5\u4E86 Quiet \u7684\u7535\u8111\u4E0A\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0CQuiet \u4F1A\u95EE\u300C\u8FDE\u63A5\u5230\u8FD9\u53F0\u670D\u52A1\u5668\uFF1F\u300D\uFF0C\u70B9\u300C\u8FDE\u63A5\u300D\u3002", "On a computer with Quiet, click the button; Quiet asks whether to connect to this server: choose Connect.")}</p>
-<p><a class="btn" href="${esc(appLink(link2))}">${tr(req, "\u5728 Quiet \u4E2D\u6253\u5F00", "Open in Quiet")}</a></p>
-<p class="muted">${tr(req, "\u6309\u94AE\u6CA1\u53CD\u5E94\uFF0C\u5C31\u590D\u5236\u4E0B\u9762\u8FD9\u884C\uFF0C\u7C98\u8D34\u5230 Quiet \u7684\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u81EA\u5DF1\u7684\u670D\u52A1\u5668 \u203A \u8FDE\u63A5\u5DF2\u6709\u7684\u670D\u52A1\u5668\u300D\uFF1A", "If nothing happens, copy this line and paste it in Quiet: Settings \u203A Sync \u203A Your own server \u203A Connect to a server you have.")}</p>
+  return page(req, tr(req, "\u8FDE\u63A5\u5230 MoonNotes", "Connect MoonNotes"), `<h1>${fresh ? tr(req, "\u670D\u52A1\u5668\u8BBE\u7F6E\u597D\u4E86", "Your server is ready") : tr(req, "\u8FDE\u63A5\u94FE\u63A5", "Connection link")}</h1>
+<p>${tr(req, "\u5728\u88C5\u4E86 MoonNotes \u7684\u7535\u8111\u4E0A\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0CQuiet \u4F1A\u95EE\u300C\u8FDE\u63A5\u5230\u8FD9\u53F0\u670D\u52A1\u5668\uFF1F\u300D\uFF0C\u70B9\u300C\u8FDE\u63A5\u300D\u3002", "On a computer with MoonNotes, click the button; MoonNotes asks whether to connect to this server: choose Connect.")}</p>
+<p><a class="btn" href="${esc(appLink(link2))}">${tr(req, "\u5728 MoonNotes \u4E2D\u6253\u5F00", "Open in MoonNotes")}</a></p>
+<p class="muted">${tr(req, "\u6309\u94AE\u6CA1\u53CD\u5E94\uFF0C\u5C31\u590D\u5236\u4E0B\u9762\u8FD9\u884C\uFF0C\u7C98\u8D34\u5230 MoonNotes \u7684\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u81EA\u5DF1\u7684\u670D\u52A1\u5668 \u203A \u8FDE\u63A5\u5DF2\u6709\u7684\u670D\u52A1\u5668\u300D\uFF1A", "If nothing happens, copy this line and paste it in MoonNotes: Settings \u203A Sync \u203A Your own server \u203A Connect to a server you have.")}</p>
 <code class="link">${esc(link2)}</code>
-<p class="muted">${tr(req, '\u8FD9\u4E2A\u94FE\u63A5\u5C31\u662F\u670D\u52A1\u5668\u7684\u94A5\u5319\uFF0C\u53EA\u7528\u5728\u4F60\u81EA\u5DF1\u7684\u8BBE\u5907\u4E0A\u3002\u5173\u6389\u8FD9\u9875\u540E\u5B83\u4E0D\u4F1A\u518D\u663E\u793A\uFF1A\u624B\u673A\u548C\u522B\u7684\u7535\u8111\uFF0C\u5728\u5DF2\u7ECF\u8FDE\u4E0A\u7684\u7535\u8111\u4E0A\u70B9\u300C\u6DFB\u52A0\u8BBE\u5907\u300D\u626B\u7801\u5C31\u884C\u3002\u8FD8\u6CA1\u88C5 Quiet\uFF1F\u5230 <a href="https://quiet.md">quiet.md</a> \u4E0B\u8F7D\u3002', `This link is the server's key: use it only on your own devices. It isn't shown again once you close this page; to add a phone or another computer, choose Add Device on one that's connected and scan its code. No Quiet yet? Get it at <a href="https://quiet.md">quiet.md</a>.`)}</p>`);
+<p class="muted">${tr(req, '\u8FD9\u4E2A\u94FE\u63A5\u5C31\u662F\u670D\u52A1\u5668\u7684\u94A5\u5319\uFF0C\u53EA\u7528\u5728\u4F60\u81EA\u5DF1\u7684\u8BBE\u5907\u4E0A\u3002\u5173\u6389\u8FD9\u9875\u540E\u5B83\u4E0D\u4F1A\u518D\u663E\u793A\uFF1A\u624B\u673A\u548C\u522B\u7684\u7535\u8111\uFF0C\u5728\u5DF2\u7ECF\u8FDE\u4E0A\u7684\u7535\u8111\u4E0A\u70B9\u300C\u6DFB\u52A0\u8BBE\u5907\u300D\u626B\u7801\u5C31\u884C\u3002\u8FD8\u6CA1\u88C5 MoonNotes\uFF1F\u5230 <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a> \u4E0B\u8F7D\u3002', `This link is the server's key: use it only on your own devices. It isn't shown again once you close this page; to add a phone or another computer, choose Add Device on one that's connected and scan its code. No MoonNotes yet? Get it at <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a>.`)}</p>`);
 }
 __name(linkPage, "linkPage");
 async function home(env, base, req) {
   const s = await info(env);
   const t = /* @__PURE__ */ __name((z, e) => tr(req, z, e), "t");
-  const about = `<h1>${t("Quiet \u540C\u6B65\u670D\u52A1\u5668", "Quiet sync server")}</h1><p class="muted">${t('\u8FD9\u662F\u4F60\u81EA\u5DF1\u7684 <a href="https://quiet.md">Quiet</a> \u540C\u6B65\u670D\u52A1\uFF0C\u5728\u4F60\u7684 Cloudflare \u8D26\u53F7\u91CC\u3002\u7B14\u8BB0\u901A\u8FC7\u5B83\u5728\u4F60\u7684\u8BBE\u5907\u4E4B\u95F4\u540C\u6B65\uFF0C\u6CA1\u6709\u8D26\u53F7\u8981\u767B\u5F55\u3002', 'Your own sync service for <a href="https://quiet.md">Quiet</a>, on your Cloudflare account. Notes sync through here between your devices; there is no account to sign in to.')}</p>`;
+  const about = `<h1>${t("MoonNotes \u540C\u6B65\u670D\u52A1\u5668", "MoonNotes sync server")}</h1><p class="muted">${t('\u8FD9\u662F\u4F60\u81EA\u5DF1\u7684 <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a> \u540C\u6B65\u670D\u52A1\uFF0C\u5728\u4F60\u7684 Cloudflare \u8D26\u53F7\u91CC\u3002\u7B14\u8BB0\u901A\u8FC7\u5B83\u5728\u4F60\u7684\u8BBE\u5907\u4E4B\u95F4\u540C\u6B65\uFF0C\u6CA1\u6709\u8D26\u53F7\u8981\u767B\u5F55\u3002', 'Your own sync service for <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a>, on your Cloudflare account. Notes sync through here between your devices; there is no account to sign in to.')}</p>`;
   const details = `<dl><dt>${t("\u5730\u5740", "Address")}</dt><dd><code>${esc(base)}</code></dd><dt>${t("\u7248\u672C", "Version")}</dt><dd>${esc(s.version)}</dd><dt>${t("\u5B58\u50A8", "Storage")}</dt><dd>${s.storage === "r2" ? "R2" : "Durable Objects"}${t("\uFF0C\u4E0A\u9650 ", ", up to ")}${(s.quota / 1024 ** 3).toFixed(0)} GB</dd></dl>`;
-  if (s.key === "missing" && claimOpen(env)) return page(req, t("\u8BBE\u7F6E Quiet \u540C\u6B65\u670D\u52A1\u5668", "Set up your Quiet sync server"), `${about}
-<p>${t("\u90E8\u7F72\u597D\u4E86\uFF0C\u8FD8\u5DEE\u4E00\u6B65\uFF1A\u751F\u6210\u670D\u52A1\u5668\u7684\u94A5\u5319\u3002\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0C\u7136\u540E\u5728 Quiet \u91CC\u8FDE\u63A5\u3002", "It's deployed; one step left: make the server's key. Click the button, then connect in Quiet.")}</p>
+  if (s.key === "missing" && claimOpen(env)) return page(req, t("\u8BBE\u7F6E MoonNotes \u540C\u6B65\u670D\u52A1\u5668", "Set up your MoonNotes sync server"), `${about}
+<p>${t("\u90E8\u7F72\u597D\u4E86\uFF0C\u8FD8\u5DEE\u4E00\u6B65\uFF1A\u751F\u6210\u670D\u52A1\u5668\u7684\u94A5\u5319\u3002\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0C\u7136\u540E\u5728 MoonNotes \u91CC\u8FDE\u63A5\u3002", "It's deployed; one step left: make the server's key. Click the button, then connect in MoonNotes.")}</p>
 <form method="post" action="/setup"><button class="btn" type="submit">${t("\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668", "Set up this server")}</button></form>
 <p class="muted">${t(`\u90E8\u7F72\u540E ${CLAIM_MINUTES} \u5206\u949F\u5185\u3001\u7B2C\u4E00\u4E2A\u70B9\u8FD9\u4E2A\u6309\u94AE\u7684\u4EBA\u62FF\u5230\u94A5\u5319\uFF0C\u6240\u4EE5\u73B0\u5728\u5C31\u70B9\u3002`, `The first person to click this within ${CLAIM_MINUTES} minutes of the deploy gets the key, so do it now.`)}</p>${details}`);
-  if (s.key === "missing") return page(req, t("Quiet \u540C\u6B65\u670D\u52A1\u5668", "Quiet sync server"), `${about}
+  if (s.key === "missing") return page(req, t("MoonNotes \u540C\u6B65\u670D\u52A1\u5668", "MoonNotes sync server"), `${about}
 <p class="bad">${t("\u8FD9\u53F0\u670D\u52A1\u5668\u8FD8\u6CA1\u6709\u94A5\u5319\uFF0C\u7F51\u9875\u8BBE\u7F6E\u7684\u65F6\u95F4\uFF08\u90E8\u7F72\u540E\u4E00\u5C0F\u65F6\uFF09\u5DF2\u7ECF\u8FC7\u4E86\u3002", "This server has no key yet, and the time to set it up here (an hour after the deploy) has passed.")}</p>
-<ol><li>${t("\u5728 Cloudflare \u6253\u5F00\u300CWorkers \u548C Pages \u203A quiet-sync \u203A \u8BBE\u7F6E \u203A \u53D8\u91CF\u548C\u673A\u5BC6\u300D\uFF0C\u6DFB\u52A0\u4E00\u4E2A\u673A\u5BC6 <code>QUIET_KEY</code>\uFF0C\u503C\u662F\u4EFB\u610F 16 \u4F4D\u4EE5\u4E0A\u7684\u5B57\u7B26\u4E32\uFF0C\u4FDD\u5B58\u3002", "In Cloudflare, open Workers & Pages \u203A quiet-sync \u203A Settings \u203A Variables and Secrets, add a secret <code>QUIET_KEY</code> with any 16 or more characters, and save.")}</li><li>${t("\u56DE\u5230\u8FD9\u9875\uFF0C\u5728\u4E0B\u9762\u586B\u540C\u4E00\u4E2A\u503C\u3002", "Come back here and enter the same value below.")}</li></ol>${keyForm(req)}${details}`);
-  if (s.key === "weak") return page(req, t("Quiet \u540C\u6B65\u670D\u52A1\u5668", "Quiet sync server"), `${about}<p class="bad">${t(`\u673A\u5BC6 QUIET_KEY \u592A\u77ED\uFF0C\u81F3\u5C11\u8981 ${MIN_KEY} \u4E2A\u5B57\u7B26\uFF1A\u5728 Cloudflare \u91CC\u6539\u957F\u4E00\u70B9\u518D\u56DE\u6765\u3002`, `The secret QUIET_KEY is too short (${MIN_KEY}+ characters): make it longer in Cloudflare, then come back.`)}</p>${details}`);
-  return page(req, t("Quiet \u540C\u6B65\u670D\u52A1\u5668", "Quiet sync server"), `${about}
-<p><b>${t("\u8FDE\u63A5\u8BBE\u5907\uFF1A", "Connect a device:")}</b>${t("\u5728\u5DF2\u7ECF\u8FDE\u4E0A\u7684\u8BBE\u5907\u4E0A\u70B9\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u6DFB\u52A0\u8BBE\u5907\u300D\uFF0C\u626B\u7801\u6216\u8005\u590D\u5236\u94FE\u63A5\u3002\u90E8\u7F72\u65F6\u81EA\u5DF1\u8BBE\u4E86 QUIET_KEY \u7684\uFF0C\u5728\u4E0B\u9762\u586B\u5B83\uFF0C\u5F97\u5230\u8FDE\u63A5\u94FE\u63A5\u3002", "on a device that's connected, choose Settings \u203A Sync \u203A Add Device and scan its code or copy its link. If you set QUIET_KEY when deploying, enter it below for a connection link.")}</p>${keyForm(req)}${details}
-<p class="muted">${t(`\u6CA1\u6709\u5DF2\u8FDE\u63A5\u7684\u8BBE\u5907\u3001\u94FE\u63A5\u4E5F\u6CA1\u5B58\uFF1F\u5728\u7535\u8111\u4E0A\u7684 Quiet \u91CC\u6253\u5F00\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u81EA\u5DF1\u7684\u670D\u52A1\u5668\u300D\uFF0C\u7C98\u8D34\u8FD9\u4E2A\u5730\u5740\uFF08<code>${esc(base)}</code>\uFF09\uFF0C\u70B9\u300C\u7528 Cloudflare \u627E\u56DE\u2026\u300D\uFF1A\u7528\u90E8\u7F72\u5B83\u7684 Cloudflare \u8D26\u53F7\u751F\u6210\u4E00\u628A\u65B0\u94A5\u5319\u5E76\u8FDE\u4E0A\u3002\u4E5F\u53EF\u4EE5\u5728 Cloudflare \u91CC\u8BBE\u4E00\u4E2A\u65B0\u7684 QUIET_KEY\uFF0C\u5E76\u5728 D1 \u6570\u636E\u5E93 quiet-sync \u4E0A\u6267\u884C <code>DELETE FROM selfhost WHERE k = 'key_hash'</code>\u3002`, `No device connected and no link kept? In Quiet on a computer, open Settings \u203A Sync \u203A Your own server, paste this address (<code>${esc(base)}</code>) and choose Find with Cloudflare\u2026: a new key is made with the Cloudflare account it runs on, and the computer connects. Or set a new QUIET_KEY in Cloudflare and run <code>DELETE FROM selfhost WHERE k = 'key_hash'</code> on the D1 database quiet-sync.`)}</p>`);
+<ol><li>${t("\u5728 Cloudflare \u6253\u5F00\u300CWorkers \u548C Pages \u203A quiet-sync \u203A \u8BBE\u7F6E \u203A \u53D8\u91CF\u548C\u673A\u5BC6\u300D\uFF0C\u6DFB\u52A0\u4E00\u4E2A\u673A\u5BC6 <code>MOONNOTES_KEY</code>\uFF0C\u503C\u662F\u4EFB\u610F 16 \u4F4D\u4EE5\u4E0A\u7684\u5B57\u7B26\u4E32\uFF0C\u4FDD\u5B58\u3002", "In Cloudflare, open Workers & Pages \u203A quiet-sync \u203A Settings \u203A Variables and Secrets, add a secret <code>MOONNOTES_KEY</code> with any 16 or more characters, and save.")}</li><li>${t("\u56DE\u5230\u8FD9\u9875\uFF0C\u5728\u4E0B\u9762\u586B\u540C\u4E00\u4E2A\u503C\u3002", "Come back here and enter the same value below.")}</li></ol>${keyForm(req)}${details}`);
+  if (s.key === "weak") return page(req, t("MoonNotes \u540C\u6B65\u670D\u52A1\u5668", "MoonNotes sync server"), `${about}<p class="bad">${t(`\u673A\u5BC6 MOONNOTES_KEY \u592A\u77ED\uFF0C\u81F3\u5C11\u8981 ${MIN_KEY} \u4E2A\u5B57\u7B26\uFF1A\u5728 Cloudflare \u91CC\u6539\u957F\u4E00\u70B9\u518D\u56DE\u6765\u3002`, `The secret MOONNOTES_KEY is too short (${MIN_KEY}+ characters): make it longer in Cloudflare, then come back.`)}</p>${details}`);
+  return page(req, t("MoonNotes \u540C\u6B65\u670D\u52A1\u5668", "MoonNotes sync server"), `${about}
+<p><b>${t("\u8FDE\u63A5\u8BBE\u5907\uFF1A", "Connect a device:")}</b>${t("\u5728\u5DF2\u7ECF\u8FDE\u4E0A\u7684\u8BBE\u5907\u4E0A\u70B9\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u6DFB\u52A0\u8BBE\u5907\u300D\uFF0C\u626B\u7801\u6216\u8005\u590D\u5236\u94FE\u63A5\u3002\u90E8\u7F72\u65F6\u81EA\u5DF1\u8BBE\u4E86 MOONNOTES_KEY \u7684\uFF0C\u5728\u4E0B\u9762\u586B\u5B83\uFF0C\u5F97\u5230\u8FDE\u63A5\u94FE\u63A5\u3002", "on a device that's connected, choose Settings \u203A Sync \u203A Add Device and scan its code or copy its link. If you set MOONNOTES_KEY when deploying, enter it below for a connection link.")}</p>${keyForm(req)}${details}
+<p class="muted">${t(`\u6CA1\u6709\u5DF2\u8FDE\u63A5\u7684\u8BBE\u5907\u3001\u94FE\u63A5\u4E5F\u6CA1\u5B58\uFF1F\u5728\u7535\u8111\u4E0A\u7684 MoonNotes \u91CC\u6253\u5F00\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u81EA\u5DF1\u7684\u670D\u52A1\u5668\u300D\uFF0C\u7C98\u8D34\u8FD9\u4E2A\u5730\u5740\uFF08<code>${esc(base)}</code>\uFF09\uFF0C\u70B9\u300C\u7528 Cloudflare \u627E\u56DE\u2026\u300D\uFF1A\u7528\u90E8\u7F72\u5B83\u7684 Cloudflare \u8D26\u53F7\u751F\u6210\u4E00\u628A\u65B0\u94A5\u5319\u5E76\u8FDE\u4E0A\u3002\u4E5F\u53EF\u4EE5\u5728 Cloudflare \u91CC\u8BBE\u4E00\u4E2A\u65B0\u7684 MOONNOTES_KEY\uFF0C\u5E76\u5728 D1 \u6570\u636E\u5E93 quiet-sync \u4E0A\u6267\u884C <code>DELETE FROM selfhost WHERE k = 'key_hash'</code>\u3002`, `No device connected and no link kept? In MoonNotes on a computer, open Settings \u203A Sync \u203A Your own server, paste this address (<code>${esc(base)}</code>) and choose Find with Cloudflare\u2026: a new key is made with the Cloudflare account it runs on, and the computer connects. Or set a new MOONNOTES_KEY in Cloudflare and run <code>DELETE FROM selfhost WHERE k = 'key_hash'</code> on the D1 database quiet-sync.`)}</p>`);
 }
 __name(home, "home");
 function keyForm(req) {
-  return `<form method="post" action="/link"><input name="key" type="password" autocomplete="off" placeholder="QUIET_KEY" required minlength="${MIN_KEY}" maxlength="200"><button class="btn" type="submit">${tr(req, "\u5F97\u5230\u8FDE\u63A5\u94FE\u63A5", "Get the connection link")}</button></form>`;
+  return `<form method="post" action="/link"><input name="key" type="password" autocomplete="off" placeholder="MOONNOTES_KEY" required minlength="${MIN_KEY}" maxlength="200"><button class="btn" type="submit">${tr(req, "\u5F97\u5230\u8FDE\u63A5\u94FE\u63A5", "Get the connection link")}</button></form>`;
 }
 __name(keyForm, "keyForm");
 async function claim(env, base, req) {
@@ -3449,11 +3449,11 @@ async function linkFor(env, base, req) {
 }
 __name(linkFor, "linkFor");
 function pairPage(req) {
-  const script = `var h=location.hash;if(/^#q[kp]_[a-z2-7]+$/.test(h)){var a=document.getElementById("open");a.href="quietmd://open?view=sync&connect="+encodeURIComponent(location.origin+"/pair"+h);a.parentNode.hidden=false;document.getElementById("copy").hidden=true}`;
-  return page(req, tr(req, "\u8FDE\u63A5\u5230 Quiet", "Connect to Quiet"), `<h1>${tr(req, "\u5728 Quiet \u4E2D\u6253\u5F00\u8FD9\u4E2A\u94FE\u63A5", "Open this link in Quiet")}</h1>
-<p hidden><a class="btn" id="open" href="#">${tr(req, "\u5728 Quiet \u4E2D\u6253\u5F00", "Open in Quiet")}</a></p>
-<p class="muted">${tr(req, 'Quiet \u4F1A\u95EE\u300C\u8FDE\u63A5\u5230\u8FD9\u53F0\u670D\u52A1\u5668\uFF1F\u300D\uFF0C\u70B9\u300C\u8FDE\u63A5\u300D\u3002\u8FD8\u6CA1\u88C5 Quiet\uFF1F\u5230 <a href="https://quiet.md">quiet.md</a> \u4E0B\u8F7D\u3002', 'Quiet asks whether to connect to this server: choose Connect. No Quiet yet? Get it at <a href="https://quiet.md">quiet.md</a>.')}</p>
-<p id="copy">${tr(req, "\u8FD9\u662F\u628A\u8BBE\u5907\u8FDE\u63A5\u5230 Quiet \u540C\u6B65\u670D\u52A1\u5668\u7684\u94FE\u63A5\u3002\u590D\u5236\u8FD9\u4E00\u9875\u7684\u5B8C\u6574\u5730\u5740\uFF08\u8FDE\u540C # \u540E\u9762\u7684\u90E8\u5206\uFF09\uFF0C\u7C98\u8D34\u5230 Quiet \u7684\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u81EA\u5DF1\u7684\u670D\u52A1\u5668 \u203A \u8FDE\u63A5\u5DF2\u6709\u7684\u670D\u52A1\u5668\u300D\u3002", "This is a link to connect a device to a Quiet sync server. Copy this page's address (all of it, with the part after #) and paste it in Quiet: Settings \u203A Sync \u203A Your own server \u203A Connect to a server you have.")}</p>`, 200, script);
+  const script = `var h=location.hash;if(/^#q[kp]_[a-z2-7]+$/.test(h)){var a=document.getElementById("open");a.href="moonnotes://open?view=sync&connect="+encodeURIComponent(location.origin+"/pair"+h);a.parentNode.hidden=false;document.getElementById("copy").hidden=true}`;
+  return page(req, tr(req, "\u8FDE\u63A5\u5230 MoonNotes", "Connect to MoonNotes"), `<h1>${tr(req, "\u5728 MoonNotes \u4E2D\u6253\u5F00\u8FD9\u4E2A\u94FE\u63A5", "Open this link in MoonNotes")}</h1>
+<p hidden><a class="btn" id="open" href="#">${tr(req, "\u5728 MoonNotes \u4E2D\u6253\u5F00", "Open in MoonNotes")}</a></p>
+<p class="muted">${tr(req, 'MoonNotes \u4F1A\u95EE\u300C\u8FDE\u63A5\u5230\u8FD9\u53F0\u670D\u52A1\u5668\uFF1F\u300D\uFF0C\u70B9\u300C\u8FDE\u63A5\u300D\u3002\u8FD8\u6CA1\u88C5 MoonNotes\uFF1F\u5230 <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a> \u4E0B\u8F7D\u3002', 'MoonNotes asks whether to connect to this server: choose Connect. No MoonNotes yet? Get it at <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a>.')}</p>
+<p id="copy">${tr(req, "\u8FD9\u662F\u628A\u8BBE\u5907\u8FDE\u63A5\u5230 MoonNotes \u540C\u6B65\u670D\u52A1\u5668\u7684\u94FE\u63A5\u3002\u590D\u5236\u8FD9\u4E00\u9875\u7684\u5B8C\u6574\u5730\u5740\uFF08\u8FDE\u540C # \u540E\u9762\u7684\u90E8\u5206\uFF09\uFF0C\u7C98\u8D34\u5230 MoonNotes \u7684\u300C\u8BBE\u7F6E \u203A \u540C\u6B65 \u203A \u81EA\u5DF1\u7684\u670D\u52A1\u5668 \u203A \u8FDE\u63A5\u5DF2\u6709\u7684\u670D\u52A1\u5668\u300D\u3002", "This is a link to connect a device to a MoonNotes sync server. Copy this page's address (all of it, with the part after #) and paste it in MoonNotes: Settings \u203A Sync \u203A Your own server \u203A Connect to a server you have.")}</p>`, 200, script);
 }
 __name(pairPage, "pairPage");
 
@@ -4998,7 +4998,7 @@ async function downloadExport(env, ctx, id, token, day2 = null, zone = null) {
   }));
   return new Response(readable, { headers: {
     "Content-Type": "application/zip",
-    "Content-Disposition": `attachment; filename="Quiet export ${exportDay(r.created_at, day2, zone)}.zip"`,
+    "Content-Disposition": `attachment; filename="MoonNotes export ${exportDay(r.created_at, day2, zone)}.zip"`,
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff"
   } });
@@ -5126,18 +5126,18 @@ __name(history, "history");
 var LAST = "WITH last AS (SELECT path, sha, size, MAX(seq) AS seq FROM file_versions GROUP BY path)";
 var OLD = `${LAST}, cur AS (SELECT sha FROM last WHERE sha IS NOT NULL),
   old AS (SELECT DISTINCT path, sha, size FROM file_versions WHERE sha IS NOT NULL AND sha NOT IN (SELECT sha FROM cur))`;
-var KIND = `CASE WHEN path LIKE '.quiet/trash/%' THEN 'trash' WHEN path LIKE '.quiet/%' THEN 'other'
+var KIND = `CASE WHEN path LIKE '.moonnotes/trash/%' THEN 'trash' WHEN path LIKE '.moonnotes/%' THEN 'other'
   WHEN path LIKE '.assets/%' OR path LIKE '%/.assets/%' OR ${["png", "jpg", "jpeg", "gif", "webp", "bmp", "pdf"].map((e) => `lower(path) LIKE '%.${e}'`).join(" OR ")} THEN 'attachments' ELSE 'documents' END`;
 var LARGEST = 20;
 var ext = /* @__PURE__ */ __name((es) => es.map((e) => `lower(path) LIKE '%.${e}'`).join(" OR "), "ext");
 var IN_ASSETS = "(path LIKE '.assets/%' OR path LIKE '%/.assets/%')";
-var TYPE = `CASE WHEN path LIKE '.quiet/trash/%' THEN 'trash' WHEN path LIKE '.quiet/%' THEN 'internal'
+var TYPE = `CASE WHEN path LIKE '.moonnotes/trash/%' THEN 'trash' WHEN path LIKE '.moonnotes/%' THEN 'internal'
   WHEN lower(path) LIKE '%.sqlite' THEN 'tables'
   WHEN ${ext(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "heic", "avif", "tif", "tiff"])} THEN 'pictures'
   WHEN NOT ${IN_ASSETS} AND (${ext(["xml", "md", "markdown", "mdown", "mdx", "excalidraw"])}) THEN 'documents' ELSE 'files' END`;
 var SUPERSEDED = "(f.sha IS NULL OR EXISTS (SELECT 1 FROM file_versions g WHERE g.path = f.path AND g.seq > f.seq))";
-var USER_PATH = "path NOT LIKE '.quiet/%'";
-var INTERNAL = "(path LIKE '.quiet/%' AND path NOT LIKE '.quiet/trash/%')";
+var USER_PATH = "path NOT LIKE '.moonnotes/%'";
+var INTERNAL = "(path LIKE '.moonnotes/%' AND path NOT LIKE '.moonnotes/trash/%')";
 var all = /* @__PURE__ */ __name((sql, q, ...args) => sql.exec(q, ...args).toArray(), "all");
 var one = /* @__PURE__ */ __name((sql, q, ...args) => sql.exec(q, ...args).toArray()[0] ?? {}, "one");
 function age(sql, b, r) {
@@ -5577,8 +5577,8 @@ var Library = class extends DurableObject4 {
     this.ctx.acceptWebSocket(server, [`device:${q.get("device") ?? ""}`, `session:${q.get("session") ?? ""}`, ...caps]);
     server.send(JSON.stringify({ type: "head", ...this.head() }));
     this.peers();
-    const sub = (req.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((x) => x.trim()).includes("quiet");
-    return new Response(null, { status: 101, webSocket: client, ...sub ? { headers: { "Sec-WebSocket-Protocol": "quiet" } } : {} });
+    const sub = (req.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((x) => x.trim()).includes("moonnotes");
+    return new Response(null, { status: 101, webSocket: client, ...sub ? { headers: { "Sec-WebSocket-Protocol": "moonnotes" } } : {} });
   }
   async webSocketMessage(ws, m) {
     if (m === JSON.stringify({ type: "ping" })) ws.send(JSON.stringify({ type: "pong" }));
@@ -5716,11 +5716,11 @@ async function selfRoute(req, env, ctx) {
   if (m === "DELETE" && path === "/v1/me") fail("forbidden", "a server of your own has no account to delete; remove the Worker in Cloudflare instead");
   const protocol = Number(req.headers.get(P.headers.protocol) ?? (req.headers.get("Upgrade")?.toLowerCase() === "websocket" ? url.searchParams.get("protocol") : null));
   if (m === "POST" && path === "/v1/auth/pair") {
-    if (!(protocol >= 1)) fail("upgrade_required", "update Quiet to keep syncing");
+    if (!(protocol >= 1)) fail("upgrade_required", "update MoonNotes to keep syncing");
     return json(await pair(env, req));
   }
   if (m === "POST" && (path === "/v1/pair" || path === "/v1/selfhost/key")) {
-    if (!(protocol >= 1)) fail("upgrade_required", "update Quiet to keep syncing");
+    if (!(protocol >= 1)) fail("upgrade_required", "update MoonNotes to keep syncing");
     const who = await authenticate(env, req, ctx);
     return json(path === "/v1/pair" ? await pairCode(env, base, who.session) : await rotate(env, base));
   }
@@ -5736,7 +5736,7 @@ async function route(req, env, ctx) {
   if (is("GET", "v1", "exports", "*", "*")) return downloadExport(env, ctx, parts[2], parts[3], url.searchParams.get("day"), req.cf?.timezone ?? null);
   const ws = req.headers.get("Upgrade")?.toLowerCase() === "websocket";
   const protocol = Number(req.headers.get(P.headers.protocol) ?? (ws ? url.searchParams.get("protocol") : null));
-  if (!(protocol >= 1)) fail("upgrade_required", "update Quiet to keep syncing");
+  if (!(protocol >= 1)) fail("upgrade_required", "update MoonNotes to keep syncing");
   const seals = protocol >= 3 || appAtLeast(req.headers.get(P.headers.app), [0, 2, 7]);
   if (is("POST", "v1", "auth", "google")) return json(await signIn(env, req));
   if (is("POST", "v1", "auth", "apple")) return json(await signInApple(env, req));
@@ -5839,7 +5839,7 @@ async function inLibrary(req, env, ctx, who, id, rest, url, protocol, seals) {
   const row = await env.DB.prepare("SELECT * FROM libraries WHERE id = ? AND user_id = ? AND deleted_at IS NULL").bind(id, who.user).first();
   if (!row) fail("not_found", "no such library");
   const sealed = row.enc === "x1";
-  if (sealed && !seals && !(req.method === "GET" && rest.length === 0)) fail("upgrade_required", "update Quiet to keep syncing this folder");
+  if (sealed && !seals && !(req.method === "GET" && rest.length === 0)) fail("upgrade_required", "update MoonNotes to keep syncing this folder");
   const lib = env.LIBRARY.get(env.LIBRARY.idFromName(id));
   const m = req.method, r = rest.join("/");
   if (m === "GET" && r === "") return json(library(row));
@@ -5910,7 +5910,7 @@ async function inLibrary(req, env, ctx, who, id, rest, url, protocol, seals) {
   if (m === "POST" && r === "restore") {
     const b = await body(req);
     if (!isSha(b.commit)) fail("bad_request", "commit");
-    const res = await lib.restore(id, who.user, b.commit, who.device, who.device_name || "Quiet");
+    const res = await lib.restore(id, who.user, b.commit, who.device, who.device_name || "MoonNotes");
     if (res.ok && "unchanged" in res) return json(res.head);
     if (res.ok) ctx.waitUntil(env.DB.prepare("INSERT INTO audit (user_id, kind, detail, time) VALUES (?, 'restore', ?, ?)").bind(who.user, id, now()).run());
     return moved(env, ctx, id, res);

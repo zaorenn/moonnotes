@@ -26,13 +26,13 @@ fn sample(state: &str) -> CloudStatus {
         if own == "recover" { return CloudStatus { setup: Some(Setup::Token { china: false, recover: Some(addr.into()) }), ..Default::default() } }
         if own == "bad" { return CloudStatus { setup: Some(Setup::Failed { message: crate::cloud::ui::own::not_a_link().into() }), ..Default::default() } }
         let mut s = Cloud::sample("synced");
-        s.account = AccountState::SignedIn { email: String::new(), name: "Quiet".into(), picture: None };
+        s.account = AccountState::SignedIn { email: String::new(), name: "MoonNotes".into(), picture: None };
         s.usage = Some(fdl_core::remote::cloud::api::Usage { current: 312 << 20, history: 41 << 20, quota: 4 << 30, pending: 0 });
         s.sign_ins.clear();
         s.server = Some(OwnServer { base: "https://quiet-sync.han.workers.dev".into(), info: Some(fdl_core::remote::cloud::api::ServerInfo { version: "0.2.2".into(), storage: "do".into(), region: "apac".into(), key: "set".into(), quota: 4 << 30 }), cloudflare: true });
-        if own == "keep" { s.setup = Some(Setup::Keep { link: "https://quiet-sync.han.workers.dev/pair#qk_5k2m7q3x9w4z6v8t2r5n7p3c4d6f8h2j4k6m8n2p4q6r8s".into(), app_link: "quietmd://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qk_5k2m7q3x9w4z6v8t2r5n7p3c4d6f8h2j4k6m8n2p4q6r8s".into() }) }
+        if own == "keep" { s.setup = Some(Setup::Keep { link: "https://quiet-sync.han.workers.dev/pair#qk_5k2m7q3x9w4z6v8t2r5n7p3c4d6f8h2j4k6m8n2p4q6r8s".into(), app_link: "moonnotes://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qk_5k2m7q3x9w4z6v8t2r5n7p3c4d6f8h2j4k6m8n2p4q6r8s".into() }) }
         if own == "gone" { s.account = AccountState::Expired { email: String::new() }; for f in s.folders.iter_mut().filter(|f| f.library.is_some()) { f.state = SyncState::Attention(Reason::SignIn) } }
-        if own == "link" { s.setup = Some(Setup::Link { link: "https://quiet-sync.han.workers.dev/pair#qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into(), app_link: "quietmd://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into(), expires: Some(fdl_core::remote::cloud::now() + 600_000), key: false }) }
+        if own == "link" { s.setup = Some(Setup::Link { link: "https://quiet-sync.han.workers.dev/pair#qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into(), app_link: "moonnotes://open?view=sync&connect=https%3A%2F%2Fquiet-sync.han.workers.dev%2Fpair%23qp_5k2m7q3x9w4z6v8t2r5n7p3c4d".into(), expires: Some(fdl_core::remote::cloud::now() + 600_000), key: false }) }
         return s;
     }
     if state == "expired" {
@@ -70,7 +70,7 @@ pub fn sync(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     let on = on(cx);
     let now = fdl_core::remote::cloud::now();
     let picked = g.at(("sync-state", 0)).min(STATES.len() - 1);
-    // two rows, Quiet's service and a server of one's own: one would run past the window
+    // two rows, MoonNotes's service and a server of one's own: one would run past the window
     let (mut seg, mut own) = (Segmented::new("sync-states"), Segmented::new("sync-own-states"));
     for (i, (key, label)) in STATES.iter().enumerate() {
         let s = Segment::new(("sync-st", i), *label).selected(picked == i).on_click(tap(cx, move |g, _, _| { g.pick.insert(("sync-state", 0), i); }));
@@ -89,7 +89,7 @@ pub fn sync(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
 
     // every sync state of a folder's row
     let states = vec![
-        folder("a", "Quiet Notes", SyncState::Synced { at: now - 120_000 }),
+        folder("a", "MoonNotes Notes", SyncState::Synced { at: now - 120_000 }),
         FolderSync { conflicts: 2, ..folder("b", "Work", SyncState::Synced { at: now - 3 * 3_600_000 }) },
         folder("c", "Archive", SyncState::Syncing { phase: Phase::FirstUpload, done: 312, total: 2048, bytes: None }),
         folder("d", "Photos", SyncState::Syncing { phase: Phase::Downloading, done: 3, total: 12, bytes: None }),
@@ -114,7 +114,7 @@ pub fn sync(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
             c = c.child(page::folder_row(f, true, &on, None, drive, false, i == 0)); if i + 1 < n { c = c.child(Separator::new()); } }
         c
     };
-    let attention: Vec<FolderSync> = reasons.into_iter().enumerate().map(|(i, r)| folder(&format!("r{i}"), "Quiet Notes", SyncState::Attention(r))).collect();
+    let attention: Vec<FolderSync> = reasons.into_iter().enumerate().map(|(i, r)| folder(&format!("r{i}"), "MoonNotes Notes", SyncState::Attention(r))).collect();
 
     // the sidebar's heading with its mark
     let heading = |f: &FolderSync| div().w(px(240.)).h(px(32.)).px(px(10.)).rounded(px(8.)).flex().items_center()
@@ -122,7 +122,7 @@ pub fn sync(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
         .child(div().ml(px(2.)).size(px(18.)).flex().items_center().justify_center().child(icon("chevron-down", 12., crate::theme::Theme::sidebar_chevron())))
         .children(sidebar::mark(f, |_, _, _| {}, |_, _| {}));
     let marks = row()
-        .child(item("已同步（无标记）", heading(&folder("m1", "Quiet Notes", SyncState::Synced { at: now - 60_000 }))))
+        .child(item("已同步（无标记）", heading(&folder("m1", "MoonNotes Notes", SyncState::Synced { at: now - 60_000 }))))
         .child(item("同步中", heading(&folder("m2", "Archive", SyncState::Syncing { phase: Phase::Uploading, done: 3, total: 9, bytes: None }))))
         .child(item("已暂停", heading(&folder("m5", "Travel", SyncState::Paused { done: 3, total: 9 }))))
         .child(item("离线", heading(&folder("m3", "Recipes", SyncState::Offline))))
@@ -178,7 +178,7 @@ pub fn sync(g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
         .child(group("端到端加密：文件夹页和手机首页顶上的提示（等待加入、3 个加密文件夹打不开 / 一台新设备请求加入）", div().w(px(640.)).flex().flex_col().gap(px(12.))
             .children(e2ee::home_alerts(&Cloud::sample("e2ee-waiting").e2ee, 3, &on))
             .children(e2ee::home_alerts(&Cloud::sample("e2ee").e2ee, 0, &on))))
-        .child(group("端到端加密：给手机扫的二维码", div().child(e2ee::qr("quietmd://pair?p=demo&k=0123456789abcdef"))))
+        .child(group("端到端加密：给手机扫的二维码", div().child(e2ee::qr("moonnotes://pair?p=demo&k=0123456789abcdef"))))
         .child(group("状态对照：侧栏标记", marks))
         .child(group("状态对照：点黄点打开的说明", div().child(pop)))
         .child(group("状态对照：冲突提示条", bars))

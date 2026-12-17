@@ -36,8 +36,8 @@ BARE = "<title>计划</title>\n<p>这一页还没有评论。</p>\n"
 
 def run(name, doc, steps, pane="", lang="zh"):
     source = work / f"{name}-source"
-    (source / ".quiet").mkdir(parents=True)
-    (source / ".quiet" / "preferences.json").write_text(json.dumps({"language": lang, "comment_pane": pane, "profile_name": "韩梅梅", "appearance": os.environ.get("APPEARANCE", "")}))
+    (source / ".moonnotes").mkdir(parents=True)
+    (source / ".moonnotes" / "preferences.json").write_text(json.dumps({"language": lang, "comment_pane": pane, "profile_name": "韩梅梅", "appearance": os.environ.get("APPEARANCE", "")}))
     (source / "计划.xml").write_text(doc)
     script = work / f"{name}.txt"
     script.write_text("\n".join(["resize 1440 900", "wait 1500", "row 计划", "wait 900", "move 700 860", "wait 400", *steps, "quit", ""]))

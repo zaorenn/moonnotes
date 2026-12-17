@@ -1,12 +1,12 @@
 # 正文里引用已有数据表（#568、#657）
 
-2026-12-11 定的方案。目标：正文里的数据库块和侧栏里的数据表是同一份数据，两边都能改；表改名、移动（在 Quiet 里或在访达里）以后块仍然指着它。
+2026-12-11 定的方案。目标：正文里的数据库块和侧栏里的数据表是同一份数据，两边都能改；表改名、移动（在 MoonNotes 里或在访达里）以后块仍然指着它。
 
 ## 现状
 
 - 块只存引用：`<datatable src="…" table="…" view="…" height="…"/>`（DATA_TABLE_V2.md 2.5），数据在 `.sqlite` 里。同一个文件被几个块打开时，`src/table` 的 `Hub` 按路径共用一份状态，改动实时互见。缺的是入口和引用的生命周期。
 - `/数据库` 总是新建 `<页面>.assets/<uuid>.sqlite`（`new_table_file`），这张表只属于这篇页面，侧栏里看不到。
-- `src` 是库内路径。`Document::map_sources` 不处理 `DataTable`，所以表在 Quiet 里改名、移动以后块就断了；在访达里挪动更是谁也不知道。
+- `src` 是库内路径。`Document::map_sources` 不处理 `DataTable`，所以表在 MoonNotes 里改名、移动以后块就断了；在访达里挪动更是谁也不知道。
 - @ 提及用的是 `doc-id`（`<cite type="doc" doc-id>`），改名、移动、在访达里挪动都跟得上（`file_ids`）。
 
 ## 文件格式
@@ -27,7 +27,7 @@
 ## 交互
 
 **插入**
-- `/数据库` 分两项：「新建数据库」（现在的行为）和「引用已有数据库…」。后者弹出的选择器和 @ 提及同一个，只列 Quiet 数据库（带 `_tables/_fields/_views/_meta` 的 `.sqlite`）；选中后默认第一张表、第一个视图。
+- `/数据库` 分两项：「新建数据库」（现在的行为）和「引用已有数据库…」。后者弹出的选择器和 @ 提及同一个，只列 MoonNotes 数据库（带 `_tables/_fields/_views/_meta` 的 `.sqlite`）；选中后默认第一张表、第一个视图。
 - 正文里对一张数据表的 @ 提及，右键「转为行内视图」；块菜单里「转为链接」把它变回 @ 提及。两个方向都只换展示，不动数据。
 
 **块菜单**
@@ -44,9 +44,9 @@
 
 ## CLI 和 Agent
 
-- `quiet insert DOC --datatable <路径或 id> [--table T] [--view V] [--after …]`，`quiet run` 里加 `doc.embedTable(path, {table, view})`。写出来的块带 `doc-id`。
-- `quiet read` 显示块指向的表的路径；`quiet table DOC` 照旧能读写。
-- `quiet check` 报告找不到表的引用块（id 和 `src` 都落空），以及 `src` 和 id 对不上的块（`--fix` 改写 `src`）。
+- `moonnotes insert DOC --datatable <路径或 id> [--table T] [--view V] [--after …]`，`moonnotes run` 里加 `doc.embedTable(path, {table, view})`。写出来的块带 `doc-id`。
+- `moonnotes read` 显示块指向的表的路径；`moonnotes table DOC` 照旧能读写。
+- `moonnotes check` 报告找不到表的引用块（id 和 `src` 都落空），以及 `src` 和 id 对不上的块（`--fix` 改写 `src`）。
 
 ## 拆分（给外部贡献者，按顺序各一个 PR）
 

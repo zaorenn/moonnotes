@@ -572,9 +572,9 @@ fn merge_thread(b: Option<&Thread>, o: Thread, t: Thread) -> Thread {
 // ------------------------------------------------------------ Markdown sidecar
 
 /// A Markdown file's threads, which its text cannot hold: one file per device
-/// (`.quiet/comments/<device id>/<document id>.json`), each with every thread
+/// (`.moonnotes/comments/<device id>/<document id>.json`), each with every thread
 /// as that device last saw it and a stamp on every field, merged on read by
-/// the latest stamp (as `.quiet/meta/` is). Deleted threads and replies stay
+/// the latest stamp (as `.moonnotes/meta/` is). Deleted threads and replies stay
 /// as tombstones so an older copy cannot bring them back.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Sidecar {

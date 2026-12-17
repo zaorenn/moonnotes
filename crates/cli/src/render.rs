@@ -1,6 +1,6 @@
-//! `quiet render DOC[#REF] --png`: a document, a block of it, a 画板 (or part of one) as Quiet
+//! `moonnotes render DOC[#REF] --png`: a document, a block of it, a 画板 (or part of one) as MoonNotes
 //! draws it, into a PNG, for an agent to look at what it wrote. The app draws it: this starts
-//! `quiet_md --render REQUEST` (src/render.rs), which opens no window on screen, takes no focus,
+//! `moonnotes --render REQUEST` (src/render.rs), which opens no window on screen, takes no focus,
 //! writes nothing in the library and quits once the picture is saved.
 
 use std::path::PathBuf;
@@ -16,8 +16,8 @@ use crate::session::Session;
 const WAIT: Duration = Duration::from_secs(90);
 
 pub fn render(a: &Args, out: &mut String) -> R<()> {
-    let spec = a.nth(0, "a document: quiet render DOC[#REF] --png")?;
-    if a.pos.len() > 1 { return Err(fail("usage", format!("quiet render takes one document, not {:?}", a.pos[1])).hint("a block: quiet render 'DOC#REF' --png")); }
+    let spec = a.nth(0, "a document: moonnotes render DOC[#REF] --png")?;
+    if a.pos.len() > 1 { return Err(fail("usage", format!("moonnotes render takes one document, not {:?}", a.pos[1])).hint("a block: moonnotes render 'DOC#REF' --png")); }
     if let Some(f) = a.get("format").filter(|f| *f != "png") { return Err(fail("bad_args", format!("--format {f}: render writes PNG only"))); }
     let width = num(a, "width", 900.)?;
     if !(320. ..=4000.).contains(&width) { return Err(fail("bad_args", format!("--width {width}: from 320 to 4000 points"))); }
@@ -38,7 +38,7 @@ pub fn render(a: &Args, out: &mut String) -> R<()> {
 
     let mut s = Session::open(a.get("library"))?;
     let input = s.call("render_input", &json!({ "doc": spec, "split": true, "section": a.has("section") }))?;
-    if a.has("section") && input["block"].is_null() { return Err(fail("usage", "--section goes with a heading: quiet render 'DOC#HEADING' --section")); }
+    if a.has("section") && input["block"].is_null() { return Err(fail("usage", "--section goes with a heading: moonnotes render 'DOC#HEADING' --section")); }
     let kind = input["kind"].as_str().unwrap_or("doc");
     let board_only = region.is_some() || !elements.is_empty() || frame.is_some();
     if board_only && kind != "board" { return Err(fail("bad_args", format!("--region, --elements and --frame are for a 画板; {} is a {kind}", input["path"].as_str().unwrap_or(spec)))); }
@@ -59,7 +59,7 @@ pub fn render(a: &Args, out: &mut String) -> R<()> {
         return Ok(());
     }
 
-    let app = crate::window::own_app().ok_or_else(|| fail("no_app", "rendering needs Quiet itself, and this quiet came without it").hint("use the quiet that comes with the app (Quiet.app/Contents/MacOS/quiet, the install folder's quiet.exe)"))?;
+    let app = crate::window::own_app().ok_or_else(|| fail("no_app", "rendering needs MoonNotes itself, and this moonnotes came without it").hint("use the quiet that comes with the app (MoonNotes.app/Contents/MacOS/moonnotes, the install folder's moonnotes.exe)"))?;
     let work = std::env::temp_dir().join(format!("quiet-render-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_nanos())));
     std::fs::create_dir_all(&work).map_err(|e| fail("io", e.to_string()))?;
     let cleanup = Cleanup(work.clone());
@@ -76,7 +76,7 @@ pub fn render(a: &Args, out: &mut String) -> R<()> {
 
     // its log in a file (a pipe nobody reads while it runs would fill and stop it)
     let log = work.join("log.txt");
-    let err_to = match std::env::var_os("QUIET_RENDER_DEBUG") { Some(_) => std::process::Stdio::inherit(), None => std::fs::File::create(&log).map_or(std::process::Stdio::null(), Into::into) };
+    let err_to = match std::env::var_os("MOONNOTES_RENDER_DEBUG") { Some(_) => std::process::Stdio::inherit(), None => std::fs::File::create(&log).map_or(std::process::Stdio::null(), Into::into) };
     let mut child = std::process::Command::new(&app).arg("--render").arg(&req)
         .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err_to)
         .spawn().map_err(|e| fail("launch", format!("could not start {}: {e}", app.display())))?;
@@ -85,12 +85,12 @@ pub fn render(a: &Args, out: &mut String) -> R<()> {
         match child.try_wait() {
             Ok(Some(st)) => break st,
             Ok(None) if Instant::now() < until => std::thread::sleep(Duration::from_millis(50)),
-            _ => { let _ = child.kill(); let _ = child.wait(); return Err(fail("timeout", format!("Quiet took longer than {}s to draw it", WAIT.as_secs()))); }
+            _ => { let _ = child.kill(); let _ = child.wait(); return Err(fail("timeout", format!("MoonNotes took longer than {}s to draw it", WAIT.as_secs()))); }
         }
     };
     let v: Value = std::fs::read(&result).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| {
         let err = std::fs::read_to_string(&log).unwrap_or_default();
-        json!({ "error": { "code": "render", "message": format!("Quiet stopped without a picture ({status}){}", err.lines().rev().find(|l| !l.trim().is_empty()).map(|l| format!(": {l}")).unwrap_or_default()) } })
+        json!({ "error": { "code": "render", "message": format!("MoonNotes stopped without a picture ({status}){}", err.lines().rev().find(|l| !l.trim().is_empty()).map(|l| format!(": {l}")).unwrap_or_default()) } })
     });
     drop(cleanup);
     if let Some(e) = v.get("error") {

@@ -1,4 +1,4 @@
-"""An attachment Quiet edits itself opens in a tab of its own (scratch library, 2026-12-10).
+"""An attachment MoonNotes edits itself opens in a tab of its own (scratch library, 2026-12-10).
 
 A Markdown file and a PDF are inserted into a page as attachments (视频或文件). Then:
 the Markdown card, clicked, opens in a second tab, in the same window, that edits the
@@ -86,7 +86,7 @@ key cmd-f
 type First line.
 key escape
 key right
-type  EDITED-IN-QUIET
+type  EDITED-IN-MOONNOTES
 wait 300
 key cmd-s
 wait 800
@@ -147,10 +147,10 @@ subprocess.run([sys.executable, str(here / "run.py"), str(script), str(source), 
 log = (run / "log").read_text(errors="replace")
 
 # The tab edited the attachment where it is; nothing else of that name was made.
-found = [p for p in (run / "lib").rglob("meeting-notes*") if ".quiet" not in p.parts]
+found = [p for p in (run / "lib").rglob("meeting-notes*") if ".moonnotes" not in p.parts]
 assert len(found) == 1 and ".assets" in found[0].parts, f"expected the attachment only, found {found}"
 edited = found[0].read_text()
-assert edited == notes.replace("First line.", "First line. EDITED-IN-QUIET"), f"attachment not edited in place: {edited!r}"
+assert edited == notes.replace("First line.", "First line. EDITED-IN-MOONNOTES"), f"attachment not edited in place: {edited!r}"
 assert (files / "meeting-notes.md").read_text() == notes, "the file the attachment was copied from changed"
 
 # The card's size line follows the save; the rest of the card stays.
@@ -167,6 +167,6 @@ looks = [line.split("/")[-1] for line in log.splitlines() if line.startswith("qu
 assert looks == ["meeting-notes.md", "report.pdf"], f"Quick Look asked for {looks}; see {run / 'log'}"
 
 # Nothing of this run is left running.
-left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+left = subprocess.run(["pgrep", "-fl", "moonnotes"], capture_output=True, text=True).stdout
 assert str(run / "lib") not in left and str(script) not in left, f"still running: {left}"
 print(f"ok: {run / 'card.png'} {run / 'card-after.png'} {run / 'window.png'} {run / 'window-edited.png'}")

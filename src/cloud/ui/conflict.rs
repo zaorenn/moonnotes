@@ -221,7 +221,7 @@ impl Workspace {
     }
 
     /// Every top-level folder holding `id`'s file, with its path there: the one it was opened from and
-    /// any it is inside of too (Quiet Notes holds Quiet Notes/Han Meimei, added on its own), whose
+    /// any it is inside of too (MoonNotes Notes holds MoonNotes Notes/Han Meimei, added on its own), whose
     /// records name it by another path.
     fn conflict_roots(&self, id: &str) -> Vec<(String, String)> {
         let Some(file) = self.store.file_path(id) else { return vec![] };

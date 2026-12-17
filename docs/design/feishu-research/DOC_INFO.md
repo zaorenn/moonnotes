@@ -1,7 +1,7 @@
 # 标题下的文档信息行：飞书实测和对照
 
 实测时间：2026-12-10。环境：ego-browser（Chromium），飞书个人版 Web 端（my.feishu.cn），界面语言简体中文。
-实测对象：「Quiet 评论交互测试（可删除）」（自己的文档，只看不改），另看了一篇别人的公开知识库文档（多人协作，头像一串）。
+实测对象：「MoonNotes 评论交互测试（可删除）」（自己的文档，只看不改），另看了一篇别人的公开知识库文档（多人协作，头像一串）。
 「DOM」= `getComputedStyle` / `getBoundingClientRect` 读到的值。代码在 `src/editor/reading.rs` 的 `info_row_el`。
 
 ## 飞书

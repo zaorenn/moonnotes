@@ -1,5 +1,5 @@
 //! A cloud folder that came down beside a folder of its name as `<name> (2)` (a phone an older
-//! build had given a 「Quiet Notes」 of guides showed the account's 「Quiet Notes」 so). When
+//! build had given a 「MoonNotes Notes」 of guides showed the account's 「MoonNotes Notes」 so). When
 //! everything in the folder left here is also in the cloud's, byte for byte, or is one of the
 //! bundled guides as seeded, the two are one: the folder here is put away where it can be had
 //! back (`guides::put_away`) and the cloud's takes its name. Anything else in it, and both stay,
@@ -44,12 +44,12 @@ pub(crate) fn pairs(links: &[Link], synced: &[Link], names: &HashMap<String, Str
 }
 
 /// Whether `rel` (in the folder left here) is the app's own and not anything the person wrote: its
-/// records (`.quiet/` but the 回收站 and 评论, which are pages and words), thumbnails, system litter.
+/// records (`.moonnotes/` but the 回收站 and 评论, which are pages and words), thumbnails, system litter.
 fn own(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
     if matches!(name, ".DS_Store" | "Thumbs.db" | "desktop.ini" | ".guides-pending") || name.ends_with(".tmp") { return true }
     if rel == ".assets/thumbs" || rel.starts_with(".assets/thumbs/") { return true }
-    match rel.strip_prefix(".quiet") {
+    match rel.strip_prefix(".moonnotes") {
         // the folder itself is walked: its 回收站 and 评论 count
         Some("") => false,
         Some(r) if r.starts_with('/') => !(r.starts_with("/trash/") || r == "/trash" || r.starts_with("/comments/") || r == "/comments"),
@@ -124,26 +124,26 @@ mod tests {
 
     #[test]
     fn names_a_cloud_folder_takes_when_its_own_is_taken() {
-        assert_eq!(base_name("Quiet Notes (2)"), Some("Quiet Notes"));
+        assert_eq!(base_name("MoonNotes Notes (2)"), Some("MoonNotes Notes"));
         assert_eq!(base_name("笔记 (12)"), Some("笔记"));
-        for n in ["Quiet Notes", "Quiet Notes (1)", "Quiet Notes (x)", " (2)", "Notes ()", "Notes(2)"] { assert_eq!(base_name(n), None, "{n}") }
+        for n in ["MoonNotes Notes", "MoonNotes Notes (1)", "MoonNotes Notes (x)", " (2)", "Notes ()", "Notes(2)"] { assert_eq!(base_name(n), None, "{n}") }
     }
 
     /// Only `X (2)` beside an unsynced `X`, X the library's name, once each, once its name is known.
     #[test]
     fn a_cloud_folder_beside_its_namesake_is_looked_at_once() {
         let docs = temp("docs");
-        for d in ["Quiet Notes", "Quiet Notes (2)", "Work", "Work (2)", "Mine (2)", "Mine", "Gone (2)"] { vfs::create_dir_all(docs.join(d)).unwrap() }
+        for d in ["MoonNotes Notes", "MoonNotes Notes (2)", "Work", "Work (2)", "Mine (2)", "Mine", "Gone (2)"] { vfs::create_dir_all(docs.join(d)).unwrap() }
         let link = |k: &str, d: &str, lib: &str| Link { key: k.into(), path: docs.join(d), library: lib.into(), merge: false, paused: false, apart: false };
-        let links = vec![link("a", "Quiet Notes (2)", "L1"), link("b", "Work (2)", "L2"), link("c", "Work", "L3"), link("d", "Mine (2)", "L4"), link("e", "Gone (2)", "L5")];
-        let names: HashMap<String, String> = [("L1", "Quiet Notes"), ("L2", "Work"), ("L3", "Work"), ("L4", "Mine (2)"), ("L5", "Gone")].into_iter().map(|(a, b)| (a.into(), b.into())).collect();
+        let links = vec![link("a", "MoonNotes Notes (2)", "L1"), link("b", "Work (2)", "L2"), link("c", "Work", "L3"), link("d", "Mine (2)", "L4"), link("e", "Gone (2)", "L5")];
+        let names: HashMap<String, String> = [("L1", "MoonNotes Notes"), ("L2", "Work"), ("L3", "Work"), ("L4", "Mine (2)"), ("L5", "Gone")].into_iter().map(|(a, b)| (a.into(), b.into())).collect();
         let mut seen = HashSet::new();
         // Not known yet: waits, not marked seen.
         assert!(pairs(&links, &links[..1], &HashMap::new(), &mut seen).is_empty());
         assert!(seen.is_empty());
         let got = pairs(&links, &links, &names, &mut seen);
         // Work (2): its namesake syncs (another library); Mine (2): the library is named so; Gone (2): no namesake.
-        assert_eq!(got.iter().map(|(l, b, o)| (l.key.as_str(), b.as_str(), o.clone())).collect::<Vec<_>>(), [("a", "Quiet Notes", docs.join("Quiet Notes"))]);
+        assert_eq!(got.iter().map(|(l, b, o)| (l.key.as_str(), b.as_str(), o.clone())).collect::<Vec<_>>(), [("a", "MoonNotes Notes", docs.join("MoonNotes Notes"))]);
         assert!(pairs(&links, &links, &names, &mut seen).is_empty(), "once a run");
         let _ = vfs::remove_dir_all(docs);
     }
@@ -161,10 +161,10 @@ mod tests {
             vfs::create_dir_all(root.join("空")).unwrap();
         }
         // The app's own: its records, thumbnails, litter.
-        w(&here, ".quiet/meta/dev/07.json", b"{}");
+        w(&here, ".moonnotes/meta/dev/07.json", b"{}");
         w(&here, ".assets/thumbs/a/b.png", b"t");
         w(&here, ".DS_Store", b"x");
-        vfs::create_dir_all(here.join(".quiet/trash")).unwrap();
+        vfs::create_dir_all(here.join(".moonnotes/trash")).unwrap();
         assert_eq!(compare(&here, &cloud), Twin::Same);
         // A word changed.
         w(&here, "周报.md", b"same, edited");
@@ -183,10 +183,10 @@ mod tests {
         vfs::create_dir_all(here.join("只在这里")).unwrap();
         assert_eq!(compare(&here, &cloud), Twin::Differs(vec!["只在这里".into()]));
         vfs::remove_dir_all(here.join("只在这里")).unwrap();
-        w(&here, ".quiet/trash/x/old.md", b"deleted page");
-        assert_eq!(compare(&here, &cloud), Twin::Differs(vec![".quiet/trash/x/old.md".into()]));
+        w(&here, ".moonnotes/trash/x/old.md", b"deleted page");
+        assert_eq!(compare(&here, &cloud), Twin::Differs(vec![".moonnotes/trash/x/old.md".into()]));
         // The cloud's 回收站 has it too: nothing lost.
-        w(&cloud, ".quiet/trash/x/old.md", b"deleted page");
+        w(&cloud, ".moonnotes/trash/x/old.md", b"deleted page");
         assert_eq!(compare(&here, &cloud), Twin::Same);
         for d in [here, cloud] { let _ = vfs::remove_dir_all(d); }
     }

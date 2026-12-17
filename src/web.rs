@@ -1,7 +1,7 @@
 //! The web build (wasm32), two ways. The site's live demo: a sample library
 //! is fetched as one bundle and kept in memory (`fdl_core::vfs`), so edits
-//! last until the page reloads. The web client (app.quiet.md, the page
-//! sets `QUIET_CLOUD`): the account's cloud libraries, synced by a worker and
+//! last until the page reloads. The web client (moonnotes.invalid, the page
+//! sets `MOONNOTES_CLOUD`): the account's cloud libraries, synced by a worker and
 //! kept in the browser (`crate::cloud::web`). The browser has no system fonts:
 //! the UI font and the monospace font are fetched too, and CJK text falls
 //! back to the browser's canvas text (gpui_platform_web).
@@ -20,10 +20,10 @@ const FONTS: &[&str] = &["Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBol
 const LATER_FONTS: &[&str] = &["Inter-Italic.ttf", "Inter-MediumItalic.ttf", "Inter-SemiBoldItalic.ttf", "Inter-BoldItalic.ttf", "JetBrainsMono-Italic.ttf", "JetBrainsMono-Bold.ttf", "NotoSansArabic-Regular.ttf"];
 
 /// Where a file the build puts beside the page is: the web client's are renamed by content
-/// (web/build-cloud.sh lists them in `window.QUIET_ASSETS`, from its boot script), the
+/// (web/build-cloud.sh lists them in `window.MOONNOTES_ASSETS`, from its boot script), the
 /// demo's keep their names.
 pub(crate) fn asset_url(name: &str) -> String {
-    web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"QUIET_ASSETS".into()).ok()).filter(|m| m.is_object())
+    web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"MOONNOTES_ASSETS".into()).ok()).filter(|m| m.is_object())
         .and_then(|m| js_sys::Reflect::get(&m, &name.into()).ok()).and_then(|v| v.as_string()).unwrap_or_else(|| name.to_string())
 }
 
@@ -37,10 +37,10 @@ pub(crate) async fn fetch(url: &str) -> Result<Vec<u8>, String> {
 }
 
 /// `?lib=<name>` picks `libraries/<name>.qmdb`; the page can also set
-/// `window.QUIET_MD_LIBRARY`.
+/// `window.MOONNOTES_LIBRARY`.
 fn library_url() -> String {
     let window = web_sys::window();
-    let from_global = window.as_ref().and_then(|w| js_sys::Reflect::get(w, &"QUIET_MD_LIBRARY".into()).ok()).and_then(|v| v.as_string());
+    let from_global = window.as_ref().and_then(|w| js_sys::Reflect::get(w, &"MOONNOTES_LIBRARY".into()).ok()).and_then(|v| v.as_string());
     let from_query = window.and_then(|w| w.location().search().ok())
         .and_then(|q| web_sys::UrlSearchParams::new_with_str(&q).ok()).and_then(|p| p.get("lib"))
         .filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'));
@@ -178,9 +178,9 @@ fn snap_tick(cx: &mut App) {
 static ARRIVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Whether the page embeds the app without a window frame (an agent's side panel sets
-/// `window.QUIET_MD_EMBED`): no traffic lights to leave room for.
+/// `window.MOONNOTES_EMBED`): no traffic lights to leave room for.
 pub fn embedded() -> bool {
-    thread_local! { static EMBED: bool = web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"QUIET_MD_EMBED".into()).ok()).is_some_and(|v| v.is_truthy()); }
+    thread_local! { static EMBED: bool = web_sys::window().and_then(|w| js_sys::Reflect::get(&w, &"MOONNOTES_EMBED".into()).ok()).is_some_and(|v| v.is_truthy()); }
     EMBED.with(|e| *e)
 }
 

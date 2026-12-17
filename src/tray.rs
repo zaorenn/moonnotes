@@ -1,10 +1,10 @@
-//! 系统托盘 (Windows, Linux): closing the last window leaves Quiet running behind an icon there,
+//! 系统托盘 (Windows, Linux): closing the last window leaves MoonNotes running behind an icon there,
 //! cloud sync, the update check and the folders' watch going on; macOS keeps running after ⌘W anyway
 //! (main.rs). A click on the icon brings the last window back (a new main window when none is
-//! open); its menu has 打开 Quiet, 新建文档, 重启以更新 once a package is ready (update.rs) and
-//! 退出 Quiet, which with Ctrl+Q is the only way out. 设置 › 通用's switch
+//! open); its menu has 打开 MoonNotes, 新建文档, 重启以更新 once a package is ready (update.rs) and
+//! 退出 MoonNotes, which with Ctrl+Q is the only way out. 设置 › 通用's switch
 //! (`close_to_tray`, on by default) puts the icon up or takes it down; the first time a window
-//! closes into it a notice says where Quiet went, once.
+//! closes into it a notice says where MoonNotes went, once.
 //!
 //! Windows: Shell_NotifyIcon on a hidden window of its own, on the main thread (whose message loop
 //! is GPUI's); a restarted Explorer gets the icon back (`TaskbarCreated`). The installer's
@@ -28,10 +28,10 @@ static UPDATE: AtomicBool = AtomicBool::new(false);
 /// Picked on the icon (from the tray's thread on Linux), for `init`'s loop, and its waker.
 static PICKED: std::sync::Mutex<(Vec<Cmd>, Option<std::task::Waker>)> = std::sync::Mutex::new((Vec::new(), None));
 
-/// Whether this system has a tray Quiet uses.
+/// Whether this system has a tray MoonNotes uses.
 pub const SUPPORTED: bool = cfg!(any(windows, target_os = "linux"));
 
-/// Closing the last window leaves Quiet running here (the icon is up and the switch on).
+/// Closing the last window leaves MoonNotes running here (the icon is up and the switch on).
 pub fn keeps_running() -> bool { SHOWN.load(Ordering::Acquire) && crate::settings::prefs().close_to_tray }
 
 fn send(cmd: Cmd) {
@@ -78,14 +78,14 @@ pub fn update_ready(ready: bool) {
     if UPDATE.swap(ready, Ordering::AcqRel) != ready && SHOWN.load(Ordering::Acquire) { imp::refresh() }
 }
 
-/// The last window closed and Quiet stays: the first time, a notice says where it went.
+/// The last window closed and MoonNotes stays: the first time, a notice says where it went.
 pub fn left_running(cx: &mut App) {
     let mut p = crate::settings::prefs();
     if p.tray_hinted { return }
     p.tray_hinted = true;
     if let Err(e) = crate::settings::save(&p) { crate::logging::write(&format!("tray: {e}")) }
     use crate::settings::tr;
-    notify(tr("Quiet 仍在后台运行", "Quiet is still running"), tr("可在系统托盘中找到。", "You can find it in the system tray."), cx);
+    notify(tr("MoonNotes 仍在后台运行", "MoonNotes is still running"), tr("可在系统托盘中找到。", "You can find it in the system tray."), cx);
 }
 
 /// A notice from the tray: Windows' balloon (a toast on Windows 10 and 11) from the icon, else the system's notification.
@@ -121,9 +121,9 @@ fn handle(cmd: Cmd, cx: &mut App) {
 /// The menu's items, in order: (command, label). 重启以更新 only while a package waits.
 fn items() -> Vec<(Cmd, &'static str)> {
     use crate::settings::tr;
-    let mut v = vec![(Cmd::Open, tr("打开 Quiet", "Open Quiet")), (Cmd::NewDoc, tr("新建文档", "New Document"))];
+    let mut v = vec![(Cmd::Open, tr("打开 MoonNotes", "Open MoonNotes")), (Cmd::NewDoc, tr("新建文档", "New Document"))];
     if UPDATE.load(Ordering::Acquire) { v.push((Cmd::Update, tr("重启以更新", "Restart to Update"))) }
-    v.push((Cmd::Quit, tr("退出 Quiet", "Quit Quiet")));
+    v.push((Cmd::Quit, tr("退出 MoonNotes", "Quit MoonNotes")));
     v
 }
 
@@ -160,7 +160,7 @@ mod imp {
             let class = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: instance(), lpszClassName: w!("QuietTray"), ..Default::default() };
             RegisterClassW(&class);
             TASKBAR_CREATED.set(RegisterWindowMessageW(w!("TaskbarCreated")));
-            let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW, w!("QuietTray"), w!("Quiet"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance()), None) {
+            let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW, w!("QuietTray"), w!("MoonNotes"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, Some(instance()), None) {
                 Ok(h) => h,
                 Err(e) => { crate::logging::write(&format!("tray: window: {e}")); return false }
             };
@@ -177,7 +177,7 @@ mod imp {
         d.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
         d.uCallbackMessage = WM_TRAY;
         d.hIcon = icon(LIM_SMALL);
-        fill(&mut d.szTip, "Quiet");
+        fill(&mut d.szTip, "MoonNotes");
         unsafe {
             if !Shell_NotifyIconW(NIM_ADD, &d).as_bool() { crate::logging::write(&format!("tray: NIM_ADD: {}", windows::core::Error::from_win32())); return false }
             d.Anonymous.uVersion = NOTIFYICON_VERSION_4;
@@ -266,10 +266,10 @@ mod imp {
     }
 
     impl ksni::Tray for Tray {
-        fn id(&self) -> String { "quiet-md".into() }
-        fn title(&self) -> String { "Quiet".into() }
+        fn id(&self) -> String { "moonnotes".into() }
+        fn title(&self) -> String { "MoonNotes".into() }
         fn icon_pixmap(&self) -> Vec<ksni::Icon> { icons() }
-        fn tool_tip(&self) -> ksni::ToolTip { ksni::ToolTip { title: "Quiet".into(), ..Default::default() } }
+        fn tool_tip(&self) -> ksni::ToolTip { ksni::ToolTip { title: "MoonNotes".into(), ..Default::default() } }
         fn activate(&mut self, _x: i32, _y: i32) { send(Cmd::Open) }
         fn menu(&self) -> Vec<ksni::MenuItem<Self>> {
             let mut v = vec![];

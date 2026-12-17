@@ -17,7 +17,7 @@ export interface Env {
   ENVIRONMENT: string;
   /** Google OAuth client ids accepted as `aud`, comma-separated (desktop, web). */
   GOOGLE_CLIENT_IDS: string;
-  /** The desktop client (`Quiet desktop`) and its secret (a wrangler secret), for trading the code the desktop app sends (auth.ts `tradeCode`). Unset: the app trades it itself. */
+  /** The desktop client (`MoonNotes desktop`) and its secret (a wrangler secret), for trading the code the desktop app sends (auth.ts `tradeCode`). Unset: the app trades it itself. */
   GOOGLE_DESKTOP_CLIENT_ID?: string;
   GOOGLE_DESKTOP_CLIENT_SECRET?: string;
   /** Sign in with Apple's client ids accepted as `aud`, comma-separated: the app's bundle id, later a Services ID. Unset: `/v1/auth/apple` is unavailable. */
@@ -28,7 +28,7 @@ export interface Env {
   APPLE_TEAM_ID?: string;
   /** Cloudflare Email Service (`send_email` binding), for sign-in codes (email.ts). Without it signing in with email is unavailable. */
   EMAIL?: SendEmail;
-  /** The address codes come from (on a domain onboarded to Email Service): `no-reply@quiet.md`. */
+  /** The address codes come from (on a domain onboarded to Email Service): `no-reply@MoonNotes`. */
   EMAIL_FROM?: string;
   /** The HMAC key codes are kept under (a wrangler secret, at least 16 characters); dev has a fixed one. */
   EMAIL_CODE_SECRET?: string;
@@ -41,7 +41,7 @@ export interface Env {
   TEST_AUTH_SECRET?: string;
   /** This Worker's public origin, for links it hands out (an export's download link). */
   PUBLIC_API: string;
-  /** app.quiet.md's origin: its `/v1/*` requests, passed on unchanged, carry the web client's session cookie (§12). */
+  /** moonnotes.invalid's origin: its `/v1/*` requests, passed on unchanged, carry the web client's session cookie (§12). */
   PUBLIC_WEB?: string;
   /** `open`: anyone with a Google account may make one (dev). Otherwise only the allowlist's (the closed beta, staging and prod). */
   SIGNUP?: string;
@@ -51,11 +51,11 @@ export interface Env {
   MIN_APP?: string;
   /**
    * `selfhost`: a server on someone's own Cloudflare account (docs/design/cloud-self-host.md):
-   * one person, devices paired with the server key instead of Google or Apple. Unset: Quiet's service.
+   * one person, devices paired with the server key instead of Google or Apple. Unset: MoonNotes's service.
    */
   MODE?: string;
   /** Self-hosted: the server key someone chose when deploying (the button, wrangler); a key set from the app (D1) wins. */
-  QUIET_KEY?: string;
+  MOONNOTES_KEY?: string;
   /** Self-hosted: the space the person gives themselves, in bytes (under the free plan's by default). */
   QUOTA_BYTES?: string;
   /** Self-hosted: where the Durable Objects go (`apac`, `weur` …), near the person; unset: near the first request. */

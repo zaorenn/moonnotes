@@ -985,7 +985,7 @@ impl Workspace {
         // 在文件夹内置顶 is the row's own (a folder with a 正文 pins the folder)
         let (in_folder, folder_pinned) = self.entries.iter().find(|e| e.id == m.id).map_or((false, false), |e| (e.meta.parent.is_some(), e.meta.folder_pinned));
         let folder_pin = m.id.clone();
-        // 转换为 Markdown / 转换为 Quiet 文档: documents only, not a 画板, a 数据表, a folder's 正文 or an HTML page.
+        // 转换为 Markdown / 转换为 MoonNotes 文档: documents only, not a 画板, a 数据表, a folder's 正文 or an HTML page.
         let convertible = !m.batch && kind.is_doc() && !html && doc == m.id;
         let item = |id: &'static str, ic: &'static str, label: &'static str| MenuItem::new(id).icon(ic).label(crate::settings::label(label));
         let divider = MenuSeparator::new;
@@ -1105,7 +1105,7 @@ impl Workspace {
                     .opens(crate::docmenu::on_ws(cx, |w, cx| { if let Some(m) = w.row_menu.as_mut() { m.sub = true; } cx.notify(); })),
             )
             .when(convertible, |d| d.child(
-                item("rm-convert", if markdown { "doc" } else { "doc-md" }, if markdown { crate::settings::tr("转换为 Quiet 文档", "Convert to Quiet Document") } else { crate::settings::tr("转换为 Markdown", "Convert to Markdown") })
+                item("rm-convert", if markdown { "doc" } else { "doc-md" }, if markdown { crate::settings::tr("转换为 MoonNotes 文档", "Convert to MoonNotes Document") } else { crate::settings::tr("转换为 Markdown", "Convert to Markdown") })
                     .on_hover(set_sub(false))
                     .on_click(cx.listener(move |w, _, window, cx| w.ask_convert(&conv, !markdown, window, cx))),
             ))

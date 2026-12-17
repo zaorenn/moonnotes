@@ -12,7 +12,7 @@
 
 - **推荐路线 A′：GPUI 上 iOS + 薄原生外壳。** 编辑器、首页和文档树直接复用根 crate（GPUI 绘制），平台后端用上游 Zed 官方的 `gpui_ios`，从我们 vendor 快照的**同一个 rev** 拿，不引入第二份 GPUI。系统级的东西走原生 UIKit：文件选择、分享、编辑菜单（拷贝/粘贴）、iCloud 文件协调、设置里的系统项。
 - **iPad 先做，直接能编辑**，文字类 block 全部可编辑，复杂 block（画板、公式、数据表、分栏拖拽）先只读或沿用桌面交互不做专门适配。
-- **文档库默认放在 App 的 iCloud 容器**（文件 App 和 Mac 访达里都显示为 iCloud 云盘下的 `Quiet` 文件夹），未登录 iCloud 时退回本机沙盒。
+- **文档库默认放在 App 的 iCloud 容器**（文件 App 和 Mac 访达里都显示为 iCloud 云盘下的 `MoonNotes` 文件夹），未登录 iCloud 时退回本机沙盒。
 - **iOS 测试版依赖同步第一期的 1a（元数据按设备拆分、锁挪回本机）和 1c（文件监听与静默重载）**，否则 iPad 和 Mac 同时改就会撞 `index.json`。
 - **最大的风险不是能不能跑起来**（同一套代码已经有人跑在 iOS 上，见 2.2），而是 `gpui_ios` 很新（2026-10-14 才合入上游）、触摸编辑的细节（选区手柄、硬件键盘快捷键、块边界的退格/回车）要我们自己补。验证计划就盯这几项。
 
@@ -55,7 +55,7 @@
 
 ### 2.2 feinotes（飞记）：同一套代码已经跑在 iOS 上
 
-feinotes 是 Quiet 的 fork（`qhhonx/feinotes`，最近同步到上游 11-17），已经在 TestFlight 上同时支持 iPhone 和 iPad。读的是它 main `78a2c6c`：
+feinotes 是 MoonNotes 的 fork（`qhhonx/feinotes`，最近同步到上游 11-17），已经在 TestFlight 上同时支持 iPhone 和 iPad。读的是它 main `78a2c6c`：
 
 - 做法和 A′ 一样：根 crate 整个编成 staticlib，**编辑区全部由 GPUI 绘制**；Swift/UIKit 外壳约 7200 行，负责导航、笔记列表、iPad 三栏、编辑工具栏、查找（UIFindInteraction）、设置、各种表单、打印、提醒。整个 App 只有一个 GPUI 视图，在各页面之间挪。
 - 根 crate 里加了 `src/mobile*.rs`、`src/ipad*.rs` 约 2400 行，`cfg(target_os = "ios")` 约 900 处。
@@ -190,7 +190,7 @@ iOS 本身不需要新的同步机制：**iCloud 云盘把文件夹同步过来�
 
 | 选项 | 优点 | 缺点 |
 |---|---|---|
-| **App 的 iCloud 容器**（`iCloud~com~s1dashu~quietmd/Documents`，设为公开） | 文件 App 和 Mac 访达里都显示为 iCloud 云盘下的 `Quiet` 文件夹；系统负责同步；Mac 端是非沙盒 App，直接按路径 `~/Library/Mobile Documents/iCloud~com~s1dashu~quietmd/Documents` 打开就行，不需要 Mac 端加权限 | 需要 iOS App 有 iCloud Documents 权限（我们的团队可以开）；容器只在登录 iCloud 时可用 |
+| **App 的 iCloud 容器**（`iCloud~com~s1dashu~moonnotes/Documents`，设为公开） | 文件 App 和 Mac 访达里都显示为 iCloud 云盘下的 `MoonNotes` 文件夹；系统负责同步；Mac 端是非沙盒 App，直接按路径 `~/Library/Mobile Documents/iCloud~com~s1dashu~moonnotes/Documents` 打开就行，不需要 Mac 端加权限 | 需要 iOS App 有 iCloud Documents 权限（我们的团队可以开）；容器只在登录 iCloud 时可用 |
 | App 沙盒（"我的 iPad 上"） | 最简单，离线可靠 | 不能和 Mac 同步，只能靠导入导出 |
 | 用户在文件 App 里选的任意文件夹（安全作用域书签） | 能直接打开 Mac 上已有的 iCloud 云盘库、第三方网盘 | 书签可能失效；第三方 File Provider 的行为不可控；每次访问要 `startAccessingSecurityScopedResource` |
 
@@ -203,12 +203,12 @@ iOS 本身不需要新的同步机制：**iCloud 云盘把文件夹同步过来�
 - 全局设置（偏好、主题、快捷键、界面状态）不放在任何文件夹里，存在本机，iOS 上就是 App 沙盒。跨设备同步设置由 sync.md 的 D5 决定。
 - 桌面上指向其他顶层文件夹的跨文件夹链接，在 iOS 上会变成断链。所以顶层文件夹方案第一步不允许新建跨文件夹链接；以后允许时也只写相对路径，并给出提示。断链分两种状态（顶层文件夹方案已采纳）：目标解析后不落在任何已打开的文件夹里，提示"这篇文档在没有打开的文件夹里"；落在已打开的文件夹里、但文件不存在，才提示"已删除或移走"。
 - `folders.json` 每项是 `{name, path, bookmark, added}`。iOS 上只认 `bookmark`，每次启动重新解析；书签失效就把这个顶层文件夹当成不可用，侧栏显示灰色，并提供"重新查找"。
-- workspaces.md 决策 W17：引导页里"新建文件夹"在 Mac 上的默认位置，推荐登录 iCloud 时用这个容器。**它和本稿 6.2 的推荐都取决于第 7 节第 3 天的容器验证**；验证通过之前，默认位置维持 `~/Documents/Quiet.md`。
+- workspaces.md 决策 W17：引导页里"新建文件夹"在 Mac 上的默认位置，推荐登录 iCloud 时用这个容器。**它和本稿 6.2 的推荐都取决于第 7 节第 3 天的容器验证**；验证通过之前，默认位置维持 `~/Documents/MoonNotes`。
 
 ### 6.3 分发
 
-- 签名团队用现有的 `9UXM7M6CX5`。Bundle id 建议和 Mac 共用 `com.s1dashu.quietmd`，以后可以做 Mac App Store 的通用购买；如果担心和现有 Developer ID 版冲突，iOS 用 `com.s1dashu.quietmd.ios` 也行（见决策 M8）。`CFBundleDisplayName` 定为「Quiet」，和 Mac 的 `scripts/release.sh` 保持一致。iCloud 容器在文件 App 和访达里的名字、主页里这个顶层文件夹的显示名（workspaces.md W20），都取自这个值。
-- 要在开发者后台建：App ID（iCloud Documents 能力）、iCloud 容器 `iCloud.com.s1dashu.quietmd`、App Store Connect 的 App 记录。
+- 签名团队用现有的 `9UXM7M6CX5`。Bundle id 建议和 Mac 共用 `com.foolmoon.moonnotes`，以后可以做 Mac App Store 的通用购买；如果担心和现有 Developer ID 版冲突，iOS 用 `com.foolmoon.moonnotes.ios` 也行（见决策 M8）。`CFBundleDisplayName` 定为「MoonNotes」，和 Mac 的 `scripts/release.sh` 保持一致。iCloud 容器在文件 App 和访达里的名字、主页里这个顶层文件夹的显示名（workspaces.md W20），都取自这个值。
+- 要在开发者后台建：App ID（iCloud Documents 能力）、iCloud 容器 `iCloud.com.foolmoon.moonnotes`、App Store Connect 的 App 记录。
 - 先内部测试（TestFlight 内部测试员，不需要审核），稳定后开外部测试（要过 Beta 审核）。
 - 工程：`packaging/ios/`，XcodeGen 生成工程，`build-rust.sh` 编 `aarch64-apple-ios` 和 `aarch64-apple-ios-sim` 的 staticlib；最低系统版本建议 iOS 17（feinotes 同样是 17，`gpui_ios` 代码里也照顾到了 15/16）。
 - 要准备：隐私清单 `PrivacyInfo.xcprivacy`、出口合规（不含自定义加密）、App 图标各尺寸、截图。
@@ -218,7 +218,7 @@ iOS 本身不需要新的同步机制：**iCloud 云盘把文件夹同步过来�
 
 > 第 1–2 天已完成（2026-11-22），M1 确认可行。结果、截图、新增的三个 vendor 补丁和更新后的适配清单见 [mobile-spike.md](mobile-spike.md)。
 
-目标：用最小代价回答"A′ 走不走得通"。每一项都有明确的通过标准；任何一项失败，就停下来重新评估路线。全部在本 worktree 的分支上做，用临时文档库（`QUIET_MD_HOME`），不影响 main，结束时写一份结果记录。
+目标：用最小代价回答"A′ 走不走得通"。每一项都有明确的通过标准；任何一项失败，就停下来重新评估路线。全部在本 worktree 的分支上做，用临时文档库（`MOONNOTES_HOME`），不影响 main，结束时写一份结果记录。
 
 ### 第 1 天：跑起来
 
@@ -243,7 +243,7 @@ iOS 本身不需要新的同步机制：**iCloud 云盘把文件夹同步过来�
 
 1. 用团队 `9UXM7M6CX5` 签名装到真机 iPad，测内存、电量、发热，以及真机拼音和手写输入。
 2. 建 iCloud 容器，iOS 侧写一个测试文件夹，看：
-   - Mac 访达里 iCloud 云盘下是否出现 `Quiet` 文件夹（**Mac 上不装任何带容器权限的 App 时**）；
+   - Mac 访达里 iCloud 云盘下是否出现 `MoonNotes` 文件夹（**Mac 上不装任何带容器权限的 App 时**）；
    - Mac 上的非沙盒进程按路径读写，iPad 侧能否收到变化，文件协调和 `NSFileVersion` 冲突是否照常；
    - 开着"优化 Mac 存储"时，容器里的文件会不会变成占位文件。
    - 初步证据（2026-11-22，本机实测）：`~/Library/Mobile Documents/` 下有只在 iPhone 上装过的 App 的容器，比如 `iCloud~com~lamborghini~connectedcar`、`iCloud~host~exp~Exponent`，这些 App 在 Mac 上都没装，容器却照样出现了。非沙盒进程调用 `FileManager.displayName(atPath:)` 和 URL 的 `localizedName`，返回的都是 App 名。说明第一项（容器出现在 Mac 上）和顶层文件夹方案 W20（顶层文件夹的显示名就用系统给容器的显示名）大概率成立，还要验证双向写入。另外，在 iOS 模拟器里也要调一次 `localizedName`，确认返回的是 App 名。
@@ -265,7 +265,7 @@ iOS 本身不需要新的同步机制：**iCloud 云盘把文件夹同步过来�
 | M5 | 文档库位置 | iCloud 容器 / 沙盒 / 用户选文件夹 | **默认 iCloud 容器，未登录用沙盒**，用户选文件夹放第二版 |
 | M6 | 和同步的先后 | 等 sync 1a+1c(+1d) 做完再发测试版 / 先发不同步的单机版 | **开发并行，TestFlight 等 1a+1c+1d 的 Apple 部分**；在那之前只做内部单机测试 |
 | M7 | 硬件键盘快捷键 | 第一版必须 / 以后 | **第一版必须**（iPad 先做的前提） |
-| M8 | Bundle id | 和 Mac 共用 `com.s1dashu.quietmd` / 单独 `…quietmd.ios` | **共用**，以后方便通用购买；要先确认对现有 Developer ID 版和自动更新没有影响。显示名两端都用「Quiet」 |
+| M8 | Bundle id | 和 Mac 共用 `com.foolmoon.moonnotes` / 单独 `…moonnotes.ios` | **共用**，以后方便通用购买；要先确认对现有 Developer ID 版和自动更新没有影响。显示名两端都用「MoonNotes」 |
 | M9 | 最低系统 | iOS 17 / iOS 18 | **iOS 17**，spike 时确认 `gpui_ios` 没用到 18 才有的接口 |
 | M10 | iOS 工程放哪 | 本仓库 `packaging/ios/` / 单独私有仓库 | **本仓库**，签名材料不进仓库 |
 | M11 | 是否先跑 1–3 天验证 | 先验证 / 直接开工 | **先验证**，第 1–2 天的结果足以决定 M1 |
@@ -276,7 +276,7 @@ iOS 改为只用官方云同步（cloud-sync.md），不再走第 6 节的 iClou
 
 - **先登录**：首次打开是整屏登录页（`src/cloud/ui/mobile.rs` 的 `render_sign_in`）。登录后才进入应用。登录方式列在 `PROVIDERS` 里，目前只有 Google，Sign in with Apple 以后加一项即可。
 - **主屏幕长按图标**（`src/home_shortcuts.rs`）：Quick Actions 里的「新建文档」，启动时和换语言时由应用设置（`UIApplication.shortcutItems`，跟应用自己的界面语言走），图标是资源目录里的 Nucleo 钢笔模板图。点了以后，场景代理把条目的类型 `quiet-shortcut:new` 交给 `on_open_urls`（vendor 补丁 0066，冷启动从 connectionOptions 取），`open_link` 在 ⌘N 的位置新建文档、标题获得焦点、弹出键盘。没登录（没有文件夹）时只打开应用。
-- **Google 登录**：和桌面版共用一套流程（`signin`：PKCE、本机回环端口、桌面 OAuth 客户端），只是页面开在 ASWebAuthenticationSession 弹层里（`src/ios_auth.rs`）。换取令牌后，端口把弹层带到 `quietmd://signed-in`，弹层自动关闭。不需要单独的 iOS OAuth 客户端。
+- **Google 登录**：和桌面版共用一套流程（`signin`：PKCE、本机回环端口、桌面 OAuth 客户端），只是页面开在 ASWebAuthenticationSession 弹层里（`src/ios_auth.rs`）。换取令牌后，端口把弹层带到 `moonnotes://signed-in`，弹层自动关闭。不需要单独的 iOS OAuth 客户端。
 - **没有凌驾在顶层文件夹之上的页面**（2026-12-03 去掉了「文件夹」总览页，和桌面一致）：启动直接进一个顶层文件夹的页面（`folders.rs` 的 `start_top`）：上次打开的那个，没有就进第一个同步中的，再没有就进默认/第一个。顶层文件夹页是根，没有「‹」；切换顶层文件夹只走侧栏（手机是抽屉）。
   - 登录后自动同步账户里的全部文件夹，不用点下载（`desktop::join_all`）。以后云端新出现、本机还没有的文件夹，也自动同步下来。
   - 首次下载中的文件夹：页面内容区显示和宫格同形状的骨架卡（`folder_card::folder_skeleton`，一道微光扫过，不写 loading 文字），已经到的卡片排在前面；侧栏里它的名字微光闪烁，右边转圈。正在加入、还没连上云端的文件夹也算首次下载。
@@ -298,7 +298,7 @@ iOS 改为只用官方云同步（cloud-sync.md），不再走第 6 节的 iClou
   - 会话存在数据保护钥匙串里（keyring-core + apple-native-keyring-store 的 `protected`）。
   - 实时通道的 TLS 用 rustls + ring。
 - **App 容器换路径**：iOS 重装或更新时会给数据容器换一个新路径。folders.json、library.json 和云同步配置里记下的绝对路径，读取时由 `fdl_core::paths::rehome` 换到这次的 `HOME` 下。
-- **加入云端文件夹**：下载进来的文件夹里，Quiet 会先写好自己的 `.quiet/format.json`。首次同步时这个文件以云端为准（`engine.rs` 的 `FORMAT_FILE`），不算冲突。
-- **模拟器**：`CARGO_BUILD_JOBS=6 packaging/ios/simulator.sh <UDID>`，默认连正式环境 `api.quiet.md`（手测都用正式环境）。
-  - 自动化端到端才加 `QUIET_CLOUD_API=https://staging.api.quiet.md`，再带上 `QUIET_CLOUD_TEST_SECRET` 和 `QUIET_CLOUD_TEST_EMAIL`，走 staging 的测试登录，不弹 Google。
+- **加入云端文件夹**：下载进来的文件夹里，MoonNotes 会先写好自己的 `.moonnotes/format.json`。首次同步时这个文件以云端为准（`engine.rs` 的 `FORMAT_FILE`），不算冲突。
+- **模拟器**：`CARGO_BUILD_JOBS=6 packaging/ios/simulator.sh <UDID>`，默认连正式环境 `moonnotes.invalid`（手测都用正式环境）。
+  - 自动化端到端才加 `MOONNOTES_CLOUD_API=https://moonnotes.invalid`，再带上 `MOONNOTES_CLOUD_TEST_SECRET` 和 `MOONNOTES_CLOUD_TEST_EMAIL`，走 staging 的测试登录，不弹 Google。
   - Google 的桌面密钥从钥匙串的 `quiet-google-desktop-secret` 读，编进 App。

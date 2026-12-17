@@ -39,8 +39,8 @@ PREFS = json.dumps({"appearance": "light", "english": True, "language": "en", "s
 def library(root):
     """Project/{Alpha, Beta, Sub/{Inner, Deep/Leaf}, Other/Keep}, and Outside. Inner mentions
     Outside, Alpha (out of Sub) and Leaf (in Sub), Leaf mentions Inner."""
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(PREFS)
+    (root / ".moonnotes").mkdir(parents=True)
+    (root / ".moonnotes" / "preferences.json").write_text(PREFS)
     (root / "Project" / "Sub" / "Deep").mkdir(parents=True)
     (root / "Project" / "Other").mkdir(parents=True)
     (root / "Project" / "Alpha.xml").write_text("<title>Alpha</title>\n<p>alpha</p>\n")
@@ -117,7 +117,7 @@ def sidebar():
     lib, log = run("sidebar", script)
     project = lib / "Project"
     assert not (project / "Sub").exists() and not (project / "Alpha.xml").exists(), names(project)
-    trash = lib / ".quiet" / "trash"
+    trash = lib / ".moonnotes" / "trash"
     # The 回收站 keeps entries by id: Alpha, Inner and Leaf, Sub and Deep, each once.
     kept = sorted(p.suffix or "dir" for p in trash.iterdir())
     assert kept == [".xml", ".xml", ".xml", "dir", "dir"], f"the folder did not go to the Trash with what was in it: {kept}"

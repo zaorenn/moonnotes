@@ -9,7 +9,7 @@ import { SELF } from "cloudflare:test";
 import { internalApi } from "../api/src/ops";
 import web, { type Env as WebEnv } from "../web/src/index";
 
-const CLIENT = "com.s1dashu.quietmd";
+const CLIENT = "com.foolmoon.moonnotes";
 let signer: CryptoKey, p8: string;
 const sent: { url: string; body: URLSearchParams }[] = [];
 
@@ -35,7 +35,7 @@ async function token(claims: Record<string, unknown>, nonce: string, over: { aud
 
 const ctx = () => ({ waitUntil() {}, passThroughOnException() {}, props: {} }) as unknown as ExecutionContext;
 const withKey = (over: Record<string, unknown> = {}) => ({ ...E, APPLE_P8: p8, APPLE_KEY_ID: "KEY123", APPLE_TEAM_ID: "TEAM123", ...over });
-const apple = (env: any, b: Record<string, unknown>) => api.fetch(new Request("https://api.test/v1/auth/apple", { method: "POST", headers: { "Quiet-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ platform: "ios", device_id: "iphone-1", device_name: "iPhone", ...b }) }), env, ctx());
+const apple = (env: any, b: Record<string, unknown>) => api.fetch(new Request("https://api.test/v1/auth/apple", { method: "POST", headers: { "MoonNotes-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ platform: "ios", device_id: "iphone-1", device_name: "iPhone", ...b }) }), env, ctx());
 
 describe("Sign in with Apple", () => {
   it("makes an account, trades the code for a refresh token and keeps it sealed", async () => {
@@ -95,7 +95,7 @@ describe("Sign in with Apple", () => {
     const env = withKey();
     const j = (await (await apple(env, { identity_token: await token({ sub: "apple-7", email: "seven@example.com", email_verified: true }, "n"), nonce: "n", authorization_code: "c7" })).json()) as any;
     sent.length = 0;
-    const del = await api.fetch(new Request("https://api.test/v1/me", { method: "DELETE", headers: { "Quiet-Protocol": "1", Authorization: `Bearer ${j.token}`, "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "seven@example.com" }) }), env, ctx());
+    const del = await api.fetch(new Request("https://api.test/v1/me", { method: "DELETE", headers: { "MoonNotes-Protocol": "1", Authorization: `Bearer ${j.token}`, "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "seven@example.com" }) }), env, ctx());
     expect(del.status).toBe(202);
     const revoke = sent.find((s) => s.url.endsWith("/auth/revoke"))!;
     expect(revoke.body.get("token")).toMatch(/^r-/);
@@ -108,7 +108,7 @@ describe("Sign in with Apple", () => {
     const k = (await (await apple(bare, { identity_token: await token({ sub: "apple-8", email: "eight@example.com", email_verified: true }, "n"), nonce: "n", authorization_code: "c8" })).json()) as any;
     expect(k.token).toMatch(/^qs_/);
     expect(sent).toHaveLength(0);
-    const del2 = await api.fetch(new Request("https://api.test/v1/me", { method: "DELETE", headers: { "Quiet-Protocol": "1", Authorization: `Bearer ${k.token}`, "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "eight@example.com" }) }), bare, ctx());
+    const del2 = await api.fetch(new Request("https://api.test/v1/me", { method: "DELETE", headers: { "MoonNotes-Protocol": "1", Authorization: `Bearer ${k.token}`, "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "eight@example.com" }) }), bare, ctx());
     expect(del2.status).toBe(202);
   });
 
@@ -131,8 +131,8 @@ describe("Sign in with Apple", () => {
 });
 
 describe("Ways to sign in (POST/DELETE /v1/me/sign-ins)", () => {
-  const req = (env: any, token: string, method: string, path: string, b?: unknown) => api.fetch(new Request(`https://api.test${path}`, { method, headers: { "Quiet-Protocol": "1", Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) }), env, ctx());
-  const google = async (env: any, email: string) => ((await (await api.fetch(new Request("https://api.test/v1/auth/google", { method: "POST", headers: { "Quiet-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id_token: `dev:${email}`, device_id: `d-${email}`, device_name: "Mac", platform: "macos" }) }), env, ctx())).json()) as any).token as string;
+  const req = (env: any, token: string, method: string, path: string, b?: unknown) => api.fetch(new Request(`https://api.test${path}`, { method, headers: { "MoonNotes-Protocol": "1", Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) }), env, ctx());
+  const google = async (env: any, email: string) => ((await (await api.fetch(new Request("https://api.test/v1/auth/google", { method: "POST", headers: { "MoonNotes-Protocol": "1", "Content-Type": "application/json" }, body: JSON.stringify({ id_token: `dev:${email}`, device_id: `d-${email}`, device_name: "Mac", platform: "macos" }) }), env, ctx())).json()) as any).token as string;
   const viaApple = async (sub: string, email: string, code?: string) => ({ provider: "apple", identity_token: await token({ sub, email, email_verified: true }, "n"), nonce: "n", ...(code ? { authorization_code: code } : {}) });
   const ways = async (env: any, t: string) => ((await (await req(env, t, "GET", "/v1/me")).json()) as any).sign_ins.map((s: any) => s.provider);
 
@@ -198,8 +198,8 @@ describe("Ways to sign in (POST/DELETE /v1/me/sign-ins)", () => {
   });
 });
 
-describe("Sign in with Apple on the web (app.quiet.md /auth/apple)", () => {
-  const SITE = "https://app.test", WEB = "com.s1dashu.quietmd.web";
+describe("Sign in with Apple on the web (moonnotes.invalid /auth/apple)", () => {
+  const SITE = "https://app.test", WEB = "com.foolmoon.moonnotes.web";
   const webEnv = (over: Partial<WebEnv> = {}) => ({ ENVIRONMENT: "dev", API: "", DB: E.DB, INTERNAL: internalApi(withKey()), GOOGLE_WEB_CLIENT_ID: "", APPLE_SERVICES_ID: WEB, API_WORKER: { fetch: (r: Request) => SELF.fetch(r) }, ASSETS: { fetch: async () => new Response("", { status: 404 }) }, ...over }) as unknown as WebEnv;
   const get = (path: string, cookie = "", env = webEnv()) => web.fetch(new Request(`${SITE}${path}`, { headers: cookie ? { Cookie: cookie } : {}, redirect: "manual" }), env);
   /** Apple's form_post: from its own site, with none of this site's cookies. */

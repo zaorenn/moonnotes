@@ -61,7 +61,7 @@ export async function commit(token: string, files: Files, parent: string | null,
   return put(token, "commit", encodeCommit({ v: 1, tree: t, parent, device: "d", device_name: "Mac", time, message: "m", enc: "none", format: 6, app: "test" }));
 }
 
-export async function newLibrary(token: string, name = "Quiet.md"): Promise<string> {
+export async function newLibrary(token: string, name = "MoonNotes"): Promise<string> {
   const r = await call(token, "POST", "/v1/libraries", { name, format: 6 });
   expect(r.status).toBe(201);
   return ((await r.json()) as Library).id;

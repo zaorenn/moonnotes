@@ -1,7 +1,7 @@
 //! A Markdown file opened on its own (打开文件…, the Finder's Open With, the Dock):
 //! edited where it is, never listed in the sidebar, which holds top-level folders only
-//! (folders opened the same way are `local_folders.rs`). From outside with Quiet running it gets
-//! a window of its own (`Landing`), from inside Quiet a tab.
+//! (folders opened the same way are `local_folders.rs`). From outside with MoonNotes running it gets
+//! a window of its own (`Landing`), from inside MoonNotes a tab.
 //! The library keeps an id for it, for 最近浏览 and so it opens as the same page.
 
 use fdl_core::vfs::PathExt as _;
@@ -18,7 +18,7 @@ pub fn is_markdown_path(p: &std::path::Path) -> bool {
     p.extension().and_then(|e| e.to_str()).is_some_and(|e| MARKDOWN_EXTS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
-/// A file Quiet edits where it is, by the one list of what it opens
+/// A file MoonNotes edits where it is, by the one list of what it opens
 /// (`shown::LIBRARY_FILES`): Markdown. `Store::open_local` keeps a 本机文件 as
 /// Markdown only: a DocxXML page's file is named by its title and its links and
 /// pictures are read from the library, a 数据库 is found by its place there, and a
@@ -78,7 +78,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// An attachment Quiet edits (`opens_here`): opened where it is like 打开文件…, in a new tab
+    /// An attachment MoonNotes edits (`opens_here`): opened where it is like 打开文件…, in a new tab
     /// here, or the tab already showing it brought forward.
     pub(crate) fn open_attachment(&mut self, path: &std::path::Path, window: &mut Window, cx: &mut Context<Self>) {
         match self.store.open_local(path) {
@@ -94,7 +94,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// A `quietmd://` link another program handed over (`quiet open`): what it names is
+    /// A `moonnotes://` link another program handed over (`moonnotes open`): what it names is
     /// shown here, or a toast says why not. Links only navigate (`fdl_core::app_url`).
     pub(crate) fn open_link(&mut self, url: &str, window: &mut Window, cx: &mut Context<Self>) {
         use fdl_core::app_url::Target;
@@ -105,7 +105,7 @@ impl Workspace {
         // by the system camera: another device's `pair?` to join it; a browser's `allow?p=<pairing>` to let it in
         // (only if this account has it asking; the four digits still compared). Phones only: a computer scans nothing.
         #[cfg(mobile)]
-        if let Some(rest) = url.get(10..).filter(|_| url.get(..10).is_some_and(|p| p.eq_ignore_ascii_case("quietmd://"))) {
+        if let Some(rest) = url.get(10..).filter(|_| url.get(..10).is_some_and(|p| p.eq_ignore_ascii_case("moonnotes://"))) {
             let act = if rest.starts_with("pair?") { Some(crate::cloud::E2eeAct::JoinQr(url.to_string())) }
                 else if let Some(q) = rest.strip_prefix("allow?") { q.split('&').find_map(|kv| kv.strip_prefix("p=")).filter(|id| !id.is_empty()).map(|id| crate::cloud::E2eeAct::Allow(id.to_string())) }
                 else { None };
@@ -214,7 +214,7 @@ impl Workspace {
 
 }
 
-/// A `quietmd://` link (`fdl_core::app_url`), as the system hands it over.
+/// A `moonnotes://` link (`fdl_core::app_url`), as the system hands it over.
 fn is_link(s: &str) -> bool { s.get(..fdl_core::app_url::SCHEME.len() + 3).is_some_and(|p| p.eq_ignore_ascii_case(&format!("{}://", fdl_core::app_url::SCHEME))) }
 
 /// Opening it would run something (an app, a script, an installer): a link
@@ -234,7 +234,7 @@ pub(crate) fn runs_program(p: &std::path::Path) -> bool {
 }
 
 /// Files the system asked us to open (Finder's Open With, a double-click,
-/// the command line), and `quietmd://` links (`quiet open`), waiting for a main window.
+/// the command line), and `moonnotes://` links (`moonnotes open`), waiting for a main window.
 #[derive(Clone, Default)]
 pub struct Incoming(std::rc::Rc<std::cell::RefCell<(Vec<PathBuf>, Vec<String>)>>);
 
@@ -303,7 +303,7 @@ impl Incoming {
                         if w.starting() { cold.set(true); return }
                         bring_forward(window, cx);
                         let paths = std::mem::take(&mut self.0.borrow_mut().0);
-                        // Quiet already running: each file a window of its own (browser-like, the user's
+                        // MoonNotes already running: each file a window of its own (browser-like, the user's
                         // call, 2026-12-15); the window just started for them (the app launched, or its
                         // last window closed): there, in place of its page.
                         let here = cold.replace(false) || born.elapsed() < std::time::Duration::from_secs(3);
@@ -328,7 +328,7 @@ pub(crate) fn front_window(cx: &mut App) -> Option<WindowHandle<Workspace>> {
     order.iter().copied().find(|h| h.read_with(cx, |w, _| w.frame != crate::quick_note::Frame::Quick).unwrap_or(false)).or_else(|| order.first().copied())
 }
 
-/// Quiet's window forward (the tray's icon clicked, the program started again): the one in front,
+/// MoonNotes's window forward (the tray's icon clicked, the program started again): the one in front,
 /// else a new main window.
 pub(crate) fn show_app(cx: &mut App) {
     let Some(w) = front_window(cx) else { return crate::open_main_window(crate::devtools::scripted(), None, cx) };
@@ -347,7 +347,7 @@ fn bring_forward(window: &mut Window, cx: &mut App) {
 pub(crate) enum Landing {
     /// A new tab of the window (打开文件…, an attachment opened from a document).
     Tab,
-    /// A window of its own: opened from outside with Quiet running (the Finder, the Dock, another
+    /// A window of its own: opened from outside with MoonNotes running (the Finder, the Dock, another
     /// program, a second copy started with it), as a browser opens a link from outside.
     Window,
     /// In place of the window's page: the window just started for it.
@@ -387,7 +387,7 @@ fn main_opener(here: AnyWindowHandle, cx: &mut App) -> Option<crate::quick_note:
 
 thread_local! { static DELIVERING: std::cell::RefCell<Option<Incoming>> = const { std::cell::RefCell::new(None) }; }
 
-/// `file://` and `quietmd://` links handed over as the system hands them (`on_open_urls`): a
+/// `file://` and `moonnotes://` links handed over as the system hands them (`on_open_urls`): a
 /// script's `openfile`.
 #[cfg(feature = "devtools")]
 pub(crate) fn hand_over(urls: Vec<String>) { DELIVERING.with(|d| if let Some(i) = &*d.borrow() { i.push_urls(urls) }) }

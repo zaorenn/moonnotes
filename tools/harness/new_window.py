@@ -93,6 +93,6 @@ assert main_closed[:3] == ("1000", "700", "false"), f"main window: {main_closed}
 # the document's 「…」: the main window's size now, its sidebar closed
 assert second[:3] == ("1000", "700", "false"), f"new window {second}"
 
-left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+left = subprocess.run(["pgrep", "-fl", "moonnotes"], capture_output=True, text=True).stdout
 assert str(run / "lib") not in left and str(script) not in left, f"still running: {left}"
 print(f"ok: {frames}")

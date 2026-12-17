@@ -30,8 +30,8 @@ DOC = """<title>计划</title>
 
 def run(name, pane, steps):
     source = work / f"{name}-source"
-    (source / ".quiet").mkdir(parents=True)
-    (source / ".quiet" / "preferences.json").write_text(json.dumps({"language": "zh", "comment_pane": pane, "appearance": os.environ.get("APPEARANCE", "")}))
+    (source / ".moonnotes").mkdir(parents=True)
+    (source / ".moonnotes" / "preferences.json").write_text(json.dumps({"language": "zh", "comment_pane": pane, "appearance": os.environ.get("APPEARANCE", "")}))
     (source / "计划.xml").write_text(DOC)
     script = work / f"{name}.txt"
     script.write_text("\n".join(["resize 1440 900", "wait 1500", "row 计划", "wait 900", "move 700 860", "wait 400", *steps, "quit", ""]))

@@ -63,7 +63,7 @@ export async function start(env: Env, email: string, ip: string | null): Promise
   await env.DB.prepare("INSERT INTO email_codes (email, code_hash, tries, created_at, expires_at) VALUES (?, ?, 0, ?, ?) ON CONFLICT (email) DO UPDATE SET code_hash = excluded.code_hash, tries = 0, created_at = excluded.created_at, expires_at = excluded.expires_at")
     .bind(email, await hmac(key, email, code), t, t + CODE_TTL).run();
   try {
-    await env.EMAIL!.send({ to: email, from: { email: env.EMAIL_FROM!, name: "Quiet" }, subject: subject(code), text: text(code), html: html(code) });
+    await env.EMAIL!.send({ to: email, from: { email: env.EMAIL_FROM!, name: "MoonNotes" }, subject: subject(code), text: text(code), html: html(code) });
   } catch (e) {
     console.error("email: sending failed", (e as { code?: string }).code ?? "", String(e));
     await env.DB.prepare("DELETE FROM email_codes WHERE email = ? AND created_at = ?").bind(email, t).run();
@@ -105,30 +105,30 @@ export async function check(env: Env, email: string, code: unknown): Promise<voi
 
 // ---- The email: Chinese, then English; the code in the subject too, for a phone's notification ----
 
-const subject = (code: string) => `${code} 是你的 Quiet 验证码 · Your Quiet code`;
+const subject = (code: string) => `${code} 是你的 MoonNotes 验证码 · Your MoonNotes code`;
 
-const text = (code: string) => `你的 Quiet 登录验证码：
+const text = (code: string) => `你的 MoonNotes 登录验证码：
 
     ${code}
 
 10 分钟内有效，只能用一次。如果不是你本人在登录，忽略这封邮件即可。
 
-Your Quiet sign-in code:
+Your MoonNotes sign-in code:
 
     ${code}
 
 It works once, for 10 minutes. If you didn't try to sign in, you can ignore this email.
 
-Quiet · https://quiet.md
+MoonNotes · https://github.com/zaorenn/moonnotes
 `;
 
 const html = (code: string) => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"></head>
 <body style="margin:0;padding:0;background:#ffffff">
 <div style="max-width:480px;margin:0 auto;padding:40px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;font-size:15px;line-height:1.6">
-<p style="margin:0 0 4px">你的 Quiet 登录验证码</p>
-<p style="margin:0 0 20px;color:#646a73">Your Quiet sign-in code</p>
+<p style="margin:0 0 4px">你的 MoonNotes 登录验证码</p>
+<p style="margin:0 0 20px;color:#646a73">Your MoonNotes sign-in code</p>
 <p style="margin:0 0 24px;font-size:32px;line-height:1.2;font-weight:600;letter-spacing:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${code}</p>
 <p style="margin:0 0 4px">10 分钟内有效，只能用一次。如果不是你本人在登录，忽略这封邮件即可。</p>
 <p style="margin:0 0 32px;color:#646a73">It works once, for 10 minutes. If you didn't try to sign in, you can ignore this email.</p>
-<p style="margin:0;font-size:13px;color:#8f959e"><a href="https://quiet.md" style="color:#8f959e">Quiet</a></p>
+<p style="margin:0;font-size:13px;color:#8f959e"><a href="https://github.com/zaorenn/moonnotes" style="color:#8f959e">MoonNotes</a></p>
 </div></body></html>`;

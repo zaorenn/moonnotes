@@ -2,15 +2,15 @@
 # Push this worktree's branch to main, however many others push at the same time:
 #   scripts/push-main.sh            (commit first; untracked files may stay)
 # 1. Rebase onto origin/main and have the pre-push hook check the result, outside the push queue.
-# 2. Queue for the push lock (/tmp/quiet-md-push.lock, the one the hook takes); inside it fetch, rebase
+# 2. Queue for the push lock (/tmp/moonnotes-push.lock, the one the hook takes); inside it fetch, rebase
 #    again if main moved meanwhile and push. The hook reuses step 1's result when the commits that came
 #    in touched none of the same files, so the queue holds each push for seconds, not a check.
 # A push turned away because main moved is rebased and tried again; a conflict, or a check that fails
 # on an unmoved main, stops with the reason. A branch that already merged main merges it again instead
 # of rebasing. Exit 0 pushed, 1 check failed, 2 conflict or other trouble.
 set -u
-# QUIET_PUSH_REMOTE / QUIET_PUSH_LOCK: another remote and lock, for trying the script out.
-remote="${QUIET_PUSH_REMOTE:-origin}"; lock="${QUIET_PUSH_LOCK:-/tmp/quiet-md-push.lock}"
+# MOONNOTES_PUSH_REMOTE / MOONNOTES_PUSH_LOCK: another remote and lock, for trying the script out.
+remote="${MOONNOTES_PUSH_REMOTE:-origin}"; lock="${MOONNOTES_PUSH_LOCK:-/tmp/moonnotes-push.lock}"
 self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(git rev-parse --show-toplevel)" || exit 2
 say() { printf 'push-main: %s\n' "$*" >&2; }
@@ -35,18 +35,18 @@ sync() {
   say "已 rebase 到 $(git rev-parse --short "$remote/main")"
 }
 hook="$(git rev-parse --git-path hooks/pre-push)"
-if [ -z "${QUIET_PUSH_LOCKED:-}" ]; then
+if [ -z "${MOONNOTES_PUSH_LOCKED:-}" ]; then
   sync || exit $?
   [ "$(git rev-list --count "$remote/main..HEAD")" -gt 0 ] || { say "没有要推的提交。"; exit 0; }
   if [ -x "$hook" ]; then
     say "先检查 $(git rev-parse --short HEAD)（不占推送队列）…"
     printf 'HEAD %s refs/heads/main %s\n' "$(git rev-parse HEAD)" "$(git rev-parse "$remote/main")" |
-      QUIET_PUSH_LOCKED=1 QUIET_PRECHECK=1 "$hook" "$remote" "$(git remote get-url "$remote")" || { say "检查没过，没推。"; exit 1; }
+      MOONNOTES_PUSH_LOCKED=1 MOONNOTES_PRECHECK=1 "$hook" "$remote" "$(git remote get-url "$remote")" || { say "检查没过，没推。"; exit 1; }
   fi
   say "排队等推送锁…"
-  QUIET_PUSH_LOCKED=1 exec lockf -k "$lock" "$self" "$@"
+  MOONNOTES_PUSH_LOCKED=1 exec lockf -k "$lock" "$self" "$@"
 fi
-# Inside the lock (the hook sees QUIET_PUSH_LOCKED and doesn't queue again).
+# Inside the lock (the hook sees MOONNOTES_PUSH_LOCKED and doesn't queue again).
 n=0
 while :; do
   n=$((n + 1))

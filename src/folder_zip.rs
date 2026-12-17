@@ -37,7 +37,7 @@ impl Workspace {
         self.row_menu = None;
         cx.notify();
         let top = self.store.folder_of_path(&dir).and_then(|k| self.store.top_path(&k)).unwrap_or_else(|| dir.clone());
-        let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Quiet".into());
+        let name = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "MoonNotes".into());
         let path = save_path(&format!("{name}.zip"), cx);
         cx.spawn_in(window, async move |this, cx| {
             let Some(mut out) = path.await else { return };

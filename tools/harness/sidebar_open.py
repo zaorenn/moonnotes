@@ -4,7 +4,7 @@ folded, as before.
 
 Run 1: an empty library, seeded as a first launch is (`FDL_SEED`): a guide inside a guides' folder
 shows in the sidebar. Run 2: a library of its own (Work/Plan, Work/Sub/Deep): neither Plan nor
-Deep shows. Build with --release --features devtools, then run this file; QUIET_KEEP_TEST_DIRS=1
+Deep shows. Build with --release --features devtools, then run this file; MOONNOTES_KEEP_TEST_DIRS=1
 keeps the screenshots. `PLACE="x y"` puts the window there first.
 """
 import json
@@ -31,7 +31,7 @@ shown = lambda log: next((l for l in log.splitlines() if "shown: [" in l), "")
 missing = lambda log, title: f'no sidebar row or menu item titled "{title}"' in log
 
 # 1: the guides seeded: a guide inside a guides' folder is listed ("Everyday use" holds "Organize and
-# find your notes"; 日常使用, 整理与查找笔记). Truly empty, preferences too: anything in `.quiet/` is a library.
+# find your notes"; 日常使用, 整理与查找笔记). Truly empty, preferences too: anything in `.moonnotes/` is a library.
 empty = work / "empty"
 empty.mkdir()
 log = run("first", empty, "hoverrow Nothing here\n", {"FDL_SEED": "1"})
@@ -40,8 +40,8 @@ print("first launch:", shown(log))
 
 # 2: a library of its own: nothing opens by itself
 own = work / "own"
-(own / ".quiet").mkdir(parents=True)
-(own / ".quiet" / "preferences.json").write_text(PREFS)
+(own / ".moonnotes").mkdir(parents=True)
+(own / ".moonnotes" / "preferences.json").write_text(PREFS)
 (own / "Work" / "Sub").mkdir(parents=True)
 (own / "Work" / "Plan.md").write_text("# Plan\n")
 (own / "Work" / "Sub" / "Deep.md").write_text("# Deep\n")

@@ -1,7 +1,7 @@
 {
-  "name": "quiet",
-  "owner": { "name": "Quiet", "url": "https://quiet.md" },
+  "name": "moonnotes",
+  "owner": { "name": "MoonNotes", "url": "https://github.com/zaorenn/moonnotes" },
   "plugins": [
-    { "name": "quiet", "source": "./integrations/claude/plugins/quiet", "description": "Quiet, your notes app, in Claude: read and edit your notes and tables with the quiet tools, and Quiet itself as a panel where the host shows MCP Apps." }
+    { "name": "moonnotes", "source": "./integrations/claude/plugins/moonnotes", "description": "MoonNotes, your notes app, in Claude: read and edit your notes and tables with the moonnotes tools, and MoonNotes itself as a panel where the host shows MCP Apps." }
   ]
 }

@@ -32,15 +32,15 @@ shots = []
 
 def run(name, files, steps, prefs=None):
     source = work / f"src-{name}"
-    (source / ".quiet").mkdir(parents=True, exist_ok=True)
-    (source / ".quiet" / "preferences.json").write_text(json.dumps(dict(PREFS, **(prefs or {}))))
+    (source / ".moonnotes").mkdir(parents=True, exist_ok=True)
+    (source / ".moonnotes" / "preferences.json").write_text(json.dumps(dict(PREFS, **(prefs or {}))))
     for f, text in files.items():
         (source / f).write_text(text)
     script = work / f"{name}.txt"
     script.write_text(OPEN + steps + "\nwait 1500\nquit\n")
     out = work / name
     r = subprocess.run([sys.executable, str(here / "run.py"), str(script), str(source), str(out)], env=dict(os.environ, FDL_NOBLINK="1"), timeout=240)
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "moonnotes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
     assert r.returncode == 0, f"the run {name} failed; see {out / 'log'}"
     return out
@@ -87,7 +87,7 @@ shots += [out / "picker.png", out / "custom.png"]
 x = flat(out, "取色.xml")
 assert 'text-color="#ff00aa"' in x, f"text not coloured #ff00aa: {x}; see {out}"
 assert 'background-color="#3370ff"' in x, f"block not filled #3370ff: {x}; see {out}"
-prefs = json.loads((out / "lib" / ".quiet" / "preferences.json").read_text()) if (out / "lib" / ".quiet" / "preferences.json").exists() else {}
+prefs = json.loads((out / "lib" / ".moonnotes" / "preferences.json").read_text()) if (out / "lib" / ".moonnotes" / "preferences.json").exists() else {}
 print(f"取色: text #ff00aa, fill #3370ff; remembered {prefs.get('custom_colors')}")
 
 # ---- 粘贴 (#607)

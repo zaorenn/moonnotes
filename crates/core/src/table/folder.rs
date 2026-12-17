@@ -1,6 +1,6 @@
 //! 文件夹表 (DATA_TABLE_V2 2.4, front-matter.md 第三期): a folder's pages as
 //! a table, as Notion's databases and Obsidian's Bases show them. A row is a
-//! page right in the folder (a Markdown file or a Quiet document), the 标题
+//! page right in the folder (a Markdown file or a MoonNotes document), the 标题
 //! column its title, a column per property (front matter) any page has,
 //! typed as its values read: 文本 text, 列表 多选, 数字, 复选框, 日期 (with
 //! the time when one has it). The engine is the same; only where the rows
@@ -58,7 +58,7 @@ pub enum Change {
     Trash { rec: RecId, file: PathBuf },
 }
 
-/// The pages a folder table lists: Markdown files and Quiet documents right in `dir`, by name.
+/// The pages a folder table lists: Markdown files and MoonNotes documents right in `dir`, by name.
 pub fn page_files(dir: &Path) -> Vec<String> {
     let mut v: Vec<String> = std::fs::read_dir(dir).into_iter().flatten().flatten()
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
@@ -69,7 +69,7 @@ pub fn page_files(dir: &Path) -> Vec<String> {
     v
 }
 
-/// Markdown (`true`) or a Quiet document (`false`), by the file's name.
+/// Markdown (`true`) or a MoonNotes document (`false`), by the file's name.
 fn page_kind(name: &str) -> Option<bool> {
     let l = name.to_ascii_lowercase();
     if l.ends_with(".md") || l.ends_with(".markdown") { Some(true) } else if l.ends_with(".xml") { Some(false) } else { None }
@@ -325,13 +325,13 @@ pub fn plan(f: &Folder, base: &Base, dirty: &Dirty) -> Vec<Change> {
 }
 
 /// A page's properties changed as `Props` says, in its file as it is now: only the lines of what
-/// changed are rewritten (Markdown), or the document written again with them (a Quiet document).
+/// changed are rewritten (Markdown), or the document written again with them (a MoonNotes document).
 pub fn apply(file: &Path, renames: &[(String, String)], sets: &[(String, Option<PV>)]) -> std::io::Result<bool> {
     let name = file.file_name().and_then(|n| n.to_str()).unwrap_or_default();
     let text = std::fs::read_to_string(file)?;
     let Some(out) = edit_page(name, &text, renames, sets)? else { return Ok(false) };
     // beside it, then over it: a reader never sees half a page
-    let tmp = file.with_file_name(format!(".{name}.quiet-tmp"));
+    let tmp = file.with_file_name(format!(".{name}.moonnotes-tmp"));
     std::fs::write(&tmp, out.as_bytes())?;
     std::fs::rename(&tmp, file)?;
     Ok(true)

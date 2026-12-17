@@ -129,7 +129,7 @@ mod tests {
     use super::*;
 
     fn tmp() -> crate::vfs::TestDir {
-        let d = crate::vfs::TestDir::new("quiet-md-base");
+        let d = crate::vfs::TestDir::new("moonnotes-base");
         crate::vfs::create_dir_all(&d).unwrap();
         d
     }

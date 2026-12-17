@@ -45,8 +45,8 @@ OPEN_ALL = "row Beta\nwait 600\nrow Alpha\nwait 700\nrow Sub\nwait 700\n"
 def make_lib():
     """A legacy-layout library whose hand order (newest first) is the reverse of the title order."""
     lib = work / "lib"
-    (lib / ".quiet").mkdir(parents=True)
-    (lib / ".quiet" / "preferences.json").write_text(PREFS())
+    (lib / ".moonnotes").mkdir(parents=True)
+    (lib / ".moonnotes" / "preferences.json").write_text(PREFS())
     for folder in ["Alpha/Sub", "Beta"]:
         (lib / folder).mkdir(parents=True)
     pages = {"Alpha/Apple": "Apple", "Alpha/Banana": "Banana", "Alpha/Cherry": "Cherry",
@@ -69,8 +69,8 @@ def run(name, script):
     (work / "home").mkdir(exist_ok=True)
     s = work / f"{name}.txt"
     s.write_text("resize 1300 850\nwait 400\nmove 700 500\nwait 1500\n" + script + PROBE, encoding="utf-8")
-    exe = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / ("quiet_md.exe" if os.name == "nt" else "quiet_md"))
-    env = dict(os.environ, HOME=str(work / "home"), QUIET_MD_HOME=str(work / "lib"), FDL_SCRIPT=str(s),
+    exe = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / ("moonnotes.exe" if os.name == "nt" else "moonnotes"))
+    env = dict(os.environ, HOME=str(work / "home"), MOONNOTES_HOME=str(work / "lib"), FDL_SCRIPT=str(s),
                FDL_SHOTS=str(out), FDL_NOBLINK="1", FDL_ANIMATE="1")
     code = subprocess.run([exe], env=env, cwd=out, stdout=open(out / "log", "w"), stderr=subprocess.STDOUT, timeout=300).returncode
     log = (out / "log").read_text(errors="replace")
@@ -80,7 +80,7 @@ def run(name, script):
 
 
 def settings():
-    path = work / "lib" / ".quiet" / "settings.json"
+    path = work / "lib" / ".moonnotes" / "settings.json"
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
@@ -140,7 +140,7 @@ def case_shots(dest):
     """Alpha set on its own; its row's menu and its page's 显示 menu with the submenu open, both looks."""
     import shutil
     for look in ["light", "dark"]:
-        (work / "lib" / ".quiet" / "preferences.json").write_text(PREFS(look))
+        (work / "lib" / ".moonnotes" / "preferences.json").write_text(PREFS(look))
         # set once: picking Title again would flip it
         first = "rrow Alpha\nwait 600\nhoverrow Sort\nwait 500\nrow Title\nwait 600\n" if look == "light" else ""
         script = (first + OPEN_ALL +
@@ -151,7 +151,7 @@ def case_shots(dest):
         assert rows == expected(True), rows
         for png in out.glob("*.png"):
             shutil.copy(png, Path(dest) / f"{look}-{png.name}")
-    (work / "lib" / ".quiet" / "preferences.json").write_text(PREFS())
+    (work / "lib" / ".moonnotes" / "preferences.json").write_text(PREFS())
 
 
 make_lib()

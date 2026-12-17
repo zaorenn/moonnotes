@@ -24,7 +24,7 @@ pub fn list_line() -> Hsla {
     theme::ca(craft::N1000, 0.045)
 }
 
-/// The quiet list hover: a rounded fill that hides the row's own hairline
+/// The moonnotes list hover: a rounded fill that hides the row's own hairline
 /// at once (the one below follows `FolderPage::list_hover`, see [`row_line`]).
 pub fn row_hover(s: StyleRefinement) -> StyleRefinement {
     s.bg(Theme::fill_hover()).border_color(transparent_black()).rounded(px(ROW_RADIUS))
@@ -307,7 +307,7 @@ pub(crate) fn window_controls(window: &Window) -> Option<Div> {
 const RESIZE_EDGE: f32 = 6.;
 const RESIZE_CORNER: f32 = 14.;
 
-/// Linux: Quiet draws its own window frame (`WindowDecorations::Client`), so nothing round the window
+/// Linux: MoonNotes draws its own window frame (`WindowDecorations::Client`), so nothing round the window
 /// resized it (#704, GNOME on Wayland). Its edges do, unseen, over all the page has; not where the
 /// window is held by the screen's edge, nor maximized, nor framed by the system.
 pub(crate) fn resize_edges(window: &Window) -> Vec<Deferred> {

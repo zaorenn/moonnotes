@@ -3493,7 +3493,7 @@ impl Interactivity {
                         }
                         _ => Pixels::ZERO,
                     };
-                    // quiet.md: a container that scrolls on one axis only takes
+                    // MoonNotes: a container that scrolls on one axis only takes
                     // gestures that lean its way. Otherwise a mouse wheel over a
                     // wide table turned into sideways scrolling, and a trackpad
                     // swipe's small sideways drift slid the table while the page

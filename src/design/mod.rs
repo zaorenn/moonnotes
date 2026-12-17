@@ -1,4 +1,4 @@
-//! Quiet's design system (settled 2026-11-22, docs/design/DESIGN_SYSTEM.md): shadcn/ui (MIT),
+//! MoonNotes's design system (settled 2026-11-22, docs/design/DESIGN_SYSTEM.md): shadcn/ui (MIT),
 //! **Nova's colours** — the Neutral theme, fields on a hairline, `accent` under the pointer, `muted`
 //! for what is selected — on **Vega's geometry**: 36pt controls at `rounded-md`, `rounded-md` menus
 //! over `rounded-sm` rows of 32, popovers padded 16, a 40pt table head over 8pt cell padding; all
@@ -7,7 +7,7 @@
 //! shadow.
 //!
 //! Tokens live here; the components built from them in the submodules (docs/design/COMPONENTS.md),
-//! all of them live in the 组件库 panel (`crate::gallery`, `quiet_md --components`). Every token reads `theme::dark()` when called.
+//! all of them live in the 组件库 panel (`crate::gallery`, `moonnotes --components`). Every token reads `theme::dark()` when called.
 //! shadcn's colours are OKLCH; the hex here is their sRGB.
 
 // A token set: the whole of it is kept, ahead of the components that will use each token.
@@ -102,7 +102,7 @@ pub fn alpha(mut h: Hsla, a: f32) -> Hsla { h.a *= a; h }
 
 /// Semantic colours: shadcn's theme variables (Neutral).
 ///
-/// One change for shadcn's dark look: its page is 0.145 and its popovers 0.205, but Quiet's dark
+/// One change for shadcn's dark look: its page is 0.145 and its popovers 0.205, but MoonNotes's dark
 /// page is lighter (#1c1c1c), so popovers and cards go one step up (0.269) and `accent`, drawn on
 /// them, with them (0.371, shadcn's own dark accent on its site).
 pub mod color {
@@ -111,21 +111,21 @@ pub mod color {
     use gpui::Hsla;
 
     /// Body text, labels, header names.
-    pub fn foreground() -> Hsla { pick(N950, N50) }
+    pub fn foreground() -> Hsla { crate::foolmoon::fm!(ink1).unwrap_or_else(|| pick(N950, N50)) }
     /// The page under everything: the note's own ground.
     pub fn background() -> Hsla { crate::theme::Theme::bg_body() }
-    pub fn popover() -> Hsla { pick(N0, N800) }
+    pub fn popover() -> Hsla { crate::foolmoon::fm!(float).unwrap_or_else(|| pick(N0, N800)) }
     pub fn card() -> Hsla { popover() }
-    pub fn primary() -> Hsla { pick(N900, N200) }
-    pub fn primary_foreground() -> Hsla { pick(N50, N900) }
+    pub fn primary() -> Hsla { crate::foolmoon::fm!(accent).unwrap_or_else(|| pick(N900, N200)) }
+    pub fn primary_foreground() -> Hsla { crate::foolmoon::fm!(on_accent).unwrap_or_else(|| pick(N50, N900)) }
     pub fn secondary() -> Hsla { pick(N100, N800) }
     pub fn secondary_foreground() -> Hsla { pick(N900, N50) }
     /// What is selected.
     pub fn muted() -> Hsla { pick(N100, N800) }
     /// Captions, icons, row numbers.
-    pub fn muted_foreground() -> Hsla { pick(N500, N400) }
+    pub fn muted_foreground() -> Hsla { crate::foolmoon::fm!(ink2).unwrap_or_else(|| pick(N500, N400)) }
     /// Placeholders: shadcn's `muted-foreground`.
-    pub fn placeholder() -> Hsla { muted_foreground() }
+    pub fn placeholder() -> Hsla { crate::foolmoon::fm!(ink3).unwrap_or_else(muted_foreground) }
     /// Under the pointer; a ghost button that is on.
     pub fn accent() -> Hsla { pick(N100, N700) }
     /// A ghost button under the pointer on a raised surface in the dark (white 6%, ours: there
@@ -134,27 +134,27 @@ pub mod color {
     pub fn accent_hover() -> Hsla { if dark() { alpha(hex(N0), 0.06) } else { accent() } }
     pub fn accent_foreground() -> Hsla { pick(N900, N50) }
     /// oklch(0.577 0.245 27.325) / oklch(0.704 0.191 22.216).
-    pub fn destructive() -> Hsla { pick(0xe7000b, 0xff6467) }
+    pub fn destructive() -> Hsla { crate::foolmoon::fm!(bad).unwrap_or_else(|| pick(0xe7000b, 0xff6467)) }
     /// A destructive row or button: `destructive/10`, `/20` in the dark.
     pub fn destructive_soft() -> Hsla { alpha(destructive(), if dark() { 0.2 } else { 0.1 }) }
     /// A destructive button under the pointer: `destructive/20`, `/30` in the dark.
     pub fn destructive_hover() -> Hsla { alpha(destructive(), if dark() { 0.3 } else { 0.2 }) }
     /// Needs the person (a folder's sync waiting on them): Tailwind's amber-500, amber-400 in the
     /// dark (shadcn has no warning colour; its charts and docs reach for amber).
-    pub fn warning() -> Hsla { pick(0xfe9a00, 0xffb900) }
+    pub fn warning() -> Hsla { crate::foolmoon::fm!(warn).unwrap_or_else(|| pick(0xfe9a00, 0xffb900)) }
     /// Text on `warning_soft`: amber-700 / amber-300.
     pub fn warning_foreground() -> Hsla { pick(0xbb4d00, 0xffd230) }
     /// A notice that needs the person: `warning/10`, `/15` in the dark.
     pub fn warning_soft() -> Hsla { alpha(warning(), if dark() { 0.15 } else { 0.1 }) }
     /// Done, good to go (the header's Restart to update button): Tailwind's green-600, green-500 in
     /// the dark (shadcn has no success colour; like `warning`, its charts and docs reach for Tailwind's).
-    pub fn success() -> Hsla { pick(0x00a63e, 0x00c950) }
+    pub fn success() -> Hsla { crate::foolmoon::fm!(ok).unwrap_or_else(|| pick(0x00a63e, 0x00c950)) }
     /// Marks on `success`: white in both looks.
     pub fn success_foreground() -> Hsla { hex(N0) }
-    pub fn border() -> Hsla { if dark() { alpha(hex(N0), 0.10) } else { hex(N200) } }
+    pub fn border() -> Hsla { if let Some(c) = crate::foolmoon::fm!(line) { return c } if dark() { alpha(hex(N0), 0.10) } else { hex(N200) } }
     pub fn input() -> Hsla { if dark() { alpha(hex(N0), 0.15) } else { hex(N200) } }
     /// The keyboard's and the selection's mark.
-    pub fn ring() -> Hsla { pick(N400, N500) }
+    pub fn ring() -> Hsla { crate::foolmoon::fm!(accent).unwrap_or_else(|| pick(N400, N500)) }
 
     /// A field's fill: `input/30` in the dark; in the light shadcn's is transparent over a white
     /// ground, drawn here as that white (GPUI paints a shadow under the box as well as round it,
@@ -180,7 +180,7 @@ pub mod color {
     /// shadcn's overlay under a dialog: `black/10`.
     pub fn overlay() -> Hsla { crate::theme::rgbaf(0, 0, 0, 0.1) }
 
-    // shadcn's sidebar names (themes.ts `sidebar-*`), over what Quiet's sidebar does draw: it sits
+    // shadcn's sidebar names (themes.ts `sidebar-*`), over what MoonNotes's sidebar does draw: it sits
     // on the window's own ground (`theme.rs`, CLAUDE.md), so these are `Theme`'s, not shadcn's values.
     /// `sidebar`: the window's ground the sidebar sits on.
     pub fn sidebar() -> Hsla { crate::theme::Theme::window() }
@@ -303,14 +303,14 @@ pub mod chip {
 /// system's corner cut it thin and crooked: group report, 2026-12-10). 0 where the window has
 /// none: full screen; on Windows also maximized.
 /// - macOS: what AppKit rounds this window by, read from the window itself (`-[NSWindow
-///   _cornerRadius]`, there from macOS 11 to 27): 16 on macOS 27.2 for Quiet's window, with or
+///   _cornerRadius]`, there from macOS 11 to 27): 16 on macOS 27.2 for MoonNotes's window, with or
 ///   without a toolbar (read and measured from a `winshot`, 2026-12-10). Where AppKit doesn't
 ///   answer: 16 from macOS 26 (the same reading on 27; 26's titled windows without a toolbar),
 ///   10 before (macOS 11–15's titled windows, the long-standing value; not read here).
 /// - Windows: 8 on Windows 11 (build 22000 on), DWM's `DWMWCP_ROUND`, the default for a window
 ///   with a frame (Microsoft Learn, "Apply rounded corners in desktop apps for Windows 11"; 4 is
-///   `DWMWCP_ROUNDSMALL`, which Quiet doesn't ask for); 0 on Windows 10, whose windows are square.
-/// - Linux: 0, Quiet draws its own frame square (`WindowDecorations::Client`).
+///   `DWMWCP_ROUNDSMALL`, which MoonNotes doesn't ask for); 0 on Windows 10, whose windows are square.
+/// - Linux: 0, MoonNotes draws its own frame square (`WindowDecorations::Client`).
 pub fn window_radius(window: &Window) -> f32 {
     if window.is_fullscreen() { return 0. }
     #[cfg(target_os = "macos")]

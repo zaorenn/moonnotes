@@ -1,5 +1,5 @@
 //! 设置 › Agent: how to let an AI agent (Claude Code, Codex, …)
-//! read and write the library: the skill and the `quiet` CLI it drives, a
+//! read and write the library: the skill and the `moonnotes` CLI it drives, a
 //! pair. First the line that installs the skill (`npx skills add`, pasted to
 //! the agent), then a sentence that has the agent set up both by following
 //! docs/AGENT_INSTALL.md, then the CLI.
@@ -14,31 +14,31 @@ use gpui::{prelude::FluentBuilder, *};
 use {crate::design::ButtonSize, std::path::PathBuf};
 
 /// What the agent follows to install the skill and the CLI (`docs/AGENT_INSTALL.md`).
-const GUIDE: &str = "https://github.com/s1dashu/quiet-md/blob/main/docs/AGENT_INSTALL.md";
+const GUIDE: &str = "https://github.com/zaorenn/moonnotes/blob/main/docs/AGENT_INSTALL.md";
 
 /// The sentence to paste to the agent.
 fn prompt() -> String {
-    crate::localized_format!("按照 {} 安装 Quiet 的 skill 和 CLI。", "Install the Quiet skill and CLI by following {}", GUIDE)
+    crate::localized_format!("按照 {} 安装 MoonNotes 的 skill 和 CLI。", "Install the MoonNotes skill and CLI by following {}", GUIDE)
 }
 
 /// The skill's install line (Vercel's `skills` CLI, the agents' common installer).
-const SKILL_ADD: &str = "npx skills add s1dashu/quiet-md";
+const SKILL_ADD: &str = "npx skills add zaorenn/moonnotes";
 
-/// The `quiet` beside the app's own binary (in the .app on macOS, the install
+/// The `moonnotes` beside the app's own binary (in the .app on macOS, the install
 /// folder on Windows, `bin/` on Linux).
 #[cfg(target_os = "macos")]
 fn bundled_cli() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let p = exe.parent()?.join(if cfg!(windows) { "quiet.exe" } else { "quiet" });
+    let p = exe.parent()?.join(if cfg!(windows) { "moonnotes.exe" } else { "moonnotes" });
     p.is_file().then_some(p)
 }
 
 /// macOS: the link 安装命令行工具 makes, in a folder of the user's own (no
 /// administrator password).
 #[cfg(target_os = "macos")]
-fn link_path() -> Option<PathBuf> { dirs::home_dir().map(|h| h.join(".local/bin/quiet")) }
+fn link_path() -> Option<PathBuf> { dirs::home_dir().map(|h| h.join(".local/bin/moonnotes")) }
 
-/// Whether `quiet` in the link folder is this app's.
+/// Whether `moonnotes` in the link folder is this app's.
 #[cfg(target_os = "macos")]
 fn linked() -> bool {
     match (link_path().and_then(|l| std::fs::canonicalize(l).ok()), bundled_cli().and_then(|b| std::fs::canonicalize(b).ok())) { (Some(a), Some(b)) => a == b, _ => false }
@@ -54,9 +54,9 @@ fn install_link() -> std::io::Result<PathBuf> {
     Ok(link)
 }
 
-/// Quiet's side panel in Codex or Claude (`quiet mcp --app`, integrations/codex/PANEL.md) runs the web build,
-/// which the `quiet` command fetches on first use (crates/cli/src/panel/web.rs; ~11 MB): when one of their
-/// Quiet plugins is installed, the app's own `quiet` fetches it now, in the background a little after the
+/// MoonNotes's side panel in Codex or Claude (`moonnotes mcp --app`, integrations/codex/PANEL.md) runs the web build,
+/// which the `moonnotes` command fetches on first use (crates/cli/src/panel/web.rs; ~11 MB): when one of their
+/// MoonNotes plugins is installed, the app's own `moonnotes` fetches it now, in the background a little after the
 /// launch, so the panel opens at once. Nothing when it is here already, or no plugin is installed (the
 /// plugins have no install step that could fetch it).
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -65,10 +65,10 @@ pub fn prefetch_panel_web() {
     let Some(home) = dirs::home_dir() else { return };
     let has = |p: PathBuf, mark: &str| std::fs::read_to_string(p).is_ok_and(|t| t.contains(mark));
     let codex = std::env::var_os("CODEX_HOME").map_or_else(|| home.join(".codex"), PathBuf::from);
-    if !has(codex.join("config.toml"), "[plugins.\"quiet@") && !has(home.join(".claude/plugins/installed_plugins.json"), "\"quiet@") { return }
+    if !has(codex.join("config.toml"), "[plugins.\"moonnotes@") && !has(home.join(".claude/plugins/installed_plugins.json"), "\"moonnotes@") { return }
     let web = fdl_core::store::local_data_dir().join("web").join(env!("CARGO_PKG_VERSION"));
-    if web.join("quiet_md_bg.wasm").is_file() { return }
-    let Some(cli) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(if cfg!(windows) { "quiet.exe" } else { "quiet" }))).filter(|p| p.is_file()) else { return };
+    if web.join("moonnotes_bg.wasm").is_file() { return }
+    let Some(cli) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join(if cfg!(windows) { "moonnotes.exe" } else { "moonnotes" }))).filter(|p| p.is_file()) else { return };
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(20));
         let r = std::process::Command::new(&cli).args(["mcp", "--fetch-web"]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
@@ -109,7 +109,7 @@ fn small(s: &'static str) -> Div { div().text_size(px(geo().text_xs)).line_heigh
 
 /// 设置 › Agent: the skill's install line, a prompt for the agent, the CLI.
 pub(crate) fn page(cx: &mut Context<Workspace>) -> AnyElement {
-    let skill = part(tr("安装 Skill", "Install the skill"), Some(tr("推荐", "Recommended")), tr("把这行粘贴给你的 Agent，它会自己装好，之后就知道怎么用 Quiet。", "Paste this line to your agent. It installs itself and learns how to use Quiet."), vec![
+    let skill = part(tr("安装 Skill", "Install the skill"), Some(tr("推荐", "Recommended")), tr("把这行粘贴给你的 Agent，它会自己装好，之后就知道怎么用 MoonNotes。", "Paste this line to your agent. It installs itself and learns how to use MoonNotes."), vec![
         code("copy-skill", SKILL_ADD.into(), cx).into_any_element(),
     ]);
     let ask = part(tr("让 Agent 帮你安装", "Let your agent set it up"), None, tr("或者把这句话发给你的 Agent。", "Or copy this to your agent."), vec![
@@ -129,13 +129,13 @@ pub(crate) fn page(cx: &mut Context<Workspace>) -> AnyElement {
             .into_any_element())
     };
     #[cfg(target_os = "windows")]
-    let platform = Some(small(tr("安装程序已把 quiet 加入 PATH，新开的终端里就能用。", "The installer puts quiet on your PATH; open a new terminal to use it.")).into_any_element());
+    let platform = Some(small(tr("安装程序已把 moonnotes 加入 PATH，新开的终端里就能用。", "The installer puts moonnotes on your PATH; open a new terminal to use it.")).into_any_element());
     #[cfg(target_os = "linux")]
-    let platform = Some(small(tr("quiet 在安装包的 bin 文件夹里，和 Quiet 放在一起。", "quiet is in the package's bin folder, beside Quiet.")).into_any_element());
+    let platform = Some(small(tr("moonnotes 在安装包的 bin 文件夹里，和 MoonNotes 放在一起。", "moonnotes is in the package's bin folder, beside MoonNotes.")).into_any_element());
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     let platform: Option<AnyElement> = None;
-    let cli_body = platform.into_iter().chain([code("copy-cli", tr("quiet ls\nquiet read 文件夹/文档\nquiet help", "quiet ls\nquiet read Folder/Note\nquiet help").into(), cx).into_any_element()]).collect();
-    let cli = part("CLI", None, tr("Skill 配套的命令行工具：在终端里用 quiet 命令列出、读写、搜索文档和数据库。", "The command the skill uses: list, read, write and search documents and databases with quiet."), cli_body);
+    let cli_body = platform.into_iter().chain([code("copy-cli", tr("moonnotes ls\nmoonnotes read 文件夹/文档\nmoonnotes help", "moonnotes ls\nmoonnotes read Folder/Note\nmoonnotes help").into(), cx).into_any_element()]).collect();
+    let cli = part("CLI", None, tr("Skill 配套的命令行工具：在终端里用 moonnotes 命令列出、读写、搜索文档和数据库。", "The command the skill uses: list, read, write and search documents and databases with moonnotes."), cli_body);
     let card = |id: &'static str, part: AnyElement| crate::design::Card::new(id).w_full().overflow_hidden().child(part).into_any_element();
     div().w_full().flex().flex_col().gap(px(geo().section_gap))
         .child(card("agents-skill", skill)).child(card("agents-ask", ask)).child(card("agents-cli", cli))

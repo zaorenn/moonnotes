@@ -10,7 +10,7 @@
 - **锚点没了评论不消失**：讨论串单独存；正文里找不到它的 id 时，界面显示「原文已删除」和创建时引用的原文。
 - **讨论串不进撤销历史**（和飞书、Google 文档一样，⌘Z 不会撤掉一条评论），但锚点在正文里，删掉带评论的文字再撤销，锚点回来，评论重新挂上。
 - **DocxXML** 文件末尾一个 `<comments>`；锚点写成 `<span comment-ids="…">` 和块标签上的 `comment-ids`。
-- **Markdown** 正文一个字不改：讨论串和锚点（引用原文 + 前后文）存在 `.quiet/comments/<设备id>/<文档id>.json`，每台设备只写自己的文件，读的时候合并，和设备元数据一样不会产生同步冲突。
+- **Markdown** 正文一个字不改：讨论串和锚点（引用原文 + 前后文）存在 `.moonnotes/comments/<设备id>/<文档id>.json`，每台设备只写自己的文件，读的时候合并，和设备元数据一样不会产生同步冲突。
 - **同步合并**：`merge3` 合并讨论串（按 id 求并集，回复求并集，解决状态取后改的）；锚点先摘下来按引用原文记住，正文合并完再挂回去，所以一边加评论、一边改同一段，不算冲突。
 
 ## 1. 数据模型（`fdl_core::comments`）
@@ -61,12 +61,12 @@ pub struct Reply { pub id: String, pub author: String, pub at: u64 /* ms */, pub
 </comments>
 ```
 
-- 没有评论就不写 `<comments>`，老文件读写字节不变。旧版 Quiet 会把 `<comments>` 当未知块原样保留（显示成一个未知块），`comment-ids` 属性被忽略。
+- 没有评论就不写 `<comments>`，老文件读写字节不变。旧版 MoonNotes 会把 `<comments>` 当未知块原样保留（显示成一个未知块），`comment-ids` 属性被忽略。
 - 回复正文是行内内容（链接、提及文档都行），和段落同一套读写。
 
 ### Markdown
 
-`.quiet/comments/<设备id>/<文档id>.json`：
+`.moonnotes/comments/<设备id>/<文档id>.json`：
 
 ```json
 { "v": 1, "threads": [ { "id": "c…", "whole": false,
@@ -77,11 +77,11 @@ pub struct Reply { pub id: String, pub author: String, pub at: u64 /* ms */, pub
     "replies": [ { "id": "r…", "author": "…", "at": 1765000000000, "text": ["<行内 DocxXML>", 1765000000000], "edited": null, "deleted": null } ] } ] }
 ```
 
-- 带时间戳的字段写成 `[值, 时间戳]`（混合时钟毫秒，和 `.quiet/meta/` 一样）。打开时把每台设备的文件合并（讨论串、回复按 id 求并集；`quote`、`anchor`、`solved`、`deleted` 和回复的 `text`、`deleted` 取时间戳晚的），再按 W3C Web Annotation 的 TextQuoteSelector 找回锚点：先在 `block` 序号附近找 `exact`，用前后文消歧，找不到就整篇找，再找不到就是「原文已删除」。
+- 带时间戳的字段写成 `[值, 时间戳]`（混合时钟毫秒，和 `.moonnotes/meta/` 一样）。打开时把每台设备的文件合并（讨论串、回复按 id 求并集；`quote`、`anchor`、`solved`、`deleted` 和回复的 `text`、`deleted` 取时间戳晚的），再按 W3C Web Annotation 的 TextQuoteSelector 找回锚点：先在 `block` 序号附近找 `exact`，用前后文消歧，找不到就整篇找，再找不到就是「原文已删除」。
 - 保存时只写本设备文件里变了的字段（和设备元数据的规矩一样）。
 - 文件在 Finder 里改名、移动：id 不变，评论跟着走。外部编辑器改了正文：下次打开按引用原文重新找。
 - DocxXML ⇄ Markdown 转换：Markdown → DocxXML 讨论串搬进 `<comments>`；反过来 `Store::convert` 还没写 sidecar，讨论串会丢（旧正文连评论存成了版本），待补。
-- `remote::engine::synced` 加上 `.quiet/comments/<设备>/<id>.json`，`own_only` 同理只推本设备的。
+- `remote::engine::synced` 加上 `.moonnotes/comments/<设备>/<id>.json`，`own_only` 同理只推本设备的。
 
 ## 4. 同步合并（`merge3`）
 
@@ -100,27 +100,27 @@ pub struct Reply { pub id: String, pub author: String, pub at: u64 /* ms */, pub
 - **解决**：卡片隐藏，进文档「…」菜单的「历史评论」，那里可以重新打开或删除。原文被删掉的讨论串也不在栏里显示（撤销回来就回来），在「所有评论」里标「原文已删除」；删的那一下弹提示条「评论的原文已删除」，带「撤销」（#633：用户以为评论没跟着删）。
 - **入口**（2026-12-14，照飞书）：顶栏没有评论按钮，不评论的人看不到评论入口。文档有未解决的评论时，评论栏收起后页面右边缘浮着「展开评论」标签（窄屏同样，点开底部面板），页边计数标记避开它（压在标签下面时露出一个蓝角）；展开时看不到任何被评论的文字，就选中第一条并滚到它的原文（#633）。没有评论、或只有已解决的评论时不显示（已解决的在「…」›「历史评论」）。第一条评论从选区工具栏、块菜单、右键菜单、⌘⌥M 或「…」›「全文评论」加。
 - **全文评论**：在文末「全文评论」区，不进评论栏。入口是文档「…」菜单的「全文评论」。自己给过的回应：👍 按钮亮起、表情面板里圈出（#669、#670）。
-- **复制链接**：`quietmd://open?doc=…&comment=…`，打开文档并选中这条评论。
-- **所有评论**（`src/comments_page.rs`）：文件夹或顶层文件夹「…」菜单的「查看评论」打开一个对话框，按文档分组列出其下（含子文件夹）所有讨论串，最近有动静的在前；顶上「未解决 / 已解决 / 全部」带数量；每条显示原文（失去锚点的标「原文已删除」并划掉，全文评论标「全文评论」）、作者、时间、第一条内容和回复数。点一条打开文档并在评论栏选中它（`Editor::show_comment`）。哪些文档有评论来自 `Store::commented`：DocxXML 用 `list` 解析时记下的讨论串数（随解析缓存保存，`PARSED_CACHE` 8），Markdown 看 `.quiet/comments/<设备>/` 里的边车文件；打开时只读这些文档，当前文档用编辑器里未保存的状态。
+- **复制链接**：`moonnotes://open?doc=…&comment=…`，打开文档并选中这条评论。
+- **所有评论**（`src/comments_page.rs`）：文件夹或顶层文件夹「…」菜单的「查看评论」打开一个对话框，按文档分组列出其下（含子文件夹）所有讨论串，最近有动静的在前；顶上「未解决 / 已解决 / 全部」带数量；每条显示原文（失去锚点的标「原文已删除」并划掉，全文评论标「全文评论」）、作者、时间、第一条内容和回复数。点一条打开文档并在评论栏选中它（`Editor::show_comment`）。哪些文档有评论来自 `Store::commented`：DocxXML 用 `list` 解析时记下的讨论串数（随解析缓存保存，`PARSED_CACHE` 8），Markdown 看 `.moonnotes/comments/<设备>/` 里的边车文件；打开时只读这些文档，当前文档用编辑器里未保存的状态。
 
 ## 6. CLI 和 MCP
 
 已实现，以 `crates/cli/src/help.rs` 为准，说明见 [CLI.md](CLI.md)「评论」：
 
 ```
-quiet comments [DOC] [--in FOLDER] [--status open|solved|all]
-quiet comment DOC#REF TEXT [--quote PHRASE [--occurrence N]] [--author NAME]
-quiet comment DOC --page TEXT [--author NAME]
-quiet comment reply DOC ID TEXT [--author NAME]
-quiet comment edit DOC ID --reply RID TEXT
-quiet comment solve|reopen DOC ID
-quiet comment delete DOC ID [--reply RID]
+moonnotes comments [DOC] [--in FOLDER] [--status open|solved|all]
+moonnotes comment DOC#REF TEXT [--quote PHRASE [--occurrence N]] [--author NAME]
+moonnotes comment DOC --page TEXT [--author NAME]
+moonnotes comment reply DOC ID TEXT [--author NAME]
+moonnotes comment edit DOC ID --reply RID TEXT
+moonnotes comment solve|reopen DOC ID
+moonnotes comment delete DOC ID [--reply RID]
 ```
 
-- 署名：`--author`，否则 `QUIET_AUTHOR`，否则系统账户名。
-- `quiet run` 的 JS：`doc.comments/comment/reply/editReply/solve/reopen/deleteComment`、`lib.comments`；`quiet call` 的操作名 `comments`、`comment_add`、`comment_reply`、`comment_edit`、`comment_solve`、`comment_reopen`、`comment_delete`。`quiet mcp` 的 `quiet` 工具就是命令行，同样能用。
-- `read` 的输出暂不带评论，Agent 读评论用 `quiet comments`。
-- 「批注」流程：用户在 Quiet 里划词评论，Agent 用 `quiet comments` 读到，按评论改正文，以自己的名字回复并解决。skill（`skills/quiet-md/`）里写了这套做法。以后 Codex/Claude 插件的「批注」按钮也可以把用户的批注直接写成评论（作者是用户），再交给 Agent。
+- 署名：`--author`，否则 `MOONNOTES_AUTHOR`，否则系统账户名。
+- `moonnotes run` 的 JS：`doc.comments/comment/reply/editReply/solve/reopen/deleteComment`、`lib.comments`；`moonnotes call` 的操作名 `comments`、`comment_add`、`comment_reply`、`comment_edit`、`comment_solve`、`comment_reopen`、`comment_delete`。`moonnotes mcp` 的 `moonnotes` 工具就是命令行，同样能用。
+- `read` 的输出暂不带评论，Agent 读评论用 `moonnotes comments`。
+- 「批注」流程：用户在 MoonNotes 里划词评论，Agent 用 `moonnotes comments` 读到，按评论改正文，以自己的名字回复并解决。skill（`skills/moonnotes/`）里写了这套做法。以后 Codex/Claude 插件的「批注」按钮也可以把用户的批注直接写成评论（作者是用户），再交给 Agent。
 
 ## 7. 网页、iPad、手机
 

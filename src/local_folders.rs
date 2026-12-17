@@ -54,7 +54,7 @@ impl Workspace {
         .detach();
     }
 
-    /// #660's 选择其他位置…: the library goes in the folder picked (in a `Quiet Notes` of its own there
+    /// #660's 选择其他位置…: the library goes in the folder picked (in a `MoonNotes Notes` of its own there
     /// unless that folder is empty or a library already), gets the guides and is used from now on
     /// (`remember_dir`). Refused there too, the dialog says so again.
     #[cfg(not(target_family = "wasm"))]
@@ -453,7 +453,7 @@ impl Workspace {
                     .child({
                         // None anywhere (the account answered, nothing in the cloud either): make the first one here.
                         let s = crate::cloud::Cloud::status(cx);
-                        if s.usage.is_some() && s.elsewhere.is_empty() { tr("新建一个文件夹开始写。它会同步到云端，在电脑上的 Quiet 里也能打开。", "Make a folder to start writing. It syncs to the cloud, and opens in Quiet on your computer too.") }
+                        if s.usage.is_some() && s.elsewhere.is_empty() { tr("新建一个文件夹开始写。它会同步到云端，在电脑上的 MoonNotes 里也能打开。", "Make a folder to start writing. It syncs to the cloud, and opens in MoonNotes on your computer too.") }
                         else { tr("你的文件夹会自动同步到这台设备，到了就出现在这里。", "Your folders sync to this device by themselves and show up here once they arrive.") }
                     }))
                 .child(button("empty-cloud-new", tr("新建文件夹", "New Folder")).on_click(cx.listener(|w, _, window, cx| { w.sidebar_open = false; w.new_cloud_folder(window, cx); })));
@@ -492,10 +492,10 @@ impl Workspace {
 
 }
 
-/// The sidebar follows `folders.json`: a top-level folder another program (`quiet folders
+/// The sidebar follows `folders.json`: a top-level folder another program (`moonnotes folders
 /// add` / `remove`) put on the list or took off it comes into every window or leaves it
 /// within a couple of seconds, as if added or removed here. The list is read off the main
-/// thread; a test run's fixed list (`QUIET_MD_HOME`) follows nothing.
+/// thread; a test run's fixed list (`MOONNOTES_HOME`) follows nothing.
 pub(crate) fn follow_folder_list(cx: &mut App) {
     if cfg!(target_family = "wasm") && !fdl_core::top_folders::web_listed() { return }
     // #497: read when the system says its folder changed (`disk_watch`); where it can't say, every
@@ -543,7 +543,7 @@ pub(crate) fn follow_folder_list(cx: &mut App) {
 #[cfg(test)]
 mod tests {
     /// What `Confirm::AddFolder` says, by its Chinese key.
-    const TEXTS: [&str; 4] = ["添加「{}」？", "这个文件夹里有 {} 多个文件。", "Quiet 只显示其中的 Markdown 文件和 Quiet 文档，不进入依赖、构建产物和 .gitignore 忽略的文件夹；添加后，文件夹里会多一个隐藏的 .quiet 文件夹。", "添加"];
+    const TEXTS: [&str; 4] = ["添加「{}」？", "这个文件夹里有 {} 多个文件。", "MoonNotes 只显示其中的 Markdown 文件和 MoonNotes 文档，不进入依赖、构建产物和 .gitignore 忽略的文件夹；添加后，文件夹里会多一个隐藏的 .moonnotes 文件夹。", "添加"];
 
     #[test]
     fn every_language_asks_before_adding_a_big_folder() {

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Build the web client (docs/design/cloud-sync.md §12) into the web Worker's static files,
 # cloud/web/public/ by default: the editor as for the demo (web/build.sh), the editor again
-# without the WebGL2 fallback for browsers with WebGPU (quiet_md_webgpu.js, boot.js picks one),
+# without the WebGL2 fallback for browsers with WebGPU (moonnotes_webgpu.js, boot.js picks one),
 # the sync worker (crates/web-sync, as quiet_sync.js), and web/cloud.html as the page.
 #
 # Every file but the page and the service worker goes under a name by its content
@@ -22,14 +22,14 @@ wb=${WASM_BINDGEN:-$HOME/.local/wasm-bindgen-$ver/bin/wasm-bindgen}
 cd "$repo"
 profile=${FAST:+release}; profile=${profile:-web}
 # The editor with WebGPU only (Cargo.toml `webgl`): 0.45 MB smaller, for most visitors.
-cargo build --profile $profile --target wasm32-unknown-unknown --bin quiet_md --no-default-features
-"$wb" --target web --no-typescript --out-name quiet_md_webgpu --out-dir "$raw" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/quiet_md.wasm"
+cargo build --profile $profile --target wasm32-unknown-unknown --bin moonnotes --no-default-features
+"$wb" --target web --no-typescript --out-name moonnotes_webgpu --out-dir "$raw" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/moonnotes.wasm"
 if [ -z "$FAST" ] && command -v wasm-opt > /dev/null; then
   wasm-opt -Oz --enable-bulk-memory --enable-simd --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types \
-    "$raw/quiet_md_webgpu_bg.wasm" -o "$raw/quiet_md_webgpu_bg.wasm.opt" && mv "$raw/quiet_md_webgpu_bg.wasm.opt" "$raw/quiet_md_webgpu_bg.wasm"
+    "$raw/moonnotes_webgpu_bg.wasm" -o "$raw/moonnotes_webgpu_bg.wasm.opt" && mv "$raw/moonnotes_webgpu_bg.wasm.opt" "$raw/moonnotes_webgpu_bg.wasm"
 fi
-cargo build --profile $profile --target wasm32-unknown-unknown -p quiet_web_sync --lib
-"$wb" --target web --no-typescript --out-name quiet_sync --out-dir "$raw" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/quiet_web_sync.wasm"
+cargo build --profile $profile --target wasm32-unknown-unknown -p moonnotes_web_sync --lib
+"$wb" --target web --no-typescript --out-name quiet_sync --out-dir "$raw" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/$profile/moonnotes_web_sync.wasm"
 if [ -z "$FAST" ] && command -v wasm-opt > /dev/null; then
   wasm-opt -Oz --enable-bulk-memory --enable-simd --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types \
     "$raw/quiet_sync_bg.wasm" -o "$raw/quiet_sync_bg.wasm.opt" && mv "$raw/quiet_sync_bg.wasm.opt" "$raw/quiet_sync_bg.wasm"

@@ -1,0 +1,12 @@
+MoonNotes, the notes of the FoolMoon apps, is made from Quiet (https://github.com/s1dashu/quiet-md, commit 6e794fd),
+MIT, Copyright (c) 2026 s1dashu. Its licence is kept whole in LICENSE; THIRD_PARTY.md lists what Quiet itself carries from others.
+
+Not taken from Quiet: its 119 Nucleo icons (assets/icons, assets/editor-icons, its phone packaging). They were under Quiet's own
+commercial Nucleo licence and excluded from its MIT licence. MoonNotes draws with Lucide icons in their place (ISC,
+assets/icons/LICENSE-lucide; scripts/icons.mjs) and four of its own (MIT).
+
+Left out as well: Quiet's site, its usage-statistics service, its update signing key, its phone packaging and agent integrations.
+MoonNotes sends nothing to Quiet's servers: no usage counts, crash reports, update checks or font downloads, and sync is with a
+server of the person's own (cloud/selfhost) unless a build names a service.
+
+What changed is in this repository's history from commit 46b70db; scripts/rebrand.mjs made the renaming.

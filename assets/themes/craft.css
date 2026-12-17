@@ -1,5 +1,5 @@
 /*
- * Quiet document theme: Craft
+ * MoonNotes document theme: Craft
  *
  * Each property shows its current value. Save edits to see them immediately.
  * See docs/THEMES.md for selectors and properties.
@@ -8,7 +8,7 @@
 :root {
   --theme-name: "Craft";
   --theme-name-en: "Craft";
-  --theme-author: "quiet.md";
+  --theme-author: "MoonNotes";
   --theme-description: "Craft for macOS 的文档样式：SF Pro 15 / 22，虚点分隔线，蓝色强调。";
   /* Block rendering style: craft or feishu */
   --theme-base: craft;

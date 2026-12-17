@@ -116,7 +116,7 @@ impl Store {
 /// `put_guides` names them (a folder's ends in `/`): fractional keys, compared as text.
 fn bundle_order(files: &[(&str, std::borrow::Cow<'_, [u8]>)]) -> HashMap<String, String> {
     let mut out = HashMap::new();
-    for (_, b) in files.iter().filter(|(n, _)| n.starts_with(".quiet/meta/") && !n.ends_with("/device.json")) {
+    for (_, b) in files.iter().filter(|(n, _)| n.starts_with(".moonnotes/meta/") && !n.ends_with("/device.json")) {
         let Ok(shard) = serde_json::from_slice::<serde_json::Value>(b) else { continue };
         for f in shard["items"].as_object().into_iter().flat_map(|m| m.values()) {
             let (Some(path), Some(key)) = (f["path"][0].as_str(), f["order"][0].as_str().or_else(|| f["root_order"][0].as_str())) else { continue };
@@ -180,7 +180,7 @@ mod tests {
         // The new folder's own order is the bundle's top level: Welcome, then the folders.
         let mut kids: Vec<&Entry> = list.iter().filter(|e| e.meta.parent.as_deref() == Some(folder)).collect();
         kids.sort_by_key(|e| e.meta.order);
-        assert_eq!(kids[0].title, if chinese { "欢迎使用 Quiet" } else { "Welcome to Quiet" });
+        assert_eq!(kids[0].title, if chinese { "欢迎使用 MoonNotes" } else { "Welcome to MoonNotes" });
         assert!(kids[1..].iter().all(|e| e.meta.folder.is_some()) && kids.len() > 3);
         let ids: HashSet<&str> = list.iter().filter(inside).map(|e| e.id.as_str()).collect();
         let links: Vec<_> = docs.iter().flat_map(|e| e.links.iter()).collect();
@@ -226,14 +226,14 @@ mod tests {
         crate::vfs::create_dir_all(old.parent().unwrap()).unwrap();
         crate::vfs::write(&old, b"an older picture").unwrap();
         let mut s = Store::open_at(root.to_path_buf()).unwrap();
-        let a = s.import_guides(&bundle(false), "Quiet Guide").unwrap();
+        let a = s.import_guides(&bundle(false), "MoonNotes Guide").unwrap();
         assert_eq!(crate::vfs::read(&old).unwrap(), b"an older picture");
         let mut s = Store::open_at(root.to_path_buf()).unwrap();
         let list = s.list();
         check_folder(&mut s, &list, &a, false, "guides-2");
         let all = |dir: &Path| { let mut v = vec![]; fn walk(d: &Path, v: &mut Vec<PathBuf>) { for e in crate::vfs::read_dir(d).unwrap().flatten() { let p = e.path(); if p.fs_is_dir() { walk(&p, v) } else { v.push(p) } } } walk(dir, &mut v); v };
         // Nothing the import wrote still names `.assets/guides/` (a 数据库's attachment, the 画板's picture).
-        for p in all(&root.join("Quiet Guide")).into_iter().chain(all(&root.join(".assets/guides-2"))) {
+        for p in all(&root.join("MoonNotes Guide")).into_iter().chain(all(&root.join(".assets/guides-2"))) {
             let bytes = crate::vfs::read(&p).unwrap();
             assert!(!bytes.windows(15).any(|w| w == b".assets/guides/"), "{} names the old pictures", p.display());
         }
@@ -246,19 +246,19 @@ mod tests {
         let root = library();
         let mut s = Store::open_at(root.to_path_buf()).unwrap();
         let journal = s.track_file_changes();
-        let a = s.import_guides(&bundle(false), "Quiet Guide").unwrap();
+        let a = s.import_guides(&bundle(false), "MoonNotes Guide").unwrap();
         let changes = journal.take();
         assert!(changes.len() > 15 && changes.iter().all(|c| c.before.is_none() && c.after.is_some()), "{}", changes.len());
         s.list();
         s.apply_file_history(&changes, false).unwrap();
-        assert!(s.list().iter().all(|e| !e.meta.rel.starts_with("Quiet Guide")));
-        assert!(!root.join("Quiet Guide").fs_exists());
+        assert!(s.list().iter().all(|e| !e.meta.rel.starts_with("MoonNotes Guide")));
+        assert!(!root.join("MoonNotes Guide").fs_exists());
         s.apply_file_history(&changes, true).unwrap();
         let list = s.list();
         check_folder(&mut s, &list, &a, false, "guides");
         // Imported again after an undo: other ids, the trash's left alone.
         s.apply_file_history(&changes, false).unwrap();
-        let b = s.import_guides(&bundle(false), "Quiet Guide").unwrap();
+        let b = s.import_guides(&bundle(false), "MoonNotes Guide").unwrap();
         assert_ne!(a, b);
         let list = s.list();
         check_folder(&mut s, &list, &b, false, "guides");

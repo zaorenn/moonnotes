@@ -1,4 +1,4 @@
-//! The phone's Home Screen long press on Quiet's icon (iOS Quick Actions, Android App
+//! The phone's Home Screen long press on MoonNotes's icon (iOS Quick Actions, Android App
 //! Shortcuts): 新建文档, which opens a new document where 新建 would put it, its title
 //! taking the keyboard. The items are set from here at launch and whenever the language
 //! changes, so their words follow the app's own language (`tr`), not the system's.

@@ -26,9 +26,9 @@ PLACE = os.environ.get("PLACE", "place 1935 -300")
 
 
 def library(root, direction):
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(PREFS)
-    (root / ".quiet" / "settings.json").write_text(json.dumps({"home_sort": "title", "home_sort_dir": direction, "home_folders_first": False, "home_list": True}))
+    (root / ".moonnotes").mkdir(parents=True)
+    (root / ".moonnotes" / "preferences.json").write_text(PREFS)
+    (root / ".moonnotes" / "settings.json").write_text(json.dumps({"home_sort": "title", "home_sort_dir": direction, "home_folders_first": False, "home_list": True}))
     for f in ["项目", "阿里巴巴", "中国", "Zeta"]:
         (root / f).mkdir()
         (root / f / "说明.md").write_text("说明\n")

@@ -13,8 +13,8 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 
-const SETTINGS: &str = "quiet.settings";
-const WINDOW: &str = "quiet.window";
+const SETTINGS: &str = "moonnotes.settings";
+const WINDOW: &str = "moonnotes.window";
 /// The settings folder's files kept (text, all of them), and its themes.
 const NAMES: [&str; 4] = ["preferences.json", "shortcuts.json", "emoji.json", "settings.json"];
 const THEMES: &str = "themes";

@@ -1,5 +1,5 @@
-//! `quiet mcp --app`: its MCP side on stdio and its HTTP side (integrations/codex/PANEL.md) over real TCP,
-//! against a library in a temporary folder (`QUIET_MD_HOME`).
+//! `moonnotes mcp --app`: its MCP side on stdio and its HTTP side (integrations/codex/PANEL.md) over real TCP,
+//! against a library in a temporary folder (`MOONNOTES_HOME`).
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -30,12 +30,12 @@ impl App {
         fdl_core::objects::settle(&lib);
         let web = lib.join("web-build");
         std::fs::create_dir_all(&web).unwrap();
-        std::fs::write(web.join("quiet_md.js"), "export default 1").unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_quiet")).env("QUIET_NO_TELEMETRY", "1").env("QUIET_MD_HOME", &lib).env_remove("QUIET_MD_FOLDERS").env("QUIET_MD_OPEN_LOG", lib.join("open.log"))
+        std::fs::write(web.join("moonnotes.js"), "export default 1").unwrap();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_moonnotes")).env("MOONNOTES_NO_TELEMETRY", "1").env("MOONNOTES_HOME", &lib).env_remove("MOONNOTES_FOLDERS").env("MOONNOTES_OPEN_LOG", lib.join("open.log"))
             .args(["mcp", "--app", "--web"]).arg(&web).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let (input, output) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
         let mut app = App { child, input, output, origin: String::new(), token: String::new(), lib, n: 0 };
-        let page = app.rpc("resources/read", json!({ "uri": "ui://quiet/panel" }));
+        let page = app.rpc("resources/read", json!({ "uri": "ui://moonnotes/panel" }));
         let c = &page["result"]["contents"][0];
         app.origin = c["_meta"]["ui"]["csp"]["connectDomains"][0].as_str().unwrap().to_string();
         let html = c["text"].as_str().unwrap();
@@ -120,11 +120,11 @@ fn serves_the_panel_over_mcp() {
     assert!(init["result"]["capabilities"]["resources"].is_object());
     let tools = app.rpc("tools/list", json!({}));
     let names: Vec<&str> = tools["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["quiet", "quiet_run", "open_quiet", "open_in_quiet", "search_notes"]);
+    assert_eq!(names, ["moonnotes", "quiet_run", "open_quiet", "open_in_quiet", "search_notes"]);
     assert_eq!(tools["result"]["tools"][2]["_meta"]["openai/ui"]["entrypoints"][0]["type"], "thread");
     let listed = app.rpc("resources/list", json!({}));
     assert_eq!(listed["result"]["resources"][0]["mimeType"], "text/html;profile=mcp-app");
-    let page = app.rpc("resources/read", json!({ "uri": "ui://quiet/panel" }));
+    let page = app.rpc("resources/read", json!({ "uri": "ui://moonnotes/panel" }));
     assert_eq!(page["result"]["contents"][0]["_meta"]["openai/ui"]["preferredDisplayMode"], "fullscreen");
     assert_eq!(page["result"]["ttlMs"], 0, "the page names this process's port: not to be cached");
     // open_quiet tells the next boot what to show.
@@ -135,18 +135,18 @@ fn serves_the_panel_over_mcp() {
     let item = &found["result"]["structuredContent"]["items"][0];
     assert_eq!((item["type"].as_str(), item["name"].as_str()), (Some("resource_link"), Some("Plan")), "{found}");
     let uri = item["uri"].as_str().unwrap().to_string();
-    assert!(uri.starts_with("quiet://doc/"));
+    assert!(uri.starts_with("moonnotes://doc/"));
     let doc = app.rpc("resources/read", json!({ "uri": uri }));
     assert!(doc["result"]["contents"][0]["text"].as_str().unwrap().contains("Ship the panel."), "{doc}");
     assert!(app.rpc("tools/call", json!({ "name": "search_notes", "arguments": { "query": "" } }))["result"]["structuredContent"]["items"][0]["name"] == "Plan");
-    // open_in_quiet hands a quietmd:// link over (here: to the log).
+    // open_in_quiet hands a moonnotes:// link over (here: to the log).
     let shown = app.rpc("tools/call", json!({ "name": "open_in_quiet", "arguments": { "path": "Plan" } }));
     assert_eq!(shown["result"]["isError"], false, "{shown}");
-    assert!(std::fs::read_to_string(app.lib.join("open.log")).unwrap().starts_with("quietmd://"));
+    assert!(std::fs::read_to_string(app.lib.join("open.log")).unwrap().starts_with("moonnotes://"));
     // The app's tools through HTTP too.
     let r = post(&app, "/tool", &[("name", "search_notes")], br#"{"query":"goals"}"#);
     assert_eq!(r.status, 200);
-    assert!(serde_json::from_slice::<Value>(&r.body).unwrap()["structuredContent"]["items"][0]["uri"].as_str().unwrap().starts_with("quiet://doc/"));
+    assert!(serde_json::from_slice::<Value>(&r.body).unwrap()["structuredContent"]["items"][0]["uri"].as_str().unwrap().starts_with("moonnotes://doc/"));
 }
 
 #[test]
@@ -154,7 +154,7 @@ fn guards_every_route() {
     let app = App::start("guards");
     let ping = http(&app, "GET", "/ping", &[], None, b"", false);
     assert_eq!((ping.status, ping.body.as_slice()), (200, b"pong".as_slice()));
-    assert_eq!(http(&app, "GET", "/web/quiet_md.js", &[], None, b"", false).headers["content-type"], "text/javascript");
+    assert_eq!(http(&app, "GET", "/web/moonnotes.js", &[], None, b"", false).headers["content-type"], "text/javascript");
     assert_eq!(http(&app, "GET", "/web/../Plan.xml", &[], None, b"", false).status, 403);
     assert_eq!(http(&app, "GET", "/boot", &[], None, b"", false).status, 403, "no token");
     assert_eq!(http(&app, "GET", "/boot", &[("t", "0123")], None, b"", false).status, 403, "a wrong token");
@@ -264,11 +264,11 @@ fn locks_the_real_lock_file() {
     let app = std::sync::Arc::new(App::start("lock"));
     let (a, since, _) = boot(&app);
     let (b, _, _) = boot(&app);
-    // The server runs with QUIET_MD_HOME: its local data is that home's temporary one (`local_data_dir` there).
+    // The server runs with MOONNOTES_HOME: its local data is that home's temporary one (`local_data_dir` there).
     let home = app.lib.canonicalize().unwrap_or_else(|_| app.lib.clone());
-    let local = std::env::temp_dir().join("quiet-md-local").join("homes").join(fdl_core::store::library_key(&home));
+    let local = std::env::temp_dir().join("moonnotes-local").join("homes").join(fdl_core::store::library_key(&home));
     let real = local.join("locks").join(format!("panel-test-{}.lock", std::process::id()));
-    let p = format!("/tmp/quiet-md/locks/{}", real.file_name().unwrap().to_string_lossy());
+    let p = format!("/tmp/moonnotes/locks/{}", real.file_name().unwrap().to_string_lossy());
     std::fs::write(app.lib.join("before.txt"), "x").unwrap();
     let r = post(&app, "/fs/lock", &[("c", &a), ("p", &p), ("since", &since.to_string())], b"");
     assert_eq!(r.status, 200);

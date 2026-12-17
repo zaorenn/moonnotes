@@ -2,7 +2,7 @@
 
 状态：第一期方案已定（2026-11-22，见第 5 节），1b `merge3` 已实现（`crates/core/src/merge.rs`），其余未实现。范围由用户确定：第一期同时做 iCloud 文件夹同步和 Git 同步，先把方案讨论清楚再写代码。本稿用中文写，定稿后按仓库惯例译成英文。
 
-相关草案（都未提交）：移动端 `mobile.md`（worktree `mobile-plan-76ad65`，决策点 M5、M6 和这里的 D12、1a/1c/1d 直接相关）；主页与顶层文件夹 `workspaces.md`（worktree `workspace-model-a1ccf8`，见第 3.6 节）；#357 子文档（PR #360）；`quiet` CLI（分支 `worktree-feat-cli`，提交 `f93d9a5a`，未合进 main）。
+相关草案（都未提交）：移动端 `mobile.md`（worktree `mobile-plan-76ad65`，决策点 M5、M6 和这里的 D12、1a/1c/1d 直接相关）；主页与顶层文件夹 `workspaces.md`（worktree `workspace-model-a1ccf8`，见第 3.6 节）；#357 子文档（PR #360）；`moonnotes` CLI（分支 `worktree-feat-cli`，提交 `f93d9a5a`，未合进 main）。
 
 已定的前提（来自前面的讨论）：
 
@@ -15,8 +15,8 @@
 
 | 事实 | 位置 | 对同步的影响 |
 |---|---|---|
-| 整个库的元数据（id、置顶、星标、排序……）都在一个 `.quiet/index.json` 里 | `store.rs`、FORMAT.md | 两台设备各改一点，同步盘就会产生 `index 2.json`，一边的改动会丢 |
-| 写锁是 `.quiet/.lock` 上的 flock；拿到锁后重读 index，再改、再写回 | `Store::begin_write` | 只在同一台机器上有效。`.lock` 文件本身也会被同步 |
+| 整个库的元数据（id、置顶、星标、排序……）都在一个 `.moonnotes/index.json` 里 | `store.rs`、FORMAT.md | 两台设备各改一点，同步盘就会产生 `index 2.json`，一边的改动会丢 |
+| 写锁是 `.moonnotes/.lock` 上的 flock；拿到锁后重读 index，再改、再写回 | `Store::begin_write` | 只在同一台机器上有效。`.lock` 文件本身也会被同步 |
 | 文档重名时加后缀 ` 2`（`Store::free_name`） | `store.rs:1393` | 和 iCloud 冲突副本的命名一模一样，分不出来是谁生成的 |
 | 外部变化靠轮询：每 2 秒比较一次库的"形状"（`Store::shape_at`），当前打开的 Markdown 文档比较 mtime 和大小，编辑器干净时收下外部版本（`refresh_markdown`）；窗口重新激活时再整体扫描一次。CLI 分支把"收下外部版本"扩到 XML 文档（`refresh_external`），基准是内存里的 `Store::loaded` | `app.rs:463`、`app.rs:507-530` | 已经有"编辑器干净就静默重载"的雏形；编辑器有未保存改动时仍然只能等保存时报冲突，也没有合并 |
 | 保存时和打开时的磁盘内容比对，发现被别人改过就提示重新加载或另存一份 | ARCHITECTURE.md | 已经有"冲突时保住两份"的基本能力 |
@@ -27,7 +27,7 @@
 | 窗口尺寸、最近打开时间、本机文件已经存在本机应用数据里 | `store.rs` 的 local | 拆分"同步 / 本机"的模式已经有先例 |
 | 块 id 是 `BlockId(u64)`，解析时临时生成，不写进文件 | `model.rs:10` | 合并只能按内容对齐块 |
 | 数据表的数据存在库里的 SQLite 文件中（`.assets/<uuid>.sqlite`，或者独立的表格文件），用 `journal_mode=DELETE`，不用 WAL；保存时在原文件上开事务、只写改动的部分；每条记录有 `id` 主键，`_meta` 里有修改时间 | `table/mod.rs:35`、`table/sqlite.rs:53,80` | 二进制文件，没法按文本合并；见第 3.5 节 |
-| `quiet` CLI（独立 crate `crates/cli`，分支 `worktree-feat-cli`，未合进 main）用 `Store::open_for_tools` 打开库，文档、文件夹、改名、移动、回收站、数据表都调 `Store` 的方法；**不直接读写 `index.json` 和历史目录**。例外是插图：直接 `std::fs::copy` 进 `.assets/`（`library.rs:127`、`session.rs:645`）。写之前逐个比对磁盘内容，被改过就整批放弃（`session.rs:631`） | 该分支的 `crates/cli/src/`、`docs/design/CLI.md` | FORMAT 5 基本自动跟上；插图那两处要改走 `Store`/`vfs`，见第 4 节 1a |
+| `moonnotes` CLI（独立 crate `crates/cli`，分支 `worktree-feat-cli`，未合进 main）用 `Store::open_for_tools` 打开库，文档、文件夹、改名、移动、回收站、数据表都调 `Store` 的方法；**不直接读写 `index.json` 和历史目录**。例外是插图：直接 `std::fs::copy` 进 `.assets/`（`library.rs:127`、`session.rs:645`）。写之前逐个比对磁盘内容，被改过就整批放弃（`session.rs:631`） | 该分支的 `crates/cli/src/`、`docs/design/CLI.md` | FORMAT 5 基本自动跟上；插图那两处要改走 `Store`/`vfs`，见第 4 节 1a |
 
 用户 2026-11-22 定的：应用还在快速迭代期，单一 `index.json`、库里的 `.lock`、重名后缀 ` 2`、没有文件监听这四处都可以直接改，不必为了维持现状而绕路。方案按"直接改掉"来写；唯一要守住的是已有用户文档库的迁移（库里是真实数据，FORMAT 4 → 5 迁移必须可回滚）。
 
@@ -35,14 +35,14 @@
 
 ### 1.1 库放在哪
 
-- **第一期**：支持用户把库放在 iCloud 云盘里的任意位置，比如 `~/Library/Mobile Documents/com~apple~CloudDocs/Quiet.md`，或者打开了"桌面与文稿"同步的 `~/Documents/Quiet.md`。这条路不需要额外的签名权限，现在就有用户这么用，只是不安全。
+- **第一期**：支持用户把库放在 iCloud 云盘里的任意位置，比如 `~/Library/Mobile Documents/com~apple~CloudDocs/MoonNotes`，或者打开了"桌面与文稿"同步的 `~/Documents/MoonNotes`。这条路不需要额外的签名权限，现在就有用户这么用，只是不安全。
 - **为 iOS 铺路**：iOS 访问 iCloud 云盘里的文件夹有两种方式：
   - 一是用户在"文件"里选一个文件夹，app 保存一个带安全作用域的书签；
-  - 二是放在 app 自己的 iCloud 容器里（`iCloud~com~s1dashu~quietmd/Documents`，在"文件"App 里显示成 Quiet 文件夹）。
+  - 二是放在 app 自己的 iCloud 容器里（`iCloud~com~s1dashu~moonnotes/Documents`，在"文件"App 里显示成 MoonNotes 文件夹）。
 
   移动端草案（M5）推荐 iOS 默认用后者，未登录 iCloud 时退回本机沙盒，"打开其他文件夹"放到第二版。
-- **桌面端怎么接容器（和移动端对齐后的新思路，待实测）**：Mac 版是 Developer ID 签名、**没有沙盒**的 app，不用加 iCloud 权限，直接按路径打开 `~/Library/Mobile Documents/iCloud~com~s1dashu~quietmd/Documents` 就是一个普通文件夹，和"库放在 iCloud 云盘任意位置"走同一套代码。原来"先验证 Developer ID 能不能用容器"因此不再阻塞。要实测的是：
-  1. iOS 版建了容器以后，**Mac 上没装任何带这个容器权限的 app 时**，访达的 iCloud 云盘里是否照样出现 `Quiet` 文件夹、文件是否双向同步；
+- **桌面端怎么接容器（和移动端对齐后的新思路，待实测）**：Mac 版是 Developer ID 签名、**没有沙盒**的 app，不用加 iCloud 权限，直接按路径打开 `~/Library/Mobile Documents/iCloud~com~s1dashu~moonnotes/Documents` 就是一个普通文件夹，和"库放在 iCloud 云盘任意位置"走同一套代码。原来"先验证 Developer ID 能不能用容器"因此不再阻塞。要实测的是：
+  1. iOS 版建了容器以后，**Mac 上没装任何带这个容器权限的 app 时**，访达的 iCloud 云盘里是否照样出现 `MoonNotes` 文件夹、文件是否双向同步；
   2. 非沙盒进程按路径写进去的文件，iOS 上能否看到，`NSFileCoordinator` 和 `NSFileVersion` 在这个路径上是否照常工作；
   3. "优化 Mac 存储"打开时，容器里的文件是否同样会变成占位（按 1.2 处理）。
 
@@ -57,7 +57,7 @@
 | macOS 14+（基于 File Provider） | 文件名不变，但数据不在本地（dataless）。读取会阻塞，直到下载完 | 所有读取都放到后台线程（`store.rs:307` 已经注意到这一点）。读之前先查 `NSURLUbiquitousItemDownloadingStatusKey`，没下载就显示"下载中"，不要卡在读取上 |
 | Windows iCloud 客户端（Cloud Files API） | 文件名不变，带"仅在线"属性，读取时自动下载 | 同上，读取放后台。用 `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS` 判断。**需要在 sida-windows 上实测** |
 
-关键补充：**`.quiet/` 里的文件也会被"优化存储"清出本地。** 读设备元数据文件时如果遇到占位，先触发下载再合并，不能把读不到当成空。现在的 index 恢复逻辑会把"读不出来"当成损坏，这一点需要改。
+关键补充：**`.moonnotes/` 里的文件也会被"优化存储"清出本地。** 读设备元数据文件时如果遇到占位，先触发下载再合并，不能把读不到当成空。现在的 index 恢复逻辑会把"读不出来"当成损坏，这一点需要改。
 
 ### 1.3 冲突副本
 
@@ -78,37 +78,37 @@
   - 磁盘变了，编辑器也有未保存的改动：三方合并（基准、编辑器内容、磁盘内容）。
 - 合并防抖 1 秒。文件写到一半时 iCloud 会先写临时文件，所以只认 rename 完成后的那次事件。
 
-### 1.5 `.quiet/` 里哪些同步、哪些留在本机
+### 1.5 `.moonnotes/` 里哪些同步、哪些留在本机
 
 这张表 Git 也用同一份，Git 里没被同步的就写进 `.gitignore`。
 
 | 内容 | 现在的位置 | 方案 | 理由 |
 |---|---|---|---|
-| `format.json` | `.quiet/` | **同步** | 旧版本据此拒绝打开新格式的库 |
-| 元数据（原 `index.json`） | `.quiet/index.json` | **拆成 `.quiet/meta/<设备id>.json`，同步**；合并后的总视图作为缓存放本机 | 见第 3.3 节 |
-| `index.json.bak`、`*.corrupt-*` | `.quiet/` | 本机 | 恢复用的副本，只对本机有意义 |
-| `.lock` | `.quiet/.lock` | **挪到本机应用数据** `quiet-md/locks/<文件夹 key>.lock` | 见第 1.6 节 |
-| `settings.json` | `.quiet/` | **拆开**（按workspaces.md 2.1 的归类）：文件夹级的 `scroll_top`（按文档的阅读位置）、`history_limit`、`home_manual_initialized` 在 FORMAT 5 里**转进设备元数据**（阅读位置是对应文档条目的字段，另两项是保留条目 `_root` 的字段），随文件夹同步；主页视图、侧栏宽度、窗口状态挪到本机 `quiet-md/settings/` | 一个各设备都写的 `settings.json` 会像 `index.json` 一样冲突，阅读位置又写得很频繁 |
-| `preferences.json`、`emoji.json` | 默认库的 `.quiet/` | **挪到本机 `quiet-md/settings/`**（W4），第一期不同步 | 所有顶层文件夹平等，应用级设置不能寄放在某个顶层文件夹里。升级时从旧库复制一份，原件留给旧版本。见 D5 |
-| 文档主题、文档字体、自定义主题（`themes/`） | 默认库的 `.quiet/` | **文件夹级，留在 `<文件夹>/.quiet/`，随文件夹同步**（W21，用户 2026-11-22 定） | 和内容有关。读写只经过 `Store::root_look_at` / `save_root_look_at`（顶层文件夹第一步已做，暂存在 `.quiet/settings.json` 的 `look` 字段）；1a 把它换成设备元数据保留条目 `_root` 的字段（后写的生效）。自定义主题是 `.quiet/themes/` 里的普通文件，只新增、不改写（改一套主题等于存成一个新文件），所以不会冲突。以后另做文档级的自定义样式 |
-| `shortcuts.json` | 默认库的 `.quiet/` | **挪到本机 `quiet-md/settings/`**，第一期不同步 | 同上；Mac 和 PC 的快捷键本来就不一样 |
+| `format.json` | `.moonnotes/` | **同步** | 旧版本据此拒绝打开新格式的库 |
+| 元数据（原 `index.json`） | `.moonnotes/index.json` | **拆成 `.moonnotes/meta/<设备id>.json`，同步**；合并后的总视图作为缓存放本机 | 见第 3.3 节 |
+| `index.json.bak`、`*.corrupt-*` | `.moonnotes/` | 本机 | 恢复用的副本，只对本机有意义 |
+| `.lock` | `.moonnotes/.lock` | **挪到本机应用数据** `moonnotes/locks/<文件夹 key>.lock` | 见第 1.6 节 |
+| `settings.json` | `.moonnotes/` | **拆开**（按workspaces.md 2.1 的归类）：文件夹级的 `scroll_top`（按文档的阅读位置）、`history_limit`、`home_manual_initialized` 在 FORMAT 5 里**转进设备元数据**（阅读位置是对应文档条目的字段，另两项是保留条目 `_root` 的字段），随文件夹同步；主页视图、侧栏宽度、窗口状态挪到本机 `moonnotes/settings/` | 一个各设备都写的 `settings.json` 会像 `index.json` 一样冲突，阅读位置又写得很频繁 |
+| `preferences.json`、`emoji.json` | 默认库的 `.moonnotes/` | **挪到本机 `moonnotes/settings/`**（W4），第一期不同步 | 所有顶层文件夹平等，应用级设置不能寄放在某个顶层文件夹里。升级时从旧库复制一份，原件留给旧版本。见 D5 |
+| 文档主题、文档字体、自定义主题（`themes/`） | 默认库的 `.moonnotes/` | **文件夹级，留在 `<文件夹>/.moonnotes/`，随文件夹同步**（W21，用户 2026-11-22 定） | 和内容有关。读写只经过 `Store::root_look_at` / `save_root_look_at`（顶层文件夹第一步已做，暂存在 `.moonnotes/settings.json` 的 `look` 字段）；1a 把它换成设备元数据保留条目 `_root` 的字段（后写的生效）。自定义主题是 `.moonnotes/themes/` 里的普通文件，只新增、不改写（改一套主题等于存成一个新文件），所以不会冲突。以后另做文档级的自定义样式 |
+| `shortcuts.json` | 默认库的 `.moonnotes/` | **挪到本机 `moonnotes/settings/`**，第一期不同步 | 同上；Mac 和 PC 的快捷键本来就不一样 |
 | 缩略图 | `.assets/thumbs/` | **挪到本机缓存** | 能重新生成，同步只浪费流量，还会产生冲突 |
 | 数据表文件（`.sqlite`） | `.assets/` 或库里任意位置 | **同步**，但写入方式要改，冲突按行合并 | 见第 3.5 节 |
 | SQLite 事务期间的 `-journal` 文件 | 数据表文件旁边 | 不同步（Git 忽略；iCloud 下改成先写副本再替换，见 3.5，原文件旁不再出现它） | 只在事务期间存在，被同步出去只会添乱 |
-| CLI 设想中的"应用在线标记"（哪些文档开着、有没有未保存改动） | `CLI.md` 设想放 `.quiet/` | **本机应用数据** | 只描述本机进程的状态，同步出去会误导别的设备 |
-| 回收站 | `.quiet/trash/` | 文件同步；删除记录放进设备元数据（第 3.3 节） | 在一台设备上删了，另一台应该也在回收站里看到 |
-| 历史版本 | `.quiet/history/` | iCloud 模式下同步（见 D4）；Git 模式下忽略（见 D3） | 文件名本来就不会撞；Git 自己有完整历史 |
-| `before-folders-4/` | `.quiet/` | 维持现状（30 天后删除），不再新增 | 一次性的迁移备份 |
-| 同步基准快照 | 新增 | 本机应用数据 `quiet-md/sync/<文件夹 key>/` | 每台设备各自的共同祖先，见第 3.1 节 |
+| CLI 设想中的"应用在线标记"（哪些文档开着、有没有未保存改动） | `CLI.md` 设想放 `.moonnotes/` | **本机应用数据** | 只描述本机进程的状态，同步出去会误导别的设备 |
+| 回收站 | `.moonnotes/trash/` | 文件同步；删除记录放进设备元数据（第 3.3 节） | 在一台设备上删了，另一台应该也在回收站里看到 |
+| 历史版本 | `.moonnotes/history/` | iCloud 模式下同步（见 D4）；Git 模式下忽略（见 D3） | 文件名本来就不会撞；Git 自己有完整历史 |
+| `before-folders-4/` | `.moonnotes/` | 维持现状（30 天后删除），不再新增 | 一次性的迁移备份 |
+| 同步基准快照 | 新增 | 本机应用数据 `moonnotes/sync/<文件夹 key>/` | 每台设备各自的共同祖先，见第 3.1 节 |
 | 关机时的恢复副本 | 本机应用数据 | 维持现状 | 已经在本机 |
 
 ### 1.6 多台设备同时开着应用时怎么处理 `.lock`
 
 - flock 跨设备没用。另一台机器看到的只是一个被同步过来的空文件，锁不住，还会被同步来同步去。
 - 方案：
-  - 锁挪到本机应用数据，只保护**同一台机器上的多个进程**（应用的多个实例、`quiet` CLI）。现在支持同时开多个实例，这点保持不变。有了多个顶层文件夹主页以后，每个顶层文件夹一把锁，文件名用文件夹 key（见第 3.6 节）。
+  - 锁挪到本机应用数据，只保护**同一台机器上的多个进程**（应用的多个实例、`moonnotes` CLI）。现在支持同时开多个实例，这点保持不变。有了多个顶层文件夹主页以后，每个顶层文件夹一把锁，文件名用文件夹 key（见第 3.6 节）。
   - 跨设备不加锁。正确性靠两点保证：元数据每台设备只写自己的文件，所以不会有两台设备写同一个文件；正文靠三方合并。
-  - 迁移时删掉库里的 `.quiet/.lock`。
+  - 迁移时删掉库里的 `.moonnotes/.lock`。
 - 设备 id：首次运行时生成一个 UUID，存在本机应用数据里。同一台机器的多个实例、CLI、所有顶层文件夹共用它，由本机锁互斥。设备名用系统主机名，只用来在界面上显示"来自 iPad 的版本"。
 
 ### 1.7 其他要补的坑
@@ -138,7 +138,7 @@
 
 **a 的做法**：
 - 本地文件夹**不是 git 工作区**（没有 `.git`）。远端是一个普通的 GitHub 仓库，用户在别处 `git clone` 下来就是同一个文件夹。
-- 本机记录：`quiet-md/sync/<文件夹 key>/github.json` 记仓库、分支、上次同步到的 commit；基准快照（3.1）照用，存上次同步时每个文件的内容。
+- 本机记录：`moonnotes/sync/<文件夹 key>/github.json` 记仓库、分支、上次同步到的 commit；基准快照（3.1）照用，存上次同步时每个文件的内容。
 - **拉取**：先查远端分支的 head 变没变；变了就用 compare 接口（`上次 commit...head`）拿改动的文件列表，逐个取内容。新设备首次下载用 tarball 接口：gzip 用现有的 `miniz_oxide` 解，tar 格式很简单，自己读，约一百行。
 - **推送**：给本地改过的文件建 blob → 以上次的 tree 为底建新 tree → 建 commit（父提交 = 远端 head）→ 更新分支，`force=false`。这期间远端被别的设备推过，接口会拒绝：先拉取、合并，再推。
 - **合并全在本机**：基准 = 基准快照里上次同步时的内容，我方 = 磁盘，对方 = 远端最新内容，调同一个 `merge3`。所以 a 不需要 git 的合并驱动（2.6 只给 c 用）。
@@ -165,21 +165,21 @@
 由应用在库根目录写一段带标记的内容。用户自己写的规则保留，只替换标记之间的部分：
 
 ```gitignore
-# >>> Quiet.md（自动生成，请勿修改这一段）
-.quiet/.lock
-.quiet/index.json
-.quiet/index.json.bak
-.quiet/*.corrupt-*
-.quiet/settings.json
-.quiet/history/
-.quiet/history-trash/
-.quiet/before-folders-*/
+# >>> MoonNotes（自动生成，请勿修改这一段）
+.moonnotes/.lock
+.moonnotes/index.json
+.moonnotes/index.json.bak
+.moonnotes/*.corrupt-*
+.moonnotes/settings.json
+.moonnotes/history/
+.moonnotes/history-trash/
+.moonnotes/before-folders-*/
 .assets/thumbs/
 *.sqlite-journal
 *.tmp
 .DS_Store
 Thumbs.db
-# <<< Quiet.md
+# <<< MoonNotes
 ```
 
 FORMAT 5 以后，大部分本机文件已经不在库里了，这些规则主要是兼容旧布局。
@@ -197,20 +197,20 @@ FORMAT 5 以后，大部分本机文件已经不在库里了，这些规则主�
 
 **第一期的 a 模式在应用内合并**（见 2.1），不需要下面这些。下面是给以后的 c 模式（本机 git 仓库）和"用户自己在终端里 `git pull`"准备的：用 Git 的**自定义合并驱动**：
 
-- `.gitattributes`（入库）里写 `*.xml merge=quietmd` 和 `*.md merge=quietmd`；
-- `.git/config`（本机，由应用写入）里写 `merge.quietmd.driver = "<quiet_md 路径> --merge-driver %O %A %B %P"`。
+- `.gitattributes`（入库）里写 `*.xml merge=moonnotes` 和 `*.md merge=moonnotes`；
+- `.git/config`（本机，由应用写入）里写 `merge.moonnotes.driver = "<moonnotes 路径> --merge-driver %O %A %B %P"`。
 
 这样做的好处：
 
 - Git 会把**共同祖先 %O、我方 %A、对方 %B** 三个文件交给我们，共同祖先直接用 merge-base，不需要第 3.1 节的基准快照。
 - 用户在终端里 `git pull` 时也走同一套合并，结果和应用内完全一致。
 - 合并驱动就是第 3.2 节的 `merge3`。全部自动合并成功时写回 %A 并返回 0；有冲突时，我方版本写回 %A，对方版本另存为冲突副本文件（第 3.2 节），同样返回 0，让 merge 能完成，再由应用在界面上提示冲突。
-- 设备元数据文件按设备拆分后，正常情况下不会冲突：每台设备只改自己的文件。万一冲突（比如同一台设备的旧克隆），按字段时间戳合并，同样走合并驱动：`.quiet/meta/*.json merge=quietmd-meta`。
-- 数据表文件：`*.sqlite merge=quietmd-table`，按行合并（第 3.5 节）。再加 `*.sqlite diff=quietmd-table`，配合本机的 `diff.quietmd-table.textconv`，让 `git log -p` 和 `git diff` 显示成文本（每行一条记录），历史就看得懂了。
+- 设备元数据文件按设备拆分后，正常情况下不会冲突：每台设备只改自己的文件。万一冲突（比如同一台设备的旧克隆），按字段时间戳合并，同样走合并驱动：`.moonnotes/meta/*.json merge=moonnotes-meta`。
+- 数据表文件：`*.sqlite merge=moonnotes-table`，按行合并（第 3.5 节）。再加 `*.sqlite diff=moonnotes-table`，配合本机的 `diff.moonnotes-table.textconv`，让 `git log -p` 和 `git diff` 显示成文本（每行一条记录），历史就看得懂了。
 - 其他二进制文件冲突时（极少见，因为 UUID 命名），两份都保留，对方的版本加后缀另存。
 - 合并方式（c 模式）：**merge commit**，不用 rebase，不改写已经推上去的提交。a 模式是线性历史（2.1）。
 
-如果系统里的 `quiet_md` 路径变了（比如更新后应用被移动），每次启动时重写 `.git/config` 里的驱动路径。
+如果系统里的 `moonnotes` 路径变了（比如更新后应用被移动），每次启动时重写 `.git/config` 里的驱动路径。
 
 ### 2.7 用户已经有自己的仓库时
 
@@ -219,13 +219,13 @@ FORMAT 5 以后，大部分本机文件已经不在库里了，这些规则主�
 - 本地是空的（新设备）：把远端下载下来；
 - 两边都有内容：默认「下载到一个新文件夹」，作为一个新的顶层文件夹打开，最安全；另一个选项是「合并两边」，同名但内容不同的文件都生成冲突副本，不丢任何一边。
 
-只上传 Quiet 管理的文件（D10），规则同下。
+只上传 MoonNotes 管理的文件（D10），规则同下。
 
 **c 模式**（以后的高级选项，本机已有 git 仓库）：
 - 用户选的库目录**本身就是仓库根目录**：直接用，不 `git init`，用当前分支和它的 upstream。没有 upstream 就让用户选一个 remote 或分支。
 - 库目录在**仓库的子目录**里（比如整个 dotfiles 仓库的一部分）：所有 git 操作都加 pathspec 限定在库目录里，提交时只包含库里的改动。
-- **只 `git add` Quiet 管理的文件**：按应用唯一的文件类型白名单（`shown.rs`）：文件夹列出的文档（`.xml`、`.md`/`.markdown`/`.mdown`/`.mdx`、`.excalidraw`、`.sqlite`）和页面里显示的附件（图片、PDF，在 `.assets/` 里或任何普通文件夹里，比如 Obsidian 库的 `attachments/`）、需要同步的 `.quiet/` 文件，以及 Obsidian 库的 `.obsidian/app.json`（附件放哪、`![[…]]` 在整个库里找图都靠它）。跳过隐藏文件夹和永远不放笔记的文件夹（`node_modules` 等，`shown::skips_name`）。用户放在库里的其他东西（`.obsidian/` 其余部分、代码、配置）不碰，避免替用户提交不想提交的内容（决策点 D10；2026-12-08 起附件不再只限 `.assets/`）。
-- 开启 Git 同步时，如果工作区已经有未提交的改动，先给出说明并请用户确认：要么由我们提交一次"开始用 Quiet 同步"，要么让用户自己先处理。
+- **只 `git add` MoonNotes 管理的文件**：按应用唯一的文件类型白名单（`shown.rs`）：文件夹列出的文档（`.xml`、`.md`/`.markdown`/`.mdown`/`.mdx`、`.excalidraw`、`.sqlite`）和页面里显示的附件（图片、PDF，在 `.assets/` 里或任何普通文件夹里，比如 Obsidian 库的 `attachments/`）、需要同步的 `.moonnotes/` 文件，以及 Obsidian 库的 `.obsidian/app.json`（附件放哪、`![[…]]` 在整个库里找图都靠它）。跳过隐藏文件夹和永远不放笔记的文件夹（`node_modules` 等，`shown::skips_name`）。用户放在库里的其他东西（`.obsidian/` 其余部分、代码、配置）不碰，避免替用户提交不想提交的内容（决策点 D10；2026-12-08 起附件不再只限 `.assets/`）。
+- 开启 Git 同步时，如果工作区已经有未提交的改动，先给出说明并请用户确认：要么由我们提交一次"开始用 MoonNotes 同步"，要么让用户自己先处理。
 - 不改用户的 hooks、分支保护和签名设置；commit 签名照用户的 git 配置走。
 - 从零开始：可以 `git init` 加填 remote URL，也可以从已有的远端克隆一个库下来（新设备加入时）。
 
@@ -247,7 +247,7 @@ FORMAT 5 以后，大部分本机文件已经不在库里了，这些规则主�
 
 ### 3.1 基准快照（iCloud 没有共同祖先）
 
-- 存在**本机应用数据** `quiet-md/sync/<文件夹 key>/`，不同步，每台设备各存一份：
+- 存在**本机应用数据** `moonnotes/sync/<文件夹 key>/`，不同步，每台设备各存一份：
   - `bases/<hash>`：按内容哈希存的正文，相同内容只存一份；
   - `state.json`：`{ "<NFC 相对路径>": { "hash": "<hash>", "size": 1234, "mtime": 1763800000 } }`，记的是本机最后一次**读到**或**写下**这个文件时的内容。
   - 哈希用 git 的 blob SHA-1（`sha1("blob <长度>\0" + 内容)`，即 `git hash-object` 的结果，`sync_base::blob_sha`）：和 GitHub tree 里的 blob sha 一致，GitHub 模式不用下载就能比较本地和远端的文件。
@@ -305,7 +305,7 @@ GitHub 模式（`remote::engine`，合并用 `DocMerger` 调 `merge_file`）的�
 
 ### 3.3 元数据按设备拆分的文件格式
 
-每台设备只写自己的文件。FORMAT 5 是一个文件 `.quiet/meta/<设备id>.json`（下例）；FORMAT 6 是一个目录 `.quiet/meta/<设备id>/`：`device.json`（下例的 `device` 部分）加 64 个分片 `00.json` … `3f.json`，每个分片的结构就是下例的 `items` 部分（`{ "v": 1, "items": … }`）。条目放在哪个分片：条目 id（UTF-8）的 SHA-1 首字节取低 6 位（`& 0x3f`），所有设备算得一样。写入只重写含有变化条目的分片，读取合并所有设备的所有分片，只重读变了的分片。开发期 FORMAT 6 的单文件打开时由各设备自己转成分片，原文件留作 `<设备id>.json.single`，30 天后由每日清理删掉；开发期的 `<设备id>.json.bak` 在转换时一并删掉（细节见 [FORMAT.md](../FORMAT.md)）。
+每台设备只写自己的文件。FORMAT 5 是一个文件 `.moonnotes/meta/<设备id>.json`（下例）；FORMAT 6 是一个目录 `.moonnotes/meta/<设备id>/`：`device.json`（下例的 `device` 部分）加 64 个分片 `00.json` … `3f.json`，每个分片的结构就是下例的 `items` 部分（`{ "v": 1, "items": … }`）。条目放在哪个分片：条目 id（UTF-8）的 SHA-1 首字节取低 6 位（`& 0x3f`），所有设备算得一样。写入只重写含有变化条目的分片，读取合并所有设备的所有分片，只重读变了的分片。开发期 FORMAT 6 的单文件打开时由各设备自己转成分片，原文件留作 `<设备id>.json.single`，30 天后由每日清理删掉；开发期的 `<设备id>.json.bak` 在转换时一并删掉（细节见 [FORMAT.md](../FORMAT.md)）。
 
 ```json
 {
@@ -411,14 +411,14 @@ GitHub 模式（`remote::engine`，合并用 `DocMerger` 调 `merge_file`）的�
 
 顶层文件夹草案（workspaces.md）（`workspaces.md`）把"一个文档库"改成"侧栏上挂着的一组顶层文件夹，每个顶层文件夹一个 `Store`"。用户 2026-11-22 定了两条（W2、W4），同步这边因此简化：
 
-- **每个顶层文件夹都有自己的 `.quiet/`**（W2）：用户打开的普通文件夹里也直接生成 `.quiet/`，不再有"库数据放本机的干净的文件夹"。所以原来的 D17（干净的文件夹开同步前先"升级"、本机那份用什么格式）**作废**，同步这边也不再区分"同步文件 / 同步元数据"两层：元数据本来就在文件夹里，跟着文件夹走。
-- **同步按顶层文件夹开，开同步不需要额外的迁移步骤。** 每个顶层文件夹自己选同步方式（不同步 / iCloud / Git），自己的 `.quiet/meta/<设备id>.json`、自己的基准快照目录（`quiet-md/sync/<文件夹 key>/`）、自己的本机锁。设备 id 全局一份，所有顶层文件夹共用。D13（同一个库不能同时开 iCloud 和 Git）按顶层文件夹判断：一个顶层文件夹在 iCloud 里、另一个顶层文件夹是 git 仓库，互不影响。
-- **新打开的文件夹直接按当前格式（FORMAT 5）建 `.quiet/`**，不经过迁移。带旧格式 `.quiet/` 的文件夹（以前的 Quiet 库）走 FORMAT 4 → 5 迁移，先征得同意（W11）；库在同步盘上时同样先问。
-- **文件夹是 git 仓库、但没在 Quiet 里开 Git 同步时**：`.quiet/` 会作为未跟踪的文件出现在 `git status` 里。不自动修改 `.gitignore`；第一次打开这个仓库时给一句提示"Quiet 的数据存在 .quiet/ 里"，带一个「加入 .gitignore」按钮，用户点了才按 2.4 写入那一段（只忽略本机那部分，元数据照样可以提交）。开了 Git 同步就按 2.4 自动写。（和主页会话对齐，2026-11-22）
-- **全局设置挪到本机 `quiet-md/settings/`**（W4：所有顶层文件夹地位平等，最初建的文件夹也能移除，设置不能再寄放在某个顶层文件夹里）：偏好、快捷键、主题、表情，以及主页视图、侧栏宽度、版本保留数这类应用级界面状态。按文档记的阅读位置留在各自顶层文件夹的 `.quiet/` 里。跨设备同步设置见 D5：第一期不同步；以后的做法**不能重新引入特殊顶层文件夹**（比如"设置所在的顶层文件夹不能移除"）。
+- **每个顶层文件夹都有自己的 `.moonnotes/`**（W2）：用户打开的普通文件夹里也直接生成 `.moonnotes/`，不再有"库数据放本机的干净的文件夹"。所以原来的 D17（干净的文件夹开同步前先"升级"、本机那份用什么格式）**作废**，同步这边也不再区分"同步文件 / 同步元数据"两层：元数据本来就在文件夹里，跟着文件夹走。
+- **同步按顶层文件夹开，开同步不需要额外的迁移步骤。** 每个顶层文件夹自己选同步方式（不同步 / iCloud / Git），自己的 `.moonnotes/meta/<设备id>.json`、自己的基准快照目录（`moonnotes/sync/<文件夹 key>/`）、自己的本机锁。设备 id 全局一份，所有顶层文件夹共用。D13（同一个库不能同时开 iCloud 和 Git）按顶层文件夹判断：一个顶层文件夹在 iCloud 里、另一个顶层文件夹是 git 仓库，互不影响。
+- **新打开的文件夹直接按当前格式（FORMAT 5）建 `.moonnotes/`**，不经过迁移。带旧格式 `.moonnotes/` 的文件夹（以前的 MoonNotes 库）走 FORMAT 4 → 5 迁移，先征得同意（W11）；库在同步盘上时同样先问。
+- **文件夹是 git 仓库、但没在 MoonNotes 里开 Git 同步时**：`.moonnotes/` 会作为未跟踪的文件出现在 `git status` 里。不自动修改 `.gitignore`；第一次打开这个仓库时给一句提示"MoonNotes 的数据存在 .moonnotes/ 里"，带一个「加入 .gitignore」按钮，用户点了才按 2.4 写入那一段（只忽略本机那部分，元数据照样可以提交）。开了 Git 同步就按 2.4 自动写。（和主页会话对齐，2026-11-22）
+- **全局设置挪到本机 `moonnotes/settings/`**（W4：所有顶层文件夹地位平等，最初建的文件夹也能移除，设置不能再寄放在某个顶层文件夹里）：偏好、快捷键、主题、表情，以及主页视图、侧栏宽度、版本保留数这类应用级界面状态。按文档记的阅读位置留在各自顶层文件夹的 `.moonnotes/` 里。跨设备同步设置见 D5：第一期不同步；以后的做法**不能重新引入特殊顶层文件夹**（比如"设置所在的顶层文件夹不能移除"）。
 - **文件夹 key**：本机 `folders.json` 里每个顶层文件夹的随机 UUID，添加顶层文件夹时生成，**改名、移动都不变**；每台设备各自生成，不写进文件夹里的文件。锁 `locks/<文件夹 key>.lock`、基准快照 `sync/<文件夹 key>/` 都用它。不用路径算出的 `library_key`，因为顶层文件夹可以在侧栏里改名（W5，改名就是改磁盘上的文件夹名），key 一变基准就丢，会触发没必要的合并。旧的解析缓存和恢复目录按 `library_key` 命名，升级时改一次名。
 - **整个顶层文件夹被改名或移动**（W5，workspaces.md 2.11）：基准快照 `state.json` 存的是文件夹内相对路径，文件夹 key 又不变，所以只要找到新位置，基准照样能用，不会触发合并。要处理的只是"找到新位置"：本机改名时主页直接更新路径；别的设备上（顶层文件夹在 iCloud 里被改名）监听会看到根目录消失，macOS 先用 bookmark 解析新位置，解析到就重新挂监听、整体比对一次；解析不到就按主页的规则显示"找不到"。Git：`.git` 跟着文件夹走，不受影响；顶层文件夹是仓库子目录时会产生一次整目录 rename，提交时用 `git add -A <旧路径> <新路径>`，pathspec 跟着更新。这一条放进 1c（监听层），不是 1d 独有。接口由主页提供（`workspace.rs`）：`relocate(key, new_path)` 更新路径并发出"顶层文件夹路径变了"事件，应用内改名也发同一个事件；`resolve_bookmark(key)` 在 macOS/iOS 上解析当前位置，失效返回"不可用"。1c 只接这一个事件。
-- **id**：顶层文件夹实现里跨文件夹的 id 不加任何前缀（应用内新建的是 UUID，跨文件夹不会撞）。会撞的只有两种：整个文件夹连同 `.quiet/` 被复制了一份，以及 3.3 里"外部文件的 id = 相对路径的哈希"在两个顶层文件夹里遇到同一个相对路径。为了让路径哈希 id 在各设备上算得一样、又不在顶层文件夹之间撞，**路径哈希改成"库 id + 相对路径"的哈希**：每个顶层文件夹第一次建 `.quiet/` 时生成一个库 id，写进 `.quiet/format.json` 的 `id` 字段，随文件夹同步（顶层文件夹第一步已做：`Store::library_id()`、`renew_library_id()`，旧库打开时补上）。剩下的整夹复制，由主页的 `Store::rekey` 处理：后打开的那个顶层文件夹换一个新的库 id，并给撞号的 UUID 条目换新 id。设备元数据里存的都是这种文件夹内 id。文件夹 key（本机 `folders.json` 的 UUID）另作他用，只给本机数据命名（锁、基准快照、解析缓存），从不写进文件夹里的文件。（和主页会话对齐，2026-11-22）
+- **id**：顶层文件夹实现里跨文件夹的 id 不加任何前缀（应用内新建的是 UUID，跨文件夹不会撞）。会撞的只有两种：整个文件夹连同 `.moonnotes/` 被复制了一份，以及 3.3 里"外部文件的 id = 相对路径的哈希"在两个顶层文件夹里遇到同一个相对路径。为了让路径哈希 id 在各设备上算得一样、又不在顶层文件夹之间撞，**路径哈希改成"库 id + 相对路径"的哈希**：每个顶层文件夹第一次建 `.moonnotes/` 时生成一个库 id，写进 `.moonnotes/format.json` 的 `id` 字段，随文件夹同步（顶层文件夹第一步已做：`Store::library_id()`、`renew_library_id()`，旧库打开时补上）。剩下的整夹复制，由主页的 `Store::rekey` 处理：后打开的那个顶层文件夹换一个新的库 id，并给撞号的 UUID 条目换新 id。设备元数据里存的都是这种文件夹内 id。文件夹 key（本机 `folders.json` 的 UUID）另作他用，只给本机数据命名（锁、基准快照、解析缓存），从不写进文件夹里的文件。（和主页会话对齐，2026-11-22）
 - **顶层文件夹列表只在本机**（`folders.json` 等），不同步：A 电脑打开的文件夹不会出现在 B 电脑上。
 - **iOS 第一版只有一个顶层文件夹**（M5：放在 iCloud 容器里）。桌面上把同一个容器路径作为一个顶层文件夹打开，就是和 iPhone/iPad 共用的那一份；其他顶层文件夹只在各自那台电脑上显示，文案要写清楚。
 - **CLI**：路径从主页算起（第一段是顶层文件夹名，见 CLI.md），元数据写进那个顶层文件夹的 `meta/<设备id>.json`。
@@ -429,22 +429,22 @@ GitHub 模式（`remote::engine`，合并用 `DocMerger` 调 `merge_file`）的�
 
 | 步骤 | 内容 | 共用 |
 |---|---|---|
-| 1a 基础 | FORMAT 5：元数据按设备拆分（3.3）、锁和缩略图等挪回本机（1.5、1.6）、设备 id；重名后缀改成 ` (2)`；附件一律用 UUID 命名；数据表改为先写副本再替换（3.5）。**依赖：`quiet` CLI 要一起改**，见下文 | iCloud 和 Git 都用 |
+| 1a 基础 | FORMAT 5：元数据按设备拆分（3.3）、锁和缩略图等挪回本机（1.5、1.6）、设备 id；重名后缀改成 ` (2)`；附件一律用 UUID 命名；数据表改为先写副本再替换（3.5）。**依赖：`moonnotes` CLI 要一起改**，见下文 | iCloud 和 Git 都用 |
 | 1b 合并 | `fdl_core::merge3`（3.2）和数据表的按行合并（3.5），都加 fuzz 测试；冲突副本、横幅、对比视图（复用历史预览）；数据表的冲突单元格列表 | iCloud 和 Git 都用 |
 | 1c 监听 | 文件监听（轮询降为兜底）、外部改动后静默重载（在现有 `refresh_external` 上扩展）、编辑中被改时合并；基准快照（3.1）；iOS 进入后台时立即保存 | 主要给 iCloud 用，Git pull 之后的重载也用到；iOS 必须 |
 | 1d iCloud | **Apple 平台（macOS 和 iOS 共用）**：写入走 `NSFileCoordinator`，处理 `NSFileVersion` 冲突，占位文件主动下载；识别冲突副本；新建库或"设置 › 文档库"里可以选"移到 iCloud 云盘（和 iPhone/iPad 共用）"（容器路径，取决于 D12 实测）；在 sida-windows 上实测 Windows iCloud 客户端 | iCloud；Apple 部分 iOS 必须 |
 | 1e GitHub | `SyncRemote` trait 和 GitHub API 后端（2.1）、「登录 GitHub」（设备码、钥匙串）、选或新建仓库、自动拉取 / 合并 / 推送、首次同步的三种情况（2.7）、`.gitignore`、大文件提示、状态显示 | 仅 GitHub |
 
-**1a 和 `quiet` CLI 的关系**（CLI 是独立 crate `crates/cli`，提交在分支 `worktree-feat-cli` 的 `f93d9a5a`，还没合进 main；方案见那边的 `docs/design/CLI.md`。下面几条已按该分支代码核对）：
+**1a 和 `moonnotes` CLI 的关系**（CLI 是独立 crate `crates/cli`，提交在分支 `worktree-feat-cli` 的 `f93d9a5a`，还没合进 main；方案见那边的 `docs/design/CLI.md`。下面几条已按该分支代码核对）：
 
 - CLI 和应用在同一台机器上，算**同一台设备**：共用本机设备 id 和本机写锁（挪到本机应用数据以后，CLI 用同一个路径）。它写入的元数据进当前设备的 `meta/<设备id>.json`。
-- CLI 用 `Store::open_for_tools` 打开库（和 `open_at` 的区别只是不处理崩溃恢复副本），文档、新建、改名、移动、回收站、数据表都调 `Store` 的方法，**没有直接读写 `index.json` 或历史目录的代码**；它给 agent 的 skill 里也写明"不要碰 `.quiet/`"。所以 FORMAT 5 换成按设备拆分以后它会自动跟上。
+- CLI 用 `Store::open_for_tools` 打开库（和 `open_at` 的区别只是不处理崩溃恢复副本），文档、新建、改名、移动、回收站、数据表都调 `Store` 的方法，**没有直接读写 `index.json` 或历史目录的代码**；它给 agent 的 skill 里也写明"不要碰 `.moonnotes/`"。所以 FORMAT 5 换成按设备拆分以后它会自动跟上。
 - 要改的只有插图：它把图片直接 `std::fs::copy` 进 `.assets/`（`library.rs:127`、`session.rs:645`），绕过了 `vfs`，在 Apple 平台上也就绕过了 `NSFileCoordinator`。1a 里给 `Store` 加一个"复制附件进库"的方法（UUID 命名，见 2.5），CLI 改调它。
 - CLI 写之前已经逐个比对磁盘内容，被别人改过就整批放弃、提示重读（`session.rs:631`）。这和三方合并不冲突：CLI 是一次性的批处理，放弃重来比合并更安全，第一期维持。
 - CLI 分支把应用的"编辑器干净时收下外部版本"从 Markdown 扩到了 XML 文档（`refresh_external`）。1c 在这个基础上做，所以 **CLI 最好先于 1c 合进 main**。
 - **基准快照**：CLI 保存成功后，同样要更新本机基准快照（第 3.1 节）。这一步放在 `Store` 的保存路径里，CLI 和应用就自动一致；否则应用会把 CLI 的写入误当成"别的设备改的"，触发一次没必要的合并。
 - CLI 现在用"块内容指纹"做 ref，和 D7（稳定块 id 以后做）一致，这一期不用改。
-- CLI 方案里设想的"应用在线标记"要放在本机应用数据里，不要放 `.quiet/`（见 1.5 的表）。
+- CLI 方案里设想的"应用在线标记"要放在本机应用数据里，不要放 `.moonnotes/`（见 1.5 的表）。
 
 **D8 牵涉的两件在做的事**：
 
@@ -471,7 +471,7 @@ Git 依赖的 1a 和 1b 都是共用的，Git 部分在 1d 进行的同时就可
 **最小可用版本（第一期发布）**：1a–1e 全部做完，但不包括：逐块挑选界面、块内文字合并、稳定块 id、桌面端的 iCloud 权限（D12 实测通过的话桌面端只按路径打开容器，不需要权限）、系统 git 的高级模式（c）和合并驱动、非 GitHub 的 git 远端、Git LFS、iOS。
 
 **验证**：
-- 用 `QUIET_MD_HOME` 指向两个临时库，脚本模拟两台设备交替编辑同一组文件，覆盖第 3.4 节表格里的每种情况；
+- 用 `MOONNOTES_HOME` 指向两个临时库，脚本模拟两台设备交替编辑同一组文件，覆盖第 3.4 节表格里的每种情况；
 - GitHub 后端：`SyncRemote` 先用一个内存里的假远端跑完整的两设备脚本；再用一个专门的测试仓库在真 GitHub 上跑一轮（注意速率限制）；
 - iCloud 在两台真机（Mac 加 sida-windows）上手工测一轮。
 
@@ -483,21 +483,21 @@ Git 依赖的 1a 和 1b 都是共用的，Git 部分在 1d 进行的同时就可
 |---|---|---|
 | D1 | Git 用什么实现 | **第一期直接调 GitHub API**（2.1 的 a，HTTP 走系统 curl，几乎不加依赖），后端放在 `SyncRemote` trait 后面；系统 git 以后作为「高级：使用本机 git 仓库」；gix 实测 +8.2 MB 且不能 push，等它能 push 再评估 |
 | D2 | 认证 | **第一期就做「登录 GitHub」**：GitHub App + OAuth 设备码，token 存系统钥匙串；PAT 作高级选项 |
-| D3 | Git 模式下 `.quiet/history/` | **不上传**，GitHub 上有完整历史；以后让版本抽屉也能读 GitHub 的提交历史 |
-| D4 | iCloud 模式下 `.quiet/history/` | **同步**（文件名不会撞，有 200MiB 上限） |
-| D5 | 设置要不要同步 | **按"文件夹自包含"拆成三类**（归类表见 workspaces.md 2.1）：**文件夹级**（元数据、回收站、历史，以及阅读位置、版本保留数等）在 `<文件夹>/.quiet/`，随文件夹同步，原 `settings.json` 里的文件夹级字段在 FORMAT 5 转进设备元数据，每个字段后写的生效；**应用级**（偏好、快捷键、表情、主页视图、侧栏宽度、窗口状态）在本机 `quiet-md/settings/`，第一期不同步，提供导出 / 导入；**本机·按顶层文件夹**（最近打开、解析缓存、恢复副本、锁、基准快照）在 `quiet-md/roots/<文件夹 key>/`。文档主题、文档字体、自定义主题**归文件夹级**（W21，用户 2026-11-22 定），以后另做文档级的自定义样式 |
+| D3 | Git 模式下 `.moonnotes/history/` | **不上传**，GitHub 上有完整历史；以后让版本抽屉也能读 GitHub 的提交历史 |
+| D4 | iCloud 模式下 `.moonnotes/history/` | **同步**（文件名不会撞，有 200MiB 上限） |
+| D5 | 设置要不要同步 | **按"文件夹自包含"拆成三类**（归类表见 workspaces.md 2.1）：**文件夹级**（元数据、回收站、历史，以及阅读位置、版本保留数等）在 `<文件夹>/.moonnotes/`，随文件夹同步，原 `settings.json` 里的文件夹级字段在 FORMAT 5 转进设备元数据，每个字段后写的生效；**应用级**（偏好、快捷键、表情、主页视图、侧栏宽度、窗口状态）在本机 `moonnotes/settings/`，第一期不同步，提供导出 / 导入；**本机·按顶层文件夹**（最近打开、解析缓存、恢复副本、锁、基准快照）在 `moonnotes/roots/<文件夹 key>/`。文档主题、文档字体、自定义主题**归文件夹级**（W21，用户 2026-11-22 定），以后另做文档级的自定义样式 |
 | D6 | 第一期的冲突界面 | **冲突副本 + 横幅 + 对比**，逐块挑选放第二期 |
 | D7 | 稳定块 id | **以后做**（3.4） |
 | D8 | 重名后缀 | **改成 ` (2)`**，等 #361（#358 的修复）合并后做 |
 | D9 | 提交频率 | **停顿 60 秒 + 切换文档或退出时**，外加手动「立即同步」 |
-| D10 | 上传哪些文件 | **只上传 Quiet 管理的文件** |
+| D10 | 上传哪些文件 | **只上传 MoonNotes 管理的文件** |
 | D11 | 先后 | **基础 → iCloud → Git**，各线并行：1b 先做（不碰 Store），1a 等顶层文件夹第一步合入 |
 | D12 | iCloud 库放哪 | **iOS 用 app 的 iCloud 容器；桌面端任意文件夹，加一键「移到 iCloud 云盘（和 iPhone/iPad 共用）」，Mac 直接按路径打开容器**。待实测（1.1 的三项） |
 | D13 | 同一个顶层文件夹同时开 iCloud 和 GitHub | **第一期禁止，按顶层文件夹判断**。a 模式本地没有 `.git`，原来"`.git` 在 iCloud 里会坏"的风险没了，但两条同步通道同时改同一份文件，冲突会加倍、也解释不清。提示时给一键二选一，不让用户自己挪文件夹 |
 | D14 | 段内按字合并 | **第一期不做**，同一段两边都改就是冲突 |
 | D15 | 合并方式 | **a 模式是线性历史**（每次同步一个 commit，父提交是远端最新，不改写已推送的提交）；以后的 c 模式用 merge commit |
 | D16 | 数据表 | **按行三方合并**，写入改为先写副本再替换；看不懂的结构退回整文件后写者胜 + 冲突副本 |
-| ~~D17~~ | ~~干净的文件夹怎么开同步~~ | 作废（W2：每个顶层文件夹都有 `.quiet/`） |
+| ~~D17~~ | ~~干净的文件夹怎么开同步~~ | 作废（W2：每个顶层文件夹都有 `.moonnotes/`） |
 
 ### 5.1 按"配置越少越好"复查
 
@@ -513,4 +513,4 @@ Git 依赖的 1a 和 1b 都是共用的，Git 部分在 1d 进行的同时就可
 | 数据表冲突 | 表格上方横幅，逐个查看，一键采用对方的值 | 不另存整表副本 |
 | 设置 | 不用管 | 文件夹级设置跟着文件夹走；应用级设置换电脑时用一次导出 / 导入 |
 
-需要用户（我们）做的准备：在 GitHub 上注册 Quiet 的 GitHub App（2.2）；D12 的三项实测；Windows iCloud 客户端实测（1.2、1.3）。前两项的逐步说明见 [sync-setup.md](sync-setup.md)。
+需要用户（我们）做的准备：在 GitHub 上注册 MoonNotes 的 GitHub App（2.2）；D12 的三项实测；Windows iCloud 客户端实测（1.2、1.3）。前两项的逐步说明见 [sync-setup.md](sync-setup.md)。

@@ -141,7 +141,7 @@ pub fn fields(g: &mut Gallery, w: &mut Window, cx: &mut Cx) -> Div {
         .child(item("Label + Field", lab("文档标题", field_in(&g.inputs.rename, w, cx).into_any_element()).w(px(220.))));
     let group = FieldGroup::new().w(px(260.))
         .child(div().flex().flex_col().gap(px(gg.label_gap)).child(Label::new("名称")).child(Field::new("fg0").child(t("周报"))))
-        .child(div().flex().flex_col().gap(px(gg.label_gap)).child(Label::new("地址").invalid(true)).child(Field::new("fg1").invalid(true).child(t("quiet.md/"))).child(FieldError::new("地址不能以 / 结尾")));
+        .child(div().flex().flex_col().gap(px(gg.label_gap)).child(Label::new("地址").invalid(true)).child(Field::new("fg1").invalid(true).child(t("MoonNotes/"))).child(FieldError::new("地址不能以 / 结尾")));
     let still = row()
         .child(item("空", Field::new("f0").w(px(220.)).child(faint("请输入标题"))))
         .child(item("有值", Field::new("f1").w(px(220.)).child(t("Reading log"))))
@@ -456,7 +456,7 @@ fn sample(which: usize) -> Toast {
         3 => Toast::new(ToastTone::Success, "已复制「周报」到「工作」").description("原文件夹保持原样"),
         4 => Toast::new(ToastTone::Success, "已删除「周报」").action("撤销", |_, _| {}),
         5 => Toast::new(ToastTone::Info, LONG),
-        7 => Toast::new(ToastTone::Info, "Quiet 0.2.7 已准备好，重启即可更新").action("立即重启", |_, _| {}).cancel("稍后", |_, _| {}).lasting(),
+        7 => Toast::new(ToastTone::Info, "MoonNotes 0.2.7 已准备好，重启即可更新").action("立即重启", |_, _| {}).cancel("稍后", |_, _| {}).lasting(),
         _ => Toast::new(ToastTone::Info, "正在同步 3 个文件").description("点左上角的 × 可以先关掉").close_button(),
     }
 }

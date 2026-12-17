@@ -491,7 +491,7 @@ pub fn app_link(s: &str) -> Option<String> {
     (!rest.is_empty() && !rest.chars().any(|c| c.is_control() || c.is_whitespace())).then_some(lower)
 }
 
-/// A link out of Quiet that is not a web page and may be kept in a page: a file or folder on this
+/// A link out of MoonNotes that is not a web page and may be kept in a page: a file or folder on this
 /// computer, or another app's link that isn't refused (`REFUSED_SCHEMES`).
 pub fn outside_link(s: &str) -> bool {
     path_link(s) || app_link(s).is_some_and(|scheme| !REFUSED_SCHEMES.contains(&scheme.as_str()))

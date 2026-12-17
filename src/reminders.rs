@@ -18,7 +18,7 @@ pub fn start(cx: &mut App) {
     cx.set_global(Started);
     cx.spawn(async |cx: &mut AsyncApp| {
         let mut last = crate::time::now_ms() as i64;
-        // What is still to come, as the windows last showed it: with every window closed (Quiet
+        // What is still to come, as the windows last showed it: with every window closed (MoonNotes
         // left in the tray, or after ⌘W on a Mac) nothing else says what falls due.
         let mut ahead: Vec<Due> = vec![];
         loop {

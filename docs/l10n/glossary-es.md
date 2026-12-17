@@ -1,6 +1,6 @@
 # Spanish (es) glossary
 
-Reference for translating Quiet's interface into Spanish (`src/l10n/es.rs`). Add new entries the way this table does. Sources, in order of priority: the Spanish macOS system UI (menus, Finder, Trash, Settings), then Notion, Obsidian and Lark in Spanish, and Microsoft Word / Windows for Windows-only strings (e.g. *Explorador de archivos*). The variety is neutral Spanish that leans on Apple's es-ES wording (*Ajustes*, *ordenador*, *vídeo*, *Cuenta atrás*).
+Reference for translating MoonNotes's interface into Spanish (`src/l10n/es.rs`). Add new entries the way this table does. Sources, in order of priority: the Spanish macOS system UI (menus, Finder, Trash, Settings), then Notion, Obsidian and Lark in Spanish, and Microsoft Word / Windows for Windows-only strings (e.g. *Explorador de archivos*). The variety is neutral Spanish that leans on Apple's es-ES wording (*Ajustes*, *ordenador*, *vídeo*, *Cuenta atrás*).
 
 ## Conventions
 
@@ -18,17 +18,17 @@ Reference for translating Quiet's interface into Spanish (`src/l10n/es.rs`). Add
 | Keys | *Intro* (Enter/Return), *Retroceso* (Backspace), *Esc*, *Espacio*, *Tab*. Keep ⌘⇧⌥⌃ and Ctrl+Shift+M exactly as in the source. |
 | Units | Countdown labels: *días / horas / min / seg*. Relative time: *hace {} min*, *hace {} h*. |
 | Dates | Day before month: `{d}/{mo}/{y}`, `{d}/{mo}`, `{vm}/{vy}`. Weekdays: *lun mar mié jue vie sáb dom* (short) and *lunes … domingo* (full). |
-| Product | **Quiet** (never Quiet.md). The CLI is `quiet` (lowercase). Keep `.quiet`, `.gitignore`, `.assets`, Markdown, DocxXML, CSV, YAML front matter, iCloud Drive, SiYuan and Obsidian as they are. |
+| Product | **MoonNotes** (never MoonNotes). The CLI is `moonnotes` (lowercase). Keep `.moonnotes`, `.gitignore`, `.assets`, Markdown, DocxXML, CSV, YAML front matter, iCloud Drive, SiYuan and Obsidian as they are. |
 | Length | Menu items and buttons stay short. Prefer *Activar / salir de pantalla completa* over longer paraphrases. |
 
 ## macOS menus and system terms
 
 | 中文 | English | Español |
 |---|---|---|
-| 关于 Quiet | About Quiet | Acerca de Quiet |
+| 关于 MoonNotes | About MoonNotes | Acerca de MoonNotes |
 | 设置… | Settings… | Ajustes… |
-| 服务 / 隐藏 Quiet / 隐藏其他 / 全部显示 | Services / Hide / Hide Others / Show All | Servicios / Ocultar Quiet / Ocultar otros / Mostrar todo |
-| 退出 Quiet | Quit Quiet | Salir de Quiet |
+| 服务 / 隐藏 MoonNotes / 隐藏其他 / 全部显示 | Services / Hide / Hide Others / Show All | Servicios / Ocultar MoonNotes / Ocultar otros / Mostrar todo |
+| 退出 MoonNotes | Quit MoonNotes | Salir de MoonNotes |
 | 文件 / 编辑 / 显示 (menu) / 窗口 / 帮助 | File / Edit / View / Window / Help | Archivo / Edición / Visualización / Ventana / Ayuda |
 | 撤销 / 重做 | Undo / Redo | Deshacer / Rehacer |
 | 剪切 / 拷贝(复制) / 粘贴 | Cut / Copy / Paste | Cortar / Copiar / Pegar |
@@ -168,7 +168,7 @@ Reference for translating Quiet's interface into Spanish (`src/l10n/es.rs`). Add
 |---|---|---|
 | 检查更新 | check for updates | buscar actualizaciones |
 | 下载 / 安装 / 重启以更新 | download / install / restart to update | descargar / instalar / reiniciar para actualizar |
-| 已是最新版本 | up to date | Quiet está actualizado |
+| 已是最新版本 | up to date | MoonNotes está actualizado |
 | 同步 | sync | sincronizar / sincronización |
 | 通用 / 外观 / 界面 | General / Appearance / Interface | General / Apariencia / Interfaz |
 | 跟随系统 / 浅色 / 深色 | System / Light / Dark | Sistema / Claro / Oscuro |

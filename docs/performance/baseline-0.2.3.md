@@ -4,7 +4,7 @@ The same harness and machine as [baseline-0.1.14-0.2.1.md](baseline-0.1.14-0.2.1
 
 | Item | Value |
 |---|---|
-| v0.2.3 | The shipped arm64 binary (`quiet-md-0.2.3-macos-arm64.zip`, sha256 `752f2a982c01…`) |
+| v0.2.3 | The shipped arm64 binary (`moonnotes-0.2.3-macos-arm64.zip`, sha256 `752f2a982c01…`) |
 | v0.2.1, v0.2.0 | Built from their tags with the shipped profile (`cargo build --profile dist --locked`) |
 | Bundles | Copies of the shipped bundle with their own bundle ids and ad-hoc signatures (`mkbundle.sh`) |
 | Runs | Builds alternate run by run. 5 runs for the 15,000-note launches and the 50 MB file, 4 for the rest. |
@@ -67,7 +67,7 @@ The recheck was inconclusive:
 - At 03:25, 0.2.3 drew `open-normal` normally (392 and 446 ms), while a build of main (`f2cf62e1` plus later commits) drew nothing in two runs.
 - From about 03:30, no build drew any frame in any scenario: 0.2.1 too, and the guides too. The display was no longer refreshing for the test windows, like the locked screen in the 2026-12-02 harness notes.
 
-**Open:** whether a window that is not activated waits for an input before its first frame when it opens a note. The harness blocks activation; opening from the Finder activates the app, a `quiet open` from a terminal may not. Recheck with the screen awake, and if it holds, bisect 0.2.1..0.2.3.
+**Open:** whether a window that is not activated waits for an input before its first frame when it opens a note. The harness blocks activation; opening from the Finder activates the app, a `moonnotes open` from a terminal may not. Recheck with the screen awake, and if it holds, bisect 0.2.1..0.2.3.
 
 ## Memory
 

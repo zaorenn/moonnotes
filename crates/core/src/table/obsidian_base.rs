@@ -1,8 +1,8 @@
 //! Obsidian Bases (`.base`, #498): a query over a vault's notes by their properties, shown as
-//! table or card views. Quiet's 文件夹表 (`folder`) is the same idea over one folder, so a base
+//! table or card views. MoonNotes's 文件夹表 (`folder`) is the same idea over one folder, so a base
 //! reads as the folder table of the folder it picks (`file.inFolder("X")` / `file.folder == "X"`,
 //! or the base's own folder), its views as the base has them:
-//! - `table` and `cards` views → 表格视图 (Quiet has no card view of a folder);
+//! - `table` and `cards` views → 表格视图 (MoonNotes has no card view of a folder);
 //! - `order` → the columns in that order, the rest hidden; `sort` → 排序; `groupBy` → 分组;
 //! - `filters` (`and` / `or`, global and the view's) → 筛选: `==`, `!=`, `>`, `>=`, `<`, `<=`,
 //!   `.contains(…)`, `.isEmpty()` (and `!…`), `file.hasTag(…)` on a property or the title.
@@ -124,7 +124,7 @@ fn negate(op: FilterOp) -> Option<FilterOp> {
 
 enum Cond_ { Folder(String), Is((String, FilterOp, String)) }
 
-/// One condition of a base, as Quiet can say it.
+/// One condition of a base, as MoonNotes can say it.
 fn cond(s: &str) -> Option<Cond_> {
     let s = s.trim();
     let (neg, s) = match s.strip_prefix('!') { Some(r) => (true, r.trim()), None => (false, s) };

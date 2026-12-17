@@ -1,4 +1,4 @@
-"""Fluent Emoji (Microsoft, MIT) as Quiet's emoji: a shaping font and its pictures.
+"""Fluent Emoji (Microsoft, MIT) as MoonNotes's emoji: a shaping font and its pictures.
 
     python3 -m venv /tmp/fe && /tmp/fe/bin/pip install fonttools pillow
     git clone --filter=blob:none --no-checkout --depth 1 https://github.com/microsoft/fluentui-emoji <repo>

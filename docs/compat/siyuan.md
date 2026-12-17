@@ -1,6 +1,6 @@
 # 思源笔记
 
-> 初稿（2026-12-02），2026-12-06 数据库改为导成数据表。导入是单向的：读思源数据，写成 Quiet 的 DocxXML 文档，不写回 `.sy`。原数据不动。
+> 初稿（2026-12-02），2026-12-06 数据库改为导成数据表。导入是单向的：读思源数据，写成 MoonNotes 的 DocxXML 文档，不写回 `.sy`。原数据不动。
 
 ## 输入
 
@@ -11,7 +11,7 @@
 | 思源导出的 Markdown | 走 Markdown 导入，先清理 `{: …}`、`((id "文字"))`、`#tag#`、`{{SELECT}}` | `siyuan/markdown.rs`、`src/transfer.rs:187` | `siyuan_markdown_becomes_plain_markdown`、`other_markdown_is_left_alone` |
 | 自动发现 `~/SiYuan`、`workspace.json` | 有 | `src/import_sources.rs:115-125` | — |
 | 拖入：工作空间、笔记本文件夹、`.sy.zip` 拖到文件夹页空白处、文件夹卡片、侧栏文件夹 | 走思源导入（单个拖入时） | `src/transfer.rs` `import_paths_then`、`src/folder_card.rs` `FileDrop`、`src/sidebar_drop.rs` | 手测脚本（见下） |
-| CLI `quiet import <路径>` | 与 GUI 同一套导入，JSON 报告含 `tables`、`table_losses` | `crates/cli/src/library.rs` `import_any` | `parity::imports_folders_and_siyuan` |
+| CLI `moonnotes import <路径>` | 与 GUI 同一套导入，JSON 报告含 `tables`、`table_losses` | `crates/cli/src/library.rs` `import_any` | `parity::imports_folders_and_siyuan` |
 
 ## 块与特性
 
@@ -30,12 +30,12 @@
 | 音视频、附件 | 导入转换 | 附件卡片，文件复制到 `.assets/files/` | `:791` | `images_and_attachments_are_copied` |
 | 图片（宽度、对齐、标题） | 导入转换（无损） | 复制到 `.assets` | `:872` | 同上 |
 | 块引用 `((id))` → 文档 / 标题 | 导入转换 | 文档提及 / `doc#标题` 链接 | `:920`、`:985` | `references_to_documents_headings_and_blocks` |
-| 块引用 → 普通块 | 降级 | 链到所在文档（Quiet 暂无块级链接），记入报告 | 同上 | 同上 |
+| 块引用 → 普通块 | 降级 | 链到所在文档（MoonNotes 暂无块级链接），记入报告 | 同上 | 同上 |
 | 嵌入块 `{{…}}` 按 ID | 降级 | 静态复制（最多 3 层） | `:808` | `embeds_copy_their_blocks_or_keep_their_query` |
 | 嵌入块按 SQL 查询 | 降级 | 说明行 + SQL 代码块 | `:808` | 同上 |
 | 标签 `#x#` | 降级 | 文字 `#x`（与 Obsidian 一样无标签功能） | `:914` | `inline_marks` |
 | 行内标记：粗斜下划删、代码、行内公式 | 导入转换（无损） | — | `:895-925` | `inline_marks` |
-| 高亮 `mark`、文字/背景颜色、块颜色 | 导入转换 | 映射到 Quiet 调色板 | `:350`、`:599`、`:906` | `colors_map_to_the_palette` |
+| 高亮 `mark`、文字/背景颜色、块颜色 | 导入转换 | 映射到 MoonNotes 调色板 | `:350`、`:599`、`:906` | `colors_map_to_the_palette` |
 | kbd、上下标、其他行内 HTML、自定义表情、PDF 标注引用 | 降级 | 行内代码或文字 | `:895-925` | `inline_marks` |
 | 行内备注 memo | 降级 | 文字后加灰色「（备注）」 | — | `inline_marks` |
 | 属性视图数据库（`storage/av/*.json`） | 导入转换 | **数据表**：有关联的数据库合成一个 `.sqlite`，放在第一个显示它的文档所在笔记本文件夹；原位置嵌入对应的表和视图（`custom-sy-av-view`）。做不成文件时退回静态表格 | `siyuan/table.rs`、`mod.rs` `data_tables` | `the_fixture_workspace_imports_exactly_as_expected`、`table::tests::*` |
@@ -60,9 +60,9 @@
 ## 主要缺口
 
 1. 数据库：画廊视图、条件着色、混合筛选组还没有对应做法（数据表侧加了再接）。
-2. 块引用到普通块只能链到文档 → 需要 Quiet 的块级链接（`block_ref.rs` 现状待核）。
+2. 块引用到普通块只能链到文档 → 需要 MoonNotes 的块级链接（`block_ref.rs` 现状待核）。
 3. 嵌入块是静态复制 → 有块级嵌入后改为活引用。
-4. 标签 → 等 Quiet 有标签。
+4. 标签 → 等 MoonNotes 有标签。
 5. 闪卡、模板不导入（产品上是否需要待定）。
 
 ## 反馈

@@ -55,16 +55,16 @@ pub fn drive_name(id: &str) -> String {
     }
 }
 
-/// Under a folder another service keeps in sync already (RC, 2026-12-06): who, and what Quiet's
+/// Under a folder another service keeps in sync already (RC, 2026-12-06): who, and what MoonNotes's
 /// sync adds or doubles; the person chooses, nothing is stopped.
 pub fn drive_note(id: &str, on: bool) -> String {
     let n = drive_name(id);
     match (id == "icloud", on) {
-        (true, false) if !crate::cloud::phones_shown() => crate::localized_format!("这个文件夹在{}里，已经在你的苹果设备之间同步。只在苹果设备上用，可以不开 Quiet 同步；要在 Windows 或网页上用，再打开。", "This folder is in {}, so your Apple devices already keep it in sync. If you only use Apple devices, you can leave Quiet sync off; turn it on to use it on Windows or the web.", n),
-        (true, false) => crate::localized_format!("这个文件夹在{}里，已经在你的苹果设备之间同步。只在苹果设备上用，可以不开 Quiet 同步；要在 Windows、安卓或网页上用，再打开。", "This folder is in {}, so your Apple devices already keep it in sync. If you only use Apple devices, you can leave Quiet sync off; turn it on to use it on Windows, Android or the web.", n),
-        (false, false) if !crate::cloud::phones_shown() => crate::localized_format!("这个文件夹已经由 {} 同步。只在装了 {} 的电脑上用，可以不开 Quiet 同步；要在网页上用，再打开。", "{} already keeps this folder in sync. If you only use it on computers with {}, you can leave Quiet sync off; turn it on to use it on the web.", n, n),
-        (false, false) => crate::localized_format!("这个文件夹已经由 {} 同步。只在装了 {} 的电脑上用，可以不开 Quiet 同步；要在手机或网页上用，再打开。", "{} already keeps this folder in sync. If you only use it on computers with {}, you can leave Quiet sync off; turn it on to use it on your phone or the web.", n, n),
-        (_, true) => crate::localized_format!("这个文件夹也由 {} 同步，云端会各存一份。同一篇在两台设备上同时改时，Quiet 会合并，{} 可能另存一份冲突副本。", "{} also keeps this folder in sync, so there are two copies in the cloud. If the same note changes on two devices at once, Quiet merges it, and {} may keep a conflict copy.", n, n),
+        (true, false) if !crate::cloud::phones_shown() => crate::localized_format!("这个文件夹在{}里，已经在你的苹果设备之间同步。只在苹果设备上用，可以不开 MoonNotes 同步；要在 Windows 或网页上用，再打开。", "This folder is in {}, so your Apple devices already keep it in sync. If you only use Apple devices, you can leave MoonNotes sync off; turn it on to use it on Windows or the web.", n),
+        (true, false) => crate::localized_format!("这个文件夹在{}里，已经在你的苹果设备之间同步。只在苹果设备上用，可以不开 MoonNotes 同步；要在 Windows、安卓或网页上用，再打开。", "This folder is in {}, so your Apple devices already keep it in sync. If you only use Apple devices, you can leave MoonNotes sync off; turn it on to use it on Windows, Android or the web.", n),
+        (false, false) if !crate::cloud::phones_shown() => crate::localized_format!("这个文件夹已经由 {} 同步。只在装了 {} 的电脑上用，可以不开 MoonNotes 同步；要在网页上用，再打开。", "{} already keeps this folder in sync. If you only use it on computers with {}, you can leave MoonNotes sync off; turn it on to use it on the web.", n, n),
+        (false, false) => crate::localized_format!("这个文件夹已经由 {} 同步。只在装了 {} 的电脑上用，可以不开 MoonNotes 同步；要在手机或网页上用，再打开。", "{} already keeps this folder in sync. If you only use it on computers with {}, you can leave MoonNotes sync off; turn it on to use it on your phone or the web.", n, n),
+        (_, true) => crate::localized_format!("这个文件夹也由 {} 同步，云端会各存一份。同一篇在两台设备上同时改时，MoonNotes 会合并，{} 可能另存一份冲突副本。", "{} also keeps this folder in sync, so there are two copies in the cloud. If the same note changes on two devices at once, MoonNotes merges it, and {} may keep a conflict copy.", n, n),
     }
 }
 
@@ -84,7 +84,7 @@ pub fn page(s: &CloudStatus, view: View, on: &OnAct, local: Option<Local>, input
     if super::own::choosing(s) { return body.child(super::own::setup(s, on, inputs)) }
     if let Some(srv) = &s.server {
         return match &s.account {
-            // the home as with Quiet's service, the server's card for the account's, no 登录方式
+            // the home as with MoonNotes's service, the server's card for the account's, no 登录方式
             AccountState::SignedIn { .. } => match view.sub {
                 None => body.children(match &s.setup { Some(Setup::Keep { link, app_link }) => Some(super::own::keep_notice(link, app_link, on)), _ => None }).children(alerts(s, on)).child(super::own::server_card(s, srv, on)).child(folders(s, view, on, local)).child(links_of(s, on, true)).child(super::own::footer(on)),
                 Some(Sub::SignIns | Sub::Devices) => body.child(devices_of(&s.devices, on, true)),
@@ -148,7 +148,7 @@ pub fn alerts(s: &CloudStatus, on: &OnAct) -> Vec<AnyElement> {
     // offline: what to try (the proxy, a domain of one's own for workers.dev), once for all the folders
     if s.folders.iter().any(|f| matches!(f.state, SyncState::Offline)) {
         let field = !web() && !cfg!(target_os = "ios");
-        let text = match &s.server { Some(srv) => own_unreachable_text(&super::own::host(&srv.base), "", field), None => unreachable_text("unreachable:quiet:", field).unwrap_or_default() };
+        let text = match &s.server { Some(srv) => own_unreachable_text(&super::own::host(&srv.base), "", field), None => unreachable_text("unreachable:moonnotes:", field).unwrap_or_default() };
         out.push(Notice::new(text).title(tr("暂时连不上云端", "Can’t reach the cloud right now")).into_any_element());
     }
     let full_named = s.folders.iter().any(|f| matches!(f.state, SyncState::Attention(Reason::QuotaFull)));
@@ -207,7 +207,7 @@ fn links_of(s: &CloudStatus, on: &OnAct, own: bool) -> Div {
     let devices = if s.devices.is_empty() { String::new() } else { crate::localized_count!(s.devices.len(), "{} 台", "{}", "{}", s.devices.len()) };
     let mut rows: Vec<(Sub, String, Option<AnyElement>)> = vec![(Sub::SignIns, ways.join(tr("、", ", ")), None), (Sub::Devices, devices, None), (Sub::Export, export, None)];
     if own { rows.remove(0); }
-    // the one quiet word on end-to-end encryption, with its lock (cloud-e2ee.md §15)
+    // the one moonnotes word on end-to-end encryption, with its lock (cloud-e2ee.md §15)
     if s.e2ee.on { let (lock, note) = super::e2ee::note(&s.e2ee); rows.insert(rows.len() - 1, (Sub::Encryption, note, lock)) }
     let g = geo();
     let n = rows.len();
@@ -250,27 +250,27 @@ pub fn signed_out(error: Option<&str>, on: &OnAct) -> Card {
         .child(Button::link("sync-own-entry").sized(ButtonSize::Sm).label(tr("用你自己的 Cloudflare 账号免费同步", "Sync free through your own Cloudflare account")).on_click(send(on, Act::UseOwn)))));
     let Some(e) = error else { return card };
     let text = if e == fdl_core::remote::cloud::api::CLOSED_BETA {
-        tr("Quiet 云同步正在封闭测试，这个账号还不在测试名单里。可以换一个账号登录。", "Quiet sync is in a closed beta, and this account isn't on the list yet. You can sign in with another account.").to_string()
+        tr("MoonNotes 云同步正在封闭测试，这个账号还不在测试名单里。可以换一个账号登录。", "MoonNotes sync is in a closed beta, and this account isn't on the list yet. You can sign in with another account.").to_string()
     } else { unreachable_text(e, !web() && !cfg!(target_os = "ios")).unwrap_or_else(|| format!("{}{e}", tr("没能登录：", "Couldn’t sign in: "))) };
     card.child(div().w_full().max_w(px(420.)).child(Notice::new(text)))
 }
 
-/// `unreachable:google:…` / `unreachable:quiet:…` (`cloud::auth`): which server couldn't be reached
+/// `unreachable:google:…` / `unreachable:moonnotes:…` (`cloud::auth`): which server couldn't be reached
 /// and what to try (`field`: 网络代理 is under 设置 › 网络与隐私), then what was said (`oauth2.googleapis.com: http://127.0.0.1:7890: …`).
 pub fn unreachable_text(e: &str, field: bool) -> Option<String> {
     let rest = e.strip_prefix("unreachable:")?;
     let (who, said) = rest.split_once(':').unwrap_or((rest, ""));
     let text = match (who == "google", field) {
-        (true, true) => tr("连不上 Google 的登录服务器。浏览器能打开 Google 而 Quiet 不行，多半是代理只对浏览器生效：请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再登录一次。", "Couldn’t reach Google’s sign-in servers. If your browser can open Google but Quiet can’t, your proxy probably applies to the browser only: enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then sign in again."),
+        (true, true) => tr("连不上 Google 的登录服务器。浏览器能打开 Google 而 MoonNotes 不行，多半是代理只对浏览器生效：请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再登录一次。", "Couldn’t reach Google’s sign-in servers. If your browser can open Google but MoonNotes can’t, your proxy probably applies to the browser only: enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then sign in again."),
         (true, false) => tr("连不上 Google 的登录服务器。如果用了代理，请打开代理软件的 TUN 模式，再登录一次。", "Couldn’t reach Google’s sign-in servers. If you use a proxy, turn on its TUN mode, then sign in again."),
-        (false, true) => tr("连不上 Quiet 的服务器（api.quiet.md）。请检查网络；如果用了代理，请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach Quiet’s server (api.quiet.md). Check your connection; if you use a proxy, enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then try again."),
-        (false, false) => tr("连不上 Quiet 的服务器（api.quiet.md）。请检查网络；如果用了代理，请打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach Quiet’s server (api.quiet.md). Check your connection; if you use a proxy, turn on its TUN mode, then try again."),
+        (false, true) => tr("连不上 MoonNotes 的服务器（moonnotes.invalid）。请检查网络；如果用了代理，请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach MoonNotes’s server (moonnotes.invalid). Check your connection; if you use a proxy, enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then try again."),
+        (false, false) => tr("连不上 MoonNotes 的服务器（moonnotes.invalid）。请检查网络；如果用了代理，请打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach MoonNotes’s server (moonnotes.invalid). Check your connection; if you use a proxy, turn on its TUN mode, then try again."),
     };
     Some(if said.trim().is_empty() { text.to_string() } else { format!("{text}\n{}", said.trim()) })
 }
 
 /// A server of one's own that couldn't be reached (`host`, what was said: `timeout: connect`): what to try, as
-/// for api.quiet.md (`field`: 网络代理 is under 设置 › 网络与隐私), and for a workers.dev address, that a domain
+/// for moonnotes.invalid (`field`: 网络代理 is under 设置 › 网络与隐私), and for a workers.dev address, that a domain
 /// of one's own reaches where workers.dev doesn't (mainland China; a self-hosted report, 2026-12-12).
 pub fn own_unreachable_text(host: &str, said: &str, field: bool) -> String {
     let mut text = if field { crate::localized_format!("连不上你自己的服务器（{}）。请检查网络；如果用了代理，请在 设置 › 网络与隐私 ›「网络代理」填代理软件的地址（如 127.0.0.1:7890），或打开代理软件的 TUN 模式，再试一次。", "Couldn’t reach your own server ({}). Check your connection; if you use a proxy, enter your proxy app’s address under Settings › Network & Privacy › Proxy (such as 127.0.0.1:7890), or turn on its TUN mode, then try again.", host) }
@@ -284,7 +284,7 @@ pub fn own_unreachable_text(host: &str, said: &str, field: bool) -> String {
 pub fn signing_in(on: &OnAct) -> Card {
     hero(Spinner::new(22.).id("sync-signing-in").color(color::foreground()).into_any_element(),
         tr("请在浏览器中完成登录", "Finish signing in in your browser"),
-        tr("登录完成后回到这里，会自动继续。", "Come back here when you’re done; Quiet carries on by itself."),
+        tr("登录完成后回到这里，会自动继续。", "Come back here when you’re done; MoonNotes carries on by itself."),
         vec![Button::outline("sync-cancel").label(tr("取消", "Cancel")).on_click(send(on, Act::CancelSignIn)).into_any_element()])
 }
 
@@ -347,7 +347,7 @@ pub fn added_text(provider: &str) -> String {
 /// Why a way to sign in wasn't added: `in_use`, `has_one`, `signed_out`, `failed`, or the service's words.
 pub fn link_error_text(code: &str) -> String {
     match code {
-        "in_use" => tr("这个账号已经用来登录另一个有文件夹的 Quiet 账号，不能合到这里。可以先用它登录那个账号，删掉那里的文件夹或注销它，再回来添加。", "That account already signs in to another Quiet account that has folders, so it can’t join this one. Sign in with it, remove that account’s folders or delete it, then add it here.").to_string(),
+        "in_use" => tr("这个账号已经用来登录另一个有文件夹的 MoonNotes 账号，不能合到这里。可以先用它登录那个账号，删掉那里的文件夹或注销它，再回来添加。", "That account already signs in to another MoonNotes account that has folders, so it can’t join this one. Sign in with it, remove that account’s folders or delete it, then add it here.").to_string(),
         "has_one" => tr("这个账号已经有一个同类的登录方式，先移除它再添加。", "This account already has a sign-in of that kind. Remove it first, then add the new one.").to_string(),
         "signed_out" => tr("登录已失效，请重新登录后再添加。", "You’re signed out. Sign in again, then add it.").to_string(),
         "failed" => tr("没能添加登录方式，请再试一次。", "Couldn’t add the sign-in. Please try again.").to_string(),
@@ -405,7 +405,7 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
     } else {
         Button::outline(SharedString::from(format!("{id}-on"))).sized(ButtonSize::Sm).label(tr("同步", "Sync")).on_click(send(on, Act::Toggle(f.key.clone(), true))).into_any_element()
     });
-    // where it is and, for a folder another service keeps in sync, what Quiet's sync adds or doubles
+    // where it is and, for a folder another service keeps in sync, what MoonNotes's sync adds or doubles
     let tip: Option<String> = match (&place, drive) {
         (Some(p), Some(d)) => Some(format!("{p}\n{}", drive_note(d, synced))),
         (Some(p), None) => Some(p.clone()),
@@ -435,7 +435,7 @@ pub fn folder_row(f: &FolderSync, signed_in: bool, on: &OnAct, place: Option<Str
             .child(Progress::new(p).id(SharedString::from(format!("{id}-progress"))).w_full())))
 }
 
-/// The web client (app.quiet.md): the folders are copies kept in this browser, not this computer's.
+/// The web client (moonnotes.invalid): the folders are copies kept in this browser, not this computer's.
 fn web() -> bool { crate::cloud::web_client() }
 
 /// iOS: the folders are this phone's or tablet's, a 设备 rather than a 电脑.
@@ -495,7 +495,7 @@ pub fn devices(list: &[Session], on: &OnAct) -> Div { devices_of(list, on, false
 /// [`devices`], for a server of one's own (`own`): 已连接的设备, each one 移除.
 pub fn devices_of(list: &[Session], on: &OnAct, own: bool) -> Div {
     let mut rows: Vec<AnyElement> = list.iter().map(|d| {
-        let kind = match d.kind.as_str() { "app" => tr("Quiet 应用", "Quiet app"), "cli" => tr("命令行", "Command line"), "web" => tr("网页", "Web"), k => k };
+        let kind = match d.kind.as_str() { "app" => tr("MoonNotes 应用", "MoonNotes app"), "cli" => tr("命令行", "Command line"), "web" => tr("网页", "Web"), k => k };
         let name = if d.device_name.is_empty() { kind.to_string() } else { d.device_name.clone() };
         let used = if d.current { if web() { tr("这个浏览器", "This browser") } else if phone_like() { tr("这台设备", "This device") } else { tr("这台电脑", "This computer") }.to_string() } else { crate::localized_format!("上次使用 {}", "Last used {}", ago(d.last_seen)) };
         let desc = [kind.to_string(), d.app_version.clone(), used].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
@@ -575,7 +575,7 @@ impl Workspace {
         super::space::set_open_menu(self.pref_menu.as_ref().map(|m| m.id().clone()));
         // Not on iOS either: a phone's folders are the account's, added and removed in the cloud (no path, no 添加…).
         let local = (!web() && !crate::cloud::sync_first()).then(|| self.local_folders(cx));
-        // A made-up status (`QUIET_CLOUD_FAKE`) lends its states to this computer's folders, in
+        // A made-up status (`MOONNOTES_CLOUD_FAKE`) lends its states to this computer's folders, in
         // order, so a harness run shows each one's place and ⋯ too.
         if cx.global::<Cloud>().fake && let Some(l) = &local {
             let mut s = Cloud::status(cx).clone();
@@ -629,7 +629,7 @@ pub fn conflicts(s: &CloudStatus, on: &OnAct) -> Div {
     let g = geo();
     let mut out = div().w_full().flex().flex_col().gap(px(g.section_gap));
     out = out.child(div().text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(color::muted_foreground())
-        .child(crate::ui::ui_para(tr("两台设备改了同一段时，Quiet 先留这台设备的，另一台的版本记在这里，等你决定。打开文档能在冲突的地方看到两边，再选。", "When two devices change the same part, Quiet keeps this device’s and keeps the other one’s here for you to decide. Open the document to see both side by side where they differ, then choose.").to_string())));
+        .child(crate::ui::ui_para(tr("两台设备改了同一段时，MoonNotes 先留这台设备的，另一台的版本记在这里，等你决定。打开文档能在冲突的地方看到两边，再选。", "When two devices change the same part, MoonNotes keeps this device’s and keeps the other one’s here for you to decide. Open the document to see both side by side where they differ, then choose.").to_string())));
     let mut any = false;
     for f in &s.folders {
         let Some(list) = s.pending.get(&f.key).filter(|l| !l.is_empty()) else { continue };

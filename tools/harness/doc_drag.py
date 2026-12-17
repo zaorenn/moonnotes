@@ -29,8 +29,8 @@ PREFS = {"appearance": "light", "english": True, "language": "en", "seen_version
 
 
 def library(root, look="light"):
-    (root / ".quiet").mkdir(parents=True)
-    (root / ".quiet" / "preferences.json").write_text(json.dumps(dict(PREFS, appearance=look)))
+    (root / ".moonnotes").mkdir(parents=True)
+    (root / ".moonnotes" / "preferences.json").write_text(json.dumps(dict(PREFS, appearance=look)))
     (root / "Project" / "Box").mkdir(parents=True)
     for t in ["Alpha", "Bravo", "Charlie"]:
         (root / "Project" / f"{t}.xml").write_text(f"<title>{t}</title>\n<p>{t} text</p>\n")
@@ -47,7 +47,7 @@ def run(name, script, look="light"):
                        env=dict(os.environ, FDL_NOBLINK="1"), timeout=180)
     log = (out / "log").read_text(errors="replace") if (out / "log").exists() else ""
     assert r.returncode == 0, log[-1200:]
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "moonnotes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
     return out / "lib", log
 
@@ -61,7 +61,7 @@ def drag(src, x, y, shot):
 def titles(lib):
     """Each meta id's title (its file's stem)."""
     out = {}
-    for f in (lib / ".quiet" / "meta").rglob("*.json"):
+    for f in (lib / ".moonnotes" / "meta").rglob("*.json"):
         if f.name == "device.json": continue
         for id, item in json.loads(f.read_text()).get("items", {}).items():
             p = item.get("path", [None])[0]

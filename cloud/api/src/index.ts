@@ -1,4 +1,4 @@
-// Worker "api" (api.quiet.md): the routes of docs/design/cloud-sync.md §3.
+// Worker "api" (moonnotes.invalid): the routes of docs/design/cloud-sync.md §3.
 // Every route but /v1/status, sign-in and an export's one-time link needs a
 // session; libraries and objects are always looked up under the session's
 // account, and blobs are kept under `u/<user id>/` in R2, so one account can
@@ -78,7 +78,7 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 /**
- * Every answer is data, never a page: app.quiet.md serves these under its own origin (its /v1),
+ * Every answer is data, never a page: moonnotes.invalid serves these under its own origin (its /v1),
  * so a file's bytes must not be sniffed into HTML or run there.
  */
 function hardened(r: Response): Response {
@@ -107,11 +107,11 @@ async function selfRoute(req: Request, env: Env, ctx: ExecutionContext): Promise
   if (m === "DELETE" && path === "/v1/me") fail("forbidden", "a server of your own has no account to delete; remove the Worker in Cloudflare instead");
   const protocol = Number(req.headers.get(P.headers.protocol) ?? (req.headers.get("Upgrade")?.toLowerCase() === "websocket" ? url.searchParams.get("protocol") : null));
   if (m === "POST" && path === "/v1/auth/pair") {
-    if (!(protocol >= 1)) fail("upgrade_required", "update Quiet to keep syncing");
+    if (!(protocol >= 1)) fail("upgrade_required", "update MoonNotes to keep syncing");
     return json(await self.pair(env, req));
   }
   if (m === "POST" && (path === "/v1/pair" || path === "/v1/selfhost/key")) {
-    if (!(protocol >= 1)) fail("upgrade_required", "update Quiet to keep syncing");
+    if (!(protocol >= 1)) fail("upgrade_required", "update MoonNotes to keep syncing");
     const who = await authenticate(env, req, ctx);
     return json(path === "/v1/pair" ? await self.pairCode(env, base, who.session) : await self.rotate(env, base));
   }
@@ -131,9 +131,9 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   // may: the header is also what no link or form of another site can send.
   const ws = req.headers.get("Upgrade")?.toLowerCase() === "websocket";
   const protocol = Number(req.headers.get(P.headers.protocol) ?? (ws ? url.searchParams.get("protocol") : null));
-  if (!(protocol >= 1)) fail("upgrade_required", "update Quiet to keep syncing");
+  if (!(protocol >= 1)) fail("upgrade_required", "update MoonNotes to keep syncing");
   // An encrypted library only with an app that seals: protocol 3, or 0.2.7 (protocol 2, and the end-to-end
-  // encryption 0.2.8 ships). Older ones get upgrade_required ("update Quiet"), never the sealed objects to
+  // encryption 0.2.8 ships). Older ones get upgrade_required ("update MoonNotes"), never the sealed objects to
   // misread or a plaintext commit to try (cloud-e2ee.md §11).
   const seals = protocol >= 3 || appAtLeast(req.headers.get(P.headers.app), [0, 2, 7]);
 
@@ -240,7 +240,7 @@ async function inLibrary(req: Request, env: Env, ctx: ExecutionContext, who: Who
   if (!row) fail("not_found", "no such library");
   // An encrypted library is only for apps that encrypt (cloud-e2ee.md §7): an older one is asked to update.
   const sealed = row.enc === "x1";
-  if (sealed && !seals && !(req.method === "GET" && rest.length === 0)) fail("upgrade_required", "update Quiet to keep syncing this folder");
+  if (sealed && !seals && !(req.method === "GET" && rest.length === 0)) fail("upgrade_required", "update MoonNotes to keep syncing this folder");
   const lib = env.LIBRARY.get(env.LIBRARY.idFromName(id));
   const m = req.method, r = rest.join("/");
   if (m === "GET" && r === "") return json(ops.library(row));
@@ -308,7 +308,7 @@ async function inLibrary(req: Request, env: Env, ctx: ExecutionContext, who: Who
   if (m === "POST" && r === "restore") {
     const b = await body<Restore>(req);
     if (!isSha(b.commit)) fail("bad_request", "commit");
-    const res = await lib.restore(id, who.user, b.commit, who.device, who.device_name || "Quiet");
+    const res = await lib.restore(id, who.user, b.commit, who.device, who.device_name || "MoonNotes");
     if (res.ok && "unchanged" in res) return json(res.head);
     if (res.ok) ctx.waitUntil(env.DB.prepare("INSERT INTO audit (user_id, kind, detail, time) VALUES (?, 'restore', ?, ?)").bind(who.user, id, now()).run());
     return moved(env, ctx, id, res as Moved);
@@ -506,7 +506,7 @@ async function purgeVersions(env: Env, id: string) {
   }
 }
 
-/** Whether `Quiet-App` (`<version>/<platform>`) names `min` or later. */
+/** Whether `MoonNotes-App` (`<version>/<platform>`) names `min` or later. */
 export function appAtLeast(app: string | null, min: number[]): boolean {
   const v = (app ?? "").split("/")[0].split(/[.+-]/).slice(0, 3).map(Number);
   if (v.length < 3 || v.some((n) => !Number.isInteger(n))) return false;

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MoonNotes
+Comment=Local notes
+Exec=moonnotes %U
+Icon=com.foolmoon.moonnotes
+Terminal=false
+Categories=Office;TextEditor;
+MimeType=text/markdown;text/x-markdown;inode/directory;x-scheme-handler/moonnotes;
+StartupWMClass=com.foolmoon.moonnotes

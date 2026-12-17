@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiet</title>
-<!-- The panel's page (integrations/codex/PANEL.md, "The page and the app"): `quiet mcp --app` serves it as
-     ui://quiet/panel with {{ORIGIN}} (its 127.0.0.1 server) and {{TOKEN}} filled in. It boots the web build
+<title>MoonNotes</title>
+<!-- The panel's page (integrations/codex/PANEL.md, "The page and the app"): `moonnotes mcp --app` serves it as
+     ui://moonnotes/panel with {{ORIGIN}} (its 127.0.0.1 server) and {{TOKEN}} filled in. It boots the web build
      from that server and is the app's bridge to the host (MCP Apps: JSON-RPC 2.0 over postMessage). -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f5f4; }
@@ -27,8 +27,8 @@
 <script>
 (() => {
   const ORIGIN = "{{ORIGIN}}", WEB = ORIGIN + "/web/";
-  window.QUIET_MD_EMBED = true;
-  window.QUIET_MD_PANEL = { origin: ORIGIN, token: "{{TOKEN}}" };
+  window.MOONNOTES_EMBED = true;
+  window.MOONNOTES_PANEL = { origin: ORIGIN, token: "{{TOKEN}}" };
   // Kept for a look from DevTools (integrations/codex/dev/shoot.mjs), never shown.
   window.quietErrors = [];
   const err = console.error.bind(console);
@@ -130,7 +130,7 @@
 
   if (parent !== window) {
     request("ui/initialize", {
-      appInfo: { name: "Quiet", version: "1" },
+      appInfo: { name: "MoonNotes", version: "1" },
       appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
       protocolVersion: "2026-01-26",
     }).then((r) => {
@@ -142,7 +142,7 @@
     }, (e) => console.error("ui/initialize", e));
   }
 
-  // ---- boot: the web build, once it is here (the first time, `quiet` fetches it: web.rs; how far it has got, shown)
+  // ---- boot: the web build, once it is here (the first time, `moonnotes` fetches it: web.rs; how far it has got, shown)
   const zh = /^zh/i.test(navigator.language || "");
   // the parts fetched when first needed (src/web_parts.rs): KaTeX, Mermaid
   window.quietPart = (name) => import(WEB + `quiet_${name}.js`).then(async (m) => { await m.default({ module_or_path: WEB + `quiet_${name}_bg.wasm` }); return m; });
@@ -162,7 +162,7 @@
       try { s = await server("/web-status"); } catch (e) { s = { state: "failed", error: String(e && e.message || e) }; }
       if (s.state === "ready") return;
       if (s.state === "failed") {
-        status(zh ? "没能下载 Quiet" : "Quiet couldn't be downloaded", { detail: s.error, retry: true });
+        status(zh ? "没能下载 MoonNotes" : "MoonNotes couldn't be downloaded", { detail: s.error, retry: true });
         await new Promise((ok) => { $("retry").onclick = ok; });
         status(zh ? "正在重试…" : "Trying again…");
         await server("/web-retry", { method: "POST" }).catch(() => {});
@@ -171,7 +171,7 @@
       if (s.state === "fetching") {
         const pct = s.total ? Math.min(1, s.got / s.total) : null;
         const detail = s.total ? `${mb(s.got)} / ${mb(s.total)} MB · ${Math.floor(pct * 100)}%${left(s.eta)}` : `${mb(s.got)} MB`;
-        status(zh ? "正在下载 Quiet（只有第一次需要）" : "Downloading Quiet (only the first time)", { bar: pct || 0, detail });
+        status(zh ? "正在下载 MoonNotes（只有第一次需要）" : "Downloading MoonNotes (only the first time)", { bar: pct || 0, detail });
       }
       await new Promise((ok) => setTimeout(ok, 250));
     }
@@ -180,10 +180,10 @@
     // one line again, the app's from here (src/web.rs `status`: emptied once it has drawn, or an error)
     $("status").textContent = "Loading…";
     const pre = document.createElement("link");
-    Object.assign(pre, { rel: "preload", as: "fetch", crossOrigin: "anonymous", href: WEB + "quiet_md_bg.wasm", type: "application/wasm" });
+    Object.assign(pre, { rel: "preload", as: "fetch", crossOrigin: "anonymous", href: WEB + "moonnotes_bg.wasm", type: "application/wasm" });
     document.head.appendChild(pre);
-    return import(WEB + "quiet_md.js").then(({ default: init }) => init({ module_or_path: WEB + "quiet_md_bg.wasm" }));
-  }).catch((e) => { console.error(e); $("status").textContent = (zh ? "Quiet 无法在这里启动：" : "Quiet could not start here: ") + (e && e.message || e); });
+    return import(WEB + "moonnotes.js").then(({ default: init }) => init({ module_or_path: WEB + "moonnotes_bg.wasm" }));
+  }).catch((e) => { console.error(e); $("status").textContent = (zh ? "MoonNotes 无法在这里启动：" : "MoonNotes could not start here: ") + (e && e.message || e); });
 })();
 </script>
 </body>

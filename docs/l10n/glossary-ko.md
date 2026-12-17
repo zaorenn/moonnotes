@@ -1,6 +1,6 @@
 # Korean (ko) glossary
 
-This glossary fixes how Quiet's interface is translated into Korean (`src/l10n/ko.rs`). Follow it for every new entry. References, in order of priority: Korean macOS system UI (menu bar, Finder, alerts), Korean Windows for Windows-only strings, then the Korean editions of Notion and Obsidian, and Excalidraw's Korean locale for the board. The Chinese key is the source; the English string is a reference. When they disagree, follow what the UI actually does.
+This glossary fixes how MoonNotes's interface is translated into Korean (`src/l10n/ko.rs`). Follow it for every new entry. References, in order of priority: Korean macOS system UI (menu bar, Finder, alerts), Korean Windows for Windows-only strings, then the Korean editions of Notion and Obsidian, and Excalidraw's Korean locale for the board. The Chinese key is the source; the English string is a reference. When they disagree, follow what the UI actually does.
 
 ## Tone and form
 
@@ -22,7 +22,7 @@ This glossary fixes how Quiet's interface is translated into Korean (`src/l10n/k
 - Particles after a placeholder: write both forms, `을(를)`, `이(가)`, `은(는)`, `(으)로`.
 - Ellipsis is the single character `…`, as in the source. Menu items that open a dialog keep a trailing `…`.
 - Slashes in shortcut lists keep the source spacing (`복사하기 / 오려두기 / 붙여넣기`).
-- Keep as-is: placeholders, `#`, ⌘⇧⌥⌃, `Ctrl+Shift+J`, file names, `quiet`, `.quiet`, `.gitignore`, Markdown, CSV, DocxXML, YAML front matter, Mermaid, LaTeX.
+- Keep as-is: placeholders, `#`, ⌘⇧⌥⌃, `Ctrl+Shift+J`, file names, `moonnotes`, `.moonnotes`, `.gitignore`, Markdown, CSV, DocxXML, YAML front matter, Mermaid, LaTeX.
 - Key names stay in Latin script: Enter, Esc, Space, Backspace, Tab.
 - Numbers with counters have no space: `{}개`, `{}일`, `{}분 전`, `{n}열`.
 
@@ -30,8 +30,8 @@ This glossary fixes how Quiet's interface is translated into Korean (`src/l10n/k
 
 | 中文 | English | 한국어 | Note |
 |---|---|---|---|
-| Quiet | Quiet | Quiet | Never "Quiet.md". Pronounced 콰이어트, so vowel-final particles: Quiet는 / Quiet가 / Quiet를 / Quiet로 / Quiet와 |
-| quiet（命令行） | quiet | quiet | CLI name stays lowercase; 명령줄 도구 quiet |
+| MoonNotes | MoonNotes | MoonNotes | Never "MoonNotes". Pronounced 콰이어트, so vowel-final particles: MoonNotes는 / MoonNotes가 / MoonNotes를 / MoonNotes로 / MoonNotes와 |
+| moonnotes（命令行） | moonnotes | moonnotes | CLI name stays lowercase; 명령줄 도구 moonnotes |
 
 ## Core concepts
 
@@ -83,11 +83,11 @@ This glossary fixes how Quiet's interface is translated into Korean (`src/l10n/k
 
 | 中文 | English | 한국어 |
 |---|---|---|
-| 关于 Quiet | About Quiet | Quiet에 관하여 |
+| 关于 MoonNotes | About MoonNotes | MoonNotes에 관하여 |
 | 设置… | Settings… | 설정… |
 | 服务 | Services | 서비스 |
-| 隐藏 Quiet / 隐藏其他 / 全部显示 | Hide / Hide Others / Show All | Quiet 가리기 / 기타 가리기 / 모두 보기 |
-| 退出 Quiet | Quit Quiet | Quiet 종료 |
+| 隐藏 MoonNotes / 隐藏其他 / 全部显示 | Hide / Hide Others / Show All | MoonNotes 가리기 / 기타 가리기 / 모두 보기 |
+| 退出 MoonNotes | Quit MoonNotes | MoonNotes 종료 |
 | 文件 / 编辑 / 显示（菜单）/ 窗口 / 帮助 | File / Edit / View / Window / Help | 파일 / 편집 / 보기 / 윈도우 / 도움말 |
 | 撤销 / 重做 | Undo / Redo | 실행 취소 / 실행 복귀 |
 | 剪切 / 拷贝（复制）/ 粘贴 | Cut / Copy / Paste | 오려두기 / 복사하기 / 붙여넣기 |
@@ -125,7 +125,7 @@ This glossary fixes how Quiet's interface is translated into Korean (`src/l10n/k
 | 增加 / 减少缩进 | indent / outdent | 들여쓰기 / 내어쓰기 |
 | 自动换行 / 段内换行 | wrap / line break | 자동 줄 바꿈 / 줄 바꿈 |
 | 转换为（块） | Turn into | 전환 |
-| 转换（Markdown ↔ Quiet） | Convert | 변환 |
+| 转换（Markdown ↔ MoonNotes） | Convert | 변환 |
 | 文字颜色 / 背景颜色 | text / background color | 글자 색 / 배경색 |
 | 字体 / 字号 | font / size | 글꼴 / 글자 크기 |
 | 图表（Mermaid） | diagram | 다이어그램 |

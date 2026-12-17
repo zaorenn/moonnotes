@@ -35,8 +35,8 @@ SMALL = "# Small\n\nThe small page.\n"
 def library():
     lib = root / "source"
     if not lib.exists():
-        (lib / ".quiet").mkdir(parents=True)
-        (lib / ".quiet" / "preferences.json").write_text('{"english": true, "auto_update": false, "quick_hotkey": false}')
+        (lib / ".moonnotes").mkdir(parents=True)
+        (lib / ".moonnotes" / "preferences.json").write_text('{"english": true, "auto_update": false, "quick_hotkey": false}')
         (lib / "Big.md").write_text(BIG)
         (lib / "Small.md").write_text(SMALL)
     return lib

@@ -28,8 +28,8 @@ SHOW = "rrow Loose\nwait 300\nrow 添加到“置顶”\nwait 300\n"
 
 def run(name, steps, appearance="light"):
     src = work / (name + "-src")
-    (src / ".quiet").mkdir(parents=True)
-    (src / ".quiet" / "preferences.json").write_text(json.dumps({"appearance": appearance, "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+    (src / ".moonnotes").mkdir(parents=True)
+    (src / ".moonnotes" / "preferences.json").write_text(json.dumps({"appearance": appearance, "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
     (src / "Loose.xml").write_text("<title>Loose</title>\n<p>text</p>\n")
     out = work / name
     (work / (name + ".txt")).write_text(f"resize {W} {H}\nwait 300\nmove 1290 840\nwait 1200\nshot none\n" + steps)

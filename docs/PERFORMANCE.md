@@ -38,7 +38,7 @@ bench "wheel 900 500 40" x100: step [p50 0.01 p95 0.02 max 0.02] frame [p50 2.08
 
 ## Reproduce the benchmark
 
-The test uses a temporary library and leaves the default library (`~/Documents/Quiet Notes`, or `Quiet.md` from earlier versions) untouched.
+The test uses a temporary library and leaves the default library (`~/Documents/MoonNotes Notes`, or `MoonNotes` from earlier versions) untouched.
 
 ```sh
 cargo build --release --locked --features devtools
@@ -231,7 +231,7 @@ Before, every `list` and every save started with `Store::begin_write` merging ev
 
 Now memory is known to be what the disk says while nothing has changed since this store last read or wrote it, and then nothing is read again:
 
-- No device file in `.quiet/meta/` was added, removed or rewritten: each is compared by name, size, modification time and, since a sync (iCloud, a git checkout, `rsync -t`) can put a file back with the time it had where it was written, its inode and change time (ctime), which every write or replacing rename moves and nothing sets back. Windows has no change time, so a hash of each file's contents stands in (a placeholder still in the cloud is not read). Any difference reads every file again, as before.
+- No device file in `.moonnotes/meta/` was added, removed or rewritten: each is compared by name, size, modification time and, since a sync (iCloud, a git checkout, `rsync -t`) can put a file back with the time it had where it was written, its inode and change time (ctime), which every write or replacing rename moves and nothing sets back. Windows has no change time, so a hash of each file's contents stands in (a placeholder still in the cloud is not read). Any difference reads every file again, as before.
 - No read on the way took in another device's write that memory has not (a setting saved outside `begin_write` merges what it finds).
 - This computer's file about the library, the index, the entries kept for others and the 回收站 are as they were when last read or written; a change not written (a failed write) reads everything again.
 - `list` left nothing out: an entry whose file is not here (another device's, still on its way) is kept on disk but not in memory, so the next write reads everything again and the file keeps its settings when it arrives. A library with such entries is as fast as before, not faster.
@@ -265,7 +265,7 @@ Before, the 15,000-note window showed nothing for the 2.0 s of the `list` plus 1
 
 ### Adding a code folder
 
-添加文件夹 on a folder of code checkouts used to stall the window for seconds: `list` went into every `node_modules`, `target` and `.venv`, wrote an entry for each of their folders and read every Markdown file there, and the 2 s check walked the whole tree again on the main thread. Now (see [What a folder shows](FORMAT.md#what-a-folder-shows)) the scan does not go into dependency and build folders or what `.gitignore` leaves out, lists only Markdown, DocxXML, whiteboards and 数据表, and writes no entry for a folder with nothing to show. The listing after adding runs on a background thread under the window's loading layer drawn over what is already shown (the sidebar keeps its rows), and when the 2 s check sees a top-level folder change, that folder is listed in the background and handed back (`SharedStore::begin_relist` / `end_relist`); if the window saved meanwhile, its own store lists again instead. Before adding, a folder with a project file at its top or one level down, or with more than 20,000 files, asks first (`shown::survey`, off the main thread; a folder that already has `.quiet/` does not ask).
+添加文件夹 on a folder of code checkouts used to stall the window for seconds: `list` went into every `node_modules`, `target` and `.venv`, wrote an entry for each of their folders and read every Markdown file there, and the 2 s check walked the whole tree again on the main thread. Now (see [What a folder shows](FORMAT.md#what-a-folder-shows)) the scan does not go into dependency and build folders or what `.gitignore` leaves out, lists only Markdown, DocxXML, whiteboards and 数据表, and writes no entry for a folder with nothing to show. The listing after adding runs on a background thread under the window's loading layer drawn over what is already shown (the sidebar keeps its rows), and when the 2 s check sees a top-level folder change, that folder is listed in the background and handed back (`SharedStore::begin_relist` / `end_relist`); if the window saved meanwhile, its own store lists again instead. Before adding, a folder with a project file at its top or one level down, or with more than 20,000 files, asks first (`shown::survey`, off the main thread; a folder that already has `.moonnotes/` does not ask).
 
 A generated tree of 40 checkouts (`tools/perf/gen_code_tree.py`, 315,285 files, 50,406 of them `.md` / `.xml` and folders the old scan took in), measured 2026-11-26 on the Mac mini above against `fdf3684`. Core steps with `add_folder_bench` (two runs each); the window with the harness, a timer on the main thread logging how late it fires:
 
@@ -275,12 +275,12 @@ A generated tree of 40 checkouts (`tools/perf/gen_code_tree.py`, 315,285 files, 
 | Later `list()` (window activated) | 584-611 ms | 62-66 ms |
 | `shape_at` (the 2 s check) | 521-613 ms | 60-114 ms |
 | Entries listed | 50,406 | 206 (126 notes, 80 folders) |
-| `.quiet/` written | 14 MB | 60 KB |
+| `.moonnotes/` written | 14 MB | 60 KB |
 | Core memory | 324 MB | 8 MB |
 | Longest main-thread stall adding it (window) | 1.26 s + 0.6 s (4.6 s cold) | under 100 ms |
 | Opening its folder page | 3.7 s, then ~110 ms frames | no stall |
 | Window peak memory | 846-852 MB | 152 MB |
-| 20 s of builds writing into `target/` | stalls up to 1.05 s, 3.07 s in all; `.quiet/` 28 MB | none over 80 ms; 128 KB |
+| 20 s of builds writing into `target/` | stalls up to 1.05 s, 3.07 s in all; `.moonnotes/` 28 MB | none over 80 ms; 128 KB |
 | 20 s of notes written into `docs/` | stalls up to 1.02 s | none over 80 ms |
 
 The same tree with its `Cargo.toml` / `package.json` / `pyproject.toml` (`--project-files`, the usual case, where `target`, `build` and `dist` are known for build output): `list()` 9-11 ms (28-30 ms the first time), `shape_at` 9-15 ms. The harness window misses its timer by 60-80 ms some 220 times a minute even idle, in both builds (its frame cadence parked off screen), so only longer delays count as stalls above. Activating the window still lists on the main thread: 63 ms at worst on this tree, 9-11 ms with project files.
@@ -294,7 +294,7 @@ python3 tools/harness/run.py tools/harness/examples/big-library.txt /tmp/quiet-b
 grep -a bench /tmp/quiet-big/run/log
 # list and save: on a copy, opened once by the app or by the first run
 cp -R /tmp/quiet-big/vault /tmp/quiet-big/store
-QUIET_MD_HOME=/tmp/quiet-big/store cargo run --release -p fdl_core --example store_bench /tmp/quiet-big/store
+MOONNOTES_HOME=/tmp/quiet-big/store cargo run --release -p fdl_core --example store_bench /tmp/quiet-big/store
 # first open: a fresh copy under $TMPDIR (its parse cache goes there too), recorded from the first frame
 FDL_RECORD_START=/tmp/quiet-big/launch.mp4 python3 tools/harness/run.py <script> /tmp/quiet-big/vault $TMPDIR/quiet-big-run
 grep -a 'library:' $TMPDIR/quiet-big-run/log
@@ -381,7 +381,7 @@ python3 tools/perf/gen_gallery.py $TMPDIR/perf/vault
 python3 tools/perf/gen_scenarios.py $TMPDIR/perf/vault $TMPDIR/perf/work   # then the 数据库, as its docstring says
 # hover: frame log and the main thread meanwhile
 FDL_FRAMES=1 python3 tools/harness/run.py tools/harness/examples/hover-cards.txt $TMPDIR/perf/vault $TMPDIR/perf/hover &
-sleep 12; sample quiet_md 10 -file $TMPDIR/perf/hover.sample; wait
+sleep 12; sample moonnotes 10 -file $TMPDIR/perf/hover.sample; wait
 grep -a 'frame-time\|busy' $TMPDIR/perf/hover/log
 # memory by scenario
 python3 tools/perf/mem_probe.py tools/perf/mem/library.txt $TMPDIR/perf/vault $TMPDIR/perf/mem after

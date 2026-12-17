@@ -8,7 +8,7 @@
 
 ## 结论
 
-服务端的租户隔离做得扎实：每个路由先按会话的 `user_id` 取库，R2 键带 `u/<user_id>/`，小对象在各账号自己的 Durable Object 里，没有跨账号去重，所以也没有「别人有没有这个文件」的探测口。staging 上 B 账号对 A 的库和对象发的 11 个请求全部 404 或空。OAuth 流程（state、PKCE S256、nonce、aud、iss、exp、回环端口只认带 state 的那一次回调）都对。`quietmd://` 只做导航，下载写盘前有 `safe_path`，桌面端没有路径穿越。
+服务端的租户隔离做得扎实：每个路由先按会话的 `user_id` 取库，R2 键带 `u/<user_id>/`，小对象在各账号自己的 Durable Object 里，没有跨账号去重，所以也没有「别人有没有这个文件」的探测口。staging 上 B 账号对 A 的库和对象发的 11 个请求全部 404 或空。OAuth 流程（state、PKCE S256、nonce、aud、iss、exp、回环端口只认带 state 的那一次回调）都对。`moonnotes://` 只做导航，下载写盘前有 `safe_path`，桌面端没有路径穿越。
 
 问题集中在网页那一侧：退出登录清不干净、读请求的 CSRF 防线有个口子、`/v1` 的响应缺安全头；另外表里有两项措施（按设备作废会话、按 IP 限制登录）还没实现，日志会记下文件名。其中五项小的已在本分支修好并加了测试（见「本分支已修」），没有部署。
 
@@ -17,7 +17,7 @@
 | # | 问题 | 状态 |
 |---|---|---|
 | H1 | 从账号页退出登录，云端文件夹的副本（OPFS）、侧栏截图和账号行（localStorage）都留在浏览器里，下一个人不登录也能打开 | **本分支已修**（`Clear-Site-Data`），待部署 |
-| H2 | 退出登录不删 `quiet.snap`：侧栏截图（文件夹名、文件名、名字、邮箱、头像）留在 localStorage，下一个打开的人在骨架屏上能看到 | **本分支已修**，待部署 |
+| H2 | 退出登录不删 `moonnotes.snap`：侧栏截图（文件夹名、文件名、名字、邮箱、头像）留在 localStorage，下一个打开的人在骨架屏上能看到 | **本分支已修**，待部署 |
 | H3 | 没有封闭测试的准入名单：正式域名一开，任何 Google 账号都能注册，每个送 2 GiB | **本分支已修**（第二轮），待部署 |
 | H4 | 不能按设备作废会话，也没有「退出所有设备」：电脑丢了只能删账号 | **本分支已修**（第二轮），待部署 |
 | H5 | 日志里有文件名：`GET /v1/libraries/:id/history?path=<文件路径>` 的地址进 Workers Logs（`observability.enabled`），违反「不记文件名」 | **本分支已修**（第二轮），待部署 |
@@ -75,10 +75,10 @@ H3–H6 和 D1 在第二轮（2026-12-04）修了，见文末「第二轮」。�
 | 改动类请求校验 Origin | **通过，但读请求有口子（F2，已修）**。 |
 | 删除要二次确认 + 10 分钟内登录 | **账号页通过，`/v1` 绕过（F3，已修）**。 |
 
-- **F2 中（本分支已修）**：读请求的 CSRF。`webToken` 对没有 Origin 的 GET 一律收 cookie，注释说「别的站发不出协议头」，但 `index.ts` 允许协议号放在 query（`?protocol=1`，本是给 WebSocket 用的）。于是别的站放一个链接 `app.quiet.md/v1/…?protocol=1`，顶层导航会带上 Lax cookie 被接受。读到的内容攻击者拿不到（没有 CORS），但 GET 并非都无副作用：`GET /v1/me/export/:id` 每次都换一个新的下载 token，旧链接作废。修法：协议号只在 WebSocket 升级请求里可以放 query；没有 Origin 的读请求，浏览器标了 `Sec-Fetch-Site` 且不是 `same-origin`/`none` 的也拒。网页客户端只有 WebSocket 用 query（`web/sync-worker.js`），其余都发头，不受影响。
+- **F2 中（本分支已修）**：读请求的 CSRF。`webToken` 对没有 Origin 的 GET 一律收 cookie，注释说「别的站发不出协议头」，但 `index.ts` 允许协议号放在 query（`?protocol=1`，本是给 WebSocket 用的）。于是别的站放一个链接 `moonnotes.invalid/v1/…?protocol=1`，顶层导航会带上 Lax cookie 被接受。读到的内容攻击者拿不到（没有 CORS），但 GET 并非都无副作用：`GET /v1/me/export/:id` 每次都换一个新的下载 token，旧链接作废。修法：协议号只在 WebSocket 升级请求里可以放 query；没有 Origin 的读请求，浏览器标了 `Sec-Fetch-Site` 且不是 `same-origin`/`none` 的也拒。网页客户端只有 WebSocket 用 query（`web/sync-worker.js`），其余都发头，不受影响。
 - **F3 中（本分支已修）**：账号页删账号要求 10 分钟内登录过，但同一个 cookie 经 `/v1` 发 `DELETE /v1/me`（带 Origin、写对邮箱）就能删，不看登录时间。修法：带 cookie 的 `DELETE /v1/me` 一律 403，网页只能走账号页（网页客户端本来就不调这个接口）。桌面 / CLI 用 bearer 删账号仍只要邮箱确认，按设计如此。
-- **F4 低（本分支已修）**：api Worker 的响应（JSON、对象字节）没有 nosniff 和 CSP。网页客户端经 `app.quiet.md/v1/*` 拿这些响应，等于在 app 的源下返回用户上传的任意字节（`application/octet-stream`）。现在主流浏览器不会把 octet-stream 嗅探成 HTML，但没理由赌。修法：所有响应（WebSocket 101 除外）加 `X-Content-Type-Options: nosniff` 和 `Content-Security-Policy: default-src 'none'; sandbox; frame-ancestors 'none'`。
-- **L3 低**：HSTS 没有 `includeSubDomains`（`quiet.md` 下还有官网、stats 等），可在全站都确认 HTTPS 后加上并考虑 preload。
+- **F4 低（本分支已修）**：api Worker 的响应（JSON、对象字节）没有 nosniff 和 CSP。网页客户端经 `moonnotes.invalid/v1/*` 拿这些响应，等于在 app 的源下返回用户上传的任意字节（`application/octet-stream`）。现在主流浏览器不会把 octet-stream 嗅探成 HTML，但没理由赌。修法：所有响应（WebSocket 101 除外）加 `X-Content-Type-Options: nosniff` 和 `Content-Security-Policy: default-src 'none'; sandbox; frame-ancestors 'none'`。
+- **L3 低**：HSTS 没有 `includeSubDomains`（`MoonNotes` 下还有官网、stats 等），可在全站都确认 HTTPS 后加上并考虑 preload。
 - 观察：staging 上 `POST /auth/test` 现在总是跳到 `/?error=google`（同一个密钥直接调 api 的 `/v1/auth/google` 能登录），像是 web Worker 部署的版本和 api 不一致。不是安全问题，但网页端的自动化测试会因此失效，建议重新部署后再看。
 
 ### 5. 上传
@@ -129,28 +129,28 @@ H3–H6 和 D1 在第二轮（2026-12-04）修了，见文末「第二轮」。�
 
 ### 12. 传输和存储
 
-**通过。** 全程 HTTPS + HSTS；桌面只在 `QUIET_CLOUD_API` 指向 `http://`（本机 `wrangler dev`）时用明文。R2、D1、DO 由 Cloudflare 静态加密，没有端到端加密，隐私政策里要写明（设计已注明）。
+**通过。** 全程 HTTPS + HSTS；桌面只在 `MOONNOTES_CLOUD_API` 指向 `http://`（本机 `wrangler dev`）时用明文。R2、D1、DO 由 Cloudflare 静态加密，没有端到端加密，隐私政策里要写明（设计已注明）。
 
 ## 网页客户端的本机数据
 
 | 存在哪 | 是什么 | 客户端里「退出登录」 | 账号页「Sign out」 | 会话过期 / 被别处作废 |
 |---|---|---|---|---|
-| OPFS `quiet/` | 打开过的云端文件夹全文、只在本浏览器的文件夹、同步状态、设备 id | 删（`sync-worker.js` `sign_out`） | **原来不删（H1）** → 现在 `Clear-Site-Data` 删 | 留着（设计：离线可读） |
-| localStorage `quiet.shell` | 文件夹名、名字、邮箱、头像地址 | 删 | **原来不删（H1）** → 现在删 | 留着 |
-| localStorage `quiet.snap` | 侧栏截图（webp，含文件夹名、文件名、账号行） | **原来不删（H2）** → 现在删 | **原来不删** → 现在删 | 留着 |
+| OPFS `moonnotes/` | 打开过的云端文件夹全文、只在本浏览器的文件夹、同步状态、设备 id | 删（`sync-worker.js` `sign_out`） | **原来不删（H1）** → 现在 `Clear-Site-Data` 删 | 留着（设计：离线可读） |
+| localStorage `moonnotes.shell` | 文件夹名、名字、邮箱、头像地址 | 删 | **原来不删（H1）** → 现在删 | 留着 |
+| localStorage `moonnotes.snap` | 侧栏截图（webp，含文件夹名、文件名、账号行） | **原来不删（H2）** → 现在删 | **原来不删** → 现在删 | 留着 |
 | Service Worker 缓存 | 只有页面壳（登录与否同一份）和带哈希名的静态文件，无用户数据 | `Clear-Site-Data` 删 | 同左 | 留着（无害） |
 | HTTP 缓存 | `GET /v1/objects/:sha` 的响应 `private, max-age=31536000, immutable` | `Clear-Site-Data` 删 | 同左 | 留着 |
 
-- **H1 / H2（本分支已修）**：web Worker 的 `/auth/sign-out` 和删账号成功的跳转加 `Clear-Site-Data: "cache", "storage"`，浏览器会清掉本站的 OPFS、localStorage、Service Worker 和 HTTP 缓存；客户端的 `sign_out_now` 另外显式删 `quiet.snap`（给不支持这个头的浏览器）。注意：`"storage"` 也会删「只在本浏览器的文件夹」，这和客户端原来的退出行为（整个 `quiet/` 目录删掉）一致。
+- **H1 / H2（本分支已修）**：web Worker 的 `/auth/sign-out` 和删账号成功的跳转加 `Clear-Site-Data: "cache", "storage"`，浏览器会清掉本站的 OPFS、localStorage、Service Worker 和 HTTP 缓存；客户端的 `sign_out_now` 另外显式删 `moonnotes.snap`（给不支持这个头的浏览器）。注意：`"storage"` 也会删「只在本浏览器的文件夹」，这和客户端原来的退出行为（整个 `moonnotes/` 目录删掉）一致。
 - **待决策 D1**：会话过期或在别处被作废（包括别的设备上删了账号）时，浏览器里的副本照旧能离线打开。这是设计里「离线也能打开上次的副本」的代价。共用电脑上，用户没点退出就关了标签页，副本会一直留着。可选：维持现状；或收到 401 时提示「这台电脑上还有副本，要清除吗」；或账号删除后（403 `forbidden` / 账号不存在）直接清。建议后两者至少做一个。**用户 2026-12-04 选「完整删掉」，第二轮已做**，见文末。
 
 ## 桌面端
 
 - **令牌存储**：见 1。
-- **`quietmd://` 深链接（`crates/core/src/app_url.rs`）**：**通过**。只有 `open` 一个动作；参数白名单、重复参数拒、id 只许 `[A-Za-z0-9._:-]` 且不超过 200、块引用要能解析、链接长度不超过 2048；处理方（`src/local_files.rs` `open_link`）只按 id 在已打开的条目里找，找不到就提示，不读写文件、不开外部程序。`quietmd://open` 只把应用带到前台。
+- **`moonnotes://` 深链接（`crates/core/src/app_url.rs`）**：**通过**。只有 `open` 一个动作；参数白名单、重复参数拒、id 只许 `[A-Za-z0-9._:-]` 且不超过 200、块引用要能解析、链接长度不超过 2048；处理方（`src/local_files.rs` `open_link`）只按 id 在已打开的条目里找，找不到就提示，不读写文件、不开外部程序。`moonnotes://open` 只把应用带到前台。
 - **下载文件名和路径穿越**：**通过**。远端来的路径在写盘前都过 `remote::safe_path`（拒空段、`.`、`..`、反斜杠、冒号、Windows 保留字符、控制字符、结尾的点和空格），`engine::round` 和 `download_to` 都先过滤再写；`Dir::list` 跳过符号链接。网页版的库名经 `sanitize`；feat/cloud-sync 的「一键放进文稿」`default_place` 替换掉 `/ \ :` 等字符。
   - **L7 低**：`safe_path` 不拒 Windows 设备名（`CON.md`、`NUL.xml`、`aux.md`），这种文件在 Windows 上写不进去，会让那一轮同步报错而不是跳过。修法：加上设备名检查，和其他坏名字一样列进 `skipped`。
-  - **L8 低**：`default_place` 对库名 `..` 不处理（`文稿/..` 就是家目录，非空所以会顺延到 `.. (2)`，不会写错地方，但名字难看）。修法：`.`、`..` 改成 `Quiet`，和 `sanitize` 一致。
+  - **L8 低**：`default_place` 对库名 `..` 不处理（`文稿/..` 就是家目录，非空所以会顺延到 `.. (2)`，不会写错地方，但名字难看）。修法：`.`、`..` 改成 `MoonNotes`，和 `sanitize` 一致。
   - `Dir::write` 本身不校验路径，安全全靠调用方先过 `safe_path`。建议在 `Dir` 的读、写、删入口再加一道 `debug_assert!(safe_path(path))` 或直接返回错误，免得以后新加的调用路径漏掉（feat/cloud-sync 新增的 `write_batched`、`write_parts`、`settle` 目前也是由 `round` 过滤过的路径调用）。
 
 ## 本分支已修（未部署）
@@ -163,7 +163,7 @@ H3–H6 和 D1 在第二轮（2026-12-04）修了，见文末「第二轮」。�
 | F2 | 协议号只在 WebSocket 升级时可放 query；无 Origin 的读请求，`Sec-Fetch-Site` 是 cross-site / same-site 的拒 |
 | F3 | 带 cookie 的 `DELETE /v1/me` 一律 403 |
 | F4 | api 所有响应加 nosniff 和 `sandbox` CSP |
-| H1/H2 | 网页退出登录、删账号加 `Clear-Site-Data: "cache", "storage"`；客户端退出时另删 `quiet.snap` |
+| H1/H2 | 网页退出登录、删账号加 `Clear-Site-Data: "cache", "storage"`；客户端退出时另删 `moonnotes.snap` |
 
 部署 staging 后要手测：网页客户端登录、打开云端文件夹、实时更新（WebSocket）、从客户端和账号页各退出一次，确认再打开是空的开始页（且下次要重新下载 wasm，这是 `"cache"` 的代价）。
 
@@ -184,9 +184,9 @@ H3–H6 和 D1 在第二轮（2026-12-04）修了，见文末「第二轮」。�
 |---|---|---|
 | H5 | `POST /v1/libraries/:id/history {path}`，路径放请求体；`GET …/history?path=` 直接去掉，不留过渡期：已发布的版本没有调用过它（只有本分支前的 feat/cloud-sync 用过），留着只会继续把文件名写进日志。桌面、CLI、网页（经核心的 `Api::history`）一起改。 | `security.test.ts`「logs」；Rust `history_keeps_the_path_out_of_the_address` |
 | H6 | `api/src/limiter.ts`：每个 IP 哈希一个小 Durable Object（令牌桶，`auth_per_ip_per_minute` 个/分钟，失败也算），最后一次登录两分钟后自己清空。`/v1/auth/google` 和网页的 `Internal.signIn`（带浏览器的 `CF-Connecting-IP`）都过它；超了 429 `rate_limited` + `Retry-After: 60`，网页开始页一句话说明。`audit.ip_hash` 现在写（加盐 SHA-256 前 32 位）。WAF 规则写在 `cloud/README.md`「Abuse limits at the edge」：两个主机的 `/v1/auth/`、`/auth/`，每 IP 每分钟超 30 次拦 1 分钟（免费计划 10 秒）。 | `security.test.ts`「sign-in per address」3 个 |
-| H3 | D1 表 `allowlist`（迁移 0003，邮箱或 `@域名`，小写），新账号注册时查；已有账号不受影响。名单外 403 `closed_beta`，一句固定的话三端一致：网页开始页（锁图标、「换一个 Google 账号」）、桌面 设置 › 云同步 未登录卡片下的提示（中英两套）、`quiet sync login` 的错误。管理：`cloud/scripts/allowlist.sh <staging|prod> list|add|remove`。只有 var `SIGNUP=open` 的环境（dev）跳过。staging 要加 `@example.com` 给测试账号。 | `security.test.ts`「closed beta」3 个；Rust `closed_beta_is_its_own_sign_in_error` |
-| H4 | `GET /v1/sessions`（id 是 token 哈希前 16 位，带 kind、设备名、版本、最近使用、`current`），`DELETE /v1/sessions/:id`、`DELETE /v1/sessions`（全部，含当前）。作废时同时关掉这些会话在各库开着的实时通道（WebSocket 打了 `session:` 标签，关闭码 4401）；`/v1/auth/logout` 也走这条。入口：网页账号页「Where you're signed in」每台一个 Sign out、底下 Sign out everywhere（作废到本浏览器时清 cookie + `Clear-Site-Data`）；桌面 设置 › 云同步「登录的设备」每台「退出」、「退出所有设备」；CLI `quiet sync devices`、`devices sign-out ID`、`logout --everywhere`。 | `security.test.ts`「sessions per device」4 个；Rust `sessions_list_and_sign_out` |
-| D1 | 网页客户端只在服务端明确说会话无效（401/403）时动手，离线、5xx 不动。浏览器里登录过账号（有打开的云端库或记着用户）时：先离线算出没上传的文件（各库和上次同步状态比，加本浏览器自己的文件夹，指南除外）；没有就直接走退出流程（删 OPFS 整个目录、`quiet.shell`、`quiet.snap`，`POST /auth/sign-out` 带 `Clear-Site-Data` 清缓存和 SW）；有就弹窗「登录已失效」：重新登录（↩，回来后接着上传）/ 下载这些文件（worker 打一个 zip）/ 清除；取消则照旧只读打开，下次打开再问。从没登录过的浏览器保留自己的文件夹。 | `crates/web-sync` `what_would_be_lost_is_known_offline_and_zipped`、`a_stored_zip_has_the_names_and_checksums` |
+| H3 | D1 表 `allowlist`（迁移 0003，邮箱或 `@域名`，小写），新账号注册时查；已有账号不受影响。名单外 403 `closed_beta`，一句固定的话三端一致：网页开始页（锁图标、「换一个 Google 账号」）、桌面 设置 › 云同步 未登录卡片下的提示（中英两套）、`moonnotes sync login` 的错误。管理：`cloud/scripts/allowlist.sh <staging|prod> list|add|remove`。只有 var `SIGNUP=open` 的环境（dev）跳过。staging 要加 `@example.com` 给测试账号。 | `security.test.ts`「closed beta」3 个；Rust `closed_beta_is_its_own_sign_in_error` |
+| H4 | `GET /v1/sessions`（id 是 token 哈希前 16 位，带 kind、设备名、版本、最近使用、`current`），`DELETE /v1/sessions/:id`、`DELETE /v1/sessions`（全部，含当前）。作废时同时关掉这些会话在各库开着的实时通道（WebSocket 打了 `session:` 标签，关闭码 4401）；`/v1/auth/logout` 也走这条。入口：网页账号页「Where you're signed in」每台一个 Sign out、底下 Sign out everywhere（作废到本浏览器时清 cookie + `Clear-Site-Data`）；桌面 设置 › 云同步「登录的设备」每台「退出」、「退出所有设备」；CLI `moonnotes sync devices`、`devices sign-out ID`、`logout --everywhere`。 | `security.test.ts`「sessions per device」4 个；Rust `sessions_list_and_sign_out` |
+| D1 | 网页客户端只在服务端明确说会话无效（401/403）时动手，离线、5xx 不动。浏览器里登录过账号（有打开的云端库或记着用户）时：先离线算出没上传的文件（各库和上次同步状态比，加本浏览器自己的文件夹，指南除外）；没有就直接走退出流程（删 OPFS 整个目录、`moonnotes.shell`、`moonnotes.snap`，`POST /auth/sign-out` 带 `Clear-Site-Data` 清缓存和 SW）；有就弹窗「登录已失效」：重新登录（↩，回来后接着上传）/ 下载这些文件（worker 打一个 zip）/ 清除；取消则照旧只读打开，下次打开再问。从没登录过的浏览器保留自己的文件夹。 | `crates/web-sync` `what_would_be_lost_is_known_offline_and_zipped`、`a_stored_zip_has_the_names_and_checksums` |
 
 剩下的风险：弹窗里点「重新登录」却换了另一个账号，`boot` 照旧会丢掉上一个账号的副本（包括没上传的改动）；账号页上删账号的那个浏览器，删除时的 `Clear-Site-Data` 不问没上传的改动（网页客户端 1.5 秒内上传，只有离线写的才会碰上）。
 

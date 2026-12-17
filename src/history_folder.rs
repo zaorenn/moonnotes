@@ -19,8 +19,8 @@ use std::sync::Arc;
 /// How many of the folder's changes the drawer lists.
 const LIMIT: usize = 200;
 
-/// The folder's own files, not the library's bookkeeping under `.quiet/` (as `quiet log` without --all).
-fn mine(p: &str) -> bool { !p.starts_with(".quiet/") }
+/// The folder's own files, not the library's bookkeeping under `.moonnotes/` (as `moonnotes log` without --all).
+fn mine(p: &str) -> bool { !p.starts_with(".moonnotes/") }
 
 impl Workspace {
     /// A top-level folder's 版本历史: the drawer, its changes read in the background.

@@ -57,7 +57,7 @@ fn vector_objects() -> Vec<(&'static str, Kind, Vec<u8>)> {
     vec![("blob", Kind::Blob, "中文\n".as_bytes().to_vec()), ("tree", Kind::Tree, tree), ("commit", Kind::Commit, commit.encode()), ("chunks", Kind::Chunks, chunks.encode())]
 }
 
-/// `QUIET_WRITE_VECTORS=1` writes the file anew (after a deliberate change to the format).
+/// `MOONNOTES_WRITE_VECTORS=1` writes the file anew (after a deliberate change to the format).
 #[test]
 fn objects_match_the_shared_vectors() {
     let path = format!("{SHARED}/vectors.json");
@@ -69,7 +69,7 @@ fn objects_match_the_shared_vectors() {
     let blob = "中文\n".as_bytes();
     let framed = api::encode_framed(&api::Push { expect: None, commit: object::object_sha(Kind::Commit, &vector_objects()[2].2) }, &[(&blob_sha(blob), Kind::Blob, blob)]);
     got["push"] = serde_json::json!({ "text": String::from_utf8(framed).unwrap() });
-    if std::env::var_os("QUIET_WRITE_VECTORS").is_some() { std::fs::write(&path, serde_json::to_string_pretty(&got).unwrap() + "\n").unwrap() }
+    if std::env::var_os("MOONNOTES_WRITE_VECTORS").is_some() { std::fs::write(&path, serde_json::to_string_pretty(&got).unwrap() + "\n").unwrap() }
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(v, got);
 }
@@ -175,7 +175,7 @@ fn device(cloud: &Arc<FakeCloud>, token: &str, lib: &str, name: &str) -> QuietCl
 fn setup() -> (Arc<FakeCloud>, String, String) {
     let cloud = Arc::new(FakeCloud::new());
     let token = cloud.sign_in("a@example.com");
-    let lib = cloud.create_library(&token, "Quiet.md");
+    let lib = cloud.create_library(&token, "MoonNotes");
     (cloud, token, lib)
 }
 
@@ -343,8 +343,8 @@ fn the_service_holds_its_rules() {
     let bytes = fake_commit.encode();
     let sha = object::object_sha(Kind::Commit, &bytes);
     let send = |method: &str, path: &str, body: Vec<u8>, kind: Option<&str>| {
-        let mut headers = vec![("Authorization".into(), format!("Bearer {token}")), ("Quiet-Protocol".into(), "1".into())];
-        if let Some(k) = kind { headers.push(("Quiet-Object".into(), k.into())) }
+        let mut headers = vec![("Authorization".into(), format!("Bearer {token}")), ("MoonNotes-Protocol".into(), "1".into())];
+        if let Some(k) = kind { headers.push(("MoonNotes-Object".into(), k.into())) }
         crate::remote::Http::send(&*cloud, crate::remote::Request { method: method.into(), url: format!("https://api.test{path}"), headers, body: Some(body) }).unwrap()
     };
     assert_eq!(send("PUT", &format!("/v1/objects/{sha}"), bytes.clone(), Some("commit")).status, 200);
@@ -444,7 +444,7 @@ fn two_devices_sync_through_the_cloud() {
     let out = b.sync().unwrap();
     assert_eq!(out.downloaded, ["周报.md"]);
     // 项目 is left empty on PC, and stays a folder (engine::FOLDER_MARK): on the Mac too.
-    assert_eq!(out.uploaded, ["新.md", "项目/.quiet-folder", "项目/计划.md"]);
+    assert_eq!(out.uploaded, ["新.md", "项目/.moonnotes-folder", "项目/计划.md"]);
     a.sync().unwrap();
     assert_eq!(a.files(), b.files());
     assert_eq!(a.files().keys().collect::<Vec<_>>(), ["周报.md", "新.md"]);
@@ -486,7 +486,7 @@ fn another_device_moving_first_is_merged_and_retried() {
     assert_eq!(a.files().len(), 3);
     let log: api::Log = serde_json::from_slice(&crate::remote::Http::send(&*cloud, crate::remote::Request {
         method: "GET".into(), url: format!("https://api.test/v1/libraries/{lib}/log"),
-        headers: vec![("Authorization".into(), format!("Bearer {token}")), ("Quiet-Protocol".into(), "1".into())], body: None,
+        headers: vec![("Authorization".into(), format!("Bearer {token}")), ("MoonNotes-Protocol".into(), "1".into())], body: None,
     }).unwrap().body).unwrap();
     assert_eq!(log.commits.len(), 3);
     assert_eq!(log.commits[0].device_name, "Mac");
@@ -516,7 +516,7 @@ fn status_and_records_round_trip() {
         account: AccountState::SignedIn { email: "a@example.com".into(), name: "A".into(), picture: None },
         usage: Some(api::Usage { current: 1, history: 2, quota: 3, pending: 1 }),
         folders: vec![
-            FolderSync { key: "k1".into(), name: "Quiet.md".into(), library: Some("lib1".into()), state: SyncState::Syncing { phase: Phase::FirstUpload, done: 3, total: 9, bytes: None }, conflicts: 0 },
+            FolderSync { key: "k1".into(), name: "MoonNotes".into(), library: Some("lib1".into()), state: SyncState::Syncing { phase: Phase::FirstUpload, done: 3, total: 9, bytes: None }, conflicts: 0 },
             FolderSync { key: "k2".into(), name: "工作".into(), library: Some("lib2".into()), state: SyncState::Attention(Reason::TooLarge { files: vec![("a.mov".into(), 2 << 30)] }), conflicts: 1 },
             FolderSync { key: "k3".into(), name: "x".into(), library: None, state: SyncState::Off, conflicts: 0 },
         ],
@@ -530,7 +530,7 @@ fn status_and_records_round_trip() {
         sign_ins: vec![api::SignInMethod { provider: "google".into(), email: "a@example.com".into() }, api::SignInMethod { provider: "apple".into(), email: "a@privaterelay.appleid.com".into() }],
         adding: None,
         server: Some(OwnServer { base: "https://quiet-sync.example.workers.dev".into(), info: None, cloudflare: false }),
-        setup: Some(Setup::Link { link: "https://quiet-sync.example.workers.dev/pair#qp_x".into(), app_link: "quietmd://open?view=sync".into(), expires: Some(9), key: false }),
+        setup: Some(Setup::Link { link: "https://quiet-sync.example.workers.dev/pair#qp_x".into(), app_link: "moonnotes://open?view=sync".into(), expires: Some(9), key: false }),
         known: vec!["https://sync.example.com".into()],
         sync_off: true,
         space: None,
@@ -539,7 +539,7 @@ fn status_and_records_round_trip() {
     };
     let j = serde_json::to_string(&s).unwrap();
     assert_eq!(serde_json::from_str::<CloudStatus>(&j).unwrap().e2ee, s.e2ee);
-    // off, it isn't written at all (quiet sync status --json as before)
+    // off, it isn't written at all (moonnotes sync status --json as before)
     assert!(!serde_json::to_string(&CloudStatus::default()).unwrap().contains("e2ee"));
     assert!(!j.contains("adding"), "{j}");
     // A way to sign in added, as the service asks for it.
@@ -560,7 +560,7 @@ fn status_and_records_round_trip() {
     assert_eq!(serde_json::from_str::<CloudStatus>(&j).unwrap(), s);
     assert!(j.contains(r#""state":"attention","reason":"too_large""#), "{j}");
     assert!(j.contains(r#""setup":{"kind":"link","#), "{j}");
-    // Quiet's own service: neither is written.
+    // MoonNotes's own service: neither is written.
     let j = serde_json::to_string(&CloudStatus { server: None, setup: None, ..s.clone() }).unwrap();
     assert!(!j.contains("server") && !j.contains("setup"), "{j}");
 
@@ -745,11 +745,11 @@ fn sessions_list_and_sign_out() {
 fn marker_records_go_by_themselves() {
     let data = temp("marker-records");
     let c = |path: &str, time| conflict::Conflict { path: path.into(), theirs: b"{}".to_vec(), theirs_device: "Chrome".into(), theirs_device_id: String::new(), regions: vec![], time, reverse: false, outside: false, unkept: false };
-    conflict::save(&data, "k", &c(".quiet/format.json", 1)).unwrap();
-    conflict::save(&data, "k", &c(".quiet/format.json", 2)).unwrap();
+    conflict::save(&data, "k", &c(".moonnotes/format.json", 1)).unwrap();
+    conflict::save(&data, "k", &c(".moonnotes/format.json", 2)).unwrap();
     conflict::save(&data, "k", &c("周报.xml", 3)).unwrap();
     assert_eq!(conflict::count(&data, "k"), 1);
-    assert!(conflict::load(&data, "k", ".quiet/format.json").is_empty());
+    assert!(conflict::load(&data, "k", ".moonnotes/format.json").is_empty());
     assert_eq!(conflict::all(&data, "k")[0].1.path, "周报.xml");
 }
 
@@ -761,13 +761,13 @@ fn records_against_oneself_go_by_themselves() {
     let home = local::Home::at(&data, "https://api.test");
     home.update(|c| c.device_id = "me-1".into()).unwrap();
     let c = |path: &str, id: &str, time| conflict::Conflict { path: path.into(), theirs: b"{}".to_vec(), theirs_device: "Chrome on macOS".into(), theirs_device_id: id.into(), regions: vec![], time, reverse: false, outside: false, unkept: false };
-    conflict::save(&data, "k", &c(".quiet/meta/me-1/0e.json", "", 1)).unwrap();
+    conflict::save(&data, "k", &c(".moonnotes/meta/me-1/0e.json", "", 1)).unwrap();
     conflict::save(&data, "k", &c("段落.xml", "me-1", 2)).unwrap();
-    conflict::save(&data, "k", &c(".quiet/meta/other/0e.json", "other", 3)).unwrap();
+    conflict::save(&data, "k", &c(".moonnotes/meta/other/0e.json", "other", 3)).unwrap();
     conflict::save(&data, "k", &c("段落.xml", "other", 4)).unwrap();
     conflict::save(&data, "k", &c("周报.xml", "", 5)).unwrap();
     let left: Vec<(String, u64)> = conflict::all(&data, "k").into_iter().map(|(_, c)| (c.path, c.time)).collect();
-    assert_eq!(left, [(".quiet/meta/other/0e.json".to_string(), 3), ("段落.xml".into(), 4), ("周报.xml".into(), 5)]);
+    assert_eq!(left, [(".moonnotes/meta/other/0e.json".to_string(), 3), ("段落.xml".into(), 4), ("周报.xml".into(), 5)]);
     assert_eq!(conflict::load(&data, "k", "段落.xml").len(), 1);
     assert_eq!(conflict::count(&data, "k"), 3);
 }
@@ -779,7 +779,7 @@ fn a_page_knows_itself_by_its_device_file() {
     let data = temp("own-records-page");
     std::fs::write(data.join("device.json"), br#"{"id":"web-1","name":"Chrome on macOS","platform":"web"}"#).unwrap();
     let c = |path: &str, id: &str, time| conflict::Conflict { path: path.into(), theirs: b"{}".to_vec(), theirs_device: "Chrome on macOS".into(), theirs_device_id: id.into(), regions: vec![], time, reverse: false, outside: false, unkept: false };
-    conflict::save(&data, "k", &c(".quiet/meta/web-1/0e.json", "", 1)).unwrap();
+    conflict::save(&data, "k", &c(".moonnotes/meta/web-1/0e.json", "", 1)).unwrap();
     conflict::save(&data, "k", &c("段落.xml", "web-1", 2)).unwrap();
     conflict::save(&data, "k", &c("段落.xml", "other", 3)).unwrap();
     let left: Vec<u64> = conflict::all(&data, "k").into_iter().map(|(_, c)| c.time).collect();
@@ -831,7 +831,7 @@ fn a_commit_whose_answer_was_lost_is_not_pulled_back_as_theirs() {
             a.remote.prime_head(State::load(&a.state).unwrap().commit);
             engine::sync(&Dir(a.root.to_path_buf()), &a.remote, &a.state, &o)
         };
-        let shard = ".quiet/meta/chrome/0e.json";
+        let shard = ".moonnotes/meta/chrome/0e.json";
         a.write("段落.xml", &xml(&["一", "二"]));
         a.write(shard, "1");
         sync(false).unwrap();
@@ -856,7 +856,7 @@ fn a_commit_whose_answer_was_lost_is_not_pulled_back_as_theirs() {
     }
 }
 
-/// The list of what is left to decide follows a file moved outside Quiet (one file of the same
+/// The list of what is left to decide follows a file moved outside MoonNotes (one file of the same
 /// name elsewhere in the folder), says `gone` when it can't be found, and `settle` handles both:
 /// on a file it applies the pick, on a gone one Theirs brings their version back and Mine lets go.
 #[test]
@@ -1056,14 +1056,14 @@ fn a_removed_devices_last_commit_from_before_stays() {
 /// An encrypted library as a device writes it, for the service's tests (cloud/test/e2ee.test.ts):
 /// two commits under a known key, each with the objects it adds, and the strings none of them may
 /// show. Encryption is random, so the file isn't compared byte for byte: every object in it must
-/// open under the key it names (a known answer). `QUIET_WRITE_E2EE_VECTORS=1` writes it again.
+/// open under the key it names (a known answer). `MOONNOTES_WRITE_E2EE_VECTORS=1` writes it again.
 #[test]
 fn encrypted_vectors_open_and_hold_no_plaintext() {
     use base64::Engine;
     let path = format!("{SHARED}/e2ee-library.json");
     let b64 = base64::engine::general_purpose::STANDARD;
     let secrets = ["绝密内容-alpha-7c1f", "机密计划-文件名", "项目X-目录", "blockid-5f0e9a2d", "Sida-MacBook-秘", "commit-message-秘"];
-    if std::env::var("QUIET_WRITE_E2EE_VECTORS").is_ok() {
+    if std::env::var("MOONNOTES_WRITE_E2EE_VECTORS").is_ok() {
         let (cloud, token, lib) = setup_sealed();
         let lib_name = "lib-e2ee-vectors";
         let vault = Arc::new(e2ee::vault::Vault::new(lib_name, &[(1, [0x42; 32])], ed25519_dalek::SigningKey::from_bytes(&[0x24; 32])).unwrap());

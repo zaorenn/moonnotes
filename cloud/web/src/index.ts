@@ -1,4 +1,4 @@
-// Worker "web" (app.quiet.md), lane L2 of docs/design/cloud-sync.md §14:
+// Worker "web" (moonnotes.invalid), lane L2 of docs/design/cloud-sync.md §14:
 // signing in on the web (§4.3), the web client at / (§12), whose Settings ›
 // Sync is the account (§0.2: the old /account… and /settings/account open it,
 // and its 注销 posts to /settings/account/delete), privacy, terms, status, and the
@@ -32,10 +32,10 @@ export interface Env {
   ASSETS: Fetcher;
   GOOGLE_WEB_CLIENT_ID?: string;
   GOOGLE_WEB_CLIENT_SECRET?: string;
-  /** Sign in with Apple's Services ID for the web (`com.s1dashu.quietmd.web`, public), whose return URLs are this site's /auth/apple/callback. */
+  /** Sign in with Apple's Services ID for the web (`com.foolmoon.moonnotes.web`, public), whose return URLs are this site's /auth/apple/callback. */
   APPLE_SERVICES_ID?: string;
   /** Sites that pass this one's /auth on as a proxy (the new web client's staging preview,
-   *  webapp/apps/web/deploy/worker.ts), comma-separated: such a site names itself in `Quiet-Site`,
+   *  webapp/apps/web/deploy/worker.ts), comma-separated: such a site names itself in `MoonNotes-Site`,
    *  and Google sends the browser back to it, so the session's cookie lands on it. Staging only. */
   PROXIED_BY?: string;
   /** "1": the site's web client is the new one (webapp/, its own Worker quiet-web-next[-staging] as
@@ -65,7 +65,7 @@ const CLEAR_SITE = '"cache", "storage"';
  * The client's sign-out says it has cleared this browser itself (its copies, localStorage), with this
  * header: no Clear-Site-Data then, over which Chrome took 13–16 s before the page could go on.
  */
-const CLEARED = "Quiet-Cleared";
+const CLEARED = "MoonNotes-Cleared";
 
 interface Session { user: string; email: string; name: string; picture: string | null; created: number; hash: string }
 
@@ -113,7 +113,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (p === "/auth/email" && m === "POST") return emailSend(req, env);
   if (p === "/auth/email/verify" && m === "POST") return emailVerify(req, env);
   // Which site this is (staging, dev or prod): the web client puts 测试环境's strip on the test ones, whose
-  // accounts are apart from app.quiet.md's. Under /auth so the next-staging preview passes it on too.
+  // accounts are apart from moonnotes.invalid's. Under /auth so the next-staging preview passes it on too.
   if (p === "/auth/environment" && m === "GET") return new Response(JSON.stringify({ environment: env.ENVIRONMENT }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   if (p === "/auth/test" && m === "POST" && (env.ENVIRONMENT === "staging" || env.ENVIRONMENT === "dev")) return testSignIn(req, env);
   if (p === "/auth/sign-out" && m === "POST") return signOut(req, env);
@@ -219,7 +219,7 @@ function inAppPage(req: Request, url: URL): Response {
   const t = (c: string, e: string) => zh ? c : e;
   const next = safeNext(url.searchParams.get("next"));
   const link = `${url.origin}${next}`, nonce = random();
-  return page({ title: t("请在浏览器中打开 · Quiet", "Open in your browser · Quiet"), narrow: true, noindex: true }, `
+  return page({ title: t("请在浏览器中打开 · MoonNotes", "Open in your browser · MoonNotes"), narrow: true, noindex: true }, `
     <h1>${t("请在 Safari 或 Chrome 中打开", "Open this page in Safari or Chrome")}</h1>
     <p class="lede">${t("Google 不允许在 App 内置的浏览器里登录。点右上角的「…」，选「在浏览器中打开」；或者复制链接，粘贴到 Safari 或 Chrome。", "Google doesn't allow signing in inside an app's built-in browser. Tap ··· at the top right and choose Open in Browser, or copy the link into Safari or Chrome.")}</p>
     <div class="card">
@@ -234,7 +234,7 @@ function inAppPage(req: Request, url: URL): Response {
 
 /** The origin the browser is on: this site's, or a listed proxy's (PROXIED_BY). */
 function site(req: Request, url: URL, env: Env): string {
-  const o = req.headers.get("Quiet-Site");
+  const o = req.headers.get("MoonNotes-Site");
   return o && (env.PROXIED_BY ?? "").split(",").map((x) => x.trim()).includes(o) ? o : url.origin;
 }
 
@@ -370,7 +370,7 @@ const EMAIL_ERRORS: Record<string, string> = {
 const hidden = (next: string, link: boolean) => `<input type="hidden" name="next" value="${h(next)}">${link ? `<input type="hidden" name="link" value="1">` : ""}`;
 
 function emailForm(url: URL, error = "", email = url.searchParams.get("email") ?? "", next = safeNext(url.searchParams.get("next")), link = url.searchParams.get("link") === "1"): Response {
-  return page({ title: "Sign in with email · Quiet", narrow: true, noindex: true, status: error ? 400 : 200 }, `
+  return page({ title: "Sign in with email · MoonNotes", narrow: true, noindex: true, status: error ? 400 : 200 }, `
     <h1>${link ? "Add an email" : "Sign in with email"}</h1>
     <p class="lede">${link ? "We'll send a code to the address. Once it's added, you can sign in to this account with it too." : "We'll send a 6-digit code to your email. No password needed."}</p>
     ${error ? `<p class="note err">${h(error)}</p>` : ""}
@@ -383,7 +383,7 @@ function emailForm(url: URL, error = "", email = url.searchParams.get("email") ?
 }
 
 function codeForm(email: string, next: string, link: boolean, note = "", err = true): Response {
-  return page({ title: "Enter the code · Quiet", narrow: true, noindex: true }, `
+  return page({ title: "Enter the code · MoonNotes", narrow: true, noindex: true }, `
     <h1>Check your email</h1>
     <p class="lede">We sent a 6-digit code to <b>${h(email)}</b>. It works for 10 minutes.</p>
     ${note ? `<p class="note ${err ? "err" : "ok"}">${h(note)}</p>` : ""}
@@ -449,14 +449,14 @@ async function signOut(req: Request, env: Env): Promise<Response> {
 /**
  * The web client (§12) is the site: `/` is its page, signed in or not (never kept:
  * it is the one file whose name stays; web/sw.js keeps its own copy and knows it by
- * X-Quiet-Shell). Its other files are under names by their content: in /a/, which the edge
+ * X-MoonNotes-Shell). Its other files are under names by their content: in /a/, which the edge
  * serves itself (wrangler.jsonc, public/_headers), and in /z/, compressed(). Null: not built.
  */
 async function client(req: Request, url: URL, env: Env, signedIn: () => Promise<boolean>): Promise<Response | null> {
   if (req.method !== "GET" && req.method !== "HEAD") return null;
   const r = await env.ASSETS.fetch(new Request(new URL("/index.html", url.origin), { method: req.method }));
-  if (!r.ok) return (await signedIn()) ? page({ title: "Not available", narrow: true, status: 503, signedIn: true }, `<h1>Quiet on the web isn't here yet</h1><p class="lede">Please use the Quiet app for now. You can manage your account in the app, under Settings › Sync.</p>`) : null;
-  const out = new Response(r.body, { status: 200, headers: { ...APP_SECURITY, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Quiet-Shell": "1" } });
+  if (!r.ok) return (await signedIn()) ? page({ title: "Not available", narrow: true, status: 503, signedIn: true }, `<h1>MoonNotes on the web isn't here yet</h1><p class="lede">Please use the MoonNotes app for now. You can manage your account in the app, under Settings › Sync.</p>`) : null;
+  const out = new Response(r.body, { status: 200, headers: { ...APP_SECURITY, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-MoonNotes-Shell": "1" } });
   return out;
 }
 
@@ -515,7 +515,7 @@ async function compressed(req: Request, url: URL, env: Env): Promise<Response | 
 // ---- Pages ----
 
 const ERRORS: Record<string, string> = {
-  not_configured: "Signing in on the web isn't available yet. You can sign in from the Quiet app, in Settings › Sync.",
+  not_configured: "Signing in on the web isn't available yet. You can sign in from the MoonNotes app, in Settings › Sync.",
   cancelled: "Signing in was cancelled.",
   state: "That sign-in link expired or was opened in another browser. Please try again.",
   google: "Google couldn't confirm the sign-in. Please try again.",
@@ -523,7 +523,7 @@ const ERRORS: Record<string, string> = {
   email: "Signing in with email didn't work. Please try again.",
   deleted: "This account is being deleted. You can sign up again once that's done, within 24 hours.",
   rate_limited: "Too many sign-ins from this network just now. Please wait a minute and try again.",
-  closed_beta: "Quiet sync is in a closed beta, and this account isn't on the list yet.",
+  closed_beta: "MoonNotes sync is in a closed beta, and this account isn't on the list yet.",
 };
 const MESSAGES: Record<string, [string, string]> = {
   signed_out: ["ok", "You're signed out."],
@@ -558,12 +558,12 @@ function home(url: URL, env: Env): Response {
     + `</p><p><a class="btn big" href="/auth/email?next=${encodeURIComponent(next)}">${EMAIL}Sign in with email</a>`;
   const msg = err && ERRORS[err] ? `<p class="note ${err === "cancelled" ? "warn" : "err"}">${h(ERRORS[err])}</p>`
     : !ok ? `<p class="note warn">${h(ERRORS.not_configured)}</p>` : note(url.searchParams.get("msg"));
-  return page({ title: "Quiet", narrow: true }, `
+  return page({ title: "MoonNotes", narrow: true }, `
     <h1>Your folders, on all your computers.</h1>
     <p class="lede">Sign in to open your cloud folders right here in the browser.</p>
     ${msg}
     <div class="card center"><p>${button}</p><p class="muted">By signing in you agree to the <a href="/terms">terms</a> and the <a href="/privacy">privacy policy</a>.</p></div>
-    <p class="muted center">To sync, sign in from the Quiet app: Settings › Sync. <a href="https://quiet.md">Get Quiet</a></p>`);
+    <p class="muted center">To sync, sign in from the MoonNotes app: Settings › Sync. <a href="https://github.com/zaorenn/moonnotes">Get MoonNotes</a></p>`);
 }
 
 /** A Google account the closed beta doesn't know yet: what that means, and another account to try. */
@@ -571,15 +571,15 @@ function closedBeta(env: Env): Response {
   const again = (configured(env) ? `<a class="btn primary big" href="/auth/google">${GOOGLE}Use another Google account</a>` : "")
     + (appleReady(env) ? `</p><p><a class="btn apple big" href="/auth/apple">${APPLE}Use another Apple ID</a>` : "")
     + `</p><p><a class="btn big" href="/auth/email">${EMAIL}Use another email</a>`;
-  return page({ title: "Closed beta · Quiet", narrow: true }, `<div class="center"><div class="big-icon">${ICON}<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div>
-    <h1>Quiet sync is in a closed beta</h1>
-    <p class="lede">${h(ERRORS.closed_beta)} The Quiet app works fully without it: your notes are files on your computer.</p></div>
-    <div class="card center"><p>${again}</p><p class="muted"><a href="https://quiet.md">Get Quiet</a></p></div>`);
+  return page({ title: "Closed beta · MoonNotes", narrow: true }, `<div class="center"><div class="big-icon">${ICON}<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div>
+    <h1>MoonNotes sync is in a closed beta</h1>
+    <p class="lede">${h(ERRORS.closed_beta)} The MoonNotes app works fully without it: your notes are files on your computer.</p></div>
+    <div class="card center"><p>${again}</p><p class="muted"><a href="https://github.com/zaorenn/moonnotes">Get MoonNotes</a></p></div>`);
 }
 
 async function legal(req: Request, env: Env, title: string, body: string): Promise<Response> {
   const s = await session(req, env).catch(() => null);
-  return page({ title: `${title} · Quiet`, signedIn: !!s }, `<h1>${h(title)}</h1><div class="prose">${body}</div>`);
+  return page({ title: `${title} · MoonNotes`, signedIn: !!s }, `<h1>${h(title)}</h1><div class="prose">${body}</div>`);
 }
 
 async function statusPage(req: Request, env: Env): Promise<Response> {
@@ -591,24 +591,24 @@ async function statusPage(req: Request, env: Env): Promise<Response> {
   const line = (name: string, ok: boolean) => `<li><div class="grow">${h(name)}</div><span class="badge ${ok ? "ok" : "warn"}">${ok ? "Working" : "Having problems"}</span></li>`;
   const msg = st?.ok && st.value.message ? `<p class="note warn">${h(st.value.message)}</p>` : "";
   const s = await session(req, env).catch(() => null);
-  return page({ title: "Status · Quiet", signedIn: !!s }, `
+  return page({ title: "Status · MoonNotes", signedIn: !!s }, `
     <h1>${up ? "Everything is working" : "Some things aren't working"}</h1>
-    <p class="lede">The state of Quiet sync right now. Your notes are always on your computers; when sync has trouble, Quiet keeps your changes and catches up later.</p>
+    <p class="lede">The state of MoonNotes sync right now. Your notes are always on your computers; when sync has trouble, MoonNotes keeps your changes and catches up later.</p>
     ${msg}
     <section class="card"><ul class="list">${line("Sync service", !!st?.ok && st.value.ok)}${line("Accounts and sign-in", db)}${line("This website", true)}</ul>
-    ${st?.ok ? `<p class="muted">Protocol ${st.value.protocol}${st.value.min_app ? ` · Quiet ${h(st.value.min_app)} or newer` : ""} · checked ${time(Date.now())}</p>` : ""}</section>`,
+    ${st?.ok ? `<p class="muted">Protocol ${st.value.protocol}${st.value.min_app ? ` · MoonNotes ${h(st.value.min_app)} or newer` : ""} · checked ${time(Date.now())}</p>` : ""}</section>`,
     { "Cache-Control": "no-store" });
 }
 
-/** After the desktop's sign-in: Open Quiet (`quietmd://open`, crates/core/src/app_url.rs) brings the app forward. */
+/** After the desktop's sign-in: Open MoonNotes (`moonnotes://open`, crates/core/src/app_url.rs) brings the app forward. */
 function desktopDone(url: URL): Response {
   const err = url.searchParams.get("error");
   if (err) {
-    const known: Record<string, string> = { access_denied: "Signing in was cancelled.", cancelled: "Signing in was cancelled.", deleted: ERRORS.deleted, timeout: "Signing in took too long. Please try again from Quiet.", not_configured: "Sign in with Apple isn't available yet. Please sign in with Google.", closed_beta: ERRORS.closed_beta, rate_limited: ERRORS.rate_limited };
-    return page({ title: "Sign-in didn't finish · Quiet", narrow: true }, `<div class="center"><div class="big-icon err">${ICON}<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg></div>
-      <h1>Sign-in didn't finish</h1><p class="lede">${h(known[err] ?? "Something went wrong. Go back to Quiet and try again.")}</p></div>`);
+    const known: Record<string, string> = { access_denied: "Signing in was cancelled.", cancelled: "Signing in was cancelled.", deleted: ERRORS.deleted, timeout: "Signing in took too long. Please try again from MoonNotes.", not_configured: "Sign in with Apple isn't available yet. Please sign in with Google.", closed_beta: ERRORS.closed_beta, rate_limited: ERRORS.rate_limited };
+    return page({ title: "Sign-in didn't finish · MoonNotes", narrow: true }, `<div class="center"><div class="big-icon err">${ICON}<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg></div>
+      <h1>Sign-in didn't finish</h1><p class="lede">${h(known[err] ?? "Something went wrong. Go back to MoonNotes and try again.")}</p></div>`);
   }
-  return page({ title: "Signed in · Quiet", narrow: true }, `<div class="center"><div class="big-icon">${ICON}<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.5L16 9.5"/></svg></div>
-    <h1>You're signed in</h1><p class="lede">You can close this tab and go back to Quiet.</p>
-    <p class="actions"><a class="btn primary lg" href="quietmd://open">Open Quiet</a></p></div>`);
+  return page({ title: "Signed in · MoonNotes", narrow: true }, `<div class="center"><div class="big-icon">${ICON}<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.5L16 9.5"/></svg></div>
+    <h1>You're signed in</h1><p class="lede">You can close this tab and go back to MoonNotes.</p>
+    <p class="actions"><a class="btn primary lg" href="moonnotes://open">Open MoonNotes</a></p></div>`);
 }

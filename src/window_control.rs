@@ -1,5 +1,5 @@
-//! `quiet window`: the CLI brings Quiet forward, sizes and places its windows and reads where they
-//! are, through `fdl_core::control` (a socket or pipe only this user opens; never a `quietmd://`
+//! `moonnotes window`: the CLI brings MoonNotes forward, sizes and places its windows and reads where they
+//! are, through `fdl_core::control` (a socket or pipe only this user opens; never a `moonnotes://`
 //! link, which any web page can open). Requests wait for the main thread; each answer is the
 //! window as it is after the change (or every window, for `status`).
 
@@ -28,13 +28,13 @@ fn next() -> impl std::future::Future<Output = Request> {
 pub fn listen(cx: &mut App) {
     let served = fdl_core::control::serve(move |r| {
         let (tx, rx) = std::sync::mpsc::channel();
-        let Ok(mut q) = QUEUE.lock() else { return fail("gone", "Quiet is quitting") };
+        let Ok(mut q) = QUEUE.lock() else { return fail("gone", "MoonNotes is quitting") };
         q.push((r, tx));
         drop(q);
         if let Some(w) = WAKER.lock().ok().and_then(|mut w| w.take()) { w.wake(); }
-        rx.recv_timeout(Duration::from_secs(10)).unwrap_or_else(|_| fail("busy", "Quiet did not answer in time"))
+        rx.recv_timeout(Duration::from_secs(10)).unwrap_or_else(|_| fail("busy", "MoonNotes did not answer in time"))
     });
-    if let Err(e) = served { crate::logging::write(&format!("quiet window: no control channel: {e}")); return; }
+    if let Err(e) = served { crate::logging::write(&format!("moonnotes window: no control channel: {e}")); return; }
     cx.on_app_quit(|_| { fdl_core::control::stop(); async {} }).detach();
     cx.spawn(async move |cx| {
         loop {
@@ -70,7 +70,7 @@ fn windows(cx: &App) -> Vec<AnyWindowHandle> {
     out
 }
 
-/// The displays as `quiet window` numbers them: the main one 1, then left to right, top to bottom.
+/// The displays as `moonnotes window` numbers them: the main one 1, then left to right, top to bottom.
 fn screens(cx: &App) -> Vec<std::rc::Rc<dyn PlatformDisplay>> {
     let main = cx.primary_display().map(|d| d.id());
     let mut all = cx.displays();
@@ -108,7 +108,7 @@ fn act(r: &Value, cx: &mut App) -> Result<Option<AnyWindowHandle>, Value> {
     if all.is_empty() && action == "front" { crate::open_main_window(false, None, cx); cx.activate(true); return Ok(windows(cx).first().copied()); }
     let target = match r["window"].as_str().filter(|s| !s.is_empty()) {
         None if action == "status" => return Ok(None),
-        None => all.first().copied().ok_or_else(|| fail("no_window", "Quiet has no window open").hint("quiet window front opens one"))?,
+        None => all.first().copied().ok_or_else(|| fail("no_window", "MoonNotes has no window open").hint("moonnotes window front opens one"))?,
         Some(spec) => pick(spec, &all, cx)?,
     };
     if action == "status" { return Ok(Some(target)); }
@@ -120,7 +120,7 @@ fn act(r: &Value, cx: &mut App) -> Result<Option<AnyWindowHandle>, Value> {
     };
     let done = target.update(cx, |_, window, cx| -> Result<(), Value> {
         if matches!(action, "maximize" | "size" | "move" | "center") && window.is_fullscreen() {
-            return Err(fail("bad_state", "the window is full screen").hint("quiet window fullscreen --exit first"));
+            return Err(fail("bad_state", "the window is full screen").hint("moonnotes window fullscreen --exit first"));
         }
         match action {
             "front" => { window.activate_window(); cx.activate(true); }
@@ -157,14 +157,14 @@ fn pick(spec: &str, all: &[AnyWindowHandle], cx: &mut App) -> Result<AnyWindowHa
     if let Ok(n) = spec.parse::<usize>() {
         if let Some(w) = n.checked_sub(1).and_then(|i| all.get(i)) { return Ok(*w); }
         if let Some(w) = all.iter().find(|w| w.window_id().as_u64() == n as u64) { return Ok(*w); }
-        return Err(fail("not_found", format!("no window {n}: {} open", all.len())).hint("quiet window status lists them"));
+        return Err(fail("not_found", format!("no window {n}: {} open", all.len())).hint("moonnotes window status lists them"));
     }
     let low = spec.to_lowercase();
     let hits: Vec<AnyWindowHandle> = all.iter().copied().filter(|w| w.update(cx, |_, window, _| window.window_title().to_lowercase().contains(&low)).unwrap_or(false)).collect();
     match hits.as_slice() {
         [w] => Ok(*w),
-        [] => Err(fail("not_found", format!("no window's title has {spec:?}")).hint("quiet window status lists them")),
-        many => Err(fail("ambiguous", format!("{} windows' titles have {spec:?}", many.len())).hint("pick one by its number from quiet window status")),
+        [] => Err(fail("not_found", format!("no window's title has {spec:?}")).hint("moonnotes window status lists them")),
+        many => Err(fail("ambiguous", format!("{} windows' titles have {spec:?}", many.len())).hint("pick one by its number from moonnotes window status")),
     }
 }
 

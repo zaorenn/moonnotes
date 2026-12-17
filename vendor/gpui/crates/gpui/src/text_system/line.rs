@@ -455,7 +455,7 @@ pub struct WrappedLine {
 }
 
 impl WrappedLine {
-    /// quiet.md: a paragraph that wraps and opens with a right-to-left script
+    /// MoonNotes: a paragraph that wraps and opens with a right-to-left script
     /// sits against the right edge, as those scripts read. Only the default
     /// (left) alignment changes; single rows and `paint_rows` keep theirs.
     fn rtl_align(&self, align: TextAlign) -> TextAlign {
@@ -500,7 +500,7 @@ impl WrappedLine {
         Ok(())
     }
 
-    /// quiet.md: paint this line with explicit row tops (relative to
+    /// MoonNotes: paint this line with explicit row tops (relative to
     /// `origin`), for rows of different heights (inline formulas, buttons).
     pub fn paint_rows(
         &self,
@@ -527,7 +527,7 @@ impl WrappedLine {
         )
     }
 
-    /// quiet.md: background counterpart of [`Self::paint_rows`].
+    /// MoonNotes: background counterpart of [`Self::paint_rows`].
     pub fn paint_background_rows(
         &self,
         origin: Point<Pixels>,
@@ -616,7 +616,7 @@ fn paint_line(
         let mut decoration_runs = decoration_runs.iter();
         let mut wraps = wrap_boundaries.iter().peekable();
         let mut run_end = 0;
-        // quiet.md: start of the current decoration run (see below).
+        // MoonNotes: start of the current decoration run (see below).
         let mut run_start = 0;
         let mut color = black();
         let mut current_underline: Option<(Point<Pixels>, UnderlineStyle, Range<usize>)> = None;
@@ -707,7 +707,7 @@ fn paint_line(
                 let mut finished_underline: Option<(Point<Pixels>, UnderlineStyle, Range<usize>)> =
                     None;
                 let mut finished_strikethrough: Option<(Point<Pixels>, StrikethroughStyle)> = None;
-                // quiet.md: right-to-left glyphs come in visual order, so their
+                // MoonNotes: right-to-left glyphs come in visual order, so their
                 // byte indices run backwards: look the run up again from the start.
                 if glyph.index < run_start {
                     decoration_runs = all_decoration_runs.iter();
@@ -955,7 +955,7 @@ fn paint_line_background(
                 }
 
                 let mut finished_background: Option<(Point<Pixels>, Hsla)> = None;
-                // quiet.md: as in `paint_line`, for right-to-left glyphs.
+                // MoonNotes: as in `paint_line`, for right-to-left glyphs.
                 if glyph.index < run_start {
                     decoration_runs = all_decoration_runs.iter();
                     run_end = 0;
@@ -1032,7 +1032,7 @@ fn paint_line_background(
     })
 }
 
-/// quiet.md: distance from row `row_ix` to the next one: uniform rows unless
+/// MoonNotes: distance from row `row_ix` to the next one: uniform rows unless
 /// explicit row tops are given (rows grown by inline objects).
 fn row_step(row_tops: &[Pixels], row_ix: usize, line_height: Pixels) -> Pixels {
     match (row_tops.get(row_ix), row_tops.get(row_ix + 1)) {

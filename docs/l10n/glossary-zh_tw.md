@@ -22,8 +22,8 @@ The Chinese key (Simplified) is the source. English is a reference only. Where t
 | CJK / Latin spacing | Put one half-width space between Han characters and Latin letters or digits: 匯入 {} 個 Markdown 檔案, 提前 5 分鐘. Not before full-width punctuation. |
 | Numbers / dates | Use 年 月 日 with spaces around numbers in prose (`{vy} 年 {vm} 月`). Compact templates stay as the source has them: `{mo}月{d}日`. Weekdays are 週一…週日. "This/next week" is 本週 / 下週. |
 | Measure words | 份 for 文件, 篇 for 筆記, 個 for 檔案 / 資料夾 / 項目, 筆 for 記錄 (database records). |
-| Keep verbatim | Placeholders (`{}`, `{n}`, `{p}`…), plural syntax, `#`, ⌘⇧⌥⌃, Ctrl+Shift+M, Esc / Enter / Backspace, file names and commands (`quiet`, `.quiet`, `.gitignore`, `.assets`), Markdown, CSV, DocxXML, YAML front matter, Mermaid, LaTeX, PDF, Agent, Skill, CLI. |
-| Product name | **Quiet**. The CLI is lowercase `quiet`. Don't write Quiet.md. |
+| Keep verbatim | Placeholders (`{}`, `{n}`, `{p}`…), plural syntax, `#`, ⌘⇧⌥⌃, Ctrl+Shift+M, Esc / Enter / Backspace, file names and commands (`moonnotes`, `.moonnotes`, `.gitignore`, `.assets`), Markdown, CSV, DocxXML, YAML front matter, Mermaid, LaTeX, PDF, Agent, Skill, CLI. |
+| Product name | **MoonNotes**. The CLI is lowercase `moonnotes`. Don't write MoonNotes. |
 
 ## Core concepts
 
@@ -77,8 +77,8 @@ The Chinese key (Simplified) is the source. English is a reference only. Where t
 | 窗口 | Window | 視窗 |
 | 帮助 | Help | 說明 |
 | 设置… | Settings… | 設定… |
-| 退出 Quiet | Quit Quiet | 結束 Quiet |
-| 隐藏 Quiet / 隐藏其他 / 全部显示 | Hide / Hide Others / Show All | 隱藏 Quiet / 隱藏其他 / 顯示全部 |
+| 退出 MoonNotes | Quit MoonNotes | 結束 MoonNotes |
+| 隐藏 MoonNotes / 隐藏其他 / 全部显示 | Hide / Hide Others / Show All | 隱藏 MoonNotes / 隱藏其他 / 顯示全部 |
 | 最小化 / 缩放 | Minimize / Zoom | 最小化 / 縮放 |
 | 进入 / 退出全屏幕 | Enter / Exit Full Screen | 進入 / 結束全螢幕 |
 | 撤销 | Undo | 還原 |
@@ -166,7 +166,7 @@ The Chinese key (Simplified) is the source. English is a reference only. Where t
 
 | 中文 | 譯法 |
 |---|---|
-| 检查更新 / 正在检查更新… / 已是最新版本 | 檢查更新 / 正在檢查更新… / Quiet 已是最新版本 |
+| 检查更新 / 正在检查更新… / 已是最新版本 | 檢查更新 / 正在檢查更新… / MoonNotes 已是最新版本 |
 | 重启以更新 | 重新啟動以更新 |
 | 安装包 | 安裝套件 |
 | 同步 | 同步 |

@@ -8,7 +8,7 @@
 //! Each folder's mirror lives in `<dir>/<folder key>/`: `mirror.json` (where to,
 //! which branch, the last push) and `repo.git`. The token is in the system
 //! keychain (service `quiet-mirror`, the remote's address), or in `token`
-//! beside them where there is no keychain (tests, `QUIET_CLOUD_HOME`); a mirror
+//! beside them where there is no keychain (tests, `MOONNOTES_CLOUD_HOME`); a mirror
 //! the GitHub CLI set up (`gh`) keeps none and asks gh for its token at each push.
 
 use crate::git_export::{self, Source};

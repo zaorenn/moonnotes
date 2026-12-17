@@ -14,7 +14,7 @@ Terms and conventions for `src/l10n/ja.rs`. Chinese is the source and English is
 | Spacing | Put a half-width space between Japanese text and Latin words, numbers or placeholders: 「Markdown ファイル」, 「{} 個」, 「最大 4 組」. Exception: compact time expressions and dates have no space: 「5分前」, 「{}時間前」, 「1日前」, 「{y}年{mo}月{d}日」. |
 | Long vowels | Follow Apple. Drop the trailing ー on フォルダ, コンピュータ, サーバ, ブラウザ, エディタ, フィルタ, ポインタ, プレースホルダ, マネージャ, インストーラ, ユーザ. Keep it where Apple or Microsoft keep it: サイドバー, リマインダー, カレンダー, メンバー, レイヤー, ギャラリー, エクスプローラー (Windows name). Use インターフェイス, the Apple spelling. |
 | Keys | Write key names as Enter, Esc, Backspace, Space (スペース in prose), Tab, Ctrl, Alt, Shift. Copy ⌘⇧⌥⌃ and shortcuts such as Ctrl+Shift+M exactly. 「Enter で保存」. |
-| Product | **Quiet**, never Quiet.md, except in the website domain. The CLI is lowercase `quiet`. Leave .quiet, .gitignore, .assets, Markdown, CSV, DocxXML, YAML front matter, PDF, PNG and SVG untranslated. |
+| Product | **MoonNotes**, never MoonNotes, except in the website domain. The CLI is lowercase `moonnotes`. Leave .moonnotes, .gitignore, .assets, Markdown, CSV, DocxXML, YAML front matter, PDF, PNG and SVG untranslated. |
 | Third-party names | SiYuan (思源笔记), Feishu (飞书, as in the English UI), Obsidian, Notion, iCloud Drive (iCloud 云盘), Baidu. |
 
 ## Core concepts
@@ -62,8 +62,8 @@ Terms and conventions for `src/l10n/ja.rs`. Chinese is the source and English is
 |---|---|---|
 | 文件 / 编辑 / 显示 / 前往 / 窗口 / 帮助 | File / Edit / View / Go / Window / Help | ファイル / 編集 / 表示 / 移動 / ウインドウ / ヘルプ |
 | 格式 / 插入 | Format / Insert | フォーマット / 挿入 |
-| 设置… / 关于 Quiet / 退出 Quiet | Settings… / About / Quit | 設定… / Quiet について / Quiet を終了 |
-| 隐藏 Quiet / 隐藏其他 / 全部显示 | Hide / Hide Others / Show All | Quiet を非表示 / ほかを非表示 / すべてを表示 |
+| 设置… / 关于 MoonNotes / 退出 MoonNotes | Settings… / About / Quit | 設定… / MoonNotes について / MoonNotes を終了 |
+| 隐藏 MoonNotes / 隐藏其他 / 全部显示 | Hide / Hide Others / Show All | MoonNotes を非表示 / ほかを非表示 / すべてを表示 |
 | 撤销 / 重做 | Undo / Redo | 取り消す / やり直す |
 | 剪切 / 拷贝, 复制 / 粘贴 / 全选 | Cut / Copy / Paste / Select All | カット / コピー / ペースト / すべてを選択 |
 | 创建副本 | Duplicate | 複製 |

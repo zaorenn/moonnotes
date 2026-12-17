@@ -2146,6 +2146,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "foolmoon-core"
+version = "0.1.0"
+dependencies = [
+ "miniz_oxide 0.8.9",
+ "serde",
+ "serde_json",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "foreign-types"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4788,6 +4798,129 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonnotes"
+version = "0.2.12"
+dependencies = [
+ "android-native-keyring-store",
+ "anyhow",
+ "async-lock",
+ "base64 0.22.1",
+ "block2 0.6.2",
+ "core-foundation",
+ "core-graphics",
+ "dioxus-devtools",
+ "dirs 7.0.0",
+ "fdl_core",
+ "foolmoon-core",
+ "futures",
+ "gpui",
+ "gpui_android",
+ "gpui_platform",
+ "gpui_platform_apple",
+ "gpui_platform_ios",
+ "gpui_platform_linux",
+ "gpui_platform_web",
+ "gpui_platform_windows",
+ "gpui_renderer_wgpu",
+ "html5ever",
+ "icu_locale_core",
+ "icu_plurals",
+ "image",
+ "jni",
+ "jpeg-decoder",
+ "js-sys",
+ "katex-rs",
+ "keyring-core",
+ "ksni",
+ "libc",
+ "libloading",
+ "log",
+ "markup5ever_rcdom",
+ "minisign-verify",
+ "miniz_oxide 0.9.1",
+ "moonnotes_cli",
+ "notify",
+ "objc",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "png",
+ "qrcode",
+ "quick-xml 0.37.5",
+ "raw-window-handle",
+ "regex",
+ "resvg",
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "subsecond",
+ "sys-locale",
+ "ttf-parser",
+ "unicode-segmentation",
+ "uuid",
+ "vello_cpu",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
+ "webview2-com",
+ "windows 0.61.3",
+ "windows-registry 0.5.3",
+ "zxcvbn",
+]
+
+[[package]]
+name = "moonnotes_cli"
+version = "0.2.12"
+dependencies = [
+ "anyhow",
+ "brotli-decompressor",
+ "dirs 7.0.0",
+ "fdl_core",
+ "minisign-verify",
+ "notify",
+ "rquickjs",
+ "serde",
+ "serde_json",
+ "sha1_smol",
+ "sha2 0.10.9",
+ "uuid",
+]
+
+[[package]]
+name = "moonnotes_cli_shim"
+version = "0.0.0"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "moonnotes_web_parts"
+version = "0.2.9"
+dependencies = [
+ "fdl_core",
+ "js-sys",
+ "katex-rs",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "moonnotes_web_sync"
+version = "0.2.4"
+dependencies = [
+ "fdl_core",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "uuid",
+ "wasm-bindgen",
+ "web-sys",
+ "web-time",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6044,128 +6177,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "quiet_cli"
-version = "0.2.12"
-dependencies = [
- "anyhow",
- "brotli-decompressor",
- "dirs 7.0.0",
- "fdl_core",
- "minisign-verify",
- "notify",
- "rquickjs",
- "serde",
- "serde_json",
- "sha1_smol",
- "sha2 0.10.9",
- "uuid",
-]
-
-[[package]]
-name = "quiet_cli_shim"
-version = "0.0.0"
-dependencies = [
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "quiet_md"
-version = "0.2.12"
-dependencies = [
- "android-native-keyring-store",
- "anyhow",
- "async-lock",
- "base64 0.22.1",
- "block2 0.6.2",
- "core-foundation",
- "core-graphics",
- "dioxus-devtools",
- "dirs 7.0.0",
- "fdl_core",
- "futures",
- "gpui",
- "gpui_android",
- "gpui_platform",
- "gpui_platform_apple",
- "gpui_platform_ios",
- "gpui_platform_linux",
- "gpui_platform_web",
- "gpui_platform_windows",
- "gpui_renderer_wgpu",
- "html5ever",
- "icu_locale_core",
- "icu_plurals",
- "image",
- "jni",
- "jpeg-decoder",
- "js-sys",
- "katex-rs",
- "keyring-core",
- "ksni",
- "libc",
- "libloading",
- "log",
- "markup5ever_rcdom",
- "minisign-verify",
- "miniz_oxide 0.9.1",
- "notify",
- "objc",
- "objc2 0.6.5",
- "objc2-foundation 0.3.2",
- "png",
- "qrcode",
- "quick-xml 0.37.5",
- "quiet_cli",
- "raw-window-handle",
- "regex",
- "resvg",
- "rustc-hash 2.1.3",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "subsecond",
- "sys-locale",
- "ttf-parser",
- "unicode-segmentation",
- "uuid",
- "vello_cpu",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
- "webview2-com",
- "windows 0.61.3",
- "windows-registry 0.5.3",
- "zxcvbn",
-]
-
-[[package]]
-name = "quiet_web_parts"
-version = "0.2.9"
-dependencies = [
- "fdl_core",
- "js-sys",
- "katex-rs",
- "serde_json",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "quiet_web_sync"
-version = "0.2.4"
-dependencies = [
- "fdl_core",
- "js-sys",
- "serde",
- "serde_json",
- "uuid",
- "wasm-bindgen",
- "web-sys",
- "web-time",
 ]
 
 [[package]]

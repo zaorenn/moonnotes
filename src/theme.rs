@@ -22,7 +22,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub fn glass() -> bool {
     #[cfg(target_os = "windows")] {
         static GLASS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *GLASS.get_or_init(|| windows_build().is_some_and(|b| b >= 22621))
+        // FoolMoon: only a clear material blurs the desktop behind; a solid one keeps the window opaque, which costs nothing.
+        *GLASS.get_or_init(|| windows_build().is_some_and(|b| b >= 22621) && crate::foolmoon::clear().is_none_or(|c| c > 0.))
     }
     #[cfg(any(target_os = "linux", target_family = "wasm"))] { false }
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_family = "wasm")))] { true }
@@ -397,7 +398,7 @@ pub const MONO_FONT: &str = "JetBrains Mono";
 pub struct Theme;
 
 impl Theme {
-    pub fn text() -> Hsla { c(craft::N900) }
+    pub fn text() -> Hsla { crate::foolmoon::fm!(ink1).unwrap_or_else(|| c(craft::N900)) }
     /// Secondary text: dates, meta, captions of controls. Dark: shadcn's `muted-foreground`.
     pub fn text_caption() -> Hsla { if dark() { crate::design::color::muted_foreground() } else { c(craft::N600) } }
     pub fn text_placeholder() -> Hsla { c(craft::N500) }
@@ -416,8 +417,8 @@ impl Theme {
     pub fn primary_500() -> Hsla { c(craft::B500) }
     pub fn primary_fill_1() -> Hsla { c(craft::B50) }
     /// The note: white page.
-    pub fn bg_body() -> Hsla { c(craft::N00) }
-    /// Light fills inside the note (code blocks, quiet cards).
+    pub fn bg_body() -> Hsla { crate::foolmoon::fm!(stone).unwrap_or_else(|| c(craft::N00)) }
+    /// Light fills inside the note (code blocks, moonnotes cards).
     pub fn bg_overlay() -> Hsla { c(craft::N100) }
     pub fn line_divider() -> Hsla { ca(craft::N1000, 0.06) }
     pub fn line_border() -> Hsla { ca(craft::N1000, 0.08) }
@@ -467,12 +468,17 @@ impl Theme {
     /// The one under a grammar issue: green, as macOS draws it.
     pub fn grammar() -> Hsla { c(craft::old::G500) }
 
-    // ---- Quiet shell
-    /// A light gray tint separates the sidebar from the white page while keeping wallpaper colors quiet.
+    // ---- MoonNotes shell
+    /// A light gray tint separates the sidebar from the white page while keeping wallpaper colors moonnotes.
     /// The document pane paints its own opaque white surface.
     pub fn window() -> Hsla {
         // 外观 › 窗口背景: an opaque window keeps a moving desktop from showing
         // through the sidebar (which some people find distracting).
+        // FoolMoon: the window's ground is the material's canvas; a clear material lets the desktop through it.
+        if let Some(canvas) = crate::foolmoon::fm!(canvas) {
+            let see = if crate::settings::prefs().opaque_window || fullscreen() || !glass() { 0. } else { crate::foolmoon::clear().unwrap_or(0.) };
+            return crate::design::alpha(canvas, 1. - see);
+        }
         if crate::settings::prefs().opaque_window || fullscreen() { return ca(craft::WINDOW, 1.) }
         // Liquid Glass stays bright over a light desktop even in the dark appearance (a washed grey
         // under light text): in the dark the sidebar lays a deep wash over it, so it reads as Finder's
@@ -665,7 +671,7 @@ pub fn callout_border_swatch(name: &str) -> Option<Hsla> {
 
 /// The sidebar is 273pt wide plus its 7pt inset; the sunken
 /// sidebar keeps that footprint.
-/// A phone-sized pane (iOS, Android, or a phone's browser at app.quiet.md): the page drops its wide
+/// A phone-sized pane (iOS, Android, or a phone's browser at moonnotes.invalid): the page drops its wide
 /// margins, the sidebar is a drawer, settings go list then page. Desktop windows never count, however
 /// narrow; a browser window does, as a phone's browser is one (the web client follows the native app).
 pub fn compact(width: f32) -> bool { (cfg!(mobile) || cfg!(target_arch = "wasm32")) && width < 600. }
@@ -677,7 +683,7 @@ pub const SIDEBAR_MIN_CONTENT: f32 = 540.0;
 /// Left inset of the header controls that sit beside the macOS traffic lights.
 // On PC, 12pt padding + 4pt margin + half the 28pt button aligns with the sidebar icon at 30pt.
 // The web demo is framed as a macOS window, its traffic lights drawn by the page; the web client
-// (app.quiet.md) fills the browser tab and an agent's side panel (`window.QUIET_MD_EMBED`) frames
+// (moonnotes.invalid) fills the browser tab and an agent's side panel (`window.MOONNOTES_EMBED`) frames
 // none, so there its controls sit at the left as on Windows.
 /// Whether the window has traffic lights at its top left (macOS, and the web demo's drawn ones).
 pub fn traffic_lights() -> bool { cfg!(target_os = "macos") || (cfg!(target_family = "wasm") && !crate::cloud::web_client() && !embedded()) }
@@ -723,7 +729,7 @@ pub fn heading_weight(level: u8) -> gpui::FontWeight {
     if level <= 2 { gpui::FontWeight::BOLD } else { gpui::FontWeight::SEMIBOLD }
 }
 
-/// Page title: Quiet uses 34 / 55.25 Bold, larger than the 21pt
+/// Page title: MoonNotes uses 34 / 55.25 Bold, larger than the 21pt
 /// reference `.pageTitle`, to match preview typography; the larger title is
 /// an intentional deviation, not a measurement.
 pub const TITLE: BlockMetrics = BlockMetrics { size: 34.0, line_height: 55.25, mt: 0.0, mb: 0.0 };
@@ -739,7 +745,7 @@ mod linux_tests {
         // The two names load the face twice, under separate ids: compare the faces.
         let face = |name: &str| {
             let id = ts.font_id(&gpui::font(name.to_string())).unwrap_or_else(|e| panic!("{name} ({family}): {e}"));
-            (format!("{:?}", ts.font_metrics(id)), "Quiet 中".chars().map(|c| ts.glyph_for_char(id, c)).collect::<Vec<_>>())
+            (format!("{:?}", ts.font_metrics(id)), "MoonNotes 中".chars().map(|c| ts.glyph_for_char(id, c)).collect::<Vec<_>>())
         };
         assert_eq!(face(super::SYSTEM_FONT), face(&family), "{family}");
     }

@@ -2312,8 +2312,8 @@ mod tests {
         for second in 1..=160 {
             tiny_wake(start + Duration::from_secs(second));
         }
-        let quiet = collector.collect_unseen().entries;
-        assert!(quiet.is_empty());
+        let moonnotes = collector.collect_unseen().entries;
+        assert!(moonnotes.is_empty());
 
         // A later retained event seals normally without inheriting the earlier
         // folded-only wake-ups.

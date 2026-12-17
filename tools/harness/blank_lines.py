@@ -2,7 +2,7 @@
 DocxXML page, Enter pressed a few times, a line of only spaces, spaces at a
 line's start, middle and end. After the autosave the page must look the same
 when another program changes the file (here the first line, as a sync or the
-`quiet` CLI would: the app takes the file in), when it is opened again and
+`moonnotes` CLI would: the app takes the file in), when it is opened again and
 after a relaunch; the files must hold exactly what `EXPECTED` says.
 
 Build with --release --features devtools, then run this file (FDL_BIN selects

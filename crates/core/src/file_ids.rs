@@ -1,5 +1,5 @@
 //! Which file on this computer's disk each listed page and folder is (docs/FORMAT.md,
-//! `.quiet/local/`): a file renamed or moved where the library did not do it (the Finder, a
+//! `.moonnotes/local/`): a file renamed or moved where the library did not do it (the Finder, a
 //! top-level folder nested in or holding it), while the app ran or while it was closed, is
 //! known by it where it turns up, and keeps its id and all it had (pins, order …).
 //!
@@ -87,7 +87,7 @@ pub struct Seen {
     pub id: FileId,
 }
 
-/// `.quiet/local/<device>/files.json`: this computer's, never merged or read by another device
+/// `.moonnotes/local/<device>/files.json`: this computer's, never merged or read by another device
 /// (the numbers are this disk's); a build that does not know it leaves it alone.
 #[derive(Default, Serialize, Deserialize)]
 pub struct Table {

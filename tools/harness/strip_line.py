@@ -7,7 +7,7 @@ row (lights, sidebar button, tabs, breadcrumb) on the header's middle, 24pt, in 
 Each case (light, dark) runs in a temporary library (Alpha, Bravo). It takes `winshot`s, the
 window as the system composes it, lights included: closed with one tab, two tabs, split right,
 then the sidebar open again; and measures each mark's vertical middle in the top-left corner.
-macOS; build with --release --features devtools. QUIET_KEEP_TEST_DIRS=1 keeps the shots;
+macOS; build with --release --features devtools. MOONNOTES_KEEP_TEST_DIRS=1 keeps the shots;
 `PLACE="x y"` puts the window there first.
 """
 import json
@@ -65,7 +65,7 @@ def run(look):
         got = {"traffic lights": middle(img, 21, 35, scale)} | {k: middle(img, a, b, scale) for k, (a, b) in where.items()}
         print(f"{look} {s}: " + ", ".join(f"{k} {v}" for k, v in got.items()))
         for k, v in got.items(): assert abs(v - 24) <= 1, f"{look} {s}: the {k}'s middle is at {v}, not 24"
-    left = subprocess.run(["pgrep", "-fl", "quiet_md"], capture_output=True, text=True).stdout
+    left = subprocess.run(["pgrep", "-fl", "moonnotes"], capture_output=True, text=True).stdout
     assert str(out / "lib") not in left, f"still running: {left}"
 
 

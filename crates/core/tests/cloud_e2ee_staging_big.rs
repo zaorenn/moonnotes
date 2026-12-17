@@ -4,9 +4,9 @@
 //! Ignored by default; run with
 //!
 //! ```sh
-//! QUIET_CLOUD_BASE=https://staging.api.quiet.md \
-//! QUIET_CLOUD_TEST_SECRET="$(security find-generic-password -s quiet-cloud-test-secret -a staging -w)" \
-//! QUIET_BIG_COMMITS=3000 QUIET_BIG_PICTURES=300 QUIET_BIG_PICTURE_KB=1024 [QUIET_BIG_WAIT_FILE=…] \
+//! MOONNOTES_CLOUD_BASE=https://moonnotes.invalid \
+//! MOONNOTES_CLOUD_TEST_SECRET="$(security find-generic-password -s quiet-cloud-test-secret -a staging -w)" \
+//! MOONNOTES_BIG_COMMITS=3000 MOONNOTES_BIG_PICTURES=300 MOONNOTES_BIG_PICTURE_KB=1024 [MOONNOTES_BIG_WAIT_FILE=…] \
 //!   cargo test --profile quick -p fdl_core --test cloud_e2ee_staging_big -- --ignored --nocapture
 //! ```
 
@@ -19,8 +19,8 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-fn base() -> String { std::env::var("QUIET_CLOUD_BASE").expect("QUIET_CLOUD_BASE") }
-fn secret() -> String { std::env::var("QUIET_CLOUD_TEST_SECRET").expect("QUIET_CLOUD_TEST_SECRET") }
+fn base() -> String { std::env::var("MOONNOTES_CLOUD_BASE").expect("MOONNOTES_CLOUD_BASE") }
+fn secret() -> String { std::env::var("MOONNOTES_CLOUD_TEST_SECRET").expect("MOONNOTES_CLOUD_TEST_SECRET") }
 fn n(var: &str, default: usize) -> usize { std::env::var(var).ok().and_then(|v| v.parse().ok()).unwrap_or(default) }
 
 /// Each endpoint (method and path, ids folded): count, total, slowest, the slowest's body size.
@@ -84,11 +84,11 @@ fn report(stats: &Stats, title: &str) {
 #[test]
 #[ignore]
 fn a_big_library_is_encrypted() {
-    let (commits, pictures, kb) = (n("QUIET_BIG_COMMITS", 3000), n("QUIET_BIG_PICTURES", 300), n("QUIET_BIG_PICTURE_KB", 1024));
+    let (commits, pictures, kb) = (n("MOONNOTES_BIG_COMMITS", 3000), n("MOONNOTES_BIG_PICTURES", 300), n("MOONNOTES_BIG_PICTURE_KB", 1024));
     let stats = Arc::new(Stats::default());
     let on = Arc::new(AtomicBool::new(true));
     let http: Arc<dyn Http + Send + Sync> = Arc::new(Timed { inner: UreqHttp::new(None), stats: stats.clone(), on: on.clone() });
-    let email = format!("quota-20000000000+big{}@test.quiet.md", &uuid::Uuid::new_v4().simple().to_string()[..8]);
+    let email = format!("quota-20000000000+big{}@test.moonnotes.invalid", &uuid::Uuid::new_v4().simple().to_string()[..8]);
     let home = Home::at(&temp("home"), &base());
     local::sign_in(&home, http.clone(), &format!("test:{}:{email}", secret()), "cli").unwrap();
     let root = temp("folder");
@@ -114,8 +114,8 @@ fn a_big_library_is_encrypted() {
     eprintln!("history made: {commits} commits, {pictures} pictures of {kb} KB, {:.0}s", t0.elapsed().as_secs_f64());
     report(&stats, "making the history");
 
-    // `QUIET_BIG_WAIT_FILE`: the migration waits for it (a server change deployed meanwhile, say).
-    if let Ok(f) = std::env::var("QUIET_BIG_WAIT_FILE") { while !std::path::Path::new(&f).exists() { std::thread::sleep(Duration::from_secs(10)) } }
+    // `MOONNOTES_BIG_WAIT_FILE`: the migration waits for it (a server change deployed meanwhile, say).
+    if let Ok(f) = std::env::var("MOONNOTES_BIG_WAIT_FILE") { while !std::path::Path::new(&f).exists() { std::thread::sleep(Duration::from_secs(10)) } }
     // End-to-end encryption on: the keys, then the migration, timed.
     stats.0.lock().unwrap().clear();
     assert_eq!(home.ensure_keys(&api, &home.device().unwrap()).unwrap(), Keys::Ready);

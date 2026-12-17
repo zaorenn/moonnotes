@@ -1,5 +1,5 @@
 """Markdown files opened from outside (the Finder's Open With, a double-click, the command line):
-with Quiet running each gets a window of its own, browser-like, not a tab of the window in front
+with MoonNotes running each gets a window of its own, browser-like, not a tab of the window in front
 (the user's call, 2026-12-15, after the group report of 2026-12-10 had made them tabs).
 
 In one scratch library, played three times: with the app running, two files handed over as the
@@ -8,7 +8,7 @@ one handed over again brings its window forward, no new tab or window (shot `aga
 a file on the command line, the main window shows it in place of its page, no tab added; started
 with that file again, the same.
 
-Build with --features devtools (any profile). FDL_BIN selects the build; QUIET_KEEP_TEST_DIRS=1
+Build with --features devtools (any profile). FDL_BIN selects the build; MOONNOTES_KEEP_TEST_DIRS=1
 keeps the shots.
 """
 import os
@@ -20,7 +20,7 @@ from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
 repo = here.parent.parent
-binary = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "quiet_md")
+binary = os.environ.get("FDL_BIN") or str(repo / "target" / "release" / "moonnotes")
 work = scratch_dir("quiet-open-outside-")
 lib = work / "lib"
 shutil.copytree(here / "lib_clean", lib)
@@ -33,7 +33,7 @@ for name in ("alpha", "beta", "gamma"):
 def play(name, steps, *args):
     script = work / f"{name}.txt"
     script.write_text("wait 3000\n" + steps + "\nquit\n")
-    env = {"HOME": os.path.expanduser("~"), "QUIET_MD_HOME": str(lib), "FDL_SCRIPT": str(script),
+    env = {"HOME": os.path.expanduser("~"), "MOONNOTES_HOME": str(lib), "FDL_SCRIPT": str(script),
            "FDL_SHOTS": str(work), "PATH": "/opt/homebrew/bin:/usr/bin:/bin"}
     log = work / f"{name}.log"
     code = subprocess.run([binary, *args], env=env, cwd=work, stdout=open(log, "w"), stderr=subprocess.STDOUT).returncode

@@ -21,7 +21,7 @@
 |---|---|
 | gpui_android 接到 vendor 的 GPUI（rev `e2f00a41`） | 通过。上游是 holool 的 GPUI 分支，改成路径依赖 `vendor/zed/crates`，后端代码不用改 |
 | 整个应用编成 `aarch64-linux-android` | 通过。`gpui_platform` 在 Android 上换成 `gpui_android`。keyring 4.2 在 Android 上 `Entry::new` 总是报错，改用 keyring-core + android-native-keyring-store（Android Keystore） |
-| 应用作为共享库被 Activity 加载 | 通过。根 crate 是 bin，rustc 不让它同时出 cdylib，就用 `-C link-arg=-shared` 把 bin 链成 `libquiet_md.so`，导出 `Java_*`；页大小按 16 KB 对齐 |
+| 应用作为共享库被 Activity 加载 | 通过。根 crate 是 bin，rustc 不让它同时出 cdylib，就用 `-C link-arg=-shared` 把 bin 链成 `libmoonnotes.so`，导出 `Java_*`；页大小按 16 KB 对齐 |
 | 首次启动 | 通过：登录页、图标、启动画面、状态栏和安全区都正确（`01-sign-in.png`） |
 | 字体 | 原来不通过，**加 vendor 补丁 0064 后通过**。cosmic-text 在 Android 上原本一个字体都不认识，中文全是方块。现在读系统字体，按 fonts.xml 的顺序回退，中文用系统语言对应的 Noto Sans CJK |
 
@@ -32,7 +32,7 @@
 | `build.rs`、`crates/core/build.rs` | 新增 `cfg(mobile)`（ios 或 android），手机和平板共用的分支都改用它 |
 | `src/android.rs` | JNI 入口 `start`：把 App 私有目录设成 HOME、TMPDIR，会话存进 Keystore，设备名，然后跑和桌面同一个 `main` |
 | `packaging/android/` | Gradle 工程、`QuietActivity`、图标和启动画面、构建和签名脚本 |
-| `vendor/gpui_android/` | 本地改动见它的 README.md，每处标 `quiet.md:` |
+| `vendor/gpui_android/` | 本地改动见它的 README.md，每处标 `MoonNotes:` |
 
 ## 2. 风险点
 
@@ -74,7 +74,7 @@
 | 分享 | ✓（系统分享面板） | ✓ |
 | 导入导出（文件选择器） | ✓ | 未做 |
 | 返回 | 系统返回键 / 手势 | 左缘轻扫 |
-| 分发 | 签名 APK（GitHub Release、download.quiet.md）；Google Play 待开发者账号 | TestFlight |
+| 分发 | 签名 APK（GitHub Release、moonnotes.invalid）；Google Play 待开发者账号 | TestFlight |
 
 ## 4. 包体积
 
@@ -98,7 +98,7 @@
 
 ```sh
 rustup target add aarch64-linux-android
-packaging/android/build-rust.sh                      # 编出 libquiet_md.so 放进 jniLibs（release）
+packaging/android/build-rust.sh                      # 编出 libmoonnotes.so 放进 jniLibs（release）
 (cd packaging/android && ./gradlew assembleDebug)    # 调试版 APK
 adb install -r packaging/android/app/build/outputs/apk/debug/app-debug.apk
 ```

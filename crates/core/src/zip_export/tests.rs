@@ -43,7 +43,7 @@ fn text(z: &BTreeMap<String, Vec<u8>>, name: &str) -> String { String::from_utf8
 fn a_folder_takes_the_pictures_its_pages_use() {
     let d = crate::vfs::TestDir::new("quiet-zip-export");
     let top = d.path().join("库");
-    put(&top, ".quiet/format.json", b"{}");
+    put(&top, ".moonnotes/format.json", b"{}");
     put(&top, ".assets/p 1.png", b"PNGDATA1");
     put(&top, ".assets/cover.jpg", b"JPEG");
     put(&top, ".assets/q.png", b"PNGQ");
@@ -55,7 +55,7 @@ fn a_folder_takes_the_pictures_its_pages_use() {
     put(&top, "方案/深/m.md", b"![x](../../.assets/q.png)\n");
     put(&top, "方案/板.excalidraw", br#"{"type":"excalidraw","version":2,"elements":[],"files":{"f1":{"id":"f1","mimeType":"image/png","path":".assets/q.png","created":1}}}"#);
     put(&top, "方案/.DS_Store", b"x");
-    put(&top, "方案/.quiet/meta.json", b"{}");
+    put(&top, "方案/.moonnotes/meta.json", b"{}");
     put(&top, "其他.md", b"![](.assets/unused.png)");
     let out = d.path().join("方案.zip");
     let done = export(&top, &top.join("方案"), &out).unwrap();
@@ -67,7 +67,7 @@ fn a_folder_takes_the_pictures_its_pages_use() {
     for (n, b) in [("方案/assets/p 1.png", &b"PNGDATA1"[..]), ("方案/assets/cover.jpg", b"JPEG"), ("方案/assets/q.png", b"PNGQ"), ("方案/assets/files/abc123/报告.pdf", b"%PDF"), ("方案/own.png", b"OWN")] {
         assert_eq!(z.get(n).map(Vec::as_slice), Some(b), "{n}");
     }
-    assert!(!names.iter().any(|n| n.contains("unused") || n.contains(".DS_Store") || n.contains(".quiet") || n.contains("其他")), "{names:?}");
+    assert!(!names.iter().any(|n| n.contains("unused") || n.contains(".DS_Store") || n.contains(".moonnotes") || n.contains("其他")), "{names:?}");
     assert_eq!(done.copied, 4);
     // DocxXML: from the zip's folder
     let page = text(&z, "方案/页.xml");

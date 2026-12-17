@@ -1,7 +1,7 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-pool-workers";
 import { defineConfig } from "vitest/config";
 
-// Two Workers: Quiet's service (api/wrangler.jsonc, env dev) and a self-hosted server
+// Two Workers: MoonNotes's service (api/wrangler.jsonc, env dev) and a self-hosted server
 // (api/wrangler.selfhost.jsonc), which migrates its D1 itself and so gets no setup file.
 export default defineConfig({
   test: {

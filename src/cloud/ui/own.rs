@@ -1,6 +1,6 @@
-//! Settings › Sync with a server of one's own (docs/design/cloud-self-host.md §1): 「Quiet 账号 / 自己的
+//! Settings › Sync with a server of one's own (docs/design/cloud-self-host.md §1): 「MoonNotes 账号 / 自己的
 //! 服务器」 at the top; picked and none connected, on a computer one button, 部署到 Cloudflare (the page
-//! Quiet fills in opens, the token copied there is taken off the clipboard, a domain asked for only in
+//! MoonNotes fills in opens, the token copied there is taken off the clipboard, a domain asked for only in
 //! mainland China, then its steps), with 连接已有的服务器 (a link pasted) a link away; connected, the server — its address, version, storage, region, space — with
 //! 添加设备 (a one-time link and its QR code), 更换密钥, 升级服务器 and 断开连接, then the folders as
 //! with an account. Drawn from a [`CloudStatus`] alone (the text boxes come from the window).
@@ -17,6 +17,8 @@ pub struct Inputs { pub connect: AnyElement, pub token: AnyElement, pub domain: 
 
 /// Connecting to or deploying a server of one's own is under way or asked for, none connected yet.
 pub fn choosing(s: &CloudStatus) -> bool {
+    // (MoonNotes) no service of its own: a server of the person's own is the only kind there is to set up
+    if s.server.is_none() && !fdl_core::remote::cloud::local::has_official() { return true }
     // A link offered from outside is asked about whichever server this is.
     matches!(s.setup, Some(Setup::Offer { .. })) || s.server.is_none() && matches!(s.setup, Some(Setup::Choose | Setup::Token { .. } | Setup::Address { .. } | Setup::Connecting | Setup::Deploying { .. } | Setup::Failed { .. }))
 }
@@ -28,9 +30,9 @@ pub fn not_a_link() -> &'static str {
 
 /// What the connection link is and where it comes from, said wherever one is asked for.
 fn what_link_is() -> &'static str {
-    if crate::cloud::web_client() { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条；部署完成时 Quiet 也显示过它。只有服务器地址也可以，粘贴进来会告诉你下一步。这个浏览器会直接和你的服务器同步，不经过 quiet.md；部署服务器要在 Quiet 应用里或者用命令行。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Choose Settings › Sync › Add Device on a device that’s connected to get one; Quiet also showed it when the server was deployed. The server’s address alone works too: paste it and you’re told what’s next. This browser then syncs straight with your server, not through quiet.md; deploy a server from the Quiet app or the command line.") }
+    if crate::cloud::web_client() { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。在已经连上的设备上点「设置 › 同步 › 添加设备」就能拿到一条；部署完成时 MoonNotes 也显示过它。只有服务器地址也可以，粘贴进来会告诉你下一步。这个浏览器会直接和你的服务器同步，不经过 MoonNotes；部署服务器要在 MoonNotes 应用里或者用命令行。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Choose Settings › Sync › Add Device on a device that’s connected to get one; MoonNotes also showed it when the server was deployed. The server’s address alone works too: paste it and you’re told what’s next. This browser then syncs straight with your server, not through MoonNotes; deploy a server from the MoonNotes app or the command line.") }
     else if phone_like() { tr("在已经连上的电脑上打开「设置 › 同步」，点「添加设备」，用相机扫它显示的二维码。也可以把连接链接（https://…/pair#…）粘贴到这里；只有服务器地址也可以，粘贴进来会告诉你下一步。", "On a computer that’s connected, open Settings › Sync, choose Add Device and scan its QR code with the Camera. Or paste the connection link (https://…/pair#…) here; the server’s address alone works too, and you’re told what’s next.") }
-    else { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。部署完成时 Quiet 显示过它；在已经连上的设备上点「设置 › 同步 › 添加设备」也能拿到一条新的。只有服务器地址也可以，粘贴进来会告诉你下一步。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. Quiet showed it when the server was deployed; Settings › Sync › Add Device on a device that’s connected gives a new one. The server’s address alone works too: paste it and you’re told what’s next.") }
+    else { tr("粘贴服务器的连接链接，它长这样：https://….workers.dev/pair#qk_…。部署完成时 MoonNotes 显示过它；在已经连上的设备上点「设置 › 同步 › 添加设备」也能拿到一条新的。只有服务器地址也可以，粘贴进来会告诉你下一步。", "Paste the server’s connection link, which looks like https://….workers.dev/pair#qk_…. MoonNotes showed it when the server was deployed; Settings › Sync › Add Device on a device that’s connected gives a new one. The server’s address alone works too: paste it and you’re told what’s next.") }
 }
 
 /// A server's address with no key (pasted alone, or the one this device lost its connection to): what the
@@ -56,7 +58,7 @@ pub fn address_card(base: &str, cloudflare: bool, on: &OnAct, connect: Option<An
         .child(section()
             .child(head(tr("没有已经连上的设备", "No device connected")))
             .child(muted(if deploys { tr("用这台服务器所在的 Cloudflare 账号生成一把新钥匙，这台电脑随即连上，并显示新的连接链接。旧的钥匙和链接会失效，已经连上的设备不受影响。", "Make a new key with the Cloudflare account the server runs on; this computer connects with it and shows the new connection link. The old key and links stop working; devices already connected stay connected.") }
-                else { tr("在电脑上的 Quiet 里粘贴这个地址，选「用 Cloudflare 找回」；电脑连上以后，在电脑上点「添加设备」，再连接这里。", "In Quiet on a computer, paste this address and choose Find with Cloudflare; once it’s connected, choose Add Device there to connect this one.") }))
+                else { tr("在电脑上的 MoonNotes 里粘贴这个地址，选「用 Cloudflare 找回」；电脑连上以后，在电脑上点「添加设备」，再连接这里。", "In MoonNotes on a computer, paste this address and choose Find with Cloudflare; once it’s connected, choose Add Device there to connect this one.") }))
             .when(deploys, |d| d.child(div().flex().items_center().gap(px(8.))
                 .child(Button::outline("sync-own-recover").sized(ButtonSize::Sm).label(if cloudflare { tr("用保存的 Cloudflare 授权找回", "Find with the Saved Cloudflare Access") } else { tr("用 Cloudflare 找回…", "Find with Cloudflare…") }).disabled(busy).on_click(send(on, Act::Recover(base.to_string()))))
                 .when(cancel, |d| d.child(Button::ghost("sync-own-address-cancel").sized(ButtonSize::Sm).label(tr("取消", "Cancel")).on_click(send(on, Act::DismissSetup)))))))
@@ -80,20 +82,21 @@ pub fn offer(link: &str, on: &OnAct) -> Option<Notice> {
         .action(Button::outline("sync-own-offer-cancel").sized(ButtonSize::Sm).label(tr("取消", "Cancel")).on_click(send(on, Act::DismissSetup))))
 }
 
-/// Whether the page shows 「Quiet 账号 / 自己的服务器」: signed out, or on (or setting up) a server of one's own.
+/// Whether the page shows 「MoonNotes 账号 / 自己的服务器」: signed out, or on (or setting up) a server of one's own.
 /// The web client holds one at a time (its copies and session are this browser's): only before connecting.
-/// Without [`crate::cloud::selfhost_entries`] only while on one already (to go back to Quiet's).
+/// Without [`crate::cloud::selfhost_entries`] only while on one already (to go back to MoonNotes's).
 pub fn shows_chooser(s: &CloudStatus) -> bool {
     let on = crate::cloud::selfhost_entries();
     if crate::cloud::web_client() { return on && s.server.is_none() && (choosing(s) || matches!(s.account, AccountState::SignedOut | AccountState::SigningIn)) }
     s.server.is_some() || on && (choosing(s) || matches!(s.account, AccountState::SignedOut | AccountState::SigningIn))
 }
 
-/// 「Quiet 账号 / 自己的服务器」.
+/// 「MoonNotes 账号 / 自己的服务器」.
 pub fn chooser(s: &CloudStatus, on: &OnAct) -> Div {
     let own = s.server.is_some() || choosing(s);
+    let official = fdl_core::remote::cloud::local::has_official();
     div().w_full().flex().justify_center().child(Segmented::new("sync-server")
-        .child(Segment::new(("sync-server", 0usize), tr("Quiet 账号", "Quiet account")).selected(!own).on_click(send(on, Act::UseOfficial)))
+        .when(official, |g| g.child(Segment::new(("sync-server", 0usize), tr("MoonNotes 账号", "MoonNotes account")).selected(!own).on_click(send(on, Act::UseOfficial))))
         .child(Segment::new(("sync-server", 1usize), tr("自己的服务器", "Your own server")).selected(own).on_click(send(on, Act::UseOwn))))
 }
 
@@ -114,7 +117,7 @@ pub fn step_text(i: usize) -> &'static str {
 
 /// None connected. A computer's app: one card, 部署到 Cloudflare, with 已经有服务器？ opening the box for a
 /// link; once Cloudflare's token page is open, what to do there (the token is taken off the clipboard
-/// when Quiet comes back to the front: [`watch`]), a domain only where it's needed, then the deploy's
+/// when MoonNotes comes back to the front: [`watch`]), a domain only where it's needed, then the deploy's
 /// progress. A phone and the web client connect only (Cloudflare's API takes no calls from them).
 pub fn setup(s: &CloudStatus, on: &OnAct, inputs: Option<Inputs>) -> Div {
     let g = geo();
@@ -153,7 +156,7 @@ pub fn setup(s: &CloudStatus, on: &OnAct, inputs: Option<Inputs>) -> Div {
             let wants_domain = !finding && (china || domain_open);
             let card = Card::new("sync-own-token").w_full().px(px(g.item_px)).py(px(20.)).gap(px(12.))
                 .child(div().flex().items_center().gap(px(8.)).child(Spinner::new(14.).id("sync-own-token-spin")).child(title(tr("等你复制令牌…", "Waiting for you to copy the token…"))))
-                .child(muted(if finding { tr("在打开的 Cloudflare 页面里，确认登录的是这台服务器所在的账号，点「继续」，再点「创建令牌」，然后点「复制」。回到 Quiet 就会自动找回。", "On the Cloudflare page that opened, make sure you’re signed in to the account the server runs on, then choose Continue, Create Token and Copy. Finding it starts on its own when you come back to Quiet.") } else { tr("在打开的 Cloudflare 页面里点「继续」，再点「创建令牌」，然后点「复制」。回到 Quiet 就会自动开始部署。还没有 Cloudflare 账号的话，先免费注册一个。", "On the Cloudflare page that opened, choose Continue, then Create Token, then Copy. Deploying starts on its own when you come back to Quiet. No Cloudflare account yet? Sign up for free first.") }))
+                .child(muted(if finding { tr("在打开的 Cloudflare 页面里，确认登录的是这台服务器所在的账号，点「继续」，再点「创建令牌」，然后点「复制」。回到 MoonNotes 就会自动找回。", "On the Cloudflare page that opened, make sure you’re signed in to the account the server runs on, then choose Continue, Create Token and Copy. Finding it starts on its own when you come back to MoonNotes.") } else { tr("在打开的 Cloudflare 页面里点「继续」，再点「创建令牌」，然后点「复制」。回到 MoonNotes 就会自动开始部署。还没有 Cloudflare 账号的话，先免费注册一个。", "On the Cloudflare page that opened, choose Continue, then Create Token, then Copy. Deploying starts on its own when you come back to MoonNotes. No Cloudflare account yet? Sign up for free first.") }))
                 .when(wants_domain, |c| c
                     .child(muted(if china { tr("看起来你在中国大陆：workers.dev 地址在大陆访问不了。先填一个你在 Cloudflare 上的域名下的地址（比如 sync.example.com），再去复制令牌。", "It looks like you’re in mainland China, where workers.dev addresses can’t be reached. First enter an address on a domain you have in Cloudflare (like sync.example.com), then copy the token.") } else { tr("服务器会用这个地址，它的域名要在你的 Cloudflare 账号里。", "The server takes this address; its domain must be in your Cloudflare account.") }))
                     .children(domain))
@@ -172,7 +175,7 @@ pub fn setup(s: &CloudStatus, on: &OnAct, inputs: Option<Inputs>) -> Div {
             let start = Card::new("sync-own-intro").w_full().items_center().px(px(32.)).py(px(28.)).gap(px(10.))
                 .child(div().size(px(48.)).rounded_full().bg(color::muted()).flex().items_center().justify_center().child(icon("cloud", 22., color::foreground())))
                 .child(div().pt(px(4.)).child(title(tr("用你自己的服务器同步", "Sync through a server of your own"))))
-                .child(muted(tr("一键部署到你自己的 Cloudflare 账号，大约一分钟。免费套餐就够用，不需要 Quiet 账号，文件只经过你的账号。", "Deploy to your own Cloudflare account in about a minute. The free plan is enough, there’s no Quiet account, and your files only pass through your account.")).max_w(px(440.)).text_center())
+                .child(muted(tr("一键部署到你自己的 Cloudflare 账号，大约一分钟。免费套餐就够用，不需要 MoonNotes 账号，文件只经过你的账号。", "Deploy to your own Cloudflare account in about a minute. The free plan is enough, there’s no MoonNotes account, and your files only pass through your account.")).max_w(px(440.)).text_center())
                 .child(div().pt(px(6.)).child(Button::primary("sync-own-start").label(tr("部署到 Cloudflare", "Deploy to Cloudflare")).disabled(busy).on_click(send(on, Act::StartDeploy))))
                 .when(!connect_open && !matches!(s.setup, Some(Setup::Connecting)), |c| c.child(Button::link("sync-own-show-connect").sized(ButtonSize::Sm).label(tr("已经有服务器？连接它", "Have a server? Connect to it")).on_click(send(on, Act::ShowConnect))));
             body.child(start).when(connect_open || matches!(s.setup, Some(Setup::Connecting)), |b| b.child(connect_group))
@@ -202,7 +205,7 @@ pub fn server_card(s: &CloudStatus, srv: &OwnServer, on: &OnAct) -> Card {
                 .child(div().text_size(px(g.text)).line_height(px(g.text * 1.375)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).truncate().child(host(&srv.base)))
                 .child(div().text_size(px(g.text)).line_height(px(g.text * 1.5)).text_color(color::muted_foreground()).truncate().child(if desc.is_empty() { tr("你自己的服务器", "Your own server").to_string() } else { desc }))));
     if info.is_some_and(|i| i.key != "set") {
-        card = card.child(Separator::new()).child(div().px(px(g.item_px)).py(px(g.item_py)).child(Notice::new(tr("服务器还没有设置密钥（QUIET_KEY），新设备连不上。在这里点「更换密钥」生成一个。", "The server has no key set (QUIET_KEY), so new devices can’t connect. Choose Change Key here to make one.")).plain()));
+        card = card.child(Separator::new()).child(div().px(px(g.item_px)).py(px(g.item_py)).child(Notice::new(tr("服务器还没有设置密钥（MOONNOTES_KEY），新设备连不上。在这里点「更换密钥」生成一个。", "The server has no key set (MOONNOTES_KEY), so new devices can’t connect. Choose Change Key here to make one.")).plain()));
     }
     if let Some(u) = &s.usage {
         let q = u.quota.max(1) as f32;
@@ -242,19 +245,19 @@ pub fn keep_notice(link: &str, app_link: &str, on: &OnAct) -> Card {
 /// The text 存成文件… writes: what the link is, how to use it, the link.
 pub fn link_file(link: &str, base: &str) -> String {
     if !crate::cloud::phones_shown() {
-        return crate::localized_format!("Quiet 同步服务器的连接链接\n\n服务器：{}\n连接链接（服务器的钥匙，别发给别人）：\n{}\n\n在另一台设备上连接：打开 Quiet 的「设置 › 同步 › 自己的服务器」，把上面的链接粘贴进去，点「连接」。\n", "Quiet sync server connection link\n\nServer: {}\nConnection link (the server’s key; don’t share it):\n{}\n\nTo connect another device: in Quiet, open Settings › Sync › Your own server, paste the link above and choose Connect.\n", host(base), link)
+        return crate::localized_format!("MoonNotes 同步服务器的连接链接\n\n服务器：{}\n连接链接（服务器的钥匙，别发给别人）：\n{}\n\n在另一台设备上连接：打开 MoonNotes 的「设置 › 同步 › 自己的服务器」，把上面的链接粘贴进去，点「连接」。\n", "MoonNotes sync server connection link\n\nServer: {}\nConnection link (the server’s key; don’t share it):\n{}\n\nTo connect another device: in MoonNotes, open Settings › Sync › Your own server, paste the link above and choose Connect.\n", host(base), link)
     }
-    crate::localized_format!("Quiet 同步服务器的连接链接\n\n服务器：{}\n连接链接（服务器的钥匙，别发给别人）：\n{}\n\n在另一台设备上连接：打开 Quiet 的「设置 › 同步 › 自己的服务器」，把上面的链接粘贴进去，点「连接」。\n手机：用相机扫已连接电脑上「添加设备」显示的二维码，或者粘贴这条链接。\n", "Quiet sync server connection link\n\nServer: {}\nConnection link (the server’s key; don’t share it):\n{}\n\nTo connect another device: in Quiet, open Settings › Sync › Your own server, paste the link above and choose Connect.\nOn a phone: scan the QR code Add Device shows on a connected computer, or paste this link.\n", host(base), link)
+    crate::localized_format!("MoonNotes 同步服务器的连接链接\n\n服务器：{}\n连接链接（服务器的钥匙，别发给别人）：\n{}\n\n在另一台设备上连接：打开 MoonNotes 的「设置 › 同步 › 自己的服务器」，把上面的链接粘贴进去，点「连接」。\n手机：用相机扫已连接电脑上「添加设备」显示的二维码，或者粘贴这条链接。\n", "MoonNotes sync server connection link\n\nServer: {}\nConnection link (the server’s key; don’t share it):\n{}\n\nTo connect another device: in MoonNotes, open Settings › Sync › Your own server, paste the link above and choose Connect.\nOn a phone: scan the QR code Add Device shows on a connected computer, or paste this link.\n", host(base), link)
 }
 
-/// A link to add a device with: its QR code (a phone's camera opens Quiet with it), the link to copy,
+/// A link to add a device with: its QR code (a phone's camera opens MoonNotes with it), the link to copy,
 /// how long it works.
 fn link_row(link: &str, app_link: &str, expires: Option<u64>, key: bool, on: &OnAct) -> AnyElement {
     let g = geo();
     let title = if key { tr("新的密钥", "The new key") } else { tr("添加设备", "Add a device") };
     let text = if key { tr("旧的连接链接已经失效，已连接的设备不受影响。这个链接只显示这一次，需要时保存到密码管理器。", "The old connection link no longer works; devices already connected stay connected. This link is shown only now: keep it in a password manager if you need it.").to_string() } else {
         let until = expires.map(|e| crate::ui::format_time(e / 1000)).unwrap_or_default();
-        if crate::cloud::phones_shown() { crate::localized_format!("在 iPhone 或 iPad 上用相机扫这个二维码，选「在 Quiet 中打开」；在电脑上把链接粘贴到「设置 › 同步 › 自己的服务器」。只能用一次，{}前有效。", "On iPhone or iPad, scan this code with the Camera and choose Open in Quiet; on a computer, paste the link in Settings › Sync › Your own server. It works once, until {}.", until) }
+        if crate::cloud::phones_shown() { crate::localized_format!("在 iPhone 或 iPad 上用相机扫这个二维码，选「在 MoonNotes 中打开」；在电脑上把链接粘贴到「设置 › 同步 › 自己的服务器」。只能用一次，{}前有效。", "On iPhone or iPad, scan this code with the Camera and choose Open in MoonNotes; on a computer, paste the link in Settings › Sync › Your own server. It works once, until {}.", until) }
         else { crate::localized_format!("在另一台电脑上把链接粘贴到「设置 › 同步 › 自己的服务器」。只能用一次，{}前有效。", "On another computer, paste the link in Settings › Sync › Your own server. It works once, until {}.", until) }
     };
     let (copy, done) = (link.to_string(), on.clone());
@@ -370,7 +373,7 @@ pub fn open(i: Input, cx: &mut App) {
     cx.set_global(f)
 }
 
-/// The clipboard's text, once, when Quiet comes back to the front while Cloudflare's token page is out:
+/// The clipboard's text, once, when MoonNotes comes back to the front while Cloudflare's token page is out:
 /// a token there deploys (where a domain is wanted and none is typed yet, it waits in the token box).
 /// Stops when the setup moves on. Polls the active window, so nothing in the app's own focus handling changes.
 #[cfg(not(target_family = "wasm"))]

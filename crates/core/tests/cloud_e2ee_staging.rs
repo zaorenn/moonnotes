@@ -6,13 +6,13 @@
 //! Ignored by default; run with
 //!
 //! ```sh
-//! QUIET_CLOUD_BASE=https://staging.api.quiet.md \
-//! QUIET_CLOUD_TEST_SECRET="$(security find-generic-password -s quiet-cloud-test-secret -a staging -w)" \
-//! QUIET_E2E_MARKERS=/tmp/markers.txt \
+//! MOONNOTES_CLOUD_BASE=https://moonnotes.invalid \
+//! MOONNOTES_CLOUD_TEST_SECRET="$(security find-generic-password -s quiet-cloud-test-secret -a staging -w)" \
+//! MOONNOTES_E2E_MARKERS=/tmp/markers.txt \
 //!   cargo test --profile quick -p fdl_core --test cloud_e2ee_staging -- --ignored --nocapture
 //! ```
 //!
-//! `QUIET_E2E_MARKERS` (optional) gets the secret strings written to it, one a line, for searching
+//! `MOONNOTES_E2E_MARKERS` (optional) gets the secret strings written to it, one a line, for searching
 //! the service's own storage afterwards (`wrangler d1 export`).
 
 use fdl_core::remote::cloud::e2ee::account::{self as acc, DeviceKeys, PairUi};
@@ -25,8 +25,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-fn base() -> String { std::env::var("QUIET_CLOUD_BASE").expect("QUIET_CLOUD_BASE") }
-fn secret() -> String { std::env::var("QUIET_CLOUD_TEST_SECRET").expect("QUIET_CLOUD_TEST_SECRET") }
+fn base() -> String { std::env::var("MOONNOTES_CLOUD_BASE").expect("MOONNOTES_CLOUD_BASE") }
+fn secret() -> String { std::env::var("MOONNOTES_CLOUD_TEST_SECRET").expect("MOONNOTES_CLOUD_TEST_SECRET") }
 fn curl() -> Arc<dyn Http + Send + Sync> { Arc::new(UreqHttp::new(None)) }
 fn unique(what: &str) -> String { format!("{what}{}", &uuid::Uuid::new_v4().simple().to_string()[..10]) }
 
@@ -57,7 +57,7 @@ impl Pc {
     fn write(&self, p: &str, s: &str) { Dir(self.root.clone()).write(p, s.as_bytes()).unwrap() }
     fn files(&self) -> BTreeMap<String, String> {
         let f = Dir(self.root.clone());
-        f.list().unwrap().into_iter().filter(|l| !l.path.starts_with(".quiet")).map(|l| (l.path.clone(), String::from_utf8_lossy(&f.read(&l.path).unwrap()).into_owned())).collect()
+        f.list().unwrap().into_iter().filter(|l| !l.path.starts_with(".moonnotes")).map(|l| (l.path.clone(), String::from_utf8_lossy(&f.read(&l.path).unwrap()).into_owned())).collect()
     }
 }
 
@@ -72,7 +72,7 @@ impl PairUi for Yes {
 fn dump(pc: &Pc, lib: &str) -> Vec<u8> {
     let token = pc.home.token().unwrap();
     let get = |path: &str| {
-        let headers = vec![("Quiet-Protocol".into(), api::PROTOCOL.to_string()), ("Authorization".into(), format!("Bearer {token}"))];
+        let headers = vec![("MoonNotes-Protocol".into(), api::PROTOCOL.to_string()), ("Authorization".into(), format!("Bearer {token}"))];
         let r = curl().send(Request { method: "GET".into(), url: format!("{}{path}", base()), headers, body: None }).unwrap();
         assert!((200..300).contains(&r.status), "{path}: {}", r.status);
         r.body
@@ -103,12 +103,12 @@ fn holds(hay: &[u8], s: &str) -> bool {
 #[test]
 #[ignore]
 fn encrypted_sync_end_to_end() {
-    let email = format!("{}@test.quiet.md", unique("e2ee-"));
+    let email = format!("{}@test.moonnotes.invalid", unique("e2ee-"));
     let (secret_text, secret_name, secret_dir, folder_name) = (unique("绝密正文"), unique("秘密文件"), unique("计划"), unique("机密库"));
     let (later_text, plain_text) = (unique("撤销后写的"), unique("明文迁移"));
     // The device's name: in its sign-in session (shown for signing it out, cloud-e2ee.md §4), never in a library.
     let mac_name = fdl_core::store::device().label();
-    if let Ok(p) = std::env::var("QUIET_E2E_MARKERS") {
+    if let Ok(p) = std::env::var("MOONNOTES_E2E_MARKERS") {
         std::fs::write(p, [&secret_text, &secret_name, &secret_dir, &folder_name, &later_text, &plain_text].map(|s| s.as_str()).join("\n")).unwrap();
     }
 

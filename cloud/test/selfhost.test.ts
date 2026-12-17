@@ -116,15 +116,15 @@ describe("a self-hosted server", () => {
     expect((await pair(k.key)).status).toBe(200);
     expect((await call(t, "GET", "/v1/me")).status).toBe(200);
     expect(await E.DB.prepare("SELECT v FROM selfhost WHERE k = 'key_hash'").first("v")).not.toBe(k.key);
-    // Back to QUIET_KEY for the other tests (as the README says to do after losing it).
+    // Back to MOONNOTES_KEY for the other tests (as the README says to do after losing it).
     await E.DB.prepare("DELETE FROM selfhost WHERE k = 'key_hash'").run();
     expect((await pair(KEY)).status).toBe(200);
   });
 
-  it("refuses a short QUIET_KEY and says why", async () => {
+  it("refuses a short MOONNOTES_KEY and says why", async () => {
     const { keyState } = await import("../api/src/selfhost");
-    expect((await keyState({ ...E, QUIET_KEY: "short" })).state).toBe("weak");
-    expect((await keyState({ ...E, QUIET_KEY: "" })).state).toBe("missing");
+    expect((await keyState({ ...E, MOONNOTES_KEY: "short" })).state).toBe("weak");
+    expect((await keyState({ ...E, MOONNOTES_KEY: "" })).state).toBe("missing");
   });
 
   it("shows its own pages, with nothing of the person's", async () => {
@@ -132,18 +132,18 @@ describe("a self-hosted server", () => {
     expect(home.status).toBe(200);
     expect(home.headers.get("Content-Security-Policy")).toContain("default-src 'none'");
     const text = await home.text();
-    expect(text).toContain("Quiet sync server");
+    expect(text).toContain("MoonNotes sync server");
     expect(text).not.toContain(KEY);
     const p = await SELF.fetch(`${BASE}/pair`);
     expect(p.status).toBe(200);
     const pt = await p.text();
-    expect(pt).toContain("Open this link in Quiet");
+    expect(pt).toContain("Open this link in MoonNotes");
     // Its button is made from the # part by its one script, allowed by this response's nonce alone.
     const nonce = pt.match(/<script nonce="([0-9a-f]{32})">/)![1];
     expect(p.headers.get("Content-Security-Policy")).toContain(`script-src 'nonce-${nonce}'`);
-    expect(pt).toContain("quietmd://open?view=sync&connect=");
+    expect(pt).toContain("moonnotes://open?view=sync&connect=");
     expect(home.headers.get("Content-Security-Policy")).not.toContain("script-src");
-    // A key in QUIET_KEY: no setting up here, a form for the link instead.
+    // A key in MOONNOTES_KEY: no setting up here, a form for the link instead.
     expect(text).not.toContain('action="/setup"');
     expect(text).toContain('action="/link"');
   });
@@ -152,17 +152,17 @@ describe("a self-hosted server", () => {
     const { default: api } = await import("../api/src/index");
     const { claimOpen, appLink } = await import("../api/src/selfhost");
     const cx = { waitUntil() {}, passThroughOnException() {}, props: {} } as unknown as ExecutionContext;
-    const fresh = { ...E, QUIET_KEY: undefined, CF_VERSION_METADATA: { id: "v", timestamp: new Date().toISOString() } };
+    const fresh = { ...E, MOONNOTES_KEY: undefined, CF_VERSION_METADATA: { id: "v", timestamp: new Date().toISOString() } };
     const stale = { ...fresh, CF_VERSION_METADATA: { id: "v", timestamp: new Date(Date.now() - 61 * 60_000).toISOString() } };
     const go = (env: any, path: string, init: RequestInit = {}, lang = "zh-CN,zh;q=0.9") => api.fetch(new Request(`${BASE}${path}`, { ...init, headers: { "Accept-Language": lang, ...(init.headers ?? {}) } }), env, cx);
     expect(claimOpen(fresh) && !claimOpen(stale) && !claimOpen({ ...E, CF_VERSION_METADATA: undefined })).toBe(true);
     await E.DB.prepare("DELETE FROM selfhost WHERE k = 'key_hash'").run();
     // No key, deployed a while ago: the page says how, nothing to click.
     let page = await (await go(stale, "/")).text();
-    expect(page).toContain("QUIET_KEY");
+    expect(page).toContain("MOONNOTES_KEY");
     expect(page).not.toContain('action="/setup"');
     expect((await go(stale, "/setup", { method: "POST" })).status).toBe(409);
-    // Just deployed: one button; it makes the key and shows the link and the button to Quiet, once.
+    // Just deployed: one button; it makes the key and shows the link and the button to MoonNotes, once.
     page = await (await go(fresh, "/")).text();
     expect(page).toContain('action="/setup"');
     expect(page).toContain("设置这台服务器");
@@ -180,20 +180,20 @@ describe("a self-hosted server", () => {
     const form = (k: string) => go(fresh, "/link", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: `key=${encodeURIComponent(k)}` }, "en");
     expect(await (await form(key)).text()).toContain(`/pair#${key}`);
     expect((await form("qk_not_it_0000000000000000000")).status).toBe(401);
-    // Back to QUIET_KEY for the other tests.
+    // Back to MOONNOTES_KEY for the other tests.
     await E.DB.prepare("DELETE FROM selfhost WHERE k IN ('key_hash', 'key_set_at')").run();
     expect((await pair(KEY)).status).toBe(200);
   });
 
-  it("lets app.quiet.md's page call it, and no other site", async () => {
-    const pre = await SELF.fetch(`${BASE}/v1/me`, { method: "OPTIONS", headers: { Origin: "https://app.quiet.md", "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization,quiet-protocol" } });
+  it("lets moonnotes.invalid's page call it, and no other site", async () => {
+    const pre = await SELF.fetch(`${BASE}/v1/me`, { method: "OPTIONS", headers: { Origin: "https://moonnotes.invalid", "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization,quiet-protocol" } });
     expect(pre.status).toBe(204);
-    expect(pre.headers.get("Access-Control-Allow-Origin")).toBe("https://app.quiet.md");
+    expect(pre.headers.get("Access-Control-Allow-Origin")).toBe("https://moonnotes.invalid");
     expect(pre.headers.get("Access-Control-Allow-Headers")).toContain("Authorization");
     expect((await SELF.fetch(`${BASE}/v1/me`, { method: "OPTIONS", headers: { Origin: "https://evil.example" } })).status).toBe(403);
     const t = await token();
-    const r = await call(t, "GET", "/v1/me", undefined, { Origin: "https://app.quiet.md" });
-    expect(r.headers.get("Access-Control-Allow-Origin")).toBe("https://app.quiet.md");
+    const r = await call(t, "GET", "/v1/me", undefined, { Origin: "https://moonnotes.invalid" });
+    expect(r.headers.get("Access-Control-Allow-Origin")).toBe("https://moonnotes.invalid");
     const bad = await call(t, "GET", "/v1/me", undefined, { Origin: "https://evil.example" });
     expect(bad.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
@@ -201,12 +201,12 @@ describe("a self-hosted server", () => {
   it("takes the web client's token in the WebSocket's subprotocol", async () => {
     const t = await token();
     const lib = await newLibrary(t);
-    const r = await SELF.fetch(`${BASE}/v1/libraries/${lib}/live?protocol=1&device=browser-tab-1`, { headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": `quiet, bearer.${t}` } });
+    const r = await SELF.fetch(`${BASE}/v1/libraries/${lib}/live?protocol=1&device=browser-tab-1`, { headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": `moonnotes, bearer.${t}` } });
     expect(r.status).toBe(101);
-    expect(r.headers.get("Sec-WebSocket-Protocol")).toBe("quiet");
+    expect(r.headers.get("Sec-WebSocket-Protocol")).toBe("moonnotes");
     r.webSocket!.accept();
     r.webSocket!.close();
-    const no = await SELF.fetch(`${BASE}/v1/libraries/${lib}/live?protocol=1`, { headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": "quiet, bearer.qs_aaaaaaaaaaaaaaaaaaaaaaaa" } });
+    const no = await SELF.fetch(`${BASE}/v1/libraries/${lib}/live?protocol=1`, { headers: { Upgrade: "websocket", "Sec-WebSocket-Protocol": "moonnotes, bearer.qs_aaaaaaaaaaaaaaaaaaaaaaaa" } });
     expect(no.status).toBe(401);
   });
 
@@ -313,7 +313,7 @@ describe("a self-hosted server", () => {
     e.LIBRARY.get("l", { locationHint: "enam" });
     withObjects(e).LIMITER.get("x" as any);
     expect(seen).toEqual([["u", { locationHint: "weur" }], ["l", { locationHint: "enam" }], ["x", { locationHint: "weur" }]]);
-    // Quiet's own service: no hint, the namespaces as they are.
+    // MoonNotes's own service: no hint, the namespaces as they are.
     const plain: any = { ACCOUNT: ns() };
     const a = plain.ACCOUNT;
     withObjects(plain);

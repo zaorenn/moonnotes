@@ -160,7 +160,7 @@ impl Workspace {
         self.copy_docs(&[id.to_string()], true, crate::settings::tr("创建副本", "Duplicate"), window, cx);
     }
 
-    /// 转换为 Markdown / 转换为 Quiet 文档 (#312): asks first, listing it,
+    /// 转换为 Markdown / 转换为 MoonNotes 文档 (#312): asks first, listing it,
     /// when the other format cannot keep something.
     pub fn ask_convert(&mut self, id: &str, markdown: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.close_doc_menu(cx);
@@ -212,7 +212,7 @@ impl Workspace {
             self.view = view;
         }
         let warnings = self.store.take_warnings();
-        if warnings.is_empty() { self.show_toast(if markdown { crate::settings::tr("已转换为 Markdown", "Converted to Markdown") } else { crate::settings::tr("已转换为 Quiet 文档", "Converted to a Quiet document") }, cx); }
+        if warnings.is_empty() { self.show_toast(if markdown { crate::settings::tr("已转换为 Markdown", "Converted to Markdown") } else { crate::settings::tr("已转换为 MoonNotes 文档", "Converted to a MoonNotes document") }, cx); }
         else { self.show_toast_kind(crate::ui::ToastKind::Error, &warnings.iter().map(|s| crate::settings::diagnostic(s)).collect::<Vec<_>>().join(crate::settings::tr("；", "; ")), cx); }
         cx.notify();
     }
@@ -783,7 +783,7 @@ pub(crate) fn loss_label(l: crate::markdown::Loss) -> &'static str {
         DataTable => tr("数据表", "data tables"),
         Countdown => tr("倒计时", "countdowns"),
         SubPages => tr("子页面列表", "subpage lists"),
-        Unknown => tr("无法识别的内容（如书签、电子表格）", "content Quiet doesn't recognize (bookmarks, sheets …)"),
+        Unknown => tr("无法识别的内容（如书签、电子表格）", "content MoonNotes doesn't recognize (bookmarks, sheets …)"),
         FrontMatter => tr("文件开头的 YAML 信息（front matter）", "the YAML front matter at the top of the file"),
     }
 }

@@ -13,7 +13,7 @@ function webEnv(over: Partial<WebEnv> = {}): WebEnv {
 }
 
 /** public/ as Workers static assets would serve it (web/build-cloud.sh). */
-function assets(files: Record<string, string> = { "/index.html": "<!doctype html><title>Quiet</title>", "/a/quiet_md.0123.js": "export default 1", "/z/quiet_md_bg.0123.wasm.br": "br", "/z/assets-late.0123.bin.br": "br" }) {
+function assets(files: Record<string, string> = { "/index.html": "<!doctype html><title>MoonNotes</title>", "/a/moonnotes.0123.js": "export default 1", "/z/moonnotes_bg.0123.wasm.br": "br", "/z/assets-late.0123.bin.br": "br" }) {
   return { fetch: async (r: Request) => {
     const f = files[new URL(r.url).pathname];
     if (f === undefined) return new Response("not found", { status: 404 });
@@ -34,7 +34,7 @@ async function post(path: string, form: Record<string, string>, cookie?: string,
 }
 
 /** The api as the web client calls it, with this cookie. */
-const call2 = (path: string, cookie: string) => SELF.fetch(`http://localhost:8788${path}`, { headers: { Cookie: cookie, "Quiet-Protocol": "1" } });
+const call2 = (path: string, cookie: string) => SELF.fetch(`http://localhost:8788${path}`, { headers: { Cookie: cookie, "MoonNotes-Protocol": "1" } });
 
 /** Signs in through the test route; returns the session cookie. */
 async function webSignIn(email: string): Promise<string> {
@@ -105,7 +105,7 @@ describe("web", () => {
 
   it("sends Google back to a listed proxy (the new web client's staging preview), only a listed one", async () => {
     const env = webEnv({ GOOGLE_WEB_CLIENT_ID: "web-client.apps.googleusercontent.com", GOOGLE_WEB_CLIENT_SECRET: "s", PROXIED_BY: "https://next.example" });
-    const back = async (via: string) => new URL((await web.fetch(new Request(`${SITE}/auth/google`, { headers: { "Quiet-Site": via }, redirect: "manual" }), env)).headers.get("Location")!).searchParams.get("redirect_uri");
+    const back = async (via: string) => new URL((await web.fetch(new Request(`${SITE}/auth/google`, { headers: { "MoonNotes-Site": via }, redirect: "manual" }), env)).headers.get("Location")!).searchParams.get("redirect_uri");
     expect(await back("https://next.example")).toBe("https://next.example/auth/google/callback");
     expect(await back("https://evil.example")).toBe(`${SITE}/auth/google/callback`);
     expect(new URL((await get("/auth/google", undefined, env)).headers.get("Location")!).searchParams.get("redirect_uri")).toBe(`${SITE}/auth/google/callback`);
@@ -127,7 +127,7 @@ describe("web", () => {
     const cookie = await webSignIn(email);
     const device = "7ef17b17-c74a-4a49-9b25-0246275a8c7c";
     // A browser's requests name it and the tab (`<id>-<tab>`); removing the browser (its id) ends it.
-    const r = await SELF.fetch("http://localhost:8788/v1/me", { headers: { Cookie: cookie, "Quiet-Protocol": "1", "Quiet-Device": `${device}-1a2b3c4d` } });
+    const r = await SELF.fetch("http://localhost:8788/v1/me", { headers: { Cookie: cookie, "MoonNotes-Protocol": "1", "MoonNotes-Device": `${device}-1a2b3c4d` } });
     expect(r.status).toBe(200);
     const row = async () => E.DB.prepare(`SELECT device_id FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = '${email}')`).first<any>();
     await eventually(async () => (await row())?.device_id, (d) => d === `${device}-1a2b3c4d`);
@@ -196,11 +196,11 @@ describe("web", () => {
       const u = new URL(r.url); seen.push(u.pathname + u.search); conds.push(r.headers.get("If-None-Match"));
       if (u.pathname.startsWith("/assets/")) return new Response("br", { headers: { "content-type": "text/javascript", "content-encoding": "br" } });
       if (u.pathname === "/sw.js") return new Response("// next sw", { headers: { "content-type": "text/javascript", "cache-control": "no-cache" } });
-      return new Response("<!doctype html><title>Quiet next</title><script type=module src=/assets/index-x.js></script><script>warm()</script>", { headers: { "content-type": "text/html", "cache-control": "no-cache" } });
+      return new Response("<!doctype html><title>MoonNotes next</title><script type=module src=/assets/index-x.js></script><script>warm()</script>", { headers: { "content-type": "text/html", "cache-control": "no-cache" } });
     } };
     const env = webEnv({ WEB_NEXT: "1", NEXT });
     let r = await get("/", undefined, env);
-    expect(await r.text()).toContain("Quiet next");
+    expect(await r.text()).toContain("MoonNotes next");
     // the site's headers on its page, but not the GPUI client's CSP; nothing for the GPUI service worker to keep
     expect(r.headers.get("X-Frame-Options")).toBe("DENY");
     // its own policy, its inline script by its hash (sha256 of "warm()")
@@ -209,8 +209,8 @@ describe("web", () => {
     expect(csp).toContain("object-src 'none'");
     const hash = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("warm()")))));
     expect(csp).toContain(`script-src 'self' 'sha256-${hash}' 'wasm-unsafe-eval'`);
-    expect(r.headers.get("X-Quiet-Shell")).toBeNull();
-    expect(await (await get("/some/route", undefined, env)).text()).toContain("Quiet next");
+    expect(r.headers.get("X-MoonNotes-Shell")).toBeNull();
+    expect(await (await get("/some/route", undefined, env)).text()).toContain("MoonNotes next");
     // a page is always asked for whole (its inline script hashed); a build file as the browser asks
     const cond = (path: string) => web.fetch(new Request(`${SITE}${path}`, { headers: { "If-None-Match": '"x"' } }), env);
     await cond("/"); await cond("/assets/index-x.js");
@@ -229,8 +229,8 @@ describe("web", () => {
     expect((await post("/auth/test", { id_token: "dev:webnext2@example.com", next: "/" }, undefined, SITE, env)).headers.get("Location")).toBe("/");
     expect(seen.length).toBe(4);
     // off (or no Worker bound): the GPUI client and its own service worker, asked for again each time
-    const gpui = webEnv({ WEB_NEXT: "0", NEXT, ASSETS: assets({ "/index.html": "<!doctype html><title>Quiet</title>", "/sw.js": "// gpui sw" }) as any });
-    expect((await get("/", undefined, gpui)).headers.get("X-Quiet-Shell")).toBe("1");
+    const gpui = webEnv({ WEB_NEXT: "0", NEXT, ASSETS: assets({ "/index.html": "<!doctype html><title>MoonNotes</title>", "/sw.js": "// gpui sw" }) as any });
+    expect((await get("/", undefined, gpui)).headers.get("X-MoonNotes-Shell")).toBe("1");
     r = await get("/sw.js", undefined, gpui);
     expect(await r.text()).toBe("// gpui sw");
     expect(r.headers.get("Cache-Control")).toBe("no-cache");
@@ -245,7 +245,7 @@ describe("web", () => {
     // sign-in another page asked for, or one that went wrong. Signing in comes back here.
     let r = await get("/");
     expect(r.status).toBe(200);
-    expect(r.headers.get("X-Quiet-Shell")).toBe("1");
+    expect(r.headers.get("X-MoonNotes-Shell")).toBe("1");
     expect(await (await get("/?next=%2Fsettings%2Faccount")).text()).toContain("Sign in with Google");
     expect(await (await get("/?error=cancelled")).text()).toContain("cancelled");
     // Without the client built, the start page.
@@ -254,7 +254,7 @@ describe("web", () => {
     const cookie = await webSignIn("webapp@example.com");
     r = await get("/", cookie);
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain("<title>Quiet</title>");
+    expect(await r.text()).toContain("<title>MoonNotes</title>");
     expect(r.headers.get("Content-Type")).toContain("text/html");
     expect(r.headers.get("Cache-Control")).toBe("no-store");
     const csp = r.headers.get("Content-Security-Policy")!;
@@ -264,16 +264,16 @@ describe("web", () => {
     // A server of the person's own, across origins (cloud-self-host.md §1.3).
     expect(csp).toMatch(/connect-src [^;]*https: wss:/);
     // web/sw.js keeps it and knows it by this.
-    expect(r.headers.get("X-Quiet-Shell")).toBe("1");
+    expect(r.headers.get("X-MoonNotes-Shell")).toBe("1");
     // Its files in /a/ are the edge's (wrangler.jsonc: /a/* never reaches the Worker); the
     // Worker has those in /z/, kept as brotli, sent as they are, kept a year.
-    expect((await get("/z/quiet_md.0123.js")).status).toBe(404);
+    expect((await get("/z/moonnotes.0123.js")).status).toBe(404);
     expect((await get("/z/nothing.0123.wasm")).status).toBe(404);
-    expect((await get("/quiet_md.js")).status).toBe(404);
+    expect((await get("/moonnotes.js")).status).toBe(404);
     expect((await get("/index.html")).status).toBe(404);
     // The site's own pages win.
     expect(await (await get("/privacy", cookie)).text()).toContain("Privacy policy");
-    for (const [f, type] of [["/z/quiet_md_bg.0123.wasm", "application/wasm"], ["/z/assets-late.0123.bin", "application/octet-stream"]]) {
+    for (const [f, type] of [["/z/moonnotes_bg.0123.wasm", "application/wasm"], ["/z/assets-late.0123.bin", "application/octet-stream"]]) {
       const b = await get(f);
       expect(b.status, f).toBe(200);
       expect(b.headers.get("Content-Type")).toBe(type);
@@ -292,7 +292,7 @@ describe("web", () => {
   });
 });
 
-/** The api as the web client reaches it: app.quiet.md's /v1, passed on unchanged, the cookie with it. */
+/** The api as the web client reaches it: moonnotes.invalid's /v1, passed on unchanged, the cookie with it. */
 describe("web client session", () => {
   const WEB = "http://localhost:8788"; // PUBLIC_WEB in dev
   const v1 = (path: string, init: RequestInit & { headers?: Record<string, string> } = {}, base = WEB) => SELF.fetch(`${base}${path}`, init);
@@ -302,7 +302,7 @@ describe("web client session", () => {
     const cookie = await webSignIn(email);
     const t = await signIn(email);
     const lib = await newLibrary(t, "Shared");
-    const P1 = { "Quiet-Protocol": "1" };
+    const P1 = { "MoonNotes-Protocol": "1" };
     // A read from the site: the account's libraries.
     let r = await v1("/v1/libraries", { headers: { ...P1, Cookie: cookie } });
     expect(r.status).toBe(200);
@@ -322,7 +322,7 @@ describe("web client session", () => {
     // An app session's token in the cookie isn't a web session.
     expect((await v1("/v1/libraries", { headers: { ...P1, Cookie: `__Host-quiet_session=${t}` } })).status).toBe(401);
     // Each browser is a device of its own; the protocol comes in the query only on a WebSocket (which can't set headers).
-    r = await v1("/v1/me", { headers: { ...P1, Cookie: cookie, "Quiet-Device": "browser-abcdef12" } });
+    r = await v1("/v1/me", { headers: { ...P1, Cookie: cookie, "MoonNotes-Device": "browser-abcdef12" } });
     expect(r.status).toBe(200);
     expect((await v1("/v1/me?protocol=1", { headers: { Cookie: cookie } })).status).toBe(426);
     expect((await v1("/v1/me", { headers: { Cookie: cookie } })).status).toBe(426);

@@ -341,8 +341,8 @@ export class Library extends DurableObject<Env> {
     server.send(JSON.stringify({ type: "head", ...this.head() } satisfies Live));
     this.peers();
     // A browser carrying its token in the subprotocol (a self-hosted server's web client) is answered in kind.
-    const sub = (req.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((x) => x.trim()).includes("quiet");
-    return new Response(null, { status: 101, webSocket: client, ...(sub ? { headers: { "Sec-WebSocket-Protocol": "quiet" } } : {}) });
+    const sub = (req.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((x) => x.trim()).includes("moonnotes");
+    return new Response(null, { status: 101, webSocket: client, ...(sub ? { headers: { "Sec-WebSocket-Protocol": "moonnotes" } } : {}) });
   }
 
   async webSocketMessage(ws: WebSocket, m: string | ArrayBuffer) {

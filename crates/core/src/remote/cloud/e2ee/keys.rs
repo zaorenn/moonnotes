@@ -1,3 +1,5 @@
+// (MoonNotes) The labels `quiet/e2ee/1/…` its keys are derived under stay as Quiet named them: they are part of the encryption
+// format (test vectors, the web client, other devices), not a name a person sees.
 //! A library's key and what is sealed under it (cloud-e2ee.md §3).
 //!
 //! An object is stored as an envelope: `"QX1\0" ‖ kind ‖ epoch ‖ nrefs ‖ refs ‖ nonce ‖

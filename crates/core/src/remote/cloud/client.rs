@@ -1,4 +1,4 @@
-//! [`QuietCloud`]: one library in Quiet's cloud as a [`SyncRemote`], so
+//! [`QuietCloud`]: one library in MoonNotes's cloud as a [`SyncRemote`], so
 //! [`engine::sync`](super::super::engine::sync) runs on it unchanged. All the
 //! work of trees and commits happens here; the service only stores objects
 //! and guards the head.
@@ -19,14 +19,14 @@ use std::sync::{Arc, Mutex};
 /// Who is syncing: the account's session and this device.
 #[derive(Clone, Debug)]
 pub struct Session {
-    /// `https://api.quiet.md` (no trailing slash).
+    /// `https://moonnotes.invalid` (no trailing slash).
     pub base: String,
     /// Empty in the browser, where the session is a cookie the page can't read.
     pub token: String,
     /// FORMAT 6's device id and the name the person knows it by.
     pub device_id: String,
     pub device_name: String,
-    /// `<version>/<platform>` (`Quiet-App`).
+    /// `<version>/<platform>` (`MoonNotes-App`).
     pub app: String,
 }
 

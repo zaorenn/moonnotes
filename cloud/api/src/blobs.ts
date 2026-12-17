@@ -244,7 +244,7 @@ function hinted(ns: any, hint: DurableObjectLocationHint): any {
 
 /**
  * `env.OBJECTS`: R2 when bound, else the Blobs object (a self-hosted server on the free plan). With
- * `LOCATION_HINT` (a self-hosted server; never Quiet's own) every object goes in that region, next to
+ * `LOCATION_HINT` (a self-hosted server; never MoonNotes's own) every object goes in that region, next to
  * its D1, whoever reaches it first. Set once per env.
  */
 export function withObjects(env: Env): Env {

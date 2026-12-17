@@ -23,13 +23,13 @@ Finder, AI tools, sync drives and Git could not see the hierarchy. An AI writing
 ## Proposed layout (FORMAT 4)
 
 ```text
-Quiet.md/
+MoonNotes/
 ├── Work/
 │   ├── Weekly report.md
 │   ├── Proposal.xml
 │   └── Subfolder/…
 ├── Notes.md
-└── .quiet/
+└── .moonnotes/
     ├── format.json      {"format": 4}
     ├── index.json       Relative path → attached metadata
     ├── settings.json
@@ -38,7 +38,7 @@ Quiet.md/
     └── thumbs/          File preview thumbnails
 ```
 
-Scan recursively for `.md` and `.xml`, skipping dot-prefixed files and directories (including `.quiet/`, `.git/` and `.obsidian/`) and image directories (see Open questions).
+Scan recursively for `.md` and `.xml`, skipping dot-prefixed files and directories (including `.moonnotes/`, `.git/` and `.obsidian/`) and image directories (see Open questions).
 
 ## Index
 
@@ -64,7 +64,7 @@ The proposal allows each document a runtime ID in memory for editing, windows an
 
 ## Migration (FORMAT 3 → 4)
 
-1. Acquire the write lock and back up all of `index.json` and `docs/`, e.g. in `.quiet/before-folders-4/`.
+1. Acquire the write lock and back up all of `index.json` and `docs/`, e.g. in `.moonnotes/before-folders-4/`.
 2. Build directories from `folder` and `parent`. Move each `docs/<id>.*` to `<folder-path>/<title>.<extension>` using the escaping rules below.
 3. Rewrite all `doc-id` links to relative paths.
 4. Generate the new `index.json` and write format version 4 to `format.json`.
@@ -76,22 +76,22 @@ The existing version guard makes older versions refuse FORMAT 4. A round-trip te
 
 1. **Filenames.** How should we escape `/ \ : * ? " < > |`, leading dots, Windows reserved names such as `CON`, and long titles? Use a suffix such as ` 2` for sibling duplicates. Should title edits immediately rename the file? The preference was to rename it and rewrite referring links immediately. Markdown titles currently live in `Meta.name` and would become filenames after migration.
 2. **Images.** Share a single `assets/` directory across the library or use a per-note `<title>.assets/` directory as for local files? The latter is easier to copy with a single document but must follow renames.
-3. **Trash.** Use `.quiet/trash/` for in-app recovery or the more familiar system trash?
+3. **Trash.** Use `.moonnotes/trash/` for in-app recovery or the more familiar system trash?
 4. **Sync conflicts.** iCloud, Dropbox and Nutstore can create files like `Weekly report (conflicted copy).md`. Git merges can leave conflict markers. How should scanning detect and report these?
 5. **Local files (`Meta.path`).** Keep opening Markdown files outside the library as before. The Open Local Folder request (#112) could reuse scanning and watching with an external directory as a second library root.
 6. **Performance.** Measure the cost of recursive scanning and watching for libraries with thousands of documents. Preserve the `list()` cache that skips unchanged files based on modification time and size.
 
 ## Additional requirements (2026-11-12)
 
-- **Finder mirrors the sidebar.** The directory in Settings › Library should open directly onto the sidebar folders and title-named files. Keep pins and ordering in `.quiet/`, with a separate entry point in Settings. Move the existing root-level `preferences.json`, `shortcuts.json`, `themes/` and `format.json` into `.quiet/`.
-- **Self-contained notes.** A single file reveals its title (filename), body and outgoing links (relative paths). Removing `.quiet/` leaves the library usable, losing only metadata such as pins, stars and manual order.
-- **Sync support.** First launch allows a library in iCloud Drive. Keep device-specific state (`opened` time and window dimensions) in local application data keyed by library path. Merge `.quiet/index.json` entry by entry using relative paths so edits to different documents on two devices coexist. Recognize iCloud placeholders (`.<name>.icloud`) during scanning and trigger downloads as needed.
+- **Finder mirrors the sidebar.** The directory in Settings › Library should open directly onto the sidebar folders and title-named files. Keep pins and ordering in `.moonnotes/`, with a separate entry point in Settings. Move the existing root-level `preferences.json`, `shortcuts.json`, `themes/` and `format.json` into `.moonnotes/`.
+- **Self-contained notes.** A single file reveals its title (filename), body and outgoing links (relative paths). Removing `.moonnotes/` leaves the library usable, losing only metadata such as pins, stars and manual order.
+- **Sync support.** First launch allows a library in iCloud Drive. Keep device-specific state (`opened` time and window dimensions) in local application data keyed by library path. Merge `.moonnotes/index.json` entry by entry using relative paths so edits to different documents on two devices coexist. Recognize iCloud placeholders (`.<name>.icloud`) during scanning and trigger downloads as needed.
 
 ## Suggested resolutions
 
 1. **Filenames.** Replace illegal characters with full-width equivalents or hyphens, strip leading dots, append an underscore to Windows reserved names and truncate at 120 bytes. Resolve collisions with ` 2`, ` 3`, etc. Rename and update referring links on title changes, coalescing edits on the 500 ms save schedule.
 2. **Images.** Use a hidden `.assets/` per folder to keep images with copied content, avoid renaming asset directories when titles change and keep Finder tidy.
-3. **Trash.** Use `.quiet/trash/` to keep in-app restore and the existing trash UI. Permanently delete files when the trash is emptied.
+3. **Trash.** Use `.moonnotes/trash/` to keep in-app restore and the existing trash UI. Permanently delete files when the trash is emptied.
 
 ## Phases
 

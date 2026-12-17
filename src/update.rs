@@ -1,5 +1,5 @@
 //! 自动更新. A copy installed from a release package reads
-//! `https://download.quiet.md/latest/update-<platform>.json` (written last by
+//! `https://moonnotes.invalid/latest/update-<platform>.json` (written last by
 //! scripts/publish-downloads.sh) 10s after launch, then hourly while one of its
 //! windows is in front and every 6h while none is, when a window comes forward
 //! an hour after the last look, and after the computer wakes, while
@@ -23,13 +23,13 @@
 //! does the same once: download quietly, then the pill.
 //!
 //! The manifest itself is not signed, so what it may say is narrowed (#41): the
-//! package must come from download.quiet.md over HTTPS (redirects included), and
+//! package must come from moonnotes.invalid over HTTPS (redirects included), and
 //! its signature's trusted comment must name that package, version and all.
 //!
 //! 强制更新 (docs/UPDATES.md): `latest/policy.json`, signed with the same key,
 //! may say this version is too old (`min_version`, per platform if need be).
 //! It is read at launch and hourly while 自动检查更新 is on (#771: with it off,
-//! Quiet does not go online for updates at all, policy and 日活 included); when it
+//! MoonNotes does not go online for updates at all, policy and 日活 included); when it
 //! applies, the newest package downloads at once (same verification) and a
 //! dialog that cannot be dismissed offers 立即重启更新. Until the package is
 //! there (offline, a failed download) only a banner shows and the notes stay
@@ -37,9 +37,9 @@
 //! asks for no newer version, or names a version the manifest does not offer
 //! yet forces nothing. Copies before this one never read the file.
 //!
-//! `QUIET_MD_UPDATE_URL` points the check at another folder (testing; it also
+//! `MOONNOTES_UPDATE_URL` points the check at another folder (testing; it also
 //! enables the check in unsigned builds, and allows http and any host). The public key can be replaced at
-//! build time with `QUIET_MD_UPDATE_PUBKEY`.
+//! build time with `MOONNOTES_UPDATE_PUBKEY`.
 
 use gpui::{prelude::FluentBuilder, *};
 use serde::Deserialize;
@@ -48,11 +48,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-const BASE: &str = "https://download.quiet.md/latest";
+const BASE: &str = "https://moonnotes.invalid/latest";
 /// Where every package lives (`v<version>/<name>`); a manifest naming any
 /// other host is refused.
-const PACKAGES: &str = "https://download.quiet.md/";
-const KEY: &str = match option_env!("QUIET_MD_UPDATE_PUBKEY") { Some(k) => k, None => include_str!("../packaging/update-key.pub") };
+const PACKAGES: &str = "https://moonnotes.invalid/";
+const KEY: &str = match option_env!("MOONNOTES_UPDATE_PUBKEY") { Some(k) => k, None => "" };
 
 #[derive(Clone, Debug, PartialEq, Deserialize, serde::Serialize)]
 pub struct Manifest {
@@ -97,8 +97,8 @@ fn set(state: State, cx: &mut App) {
     cx.refresh_windows();
 }
 
-/// How often the automatic check runs: hourly while a window of Quiet's is in front (some leave it
-/// there for days), every 6h while Quiet is in the background. Read each time it looks, so coming
+/// How often the automatic check runs: hourly while a window of MoonNotes's is in front (some leave it
+/// there for days), every 6h while MoonNotes is in the background. Read each time it looks, so coming
 /// forward never waits on the background's interval.
 const EVERY: Duration = Duration::from_secs(3600);
 const EVERY_BEHIND: Duration = Duration::from_secs(6 * 3600);
@@ -106,11 +106,11 @@ fn every(front: bool) -> Duration { scaled(if front { EVERY } else { EVERY_BEHIN
 /// A window coming forward looks again once the last look is this old.
 const STALE: Duration = EVERY;
 const LOOK_EVERY: Duration = Duration::from_secs(300);
-/// For a test against a local server (`QUIET_MD_UPDATE_URL`): `QUIET_MD_UPDATE_EVERY=60` makes the
+/// For a test against a local server (`MOONNOTES_UPDATE_URL`): `MOONNOTES_UPDATE_EVERY=60` makes the
 /// hour 60s, the background's 6h 6 minutes, a look every 5s; read once.
 fn scaled(d: Duration) -> Duration {
     static SECS: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
-    let secs = *SECS.get_or_init(|| override_url().and(std::env::var("QUIET_MD_UPDATE_EVERY").ok()?.parse().ok()).filter(|n| *n > 0));
+    let secs = *SECS.get_or_init(|| override_url().and(std::env::var("MOONNOTES_UPDATE_EVERY").ok()?.parse().ok()).filter(|n| *n > 0));
     secs.map_or(d, |n| d.mul_f64(n as f64 / 3600.))
 }
 
@@ -166,8 +166,8 @@ fn stale(since_last: Option<Duration>) -> bool { since_last.is_some_and(|d| d >=
 /// The ready toast (`offer`): once per version, never over a required update's banner.
 fn toast_due(offered: &str, version: &str, forced: bool) -> bool { offered != version && !forced }
 
-/// One of Quiet's windows is the one in front. Not `cx.active_window()` on Windows: that is the
-/// thread's active window (`GetActiveWindow`), still ours with Quiet minimized or behind another
+/// One of MoonNotes's windows is the one in front. Not `cx.active_window()` on Windows: that is the
+/// thread's active window (`GetActiveWindow`), still ours with MoonNotes minimized or behind another
 /// app, and the window's own active flag can stay set when the system never moved it (tried on
 /// sida-windows, 2026-12-10): there the system's foreground window, if it is this process's.
 fn in_front(cx: &mut App) -> bool {
@@ -209,7 +209,12 @@ pub fn check_if_stale(cx: &mut App) {
 /// Asks the server for the newest version and fetches it in the background.
 /// `manual` (检查更新…) also reports failures and an up-to-date copy and goes
 /// ahead on a metered connection; the automatic check says nothing at all.
+/// (MoonNotes) MoonNotes's updates came from its author's server, signed with its key; MoonNotes comes with the FoolMoon apps,
+/// so there is no feed to ask unless one is named (`MOONNOTES_UPDATE_URL`, tests and self-built feeds).
+pub fn has_feed() -> bool { override_url().is_some() }
+
 pub fn check(manual: bool, cx: &mut App) {
+    if !has_feed() { return }
     match state(cx) {
         State::Checking | State::Downloading(_) | State::Installing(_) => return,
         // A staged package waits for its pill; the automatic check still looks for a newer one.
@@ -335,7 +340,7 @@ pub fn install(cx: &mut App) {
 }
 
 /// Where a copy that cannot update itself gets the new version.
-const WEBSITE: &str = "https://quiet.md";
+const WEBSITE: &str = "https://github.com/zaorenn/moonnotes";
 
 /// A package is ready: a toast says so once per version (立即重启 / 稍后), in the window in front.
 /// Not over a required update's banner, which already asks.
@@ -344,14 +349,14 @@ fn offer(m: &Manifest, cx: &mut App) {
     let mut p = crate::settings::prefs();
     if !toast_due(&p.update_offered, &m.version, cx.global::<Updater>().forced.is_some()) { return }
     let w = cx.active_window().or_else(|| cx.windows().first().copied()).and_then(|w| w.downcast::<crate::app::Workspace>());
-    // Every window closed, Quiet in the tray: a notice from there, and its menu offers 重启以更新.
+    // Every window closed, MoonNotes in the tray: a notice from there, and its menu offers 重启以更新.
     if w.is_none() && !crate::tray::keeps_running() { return }
     p.update_offered = m.version.clone();
     if let Err(e) = crate::settings::save(&p) { crate::logging::write(&format!("update offer: {e}")); }
     let Some(w) = w else {
-        return crate::tray::notify(&crate::localized_format!("Quiet {} 已准备好", "Quiet {} is ready", m.version), tr("重启即可更新：在托盘菜单中选「重启以更新」。", "Choose Restart to Update in the tray menu."), cx);
+        return crate::tray::notify(&crate::localized_format!("MoonNotes {} 已准备好", "MoonNotes {} is ready", m.version), tr("重启即可更新：在托盘菜单中选「重启以更新」。", "Choose Restart to Update in the tray menu."), cx);
     };
-    let t = crate::design::Toast::new(crate::ui::ToastKind::Info, crate::localized_format!("Quiet {} 已准备好，重启即可更新", "Quiet {} is ready. Restart to update", m.version))
+    let t = crate::design::Toast::new(crate::ui::ToastKind::Info, crate::localized_format!("MoonNotes {} 已准备好，重启即可更新", "MoonNotes {} is ready. Restart to update", m.version))
         .action(tr("立即重启", "Restart now"), |_, cx| install(cx)).cancel(tr("稍后", "Later"), |_, _| {}).lasting();
     let _ = w.update(cx, |ws, _, cx| ws.show_toast_with(t, cx));
 }
@@ -388,9 +393,9 @@ fn release_manifest(version: &str) -> Result<Manifest, String> {
     Ok(m)
 }
 
-/// 回滚到此版本, once confirmed: `version`'s package from download.quiet.md, checked as an
+/// 回滚到此版本, once confirmed: `version`'s package from moonnotes.invalid, checked as an
 /// update is (size, signature under its own name, on macOS the team), then installed as one
-/// (the bundle swapped, the installer run, the AppImage replaced) and Quiet restarted. 自动检查更新
+/// (the bundle swapped, the installer run, the AppImage replaced) and MoonNotes restarted. 自动检查更新
 /// goes off first, so the older copy does not update itself straight back (it reads the same
 /// switch); 关于 turns it on again. A failure says why on the page and changes nothing.
 pub fn rollback(version: String, cx: &mut App) {
@@ -604,6 +609,7 @@ fn civil(days: i64) -> (i64, i64, i64) {
 fn policy_comment(policy: &str) -> String {
     use sha2::Digest;
     let hash = sha2::Sha256::digest(policy.as_bytes());
+    // (MoonNotes) the trusted comment keeps Quiet's prefix: it is the signing format, and the signed test policies carry it
     format!("quiet-md-policy sha256:{}", hash.iter().map(|b| format!("{b:02x}")).collect::<String>())
 }
 
@@ -671,8 +677,8 @@ pub fn prompt(window: &mut Window, cx: &mut Context<crate::app::Workspace>) -> O
     let state = state(cx);
     if blocking(cx) {
         let State::Ready(m, _) = &state else { return None };
-        let body = crate::localized_format!("这个版本需要更新后才能继续使用。{} 已下载好，重启即可完成更新，打开的文档会先保存。", "This version must be updated before you continue. Version {} is downloaded; Quiet restarts to finish, and open documents are saved first.", m.version);
-        let dialog = Dialog::alert("forced-update-dialog").title(tr("需要更新 Quiet", "Quiet needs to update"))
+        let body = crate::localized_format!("这个版本需要更新后才能继续使用。{} 已下载好，重启即可完成更新，打开的文档会先保存。", "This version must be updated before you continue. Version {} is downloaded; MoonNotes restarts to finish, and open documents are saved first.", m.version);
+        let dialog = Dialog::alert("forced-update-dialog").title(tr("需要更新 MoonNotes", "MoonNotes needs to update"))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(div().flex().flex_col().gap(px(8.))
                 .children(f.message().map(|t| div().child(ui::ui_para(t.to_string()))))
@@ -715,16 +721,16 @@ pub(crate) fn platform() -> Option<&'static str> {
 }
 
 pub(crate) fn package_name(version: &str, platform: &str) -> String {
-    if platform.starts_with("windows") { format!("quiet-md-{version}-{platform}-setup.exe") }
-    else if platform == "linux-x86_64" { format!("quiet-md-{version}-x86_64.AppImage") }
-    else { format!("quiet-md-{version}-{platform}.zip") }
+    if platform.starts_with("windows") { format!("moonnotes-{version}-{platform}-setup.exe") }
+    else if platform == "linux-x86_64" { format!("moonnotes-{version}-x86_64.AppImage") }
+    else { format!("moonnotes-{version}-{platform}.zip") }
 }
 
 /// The release self-test's local server and download folder (`selftest.rs`).
 static REDIRECT: std::sync::OnceLock<(String, PathBuf)> = std::sync::OnceLock::new();
 pub(crate) fn redirect(url: String, dir: PathBuf) { let _ = REDIRECT.set((url, dir)); }
 
-fn override_url() -> Option<String> { REDIRECT.get().map(|r| r.0.clone()).or_else(|| std::env::var("QUIET_MD_UPDATE_URL").ok().filter(|u| !u.is_empty())) }
+fn override_url() -> Option<String> { REDIRECT.get().map(|r| r.0.clone()).or_else(|| std::env::var("MOONNOTES_UPDATE_URL").ok().filter(|u| !u.is_empty())) }
 
 fn public_key() -> Option<minisign_verify::PublicKey> {
     minisign_verify::PublicKey::decode(KEY.trim()).ok().or_else(|| minisign_verify::PublicKey::from_base64(KEY.trim()).ok())
@@ -808,8 +814,8 @@ pub(crate) fn signed(bytes: &[u8], signature: &str, name: &str, key: &minisign_v
 fn updates_dir() -> PathBuf {
     if let Some((_, dir)) = REDIRECT.get() { return dir.clone() }
     let base = fdl_core::app_dirs::cache().unwrap_or_else(fdl_core::vfs::temp_dir);
-    if cfg!(target_os = "macos") { base.join("com.s1dashu.quietmd").join("updates") }
-    else { base.join("quiet.md").join("updates") }
+    if cfg!(target_os = "macos") { base.join("com.foolmoon.moonnotes").join("updates") }
+    else { base.join("MoonNotes").join("updates") }
 }
 
 /// This process's partial download: copies running side by side never write
@@ -853,13 +859,13 @@ fn stage(m: &Manifest, download: bool) -> Result<PathBuf, String> {
         let _ = std::fs::remove_dir_all(&unpacked);
         let app = (|| {
             run(Command::new("/usr/bin/ditto").args(["-x", "-k"]).arg(&file).arg(&unpacked)).map_err(|e| failed(&e))?;
-            // Quiet.app from 0.2.1 on; the zip keeps the old quiet.md.app so 0.2.0 and earlier still update.
-            let app = ["Quiet.app", "quiet.md.app"].map(|n| unpacked.join(n)).into_iter().find(|a| a.is_dir()).ok_or_else(|| failed("bundle"))?;
+            // MoonNotes.app from 0.2.1 on; the zip keeps the old MoonNotes.app so 0.2.0 and earlier still update.
+            let app = ["MoonNotes.app", "MoonNotes.app"].map(|n| unpacked.join(n)).into_iter().find(|a| a.is_dir()).ok_or_else(|| failed("bundle"))?;
             run(Command::new("/usr/bin/codesign").args(["--verify", "--deep", "--strict"]).arg(&app)).map_err(|_| failed("codesign"))?;
             // Signed by the same team as this copy (unsigned only against unsigned, when testing).
             let mine = app_bundle().and_then(|a| team(&a));
             if team(&app) != mine || mine.is_none() && override_url().is_none() { return Err(failed("team")) }
-            warm(&app.join("Contents/MacOS/quiet_md"));
+            warm(&app.join("Contents/MacOS/moonnotes"));
             Ok(app)
         })();
         if app.is_err() { let _ = std::fs::remove_dir_all(&unpacked); discard(); }
@@ -893,7 +899,7 @@ fn unpack_setup(setup: &Path, dir: &Path, version: &str) {
     let ran = command(setup).args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCANCEL", "/STAGE=1"])
         .raw_arg(format!("/DIR=\"{}\"", part.display())).raw_arg(format!("/LOG=\"{}\"", dir.join("files.log").display()))
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
-    let done = ran.as_ref().is_ok_and(|s| s.success()) && part.join("quiet_md.exe").is_file() && part.join("registration").is_file()
+    let done = ran.as_ref().is_ok_and(|s| s.success()) && part.join("moonnotes-app.exe").is_file() && part.join("registration").is_file()
         && std::fs::rename(&part, &files).is_ok() && std::fs::write(dir.join("files.ok"), version).is_ok();
     if !done {
         let _ = std::fs::remove_dir_all(&part);
@@ -901,10 +907,10 @@ fn unpack_setup(setup: &Path, dir: &Path, version: &str) {
         return
     }
     if t.elapsed() > Duration::from_secs(10) { crate::logging::write(&format!("update: unpacking {version} took {:.1} s", t.elapsed().as_secs_f32())) }
-    warm(&files.join("quiet_md.exe"));
+    warm(&files.join("moonnotes-app.exe"));
 }
 
-/// Runs the unpacked program once (`quiet --version`), now, in the background: the first run of
+/// Runs the unpacked program once (`moonnotes --version`), now, in the background: the first run of
 /// a program new to this computer waits for the system to look it over (macOS: XProtect, the
 /// notarization ticket, 0.4–0.65 s on an M5 Pro, longer on a slow connection; Windows: Defender,
 /// 0.1 s on sida-windows), and what it found stays with the file through the move into place,
@@ -1201,9 +1207,9 @@ fn developer_id(app: &Path) -> bool {
 
 /// Waits for `pid` to exit, swaps the bundles (putting the old one back if the
 /// new one cannot move in) and opens whichever is in place. The new bundle goes
-/// in at `dest`: the running one's path, or Quiet.app beside an old quiet.md.app
+/// in at `dest`: the running one's path, or MoonNotes.app beside an old MoonNotes.app
 /// (the app's name before 0.2.1). `open` starts apps without the caller's
-/// environment, so a copy run with its own library (`QUIET_MD_HOME`) or update
+/// environment, so a copy run with its own library (`MOONNOTES_HOME`) or update
 /// folder gets them back through `--env` ([`relaunch_args`]). The wait is a read of
 /// [`exit_pipe`]: it ends the moment this process does.
 #[cfg(target_os = "macos")]
@@ -1216,8 +1222,8 @@ if mv "$app" "$old"; then
 else dest=$app; fi
 /usr/bin/open -n "$@" "$dest""#;
 
-/// After the rename to Quiet.app (0.2.1), for a copy running as Quiet.app: links to
-/// the `quiet` tool in a quiet.md.app beside it (Settings › Agent's, Homebrew's,
+/// After the rename to MoonNotes.app (0.2.1), for a copy running as MoonNotes.app: links to
+/// the `moonnotes` tool in a MoonNotes.app beside it (Settings › Agent's, Homebrew's,
 /// one made by hand) point here again, and that old copy, left beside a new
 /// download, goes to the Trash unless it is running. Only a bundle of this app.
 #[cfg(target_os = "macos")]
@@ -1225,10 +1231,10 @@ fn tidy_renamed() {
     use objc::runtime::{BOOL, Object};
     use objc::{class, msg_send, sel, sel_impl};
     let Some(me) = app_bundle() else { return };
-    if renamed(&me) != me || me.file_name().is_some_and(|n| n.eq_ignore_ascii_case("quiet.md.app")) { return }
-    let old = me.with_file_name("quiet.md.app");
-    let (old_cli, cli) = (old.join("Contents/MacOS/quiet"), me.join("Contents/MacOS/quiet"));
-    let links = [dirs::home_dir().map(|h| h.join(".local/bin/quiet")), Some("/usr/local/bin/quiet".into()), Some("/opt/homebrew/bin/quiet".into())];
+    if renamed(&me) != me || me.file_name().is_some_and(|n| n.eq_ignore_ascii_case("MoonNotes.app")) { return }
+    let old = me.with_file_name("MoonNotes.app");
+    let (old_cli, cli) = (old.join("Contents/MacOS/moonnotes"), me.join("Contents/MacOS/moonnotes"));
+    let links = [dirs::home_dir().map(|h| h.join(".local/bin/moonnotes")), Some("/usr/local/bin/moonnotes".into()), Some("/opt/homebrew/bin/moonnotes".into())];
     for link in links.into_iter().flatten() {
         if std::fs::read_link(&link).is_ok_and(|t| t == old_cli) && cli.exists() {
             let _ = std::fs::remove_file(&link).and_then(|_| std::os::unix::fs::symlink(&cli, &link));
@@ -1237,8 +1243,8 @@ fn tidy_renamed() {
     // Same name on a case-insensitive disk: this is the old copy (renamed() said so above).
     if !old.is_dir() || old.canonicalize().ok() == me.canonicalize().ok() { return }
     let id = Command::new("/usr/bin/plutil").args(["-extract", "CFBundleIdentifier", "raw", "-o", "-"]).arg(old.join("Contents/Info.plist")).output();
-    if !id.is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "com.s1dashu.quietmd") { return }
-    let running = Command::new("/usr/bin/pgrep").arg("-f").arg(old.join("Contents/MacOS/quiet_md")).stdout(Stdio::null()).status();
+    if !id.is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == "com.foolmoon.moonnotes") { return }
+    let running = Command::new("/usr/bin/pgrep").arg("-f").arg(old.join("Contents/MacOS/moonnotes")).stdout(Stdio::null()).status();
     if running.is_ok_and(|s| s.success()) { return }
     let path = old.to_string_lossy().into_owned();
     unsafe {
@@ -1251,12 +1257,12 @@ fn tidy_renamed() {
     }
 }
 
-/// Where an update of the bundle at `app` goes: Quiet.app in place of quiet.md.app
-/// (renamed with the app, 0.2.1) unless a Quiet.app is there already; else `app`.
+/// Where an update of the bundle at `app` goes: MoonNotes.app in place of MoonNotes.app
+/// (renamed with the app, 0.2.1) unless a MoonNotes.app is there already; else `app`.
 #[cfg(target_os = "macos")]
 fn renamed(app: &Path) -> PathBuf {
-    let dest = app.with_file_name("Quiet.app");
-    let old = app.file_name().is_some_and(|n| n.eq_ignore_ascii_case("quiet.md.app"));
+    let dest = app.with_file_name("MoonNotes.app");
+    let old = app.file_name().is_some_and(|n| n.eq_ignore_ascii_case("MoonNotes.app"));
     if old && std::fs::symlink_metadata(&dest).is_err() { dest } else { app.to_path_buf() }
 }
 
@@ -1271,13 +1277,13 @@ fn exit_pipe() -> Result<Stdio, String> {
     Ok(read.into())
 }
 
-/// `open`'s arguments for the new version: this copy's own settings (`QUIET_*`: its library,
+/// `open`'s arguments for the new version: this copy's own settings (`MOONNOTES_*`: its library,
 /// update folder, cloud home…) through `--env`. A scripted devtools copy also passes its `FDL_*` and `HOME`
 /// and opens it in the background (`-g`, no focus taken), its output to `FDL_RELAUNCH_LOG`.
 #[cfg(target_os = "macos")]
 fn relaunch_args() -> Vec<String> {
     let scripted = cfg!(feature = "devtools") && crate::devtools::scripted();
-    let mut args: Vec<String> = std::env::vars().filter(|(k, _)| k.starts_with("QUIET_") || scripted && (k.starts_with("FDL_") || k == "HOME"))
+    let mut args: Vec<String> = std::env::vars().filter(|(k, _)| k.starts_with("MOONNOTES_") || scripted && (k.starts_with("FDL_") || k == "HOME"))
         .flat_map(|(k, v)| ["--env".to_string(), format!("{k}={v}")]).collect();
     if scripted {
         args.push("-g".into());
@@ -1292,19 +1298,19 @@ fn start_installer(new: &Path) -> Result<(), String> {
     let app = app_bundle().ok_or_else(|| crate::settings::tr("找不到正在运行的应用", "Could not find the running app").to_string())?;
     let parent = app.parent().ok_or("parent")?;
     if app.to_string_lossy().contains("/AppTranslocation/") {
-        return Err(crate::settings::tr("请先把 Quiet 移到「应用程序」文件夹，再更新", "Move Quiet to the Applications folder first, then update").into());
+        return Err(crate::settings::tr("请先把 MoonNotes 移到「应用程序」文件夹，再更新", "Move MoonNotes to the Applications folder first, then update").into());
     }
     // The folder must take the new bundle (a standard user cannot write to /Applications).
-    let probe = parent.join(format!(".quiet.md-update-{}", fdl_core::vfs::process_id()));
+    let probe = parent.join(format!(".MoonNotes-update-{}", fdl_core::vfs::process_id()));
     if let Err(e) = std::fs::create_dir(&probe) {
         // Opened straight from the mounted .dmg (/Volumes/…, a read-only volume).
         if e.kind() == std::io::ErrorKind::ReadOnlyFilesystem {
-            return Err(crate::settings::tr("Quiet 正在安装盘里运行。请先把它拖到「应用程序」文件夹，从那里打开后再更新", "Quiet is running from the installer disk image. Drag it to the Applications folder, open it from there, then update").into());
+            return Err(crate::settings::tr("MoonNotes 正在安装盘里运行。请先把它拖到「应用程序」文件夹，从那里打开后再更新", "MoonNotes is running from the installer disk image. Drag it to the Applications folder, open it from there, then update").into());
         }
         return Err(crate::localized_format!("没有写入 {} 的权限，请从网站下载新版本", "No permission to write to {}. Download the new version from the website instead.", parent.display()));
     }
     let _ = std::fs::remove_dir(&probe);
-    let old = parent.join(format!(".quiet.md-old-{}.app", fdl_core::vfs::process_id()));
+    let old = parent.join(format!(".MoonNotes-old-{}.app", fdl_core::vfs::process_id()));
     let env = relaunch_args();
     Command::new("/bin/sh").arg("-c").arg(SWAP).arg("sh")
         .arg(fdl_core::vfs::process_id().to_string()).arg(&app).arg(new).arg(&old).arg(renamed(&app)).args(env)
@@ -1319,7 +1325,7 @@ fn start_installer(new: &Path) -> Result<(), String> {
 fn start_installer(setup: &Path) -> Result<(), String> {
     let dir = setup.parent().ok_or("parent")?;
     let version = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let swap = std::env::var("QUIET_MD_UPDATE_SWAP").ok().is_none_or(|v| v != "0");
+    let swap = std::env::var("MOONNOTES_UPDATE_SWAP").ok().is_none_or(|v| v != "0");
     let files = if swap && dir.join("files.ok").is_file() && dir.join("files").is_dir() { dir.join("files") } else { PathBuf::new() };
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let app = exe.parent().ok_or("app")?;
@@ -1328,15 +1334,15 @@ fn start_installer(setup: &Path) -> Result<(), String> {
         .spawn().map(drop).map_err(|e| e.to_string())
 }
 
-/// Windows: `quiet_md.exe --update-swap <pid> <setup> <files> <app> <version>`, the restart's
+/// Windows: `moonnotes.exe --update-swap <pid> <setup> <files> <app> <version>`, the restart's
 /// helper. Settles whether the staged files (`unpack_setup`) can go in while the old copy quits,
 /// waits for it, moves them into the install folder and the old ones aside into
 /// `.update-old-<pid>` (renaming a running program is allowed, this one included), starts the new
 /// version and brings the uninstaller's entry up to it (version, size, date); the uninstaller's
 /// own record still holds, as the files are the same ones. Only when both installs agree on what
-/// they register (`registration`, packaging/windows/quiet-md.iss) and the new one adds nothing;
+/// they register (`registration`, packaging/windows/moonnotes.iss) and the new one adds nothing;
 /// anything that fails puts back what moved and runs the installer silently as before
-/// (`/UPDATE=1` starts the app again). `QUIET_MD_UPDATE_SWAP=0` always runs it (testing).
+/// (`/UPDATE=1` starts the app again). `MOONNOTES_UPDATE_SWAP=0` always runs it (testing).
 #[cfg(target_os = "windows")]
 pub fn swap_main(args: &[std::ffi::OsString]) -> i32 {
     let [pid, setup, files, app, version] = args else { return 2 };
@@ -1378,7 +1384,7 @@ pub fn swap_main(args: &[std::ffi::OsString]) -> i32 {
         installer();
         return 0
     }
-    if let Err(e) = Command::new(app.join("quiet_md.exe")).current_dir(&app).spawn() { note(&format!("the new version did not start: {e}")) }
+    if let Err(e) = Command::new(app.join("moonnotes-app.exe")).current_dir(&app).spawn() { note(&format!("the new version did not start: {e}")) }
     let swapped = t.elapsed().as_millis();
     if let Err(e) = register(&app, &version, &old) { note(&format!("the uninstaller's entry still says the old version: {e}")) }
     // What moved aside goes once this helper, running from there, has quit (`tidy_moved_aside`).
@@ -1450,7 +1456,7 @@ fn appimage() -> Option<PathBuf> {
     let image = PathBuf::from(std::env::var_os("APPIMAGE")?).canonicalize().ok()?;
     let appdir = PathBuf::from(std::env::var_os("APPDIR")?).canonicalize().ok()?;
     let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
-    let payload = appdir.join("usr/bin/quiet_md").canonicalize().ok()?;
+    let payload = appdir.join("usr/bin/moonnotes").canonicalize().ok()?;
     (image.is_file() && exe == payload && !image.starts_with(&appdir)).then_some(image)
 }
 
@@ -1487,7 +1493,7 @@ fn start_installer(new: &Path) -> Result<(), String> {
     let parent = app.parent().ok_or("parent")?;
     let metadata = std::fs::metadata(&app).map_err(|e| e.to_string())?;
     let identity = format!("{}:{}", metadata.dev(), metadata.ino());
-    let stage = parent.join(format!(".quiet-md-update-{}", uuid::Uuid::new_v4()));
+    let stage = parent.join(format!(".moonnotes-update-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir(&stage).map_err(|e| crate::localized_format!("无法在 {} 准备更新，请确认目录可写：{}", "Could not prepare the update in {}. Check directory permissions: {}", parent.display(), e))?;
     let result = (|| -> Result<(), String> {
         std::fs::set_permissions(&stage, std::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
@@ -1512,6 +1518,7 @@ fn start_installer(new: &Path) -> Result<(), String> {
 #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 fn start_installer(_: &Path) -> Result<(), String> { Err("unsupported".into()) }
 
+// (MoonNotes) Signed test data (TEST_SIG, POLICY and the names and bytes they sign) stays as Quiet signed it.
 #[cfg(test)]
 mod tests {
     /// #767: an environment proxy written with a space (`HTTPS_PROXY=" http://127.0.0.1:7892"`) reaches
@@ -1698,26 +1705,26 @@ FuE4L1zQnqL1nA/5xffpEtZyK2ca882Q1joA5X11poZ1xezdAlEMfn/36MJc5C60clQFec4vQf66MoxP
     fn launches_keep_only_the_newest_staged_version() {
         let root = temp();
         let put = |path: &str, text: &str| { let p = root.join(path); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, text).unwrap(); };
-        let m = |v: &str| serde_json::to_string(&manifest(v, &format!("https://download.quiet.md/v{v}/quiet-md-{v}-macos-arm64.zip"), "x")).unwrap();
+        let m = |v: &str| serde_json::to_string(&manifest(v, &format!("https://moonnotes.invalid/v{v}/quiet-md-{v}-macos-arm64.zip"), "x")).unwrap();
         put("0.2.0/manifest.json", &m("0.2.0"));
         put("0.2.0/quiet-md-0.2.0-macos-arm64.zip", "old");
         put("0.3.0/manifest.json", &m("0.3.0"));
         put("0.3.0/quiet-md-0.3.0-macos-arm64.zip", "superseded");
-        put("0.3.0/app-41/Quiet.app/Contents/Info.plist", "a running copy's, about to install");
+        put("0.3.0/app-41/MoonNotes.app/Contents/Info.plist", "a running copy's, about to install");
         put("0.4.0/manifest.json", &m("0.4.0"));
         put("0.4.0/quiet-md-0.4.0-macos-arm64.zip", "newest");
         put("0.4.0/quiet-md-0.4.0-macos-arm64.zip.part-41", "still downloading");
         put("0.4.0/quiet-md-0.4.0-macos-arm64.zip.part-42", "left by a crash");
-        put("0.4.0/app-42/Quiet.app/Contents/Info.plist", "left by a copy that quit");
+        put("0.4.0/app-42/MoonNotes.app/Contents/Info.plist", "left by a copy that quit");
         // A folder named for another version than its manifest says is not trusted.
         put("0.9.0/manifest.json", &m("0.4.0"));
         // The layout before per-version folders.
         put("quiet-md-0.2.0-macos-arm64.zip", "loose");
-        put("app/quiet.md.app/Contents/Info.plist", "loose");
+        put("app/MoonNotes.app/Contents/Info.plist", "loose");
         tidy_in(&root, "0.2.1", |pid| pid == 41);
         let mut left: Vec<String> = walkdir(&root);
         left.sort();
-        assert_eq!(left, ["0.3.0/app-41/Quiet.app/Contents/Info.plist", "0.4.0/manifest.json", "0.4.0/quiet-md-0.4.0-macos-arm64.zip", "0.4.0/quiet-md-0.4.0-macos-arm64.zip.part-41"]);
+        assert_eq!(left, ["0.3.0/app-41/MoonNotes.app/Contents/Info.plist", "0.4.0/manifest.json", "0.4.0/quiet-md-0.4.0-macos-arm64.zip", "0.4.0/quiet-md-0.4.0-macos-arm64.zip.part-41"]);
         // Updated to 0.4.0: nothing staged is newer, so it all goes once its copy quits.
         tidy_in(&root, "0.4.0", |_| false);
         assert!(walkdir(&root).is_empty(), "{:?}", walkdir(&root));
@@ -1779,38 +1786,38 @@ FuE4L1zQnqL1nA/5xffpEtZyK2ca882Q1joA5X11poZ1xezdAlEMfn/36MJc5C60clQFec4vQf66MoxP
 
     #[test]
     fn no_cache_queries_join_what_is_there() {
-        assert!(uncached("https://download.quiet.md/v1/a.zip").starts_with("https://download.quiet.md/v1/a.zip?nocache="));
+        assert!(uncached("https://moonnotes.invalid/v1/a.zip").starts_with("https://moonnotes.invalid/v1/a.zip?nocache="));
         assert!(uncached("https://x.example/a.zip?sig=1").starts_with("https://x.example/a.zip?sig=1&nocache="));
         assert_ne!(uncached("u"), uncached("u"));
     }
 
     #[test]
     fn manifests_must_name_the_signed_package() {
-        let ok = manifest("0.2.0", "https://download.quiet.md/v0.2.0/quiet-md-0.2.0-macos-arm64.zip", "quiet-md-0.2.0-macos-arm64.zip");
+        let ok = manifest("0.2.0", "https://moonnotes.invalid/v0.2.0/moonnotes-0.2.0-macos-arm64.zip", "moonnotes-0.2.0-macos-arm64.zip");
         assert_eq!(validate(&ok, "macos-arm64", false), Ok(()));
         assert!(validate(&ok, "macos-x86_64", false).is_err());
-        let intel = manifest("0.2.0", "https://download.quiet.md/v0.2.0/quiet-md-0.2.0-macos-x86_64.zip", "quiet-md-0.2.0-macos-x86_64.zip");
+        let intel = manifest("0.2.0", "https://moonnotes.invalid/v0.2.0/moonnotes-0.2.0-macos-x86_64.zip", "moonnotes-0.2.0-macos-x86_64.zip");
         assert_eq!(validate(&intel, "macos-x86_64", false), Ok(()));
         assert!(validate(&intel, "macos-arm64", false).is_err());
         // An older package's signature under a newer version number.
-        let replay = manifest("0.9.0", "https://download.quiet.md/v0.2.0/quiet-md-0.2.0-macos-arm64.zip", "quiet-md-0.2.0-macos-arm64.zip");
+        let replay = manifest("0.9.0", "https://moonnotes.invalid/v0.2.0/moonnotes-0.2.0-macos-arm64.zip", "moonnotes-0.2.0-macos-arm64.zip");
         assert!(validate(&replay, "macos-arm64", false).is_err());
-        let renamed = manifest("0.9.0", "https://download.quiet.md/v0.9.0/quiet-md-0.9.0-macos-arm64.zip", "quiet-md-0.2.0-macos-arm64.zip");
+        let renamed = manifest("0.9.0", "https://moonnotes.invalid/v0.9.0/moonnotes-0.9.0-macos-arm64.zip", "moonnotes-0.2.0-macos-arm64.zip");
         assert!(validate(&renamed, "macos-arm64", false).is_err());
-        let http = manifest("0.2.0", "http://download.quiet.md/v0.2.0/quiet-md-0.2.0-macos-arm64.zip", "quiet-md-0.2.0-macos-arm64.zip");
+        let http = manifest("0.2.0", "http://moonnotes.invalid/v0.2.0/moonnotes-0.2.0-macos-arm64.zip", "moonnotes-0.2.0-macos-arm64.zip");
         assert!(validate(&http, "macos-arm64", false).is_err());
         assert_eq!(validate(&http, "macos-arm64", true), Ok(()));
         // A genuine signature does not make another host acceptable.
-        for url in ["https://evil.example/v0.2.0/quiet-md-0.2.0-macos-arm64.zip", "https://download.quiet.md.evil.example/quiet-md-0.2.0-macos-arm64.zip", "https://evil.example/download.quiet.md/quiet-md-0.2.0-macos-arm64.zip"] {
-            assert!(validate(&manifest("0.2.0", url, "quiet-md-0.2.0-macos-arm64.zip"), "macos-arm64", false).is_err(), "{url}");
+        for url in ["https://evil.example/v0.2.0/moonnotes-0.2.0-macos-arm64.zip", "https://moonnotes.invalid.evil.example/moonnotes-0.2.0-macos-arm64.zip", "https://evil.example/download.quiet.md/moonnotes-0.2.0-macos-arm64.zip"] {
+            assert!(validate(&manifest("0.2.0", url, "moonnotes-0.2.0-macos-arm64.zip"), "macos-arm64", false).is_err(), "{url}");
         }
-        let windows = manifest("0.2.0", "https://download.quiet.md/v0.2.0/quiet-md-0.2.0-windows-x64-setup.exe", "quiet-md-0.2.0-windows-x64-setup.exe");
+        let windows = manifest("0.2.0", "https://moonnotes.invalid/v0.2.0/moonnotes-0.2.0-windows-x64-setup.exe", "moonnotes-0.2.0-windows-x64-setup.exe");
         assert_eq!(validate(&windows, "windows-x64", false), Ok(()));
         assert!(validate(&windows, "macos-arm64", false).is_err());
-        let linux = manifest("0.2.0", "https://download.quiet.md/v0.2.0/quiet-md-0.2.0-x86_64.AppImage", "quiet-md-0.2.0-x86_64.AppImage");
+        let linux = manifest("0.2.0", "https://moonnotes.invalid/v0.2.0/moonnotes-0.2.0-x86_64.AppImage", "moonnotes-0.2.0-x86_64.AppImage");
         assert_eq!(validate(&linux, "linux-x86_64", false), Ok(()));
         assert!(validate(&linux, "windows-x64", false).is_err());
-        let wrong_linux = manifest("0.2.0", "https://download.quiet.md/v0.2.0/quiet-md-0.2.0-linux-x86_64.zip", "quiet-md-0.2.0-linux-x86_64.zip");
+        let wrong_linux = manifest("0.2.0", "https://moonnotes.invalid/v0.2.0/moonnotes-0.2.0-linux-x86_64.zip", "moonnotes-0.2.0-linux-x86_64.zip");
         assert!(validate(&wrong_linux, "linux-x86_64", false).is_err());
     }
 
@@ -1844,7 +1851,7 @@ FuE4L1zQnqL1nA/5xffpEtZyK2ca882Q1joA5X11poZ1xezdAlEMfn/36MJc5C60clQFec4vQf66MoxP
         assert!(!signed(b"quiet.md", &sig, "quiet-md-0.2.0-macos-arm64.zip", &key));
         // Not JSON, or a manifest from before policies existed.
         assert!(verify_policy(b"<html>not found</html>", &key).is_none());
-        let manifest = serde_json::json!({ "version": "0.2.0", "url": "https://download.quiet.md/v0.2.0/quiet-md-0.2.0-macos-arm64.zip", "size": 8, "signature": TEST_SIG }).to_string();
+        let manifest = serde_json::json!({ "version": "0.2.0", "url": "https://moonnotes.invalid/v0.2.0/quiet-md-0.2.0-macos-arm64.zip", "size": 8, "signature": TEST_SIG }).to_string();
         assert!(verify_policy(manifest.as_bytes(), &key).is_none());
     }
 
@@ -1869,7 +1876,7 @@ FuE4L1zQnqL1nA/5xffpEtZyK2ca882Q1joA5X11poZ1xezdAlEMfn/36MJc5C60clQFec4vQf66MoxP
 
     #[test]
     fn a_policy_ahead_of_the_packages_forces_nothing() {
-        let m = manifest("0.2.0", "https://download.quiet.md/v0.2.0/quiet-md-0.2.0-macos-arm64.zip", "quiet-md-0.2.0-macos-arm64.zip");
+        let m = manifest("0.2.0", "https://moonnotes.invalid/v0.2.0/quiet-md-0.2.0-macos-arm64.zip", "quiet-md-0.2.0-macos-arm64.zip");
         assert!(offers(&m, "0.2.0"));
         assert!(offers(&m, "0.1.15"));
         assert!(!offers(&m, "0.2.1"));
@@ -1891,7 +1898,7 @@ mod linux_tests {
             std::fs::create_dir_all(&stage).unwrap();
             let app = root.join("quiet $name.AppImage");
             let log = root.join("launch.log");
-            let script = |name: &str, code: i32| format!("#!/bin/sh\nprintf '%s\\n' '{name}' \"$1\" >> \"$QUIET_UPDATE_TEST_LOG\"\nexit {code}\n");
+            let script = |name: &str, code: i32| format!("#!/bin/sh\nprintf '%s\\n' '{name}' \"$1\" >> \"$MOONNOTES_UPDATE_TEST_LOG\"\nexit {code}\n");
             let write = |path: &Path, text: &str| {
                 std::fs::write(path, text).unwrap();
                 std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -1909,7 +1916,7 @@ mod linux_tests {
             let argument = "notes with spaces $(touch should-not-exist) 中文";
             let mut helper = Command::new("/bin/sh").arg("-c").arg(SWAP_APPIMAGE).arg("sh")
                 .arg(running.id().to_string()).arg(&app).arg(&stage).arg(identity).arg(argument)
-                .env("QUIET_UPDATE_TEST_LOG", &log).stderr(Stdio::null()).spawn().unwrap();
+                .env("MOONNOTES_UPDATE_TEST_LOG", &log).stderr(Stdio::null()).spawn().unwrap();
             std::thread::sleep(Duration::from_millis(250));
             assert_eq!(std::fs::read_to_string(&app).unwrap(), old);
             assert!(!log.exists());

@@ -38,7 +38,7 @@ pub enum EditorEvent {
     /// A 子页面列表 item or an @文档 link was clicked.
     OpenDoc(String),
     OpenRelative(String),
-    /// An attachment Quiet edits itself (`local_files::opens_here`): in a window of its own.
+    /// An attachment MoonNotes edits itself (`local_files::opens_here`): in a window of its own.
     OpenFile(std::path::PathBuf),
     /// A 反向引用 line: that document, scrolled to its nth block.
     OpenDocAt(String, usize),
@@ -2681,7 +2681,7 @@ impl Editor {
         self.paste_with(true, false, window, cx);
     }
 
-    /// `text_only`: plain unless it is a copy from Quiet, a picture or files.
+    /// `text_only`: plain unless it is a copy from MoonNotes, a picture or files.
     fn paste_with(&mut self, plain: bool, text_only: bool, window: &mut Window, cx: &mut Context<Self>) {
         if !self.guard(window, cx) {
             return;

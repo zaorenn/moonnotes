@@ -580,7 +580,7 @@ impl WindowsWindowInner {
 
         let wheel_distance =
             (wparam.signed_hiword() as f32 / WHEEL_DELTA as f32) * wheel_scroll_amount as f32;
-        // Quiet: a delta in whole notches is a wheel's; finer, a precision touchpad's or a
+        // MoonNotes: a delta in whole notches is a wheel's; finer, a precision touchpad's or a
         // high-resolution wheel's, which GPUI doesn't glide (as Chrome tells them apart).
         let source = if wparam.signed_hiword() % WHEEL_DELTA as i16 == 0 { ScrollSource::Pointer } else { ScrollSource::FinePointer };
         let mut cursor_point = POINT {
@@ -790,7 +790,7 @@ impl WindowsWindowInner {
             return None;
         }
 
-        // quiet.md: no frame at all on Windows 10 (`WindowsWindow::new`); maximized,
+        // MoonNotes: no frame at all on Windows 10 (`WindowsWindow::new`); maximized,
         // the window still overhangs the screen by the frame, which the code below takes off.
         if self.frameless && !self.state.is_maximized() {
             return Some(0);
@@ -1028,7 +1028,7 @@ impl WindowsWindowInner {
         };
 
         unsafe { ScreenToClient(handle, &mut cursor_point).ok().log_err() };
-        // quiet.md: a frameless window (Windows 10) has no resize border outside the client
+        // MoonNotes: a frameless window (Windows 10) has no resize border outside the client
         // area: its edges are the frame-wide strips just inside it.
         if self.frameless && !self.state.is_maximized() {
             let mut rect = RECT::default();
@@ -1106,7 +1106,7 @@ impl WindowsWindowInner {
         wparam: WPARAM,
         lparam: LPARAM,
     ) -> Option<isize> {
-        // quiet.md: an edge that resizes the window is the window's, whatever the page has under
+        // MoonNotes: an edge that resizes the window is the window's, whatever the page has under
         // it. A frameless window's edges lie over the page (Windows 10): a scrollbar at the right
         // one took the press, and the window could not be resized there.
         if (HTLEFT..=HTBOTTOMRIGHT).contains(&(wparam.0 as u32)) {
@@ -1347,7 +1347,7 @@ impl WindowsWindowInner {
     // update completes, as activation does. The state is read at delivery so
     // a burst of messages collapses to the final value.
     fn report_visibility(self: &Rc<Self>) {
-        // quiet.md: a window shown again may want frames the vsync thread slept through.
+        // MoonNotes: a window shown again may want frames the vsync thread slept through.
         wake_vsync();
         if self.state.last_visibility.get().is_none() {
             return;
@@ -1395,12 +1395,12 @@ impl WindowsWindowInner {
         let graphics = lparam.0 as *const GraphicsSession;
         // The sender keeps the graphics handle alive for the synchronous message.
         let graphics = unsafe { &*graphics };
-        // quiet.md: a renderer that could not recover tries again on its next
+        // MoonNotes: a renderer that could not recover tries again on its next
         // draw (D3D11Renderer::pending_recovery) instead of crashing the app.
         if let Err(err) = graphics.recover_renderer(&mut self.state.renderer.borrow_mut()) {
             log::error!("Device lost: {err:#}");
         }
-        // quiet.md: the blur behind the window is gone after the driver
+        // MoonNotes: the blur behind the window is gone after the driver
         // restarts. Switch it off first; setting the same accent again may be
         // ignored.
         let appearance = self.state.background_appearance.get();
@@ -1418,7 +1418,7 @@ impl WindowsWindowInner {
 
     fn handle_dm_pointer_hit_test(&self, wparam: WPARAM) -> Option<isize> {
         self.state.direct_manipulation.on_pointer_hit_test(wparam);
-        // quiet.md: frames read the gesture that may start here (see `draw_window`).
+        // MoonNotes: frames read the gesture that may start here (see `draw_window`).
         want_frame(&self.state.frame_wanted);
         None
     }
@@ -1433,7 +1433,7 @@ impl WindowsWindowInner {
             // Validate the region so a nested message pump doesn't keep
             // re-dispatching WM_PAINT for the still-invalid region in a busy
             // loop until the in-progress draw unwinds. The vsync thread
-            // re-invalidates the window on the next vsync (quiet.md: it
+            // re-invalidates the window on the next vsync (MoonNotes: it
             // still wants a frame), so the deferred frame still gets drawn,
             // at most one vsync late.
             want_frame(&self.state.frame_wanted);
@@ -1441,11 +1441,11 @@ impl WindowsWindowInner {
             return Some(0);
         };
         let mut request_frame = self.state.callbacks.request_frame.take()?;
-        // quiet.md: served; GPUI wakes the frame source again if it needs another frame.
+        // MoonNotes: served; GPUI wakes the frame source again if it needs another frame.
         self.state.frame_wanted.store(false, std::sync::atomic::Ordering::Release);
 
         self.state.direct_manipulation.update();
-        // quiet.md: a touchpad gesture is read once a frame (`update` above), for as long as
+        // MoonNotes: a touchpad gesture is read once a frame (`update` above), for as long as
         // it runs, its inertia included.
         if self.state.direct_manipulation.is_active() {
             want_frame(&self.state.frame_wanted);

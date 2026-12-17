@@ -1,6 +1,6 @@
 # 设计：云端空间（设置 › 同步 › 云端空间）
 
-2026-12-09 重做。原来的「云端空间」只是一段长说明加每个文件夹几行内部路径和一个「清除历史版本…」：看不出文件是谁在用、大小只有整数 MB、内部元数据（`.quiet/meta/<uuid>/31.json`）直接露给用户、只能整库清历史、教用户去别处点按钮。这次按最终形态做：先看清楚空间去哪了，再在同一处直接释放。
+2026-12-09 重做。原来的「云端空间」只是一段长说明加每个文件夹几行内部路径和一个「清除历史版本…」：看不出文件是谁在用、大小只有整数 MB、内部元数据（`.moonnotes/meta/<uuid>/31.json`）直接露给用户、只能整库清历史、教用户去别处点按钮。这次按最终形态做：先看清楚空间去哪了，再在同一处直接释放。
 
 ## 0. 设置 › 同步的首页和子页面（2026-12-09 加，只简化交互，功能一项不删）
 
@@ -32,7 +32,7 @@
    - 类型筛选：全部 · 图片 · 附件 · 文档 · 数据表；排序：大小 · 名称 · 修改时间（历史版本页多一个「版本数」）。
    - 列表行：缩略图（本机有文件的图片）或类型图标；用户能懂的名字（文件名去掉 `.assets/` 前的随机前缀 `6191bdf9-`；文档显示标题；数据表显示表名）；第二行写在哪（「用在《研究地图》」「文档 · 方案/」）；右侧精确大小（`4.3 MB`，一位小数）；行尾 ⋯ 菜单挂在触发按钮上（`crate::design::hang`，`render_pref_menu` 的那套）。
    - 先显示 8 条，底部「查看全部（128）」一次载入 50 条，可继续。
-   - 内部文件不单列：`.quiet/` 下的元数据、评论、索引并成一行「索引和设置」（不可操作，说明是什么）；回收站里的文件归到「回收站」一行。
+   - 内部文件不单列：`.moonnotes/` 下的元数据、评论、索引并成一行「索引和设置」（不可操作，说明是什么）；回收站里的文件归到「回收站」一行。
 4. 云端的其他文件夹和最近从云端删除的在首页的文件夹列表里（§0），不在这一页。
 
 ### ⋯ 菜单
@@ -51,11 +51,11 @@
 ## 2. 服务端（`cloud/api`，`cloud/shared/api.ts`）
 
 - `GET /v1/me/space`：在原有字段上加（老客户端照旧能读）：
-  - `types`：`pictures`、`files`（其他附件）、`documents`、`tables`、`internal`（`.quiet/` 除回收站）、`trash`，各 `Amount`。原 `kinds` 保留。
+  - `types`：`pictures`、`files`（其他附件）、`documents`、`tables`、`internal`（`.moonnotes/` 除回收站）、`trash`，各 `Amount`。原 `kinds` 保留。
   - `history_deleted`：已删除文件独占的历史版本。
   - `history_age`：`{ d7, d30, d90 }`，清除 N 天前的历史版本大约能省多少（按 sha 去重，只算之后不再被引用的）。
   - `duplicates`：`{ groups, files, bytes }`（bytes 是多出来那几份的大小，云端不另占）。
-- `GET /v1/libraries/:id/space/files?view=files|history|duplicates&type=all|pictures|files|documents|tables&sort=size|name|time|versions&offset&limit`（limit ≤ 200）：`{ total, items }`，每项 `{ path, size, sha, time, versions, history_bytes, deleted, copies, group }`。`.quiet/` 下的不列（在 `types.internal` 里一行显示）。
+- `GET /v1/libraries/:id/space/files?view=files|history|duplicates&type=all|pictures|files|documents|tables&sort=size|name|time|versions&offset&limit`（limit ≤ 200）：`{ total, items }`，每项 `{ path, size, sha, time, versions, history_bytes, deleted, copies, group }`。`.moonnotes/` 下的不列（在 `types.internal` 里一行显示）。
 - `POST /v1/libraries/:id/history/clear`，body 可选：
   - 空：和以前一样全清。
   - `{ before: <毫秒> }`：清除这个时间以前的历史（Library DO 删掉 `at < before` 的提交，头部除外；索引里删掉这些提交带来的、之后又被改过或删掉的行）。
@@ -68,12 +68,12 @@
 - 数据：`fdl_core::remote::cloud::status::SpaceView` 加 `open`（展开的文件夹、页、筛选、排序、已载入的条目和总数）、`unused`（各文件夹未使用资源的扫描结果，本机算）。界面只从 `CloudStatus` 画，组件库面板能画出所有状态。
 - 桌面和手机（同一套 `desktop.rs`）：明细在后台线程请求，回来写进 `SpaceView.open`；本机有的文件夹再在后台读一遍文档，补上「用在哪篇文档」和缩略图路径。网页（`web.rs`）用自己的 `call()` 请求同样的接口；网页没有本机文件，不显示缩略图、引用、回收站和未使用资源。
 - 确认框：新的空间操作走 `Confirm::Space(Ask)` 一个变体（`src/cloud/ui/space.rs` 里定义文案和执行），以后加操作不用再动 `app.rs`。
-- CLI（`quiet sync space`）：
-  - `quiet sync space [--json]`：总用量和各文件夹。
-  - `quiet sync space LIBRARY [--history|--duplicates] [--type T] [--sort S] [--limit N] [--offset N] [--json]`：明细。
-  - `quiet sync space clear LIBRARY [--older-than 30d | --deleted | --internal | --path P…]`：清历史。
-  - `quiet sync space remove LIBRARY`：从云端删除（这台电脑没有和它同步的文件夹时），30 天内可找回。
-  - `quiet sync space purge LIBRARY`：永久删除已从云端删除的文件夹。
+- CLI（`moonnotes sync space`）：
+  - `moonnotes sync space [--json]`：总用量和各文件夹。
+  - `moonnotes sync space LIBRARY [--history|--duplicates] [--type T] [--sort S] [--limit N] [--offset N] [--json]`：明细。
+  - `moonnotes sync space clear LIBRARY [--older-than 30d | --deleted | --internal | --path P…]`：清历史。
+  - `moonnotes sync space remove LIBRARY`：从云端删除（这台电脑没有和它同步的文件夹时），30 天内可找回。
+  - `moonnotes sync space purge LIBRARY`：永久删除已从云端删除的文件夹。
 
 ### 服务器还是旧版时
 
@@ -81,7 +81,7 @@
 
 - 识别：`/v1/me/space` 里没有 `types`（`Types::known` 为假），或者某个接口回 404 `no route …`（`api::unsupported`）。
 - 云端空间页：各文件夹只显示总量，加一行灰色小字「文件明细、重复文件和按时间清除在服务器更新后可用」。不能展开，菜单里只有「清除全部历史版本…」这类旧接口本来就支持的操作。快速释放里只列旧数据算得出来的项。
-- 按时间、按文件、清除已删除文件或 `.quiet` 的历史，`Api::clear` 先查服务器支不支持，不支持就不发请求。旧服务器会忽略请求体，把整个文件夹的历史都清掉。CLI 走同一个检查。
+- 按时间、按文件、清除已删除文件或 `.moonnotes` 的历史，`Api::clear` 先查服务器支不支持，不支持就不发请求。旧服务器会忽略请求体，把整个文件夹的历史都清掉。CLI 走同一个检查。
 - 列表接口回 404 时，那个文件夹记为不支持（`SpaceOpen::unsupported`），之后空间数据刷新也不再重新请求，不弹提示。
 - 其他请求失败：提示里换成人话（`ui::error_text`），原始信息写进日志；同样的提示一分钟内只弹一次。
 
@@ -93,7 +93,7 @@
 | 明细（文件 / 历史 / 重复、筛选、排序、查看全部） | ✓ | ✓ | ✓ | ✓ |
 | 缩略图、「用在哪篇文档」 | ✓ | ✓ | — 没有本机文件 | — |
 | 清历史（全部 / 按时间 / 已删除 / 按文件） | ✓ | ✓ | ✓ | ✓ |
-| 恢复已删除的文件 | ✓ | ✓ | — 没有本机文件夹可写回 | `quiet sync restore` |
-| 清空回收站 | ✓ | ✓ | — 回收站在本机文件夹里 | — 用 `quiet trash empty` |
+| 恢复已删除的文件 | ✓ | ✓ | — 没有本机文件夹可写回 | `moonnotes sync restore` |
+| 清空回收站 | ✓ | ✓ | — 回收站在本机文件夹里 | — 用 `moonnotes trash empty` |
 | 清理未使用资源 | ✓ | ✓ | — 浏览器里读不了数据表 | — |
 | 永久删除 / 从云端删除其他文件夹 | ✓ | ✓ | ✓ | ✓ |

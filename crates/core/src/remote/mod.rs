@@ -9,8 +9,8 @@
 //!   [`FakeRemote`] an in-memory one for tests and UI work.
 //! - [`engine`]: one [`sync`](engine::sync) of a folder against a remote.
 //! - [`Gh`]: a mirror's GitHub repository and credential through an installed
-//!   GitHub CLI, for `quiet sync mirror`; no process is started per commit.
-//! - [`cloud`]: Quiet's own hosted sync (docs/design/cloud-sync.md): the
+//!   GitHub CLI, for `moonnotes sync mirror`; no process is started per commit.
+//! - [`cloud`]: MoonNotes's own hosted sync (docs/design/cloud-sync.md): the
 //!   object format, the API's types, [`cloud::QuietCloud`] and an in-memory
 //!   server, [`cloud::FakeCloud`].
 
@@ -57,7 +57,7 @@ pub enum Error {
     /// The account's space or a size limit is used up (cloud sync): the
     /// message says which, for the interface to put in plain words.
     Quota(String),
-    /// The service no longer speaks this app's protocol: update Quiet.
+    /// The service no longer speaks this app's protocol: update MoonNotes.
     Upgrade,
     /// The folder on this device could not be read or written.
     Local(String),
@@ -78,7 +78,7 @@ impl std::fmt::Display for Error {
             Error::RateLimited { reset: Some(t) } => write!(f, "rate limited until {t}"),
             Error::RateLimited { reset: None } => write!(f, "rate limited"),
             Error::Quota(m) => write!(f, "out of space: {m}"),
-            Error::Upgrade => write!(f, "update Quiet to keep syncing"),
+            Error::Upgrade => write!(f, "update MoonNotes to keep syncing"),
             Error::Local(m) => write!(f, "this device: {m}"),
             Error::Other(m) => write!(f, "{m}"),
         }

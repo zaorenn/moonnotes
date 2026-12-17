@@ -7,14 +7,14 @@ export const UPDATED = "11 December 2026";
 export const PRIVACY = `
 <p class="muted"><a href="#en">English</a> · <a href="#zh">中文</a></p>
 <section id="en" lang="en">
-<p>Quiet is a note app that keeps your notes as files on your computer. Quiet sync is an optional service that keeps the folders you choose the same on all your devices. This policy covers Quiet sync and this website (app.quiet.md). Using Quiet without signing in sends nothing to us.</p>
+<p>MoonNotes is a note app that keeps your notes as files on your computer. MoonNotes sync is an optional service that keeps the folders you choose the same on all your devices. This policy covers MoonNotes sync and this website (moonnotes.invalid). Using MoonNotes without signing in sends nothing to us.</p>
 
 <h2>End-to-end encryption</h2>
-<p>Quiet sync encrypts your folders on your own devices before anything leaves them, with keys that only your devices hold. We store and pass on data we cannot read.</p>
+<p>MoonNotes sync encrypts your folders on your own devices before anything leaves them, with keys that only your devices hold. We store and pass on data we cannot read.</p>
 <ul>
   <li><strong>What is encrypted:</strong> the contents of your files, their names and paths, your folders' names, every earlier version, and the names of your devices as your other devices see them.</li>
-  <li><strong>What we can still see:</strong> your account's email address and name, how much space you use, how many objects you store and when they change, each device's platform and Quiet version, and when it last synced. We need these to run the service and to protect it from abuse.</li>
-  <li><strong>How:</strong> each folder has its own keys, kept by your account's devices and sealed to each of them with a hybrid of X25519 and ML-KEM-768 (resistant to future quantum computers). Files are encrypted with XChaCha20-Poly1305 and every change is signed with Ed25519. Your devices check one another through a signed list of the account's devices, so the service cannot add a device of its own. The design is public in Quiet's source code (docs/design/cloud-e2ee.md).</li>
+  <li><strong>What we can still see:</strong> your account's email address and name, how much space you use, how many objects you store and when they change, each device's platform and MoonNotes version, and when it last synced. We need these to run the service and to protect it from abuse.</li>
+  <li><strong>How:</strong> each folder has its own keys, kept by your account's devices and sealed to each of them with a hybrid of X25519 and ML-KEM-768 (resistant to future quantum computers). Files are encrypted with XChaCha20-Poly1305 and every change is signed with Ed25519. Your devices check one another through a signed list of the account's devices, so the service cannot add a device of its own. The design is public in MoonNotes's source code (docs/design/cloud-e2ee.md).</li>
   <li><strong>Folders synced before encryption</strong> are encrypted on your device the next time it syncs. Then their unencrypted copies and versions are deleted from the service right away, and from our backups within 35 days.</li>
 </ul>
 
@@ -32,7 +32,7 @@ export const PRIVACY = `
 <ul>
   <li><strong>Your sign-in:</strong> your email address and, when you sign in with Google or Apple, the name and profile picture they share. We never receive your Google or Apple password.</li>
   <li><strong>The folders you choose to sync,</strong> encrypted as above.</li>
-  <li><strong>Your devices:</strong> each device's platform, Quiet version and when it last synced.</li>
+  <li><strong>Your devices:</strong> each device's platform, MoonNotes version and when it last synced.</li>
   <li><strong>Usage:</strong> how much space your account uses, and counts of requests used to protect the service from abuse.</li>
   <li><strong>Account events:</strong> sign-ins, exports, restores and deletions, with the time. These never contain your files' contents or names.</li>
 </ul>
@@ -60,27 +60,27 @@ export const PRIVACY = `
 
 <h2>Your choices</h2>
 <ul>
-  <li><strong>Export:</strong> download your folders as a zip from Settings › Sync in <a href="/?settings=sync">Quiet</a>.</li>
+  <li><strong>Export:</strong> download your folders as a zip from Settings › Sync in <a href="/?settings=sync">MoonNotes</a>.</li>
   <li><strong>Remove a device</strong> from end-to-end encryption in Settings › Sync. The folders then get new keys that device never sees.</li>
   <li><strong>Delete</strong> a folder, or your whole account and all its data, from the same page.</li>
-  <li><strong>Stop syncing</strong> at any time in Quiet's settings; the files on your computer stay.</li>
+  <li><strong>Stop syncing</strong> at any time in MoonNotes's settings; the files on your computer stay.</li>
 </ul>
 
 <h2>Contact</h2>
-<p>Questions or requests about your data: <a href="mailto:privacy@quiet.md">privacy@quiet.md</a>. If we change this policy in a way that matters, we will tell you in the app before the change takes effect.</p>
+<p>Questions or requests about your data: <a href="mailto:privacy@MoonNotes">privacy@MoonNotes</a>. If we change this policy in a way that matters, we will tell you in the app before the change takes effect.</p>
 <p class="muted">Last updated ${UPDATED}.</p>
 </section>
 
 <section id="zh" lang="zh-CN">
 <h1>隐私政策</h1>
-<p>Quiet 是一款把笔记作为文件存在你电脑上的笔记应用。Quiet 同步是一项可选服务，让你选中的文件夹在你所有设备上保持一致。本政策适用于 Quiet 同步和本网站（app.quiet.md）。不登录使用 Quiet 时，不会向我们发送任何内容。</p>
+<p>MoonNotes 是一款把笔记作为文件存在你电脑上的笔记应用。MoonNotes 同步是一项可选服务，让你选中的文件夹在你所有设备上保持一致。本政策适用于 MoonNotes 同步和本网站（moonnotes.invalid）。不登录使用 MoonNotes 时，不会向我们发送任何内容。</p>
 
 <h2>端到端加密</h2>
-<p>Quiet 同步在你自己的设备上先加密，再上传；密钥只在你的设备上。我们保存和转发的是我们读不了的数据。</p>
+<p>MoonNotes 同步在你自己的设备上先加密，再上传；密钥只在你的设备上。我们保存和转发的是我们读不了的数据。</p>
 <ul>
   <li><strong>加密的内容：</strong>文件内容、文件名和路径、文件夹名、所有历史版本，以及你的其他设备看到的设备名称。</li>
-  <li><strong>我们仍能看到的：</strong>账号的邮箱和名字、占用的空间、存了多少对象以及它们何时变化、每台设备的平台和 Quiet 版本、上次同步时间。这些是运行服务和防止滥用所必需的。</li>
-  <li><strong>怎么做的：</strong>每个文件夹有自己的密钥，由账号里的设备保管，用 X25519 与 ML-KEM-768 混合加密（可抵御未来的量子计算机）分别封给每台设备；文件用 XChaCha20-Poly1305 加密，每次改动都用 Ed25519 签名。设备之间通过一份签名的设备名单相互核对，服务器无法加进自己的设备。设计在 Quiet 源代码中公开（docs/design/cloud-e2ee.md）。</li>
+  <li><strong>我们仍能看到的：</strong>账号的邮箱和名字、占用的空间、存了多少对象以及它们何时变化、每台设备的平台和 MoonNotes 版本、上次同步时间。这些是运行服务和防止滥用所必需的。</li>
+  <li><strong>怎么做的：</strong>每个文件夹有自己的密钥，由账号里的设备保管，用 X25519 与 ML-KEM-768 混合加密（可抵御未来的量子计算机）分别封给每台设备；文件用 XChaCha20-Poly1305 加密，每次改动都用 Ed25519 签名。设备之间通过一份签名的设备名单相互核对，服务器无法加进自己的设备。设计在 MoonNotes 源代码中公开（docs/design/cloud-e2ee.md）。</li>
   <li><strong>加密之前已同步的文件夹</strong>会在设备下次同步时在本机加密，之后服务器上未加密的副本和历史版本立即删除，备份中的在 35 天内过期。</li>
 </ul>
 
@@ -98,7 +98,7 @@ export const PRIVACY = `
 <ul>
   <li><strong>登录信息：</strong>你的邮箱；用 Google 或 Apple 登录时，还有它们提供的名字和头像。我们不会收到你的 Google 或 Apple 密码。</li>
   <li><strong>你选择同步的文件夹</strong>，按上文加密。</li>
-  <li><strong>你的设备：</strong>每台设备的平台、Quiet 版本和上次同步时间。</li>
+  <li><strong>你的设备：</strong>每台设备的平台、MoonNotes 版本和上次同步时间。</li>
   <li><strong>用量：</strong>账号占用的空间，以及用于防止滥用的请求计数。</li>
   <li><strong>账号事件：</strong>登录、导出、恢复和删除及其时间，不包含文件内容或文件名。</li>
 </ul>
@@ -126,24 +126,24 @@ export const PRIVACY = `
 
 <h2>你的选择</h2>
 <ul>
-  <li><strong>导出：</strong>在 <a href="/?settings=sync">Quiet</a> 的「设置 › 同步」中把文件夹下载为 zip。</li>
+  <li><strong>导出：</strong>在 <a href="/?settings=sync">MoonNotes</a> 的「设置 › 同步」中把文件夹下载为 zip。</li>
   <li><strong>移除设备：</strong>在「设置 › 同步」中把设备移出端到端加密，文件夹随即换上那台设备拿不到的新密钥。</li>
   <li><strong>删除</strong>某个文件夹，或整个账号及其所有数据，也在同一页面。</li>
-  <li><strong>随时停止同步</strong>：在 Quiet 的设置中关闭，电脑上的文件保留。</li>
+  <li><strong>随时停止同步</strong>：在 MoonNotes 的设置中关闭，电脑上的文件保留。</li>
 </ul>
 
 <h2>联系</h2>
-<p>关于你的数据的问题或请求：<a href="mailto:privacy@quiet.md">privacy@quiet.md</a>。如果本政策有重要变化，我们会在变化生效前在应用内告知。</p>
+<p>关于你的数据的问题或请求：<a href="mailto:privacy@MoonNotes">privacy@MoonNotes</a>。如果本政策有重要变化，我们会在变化生效前在应用内告知。</p>
 <p class="muted">最后更新：2026 年 12 月 11 日。</p>
 </section>
 `;
 
 export const TERMS = `
-<p class="note warn">Draft for review. These terms will be final before Quiet sync leaves its closed beta.</p>
-<p>These terms apply to Quiet sync, the optional service that syncs your Quiet folders between your devices, and to this website. By signing in you agree to them. The Quiet app itself is open-source software under its own license.</p>
+<p class="note warn">Draft for review. These terms will be final before MoonNotes sync leaves its closed beta.</p>
+<p>These terms apply to MoonNotes sync, the optional service that syncs your MoonNotes folders between your devices, and to this website. By signing in you agree to them. The MoonNotes app itself is open-source software under its own license.</p>
 
 <h2>A beta</h2>
-<p>Quiet sync is in beta and free. It may change, be unavailable at times, or lose data; keep the copies Quiet leaves on your computers, and export what matters. We provide it "as is", without warranties of any kind, as far as the law allows. Each account gets 2 GB of space, including older versions, and the limits shown in the app.</p>
+<p>MoonNotes sync is in beta and free. It may change, be unavailable at times, or lose data; keep the copies MoonNotes leaves on your computers, and export what matters. We provide it "as is", without warranties of any kind, as far as the law allows. Each account gets 2 GB of space, including older versions, and the limits shown in the app.</p>
 
 <h2>Your content</h2>
 <p>Your files remain yours. They are end-to-end encrypted, so we can't read them; you give us only the permission needed to store, copy and send them to your devices so the service works. You are responsible for what you store and for having the right to store it.</p>
@@ -158,12 +158,12 @@ export const TERMS = `
 <p>We may suspend or close an account that breaks these rules or puts the service or others at risk. When we can, we tell you first and give you the chance to export your data.</p>
 
 <h2>Ending</h2>
-<p>You can stop using the service and delete your account at any time from Settings › Sync in <a href="/?settings=sync">Quiet</a> (on your computer or on the web). If we ever shut the service down, we will give at least 60 days' notice so you can export everything.</p>
+<p>You can stop using the service and delete your account at any time from Settings › Sync in <a href="/?settings=sync">MoonNotes</a> (on your computer or on the web). If we ever shut the service down, we will give at least 60 days' notice so you can export everything.</p>
 
 <h2>Liability</h2>
 <p>As far as the law allows, we are not liable for indirect or consequential damages or for lost data, and our total liability is limited to the amount you paid us for the service in the past twelve months (nothing, during the free beta). Nothing in these terms limits rights you have under laws that can't be waived.</p>
 
 <h2>Changes and contact</h2>
-<p>We may update these terms; if a change matters, we will tell you in the app before it takes effect. Questions: <a href="mailto:hello@quiet.md">hello@quiet.md</a>. Abuse reports: <a href="mailto:abuse@quiet.md">abuse@quiet.md</a>.</p>
+<p>We may update these terms; if a change matters, we will tell you in the app before it takes effect. Questions: <a href="mailto:hello@MoonNotes">hello@MoonNotes</a>. Abuse reports: <a href="mailto:abuse@MoonNotes">abuse@MoonNotes</a>.</p>
 <p class="muted">Last updated ${UPDATED}.</p>
 `;

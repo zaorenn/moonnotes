@@ -3,7 +3,7 @@
 // std calls that panic in a browser (clippy.toml); natively web_time is std, so only here.
 #![cfg_attr(target_family = "wasm", deny(clippy::disallowed_methods))]
 
-pub(crate) const APP_ID: &str = "com.s1dashu.quietmd";
+pub(crate) const APP_ID: &str = "com.foolmoon.moonnotes";
 
 mod app;
 mod agent_connect;
@@ -157,6 +157,7 @@ mod editor_theme;
 #[allow(dead_code, unused_imports)]
 mod editor_ui;
 mod theme;
+mod foolmoon;
 mod transfer;
 mod trash;
 mod tree;
@@ -225,7 +226,7 @@ pub(crate) fn main_window_options(scripted: bool, at: Option<Bounds<Pixels>>, cx
         app_id: Some(crate::APP_ID.into()),
         window_decorations: if cfg!(target_os = "linux") { Some(WindowDecorations::Client) } else { None },
         titlebar: Some(TitlebarOptions {
-            title: Some("Quiet".into()),
+            title: Some("MoonNotes".into()),
             appears_transparent: cfg!(any(target_os = "macos", target_os = "windows")),
             traffic_light_position: Some(crate::focus::lights_at()),
         }),
@@ -278,8 +279,8 @@ fn start(existed: bool, scripted: bool, background: bool, opening: impl FnOnce()
     devtools::before_windows();
     // Started at login (autostart, #486): no window, only the tray icon or the Dock, unless something
     // needs saying (the library couldn't be made) or there is nowhere else to find it (no tray).
-    let quiet = background && failed.is_none() && (cfg!(target_os = "macos") || tray::keeps_running());
-    if quiet { logging::write("started at login: no window") }
+    let moonnotes = background && failed.is_none() && (cfg!(target_os = "macos") || tray::keeps_running());
+    if moonnotes { logging::write("started at login: no window") }
     // Started to open files too: they come in its tabs once it has listed its folders (`Incoming::deliver`).
     else { open_main_window(scripted, None, cx) }
     // A synced library (or one used elsewhere) moves to real folders only once the user agrees.
@@ -330,14 +331,14 @@ pub(crate) fn init_app(cx: &mut App) {
 #[cfg(target_family = "wasm")]
 fn main() { web::main() }
 
-/// The `quiet` command line when this binary runs as it: the app ships one binary, not two
-/// (docs/performance/size-2026-12-10.md). macOS: `Contents/MacOS/quiet` is a link to this one,
-/// so the name it was started by says so. Windows: quiet.exe (crates/cli-shim), a console
+/// The `moonnotes` command line when this binary runs as it: the app ships one binary, not two
+/// (docs/performance/size-2026-12-10.md). macOS: `Contents/MacOS/moonnotes` is a link to this one,
+/// so the name it was started by says so. Windows: moonnotes.exe (crates/cli-shim), a console
 /// program, starts this one with `--cli` first and hands it its console.
 #[cfg(any(target_os = "macos", windows))]
 fn cli_args() -> Option<Vec<String>> {
     let mut args = std::env::args_os();
-    let named = args.next().and_then(|a| std::path::Path::new(&a).file_stem().map(|s| s.eq_ignore_ascii_case("quiet"))).unwrap_or(false);
+    let named = args.next().and_then(|a| std::path::Path::new(&a).file_stem().map(|s| s.eq_ignore_ascii_case("moonnotes"))).unwrap_or(false);
     let rest: Vec<String> = args.map(|a| a.to_string_lossy().into_owned()).collect();
     (named || rest.first().is_some_and(|a| a == "--cli")).then_some(rest)
 }
@@ -348,14 +349,14 @@ fn main() {
     #[cfg(windows)]
     if let Some(rest) = std::env::args_os().nth(1).filter(|a| a == "--update-swap").map(|_| std::env::args_os().skip(2).collect::<Vec<_>>()) { std::process::exit(update::swap_main(&rest)) }
     #[cfg(any(target_os = "macos", windows))]
-    if let Some(args) = cli_args() { quiet_cli::main(args) }
+    if let Some(args) = cli_args() { moonnotes_cli::main(args) }
     // `--self-test`: runs the built-in release checks in launches of its own.
     if let Some(code) = selftest::command() { std::process::exit(code) }
     logging::init();
     hotpatch::start();
     // the design system's 组件库 panel alone: no library, no main window (src/gallery)
     if gallery::wanted() { return gallery::run(); }
-    // `quiet render`: one document drawn into a PNG, nothing on screen, then quit (src/render.rs)
+    // `moonnotes render`: one document drawn into a PNG, nothing on screen, then quit (src/render.rs)
     if let Some(r) = render::wanted() { return render::run(r); }
     let scripted = devtools::scripted();
     // Markdown files opened from the Finder or the command line are edited in place.
@@ -382,13 +383,14 @@ fn main() {
     #[cfg(target_os = "ios")]
     if let Some(m) = ios_auth::device_model() { store::set_device_name(&m) }
     let root = store::Store::legacy_dir();
-    let fixed = std::env::var_os("QUIET_MD_HOME").is_some();
+    let fixed = std::env::var_os("MOONNOTES_HOME").is_some();
     logging::write(&format!("library {}", root.display()));
+    foolmoon::register();
     // The top-level folders: a folders.json (even an empty one: every folder removed) or the
     // library builds before it used means this computer has been here
     // before, and can show 更新日志.
     let existed = (!fixed && fdl_core::vfs::PathExt::fs_exists(fdl_core::top_folders::TopFolders::list_file().as_path())) || guides::seeded(&root).unwrap_or(false);
-    // A first launch goes straight in: the default library (an old `Quiet.md`
+    // A first launch goes straight in: the default library (an old `MoonNotes`
     // is kept, `Store::default_in`) gets the guides and becomes a top-level
     // folder; the window opens on its first guide (`open_start`). That and
     // opening the top-level folders (the guides come in the current format,
@@ -432,7 +434,7 @@ fn main() {
         set_app_icon();
         init_app(cx);
         hotpatch::watch(cx);
-        // `quiet window`: the CLI's own channel to the windows
+        // `moonnotes window`: the CLI's own channel to the windows
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
         window_control::listen(cx);
         // The settings may have been read before the system could take the long-press items.

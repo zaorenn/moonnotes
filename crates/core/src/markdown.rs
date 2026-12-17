@@ -64,7 +64,7 @@ pub struct Attach {
     wiki: bool,
     format: String,
     /// Obsidian shows a single line break as one (`strictLineBreaks` off, its default):
-    /// a line of the file is what a paragraph is to Quiet.
+    /// a line of the file is what a paragraph is to MoonNotes.
     lines: bool,
 }
 
@@ -1405,7 +1405,7 @@ fn hidden_names(vault: &Path) -> std::sync::Arc<Names> {
 
 /// Folders that hold an app's own files, never a vault's attachments: the
 /// editor's configuration and local trash, a repository's, this app's library.
-const INTERNAL_FOLDERS: [&str; 5] = [".obsidian", ".trash", ".git", ".quiet", ".assets"];
+const INTERNAL_FOLDERS: [&str; 5] = [".obsidian", ".trash", ".git", ".moonnotes", ".assets"];
 
 /// `vault` by name. `hidden`: go into the dot-folders the first pass skips,
 /// an app's own ones aside. A file whose own name starts with `.` is not a
@@ -2317,7 +2317,7 @@ mod tests {
         assert!(!Block::new(BlockKind::Text, bold).is_toc());
         assert!(!Block::new(BlockKind::Quote, RichText::plain("[TOC]")).is_toc());
         assert!(!Block::text("[TOC]").with_children(vec![Block::text("x")]).is_toc());
-        // a Quiet document keeps the line too
+        // a MoonNotes document keeps the line too
         let doc = Document { blocks: vec![Block::text("[TOC]")], ..Default::default() };
         assert!(crate::docxml::parse(&crate::docxml::serialize(&doc)).unwrap().blocks[0].is_toc());
         // the first line of a file, the only one, and with Windows line ends
@@ -3871,14 +3871,14 @@ mod tests {
     fn wiki_embeds_reach_pictures_in_a_hidden_attachment_folder() {
         let root = crate::vfs::TestDir::new("fdl-hidden");
         let notes = root.join("notes");
-        for d in ["notes", ".obsidian", ".attachments/sub", "normal", ".cache", ".backups", ".quiet", ".git"] {
+        for d in ["notes", ".obsidian", ".attachments/sub", "normal", ".cache", ".backups", ".moonnotes", ".git"] {
             crate::vfs::create_dir_all(root.join(d)).unwrap();
         }
         for f in [".attachments/hidden.png", ".attachments/sub/deep.png", "normal/visible.png", ".cache/visible.png",
-            ".cache/twice.png", ".backups/twice.png", ".quiet/quiet.png", ".git/ignored.png", ".obsidian/app.png"] {
+            ".cache/twice.png", ".backups/twice.png", ".moonnotes/moonnotes.png", ".git/ignored.png", ".obsidian/app.png"] {
             crate::vfs::write(root.join(f), b"png").unwrap();
         }
-        let src = "![[hidden.png]]\n\n![[deep.png]]\n\n![[visible.png]]\n\n![[twice.png]]\n\n![[quiet.png]]\n\n![[ignored.png]]\n\n![[app.png]]\n";
+        let src = "![[hidden.png]]\n\n![[deep.png]]\n\n![[visible.png]]\n\n![[twice.png]]\n\n![[moonnotes.png]]\n\n![[ignored.png]]\n\n![[app.png]]\n";
         let mut doc = parse_file(src, "page", Some(&notes));
         wiki_images(&mut doc.blocks, &notes, None);
         let pics: Vec<PathBuf> = doc.blocks.iter().filter_map(|b| match &b.kind {
@@ -3890,7 +3890,7 @@ mod tests {
         // name nobody has.
         assert_eq!(pics, vec![root.join(".attachments/hidden.png"), root.join(".attachments/sub/deep.png"), root.join("normal/visible.png")]);
         let texts: Vec<&str> = doc.blocks.iter().map(|b| b.text.text.as_str()).filter(|t| !t.is_empty()).collect();
-        assert_eq!(texts, vec!["![[twice.png]]", "![[quiet.png]]", "![[ignored.png]]", "![[app.png]]"]);
+        assert_eq!(texts, vec!["![[twice.png]]", "![[moonnotes.png]]", "![[ignored.png]]", "![[app.png]]"]);
         let _ = crate::vfs::remove_dir_all(&root);
     }
 
@@ -4218,7 +4218,7 @@ mod html_blocks {
         assert_eq!(md, "[Local document](./My%20Documents/example.md)\n\n![Image](./My%20Images/example.png)\n\n![With parens](./My%20Images/a%20%281%29.png)\n\nSee ![Inline](<./My Images/a (1).png>) here.\n");
         assert_eq!(write_file(&parse_file(&md, "t", None), "", None), md);
         // With a base directory, relative `<…>` image paths resolve to disk.
-        let root = std::env::temp_dir().join(format!("quiet-md-angle-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("moonnotes-angle-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("My Images")).unwrap();
         let img = root.join("My Images/example.png");

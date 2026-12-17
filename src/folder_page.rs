@@ -1,5 +1,5 @@
 //! A folder's page: the one-row header (`topbar`, folder_header.rs), then one level of the
-//! tree as cards or a list, in the order 显示 picks. Dressed as 所有文档: a hairline list with quiet
+//! tree as cards or a list, in the order 显示 picks. Dressed as 所有文档: a hairline list with moonnotes
 //! hover fills, white cards and pills, native menus.
 
 use crate::app::{RowMenu, Workspace};
@@ -1981,7 +1981,7 @@ mod thumb_color_tests {
                 add(Marks { text_color: Some(ColorName(h.into())), bg_color: Some(ColorName(bg)), ..Default::default() });
             }
         }
-        add(Marks { link: Some("https://quiet.md".into()), ..Default::default() });
+        add(Marks { link: Some("https://github.com/zaorenn/moonnotes".into()), ..Default::default() });
         for m in [Marks { bold: true, ..Default::default() }, Marks { italic: true, ..Default::default() }, Marks { code: true, ..Default::default() }, Marks { strike: true, ..Default::default() }] { add(m); }
         t
     }

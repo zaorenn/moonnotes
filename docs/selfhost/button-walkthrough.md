@@ -1,6 +1,6 @@
 # 「Deploy to Cloudflare」按钮实测（2026-12-09）
 
-在真实的 Cloudflare 账号（免费计划）和 GitHub 账号 s1dashu 上，把按钮这条路从头走到同步成功。资源一律用 `quiet-sync-buttontest` 前缀，建出的仓库是私有的，测完全部删掉（见文末）。服务端是分支 `feat/cloud-selfhost` 的 332cc8e9（临时推到分支 `quiet-sync-buttontest` 给按钮用，已删）。Quiet 端用临时文档库（`QUIET_MD_HOME`），没碰真实库。
+在真实的 Cloudflare 账号（免费计划）和 GitHub 账号 s1dashu 上，把按钮这条路从头走到同步成功。资源一律用 `quiet-sync-buttontest` 前缀，建出的仓库是私有的，测完全部删掉（见文末）。服务端是分支 `feat/cloud-selfhost` 的 332cc8e9（临时推到分支 `quiet-sync-buttontest` 给按钮用，已删）。MoonNotes 端用临时文档库（`MOONNOTES_HOME`），没碰真实库。
 
 结论：**按钮这条路能走通，不用绑卡、不用 Workers Paid、不用命令行**。点「Deploy」到 Worker 能访问约 40 秒，用户自己要点的约 8 下。三个坑都在 Cloudflare 和 GitHub 那边，已写进 [cloud/selfhost/README.md](../../cloud/selfhost/README.md)：
 
@@ -22,10 +22,10 @@
 | 8 | 部署设置页 | 「Deploy」 | 建仓库 + 构建 38 秒（初始化 16 s、克隆 7 s、安装 3 s、部署 13 s），点完约 40 秒 Worker 上线 | 是 |
 | 9 | 构建页 | 打开日志末尾的 `https://<项目名>.<子域>.workers.dev` | 新子域名有时要几分钟证书，本次立即能开 | 是 |
 | 10 | Worker 网页 | 「设置这台服务器」 | 1 秒内出链接页 | 是 |
-| 11 | 链接页 | 「在 Quiet 中打开」→ 浏览器确认 → Quiet 里「连接」；或复制链接粘贴进「设置 › 同步 › 自己的服务器」 | 连接 + 首次上传 1 个文件约 4 秒 | 是 |
+| 11 | 链接页 | 「在 MoonNotes 中打开」→ 浏览器确认 → MoonNotes 里「连接」；或复制链接粘贴进「设置 › 同步 › 自己的服务器」 | 连接 + 首次上传 1 个文件约 4 秒 | 是 |
 | 12 | 别的设备 | 已连上的电脑上「添加设备」，手机扫码 | 本次用第二个临时库配对 + 克隆，几秒 | 是 |
 
-本次用 `quiet sync connect -` 读链接页上的同一条链接代替第 11 步的「在 Quiet 中打开」。原因是 `quietmd://` 会交给装好的正式版，正式版开的是真实文档库。两者在应用里走同一段连接代码。
+本次用 `moonnotes sync connect -` 读链接页上的同一条链接代替第 11 步的「在 MoonNotes 中打开」。原因是 `moonnotes://` 会交给装好的正式版，正式版开的是真实文档库。两者在应用里走同一段连接代码。
 
 全程没有出现绑卡、升级 Workers Paid、接受新条款或人机验证。
 
@@ -72,7 +72,7 @@
 | D1 `quiet-sync-buttontest` | `wrangler d1 delete` | D1 列表和测试前一致 |
 | 用户 API 令牌 `quiet-sync-buttontest build token` | 控制台 My Profile › API Tokens › Delete | 已删 |
 | GitHub 仓库 `s1dashu/quiet-sync-buttontest` | GitHub 设置页删除 | 已删 |
-| `s1dashu/quiet-md` 的临时分支 `quiet-sync-buttontest` | `git push origin --delete` | 已删 |
+| `zaorenn/moonnotes` 的临时分支 `quiet-sync-buttontest` | `git push origin --delete` | 已删 |
 | GitHub App「Cloudflare Workers and Pages」的安装和授权 | GitHub Settings › Applications › Uninstall；Authorized GitHub Apps › Revoke | 都已移除 |
 
 R2 桶列表和测试前一致（按钮没建 R2）。别的 Worker、D1、R2、DNS 都没动。

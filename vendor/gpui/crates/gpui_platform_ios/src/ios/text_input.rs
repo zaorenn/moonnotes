@@ -124,7 +124,7 @@ pub(super) struct TextInputIvars {
     selection_changed: Cell<bool>,
     content_changed: Cell<bool>,
     native_edit: Cell<bool>,
-    // quiet.md: the system edit menu (`show_edit_menu`), made on first use.
+    // MoonNotes: the system edit menu (`show_edit_menu`), made on first use.
     edit_menu: RefCell<Option<(Retained<UIEditMenuInteraction>, Retained<EditMenuDelegate>)>>,
 }
 
@@ -138,7 +138,7 @@ define_class!(
     unsafe impl NSObjectProtocol for TextInputView {}
 
     impl TextInputView {
-        // quiet.md: hardware keys GPUI binds (shortcuts with ⌘ or ⌃, arrows,
+        // MoonNotes: hardware keys GPUI binds (shortcuts with ⌘ or ⌃, arrows,
         // Return, Delete, Tab, Esc) go to GPUI as key events; plain typing and
         // anything unhandled continue to UIKit, which calls insertText.
         #[unsafe(method(pressesBegan:withEvent:))]
@@ -147,7 +147,7 @@ define_class!(
             if !handled { let _: () = unsafe { msg_send![super(self), pressesBegan: presses, withEvent: event] }; }
         }
 
-        // quiet.md: 粘贴 in the system edit menu (`show_edit_menu`) and anything else UIKit sends
+        // MoonNotes: 粘贴 in the system edit menu (`show_edit_menu`) and anything else UIKit sends
         // paste: for. A read from here doesn't ask "允许粘贴": what it read is kept for GPUI's
         // read_from_clipboard, and GPUI gets ⌘V, so the field or editor pastes as it always does.
         #[unsafe(method(paste:))]
@@ -232,7 +232,7 @@ define_class!(
         }
         #[unsafe(method(insertText:))]
         fn insert_text(&self, text: &NSString) {
-            // quiet.md: the soft keyboard's Return is the Enter key, as on a hardware keyboard.
+            // MoonNotes: the soft keyboard's Return is the Enter key, as on a hardware keyboard.
             if text.to_string() == "\n" && self.with_handler(|handler| handler.marked_text_range().is_none()).unwrap_or(true) && self.key("enter", gpui::Modifiers::default()) { return; }
             self.edit(|handler| handler.replace_text_in_range(None, &text.to_string()));
         }
@@ -244,7 +244,7 @@ define_class!(
                 let mut range = selection.range;
                 if range.is_empty() {
                     let start = handler.text_input_editable_range().map_or(0, |range| range.start);
-                    // quiet.md: at the start of the editable text (the caret's block) Delete
+                    // MoonNotes: at the start of the editable text (the caret's block) Delete
                     // is the Backspace key, so the editor can merge blocks.
                     if range.start <= start { needs_key = true; return; }
                     let Some(text) = read_text(handler, start..range.start) else { return; };
@@ -261,7 +261,7 @@ define_class!(
 
     unsafe impl UITextInputTraits for TextInputView {
         #[unsafe(method(keyboardType))]
-        // quiet.md: a digits-only field gets the number pad
+        // MoonNotes: a digits-only field gets the number pad
         fn keyboard_type(&self) -> UIKeyboardType { let c = self.ivars().configuration.borrow(); if c.numeric { UIKeyboardType::NumberPad } else if c.email { UIKeyboardType::EmailAddress } else { UIKeyboardType::Default } }
         #[unsafe(method(autocorrectionType))]
         fn autocorrection_type(&self) -> UITextAutocorrectionType {
@@ -517,7 +517,7 @@ define_class!(
 );
 
 impl TextInputView {
-    /// quiet.md: the system edit menu over `point` (the window's view's coordinates), or the one
+    /// MoonNotes: the system edit menu over `point` (the window's view's coordinates), or the one
     /// showing moved there when it has the same items (`PlatformWindow::show_edit_menu`).
     pub(super) fn show_edit_menu(&self, point: CGPoint, items: Vec<gpui::EditMenuItem>, pick: Box<dyn Fn(Option<usize>)>) {
         let mtm = self.mtm();
@@ -546,7 +546,7 @@ impl TextInputView {
 
     pub(super) fn hide_edit_menu(&self) {
         if let Some((interaction, delegate)) = self.ivars().edit_menu.borrow().as_ref() && delegate.ivars().visible.get() {
-            delegate.ivars().quiet.set(true);
+            delegate.ivars().moonnotes.set(true);
             interaction.dismissMenu();
         }
     }
@@ -1214,7 +1214,7 @@ pub(super) mod tests {
     }
 }
 
-// quiet.md: the edit menu's delegate (`TextInputView::show_edit_menu`): GPUI's items, with the
+// MoonNotes: the edit menu's delegate (`TextInputView::show_edit_menu`): GPUI's items, with the
 // system's own paste command for the one marked `paste`, so choosing it reads the clipboard
 // without the "允许粘贴" prompt (`TextInputView::paste`).
 pub(super) struct EditMenuIvars {
@@ -1224,7 +1224,7 @@ pub(super) struct EditMenuIvars {
     visible: Cell<bool>,
     // an item was chosen (its own pick), or the app put the menu away (none): no "closed"
     picked: Cell<bool>,
-    quiet: Cell<bool>,
+    moonnotes: Cell<bool>,
     // when it last closed: the system's 粘贴 arrives (paste:) just after
     closed: Cell<Option<std::time::Instant>>,
 }
@@ -1298,7 +1298,7 @@ impl EditMenuDelegate {
     fn new(mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(EditMenuIvars {
             items: RefCell::new(vec![]), pick: RefCell::new(None), point: Cell::new(CGPoint::ZERO),
-            visible: Cell::new(false), picked: Cell::new(false), quiet: Cell::new(false), closed: Cell::new(None),
+            visible: Cell::new(false), picked: Cell::new(false), moonnotes: Cell::new(false), closed: Cell::new(None),
         });
         unsafe { msg_send![super(this), init] }
     }

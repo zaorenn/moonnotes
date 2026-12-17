@@ -3,7 +3,7 @@
 两个 zip 都是 Notion 网页版原样下载的导出包，没有改动、没有解压。页面里的人名、数据、文字全部是虚构的（韩梅梅、Li Lei、Lucy、Lily 等），没有真实个人信息。
 
 - 导出日期：2026-12-02（Notion 网页版 app.notion.com）
-- 源页面：私有页面 `Quiet compat test（虚构内容）`（工作区 Private 区顶层），导出时它的子页面和数据库一并带上
+- 源页面：私有页面 `MoonNotes compat test（虚构内容）`（工作区 Private 区顶层），导出时它的子页面和数据库一并带上
 
 | 文件 | 导出选项 |
 | --- | --- |

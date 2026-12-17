@@ -1,7 +1,7 @@
 //! What the sync runtime tells the interface (cloud-sync.md §7): one
 //! [`CloudStatus`], replaced whole whenever something changes. The runtime
 //! (desktop `src/cloud/runtime.rs`, the CLI) writes it; Settings › Sync, the
-//! sidebar's icons and `quiet sync status --json` only read it. Plain data,
+//! sidebar's icons and `moonnotes sync status --json` only read it. Plain data,
 //! so the interface can be built against made-up states.
 
 use super::api::{Library, Session, SignInMethod, Usage};
@@ -42,7 +42,7 @@ pub struct CloudStatus {
     /// A way to sign in being added (`google`, `apple`): its page or sheet is open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adding: Option<String>,
-    /// A server of the person's own this device syncs with (cloud-self-host.md); None: Quiet's service.
+    /// A server of the person's own this device syncs with (cloud-self-host.md); None: MoonNotes's service.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<OwnServer>,
     /// Setting one up or adding a device to it, while it happens (desktop).
@@ -64,7 +64,7 @@ pub struct CloudStatus {
     pub sync_off: bool,
 }
 
-/// End-to-end encryption as 设置 › 同步 shows it (cloud-e2ee.md §15: one quiet 端到端加密 and a lock, no
+/// End-to-end encryption as 设置 › 同步 shows it (cloud-e2ee.md §15: one moonnotes 端到端加密 and a lock, no
 /// warnings, nothing to fill in, never the word 密钥). Off: nothing shown.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct E2ee {
@@ -92,11 +92,11 @@ pub struct E2ee {
     #[serde(default)]
     pub remind: bool,
     /// This device's own request to be let in, while it waits (a pairing id): a phone with the keys
-    /// scans `quietmd://allow?p=<id>` to answer it (the web client shows the code).
+    /// scans `moonnotes://allow?p=<id>` to answer it (the web client shows the code).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request: Option<String>,
     /// The account has no device with the keys yet, and this one won't be the first (the web
-    /// client: its code comes from the server): Quiet on a computer or phone goes first.
+    /// client: its code comes from the server): MoonNotes on a computer or phone goes first.
     #[serde(default)]
     pub needs_app: bool,
     /// The recovery password is on (设置 › 同步 › 端到端加密 › 高级, §6.4).
@@ -142,7 +142,7 @@ pub enum Pairing {
     Allowing { digits: Option<String> },
     /// This device asking to be let in.
     Asking { digits: Option<String> },
-    /// Showing a QR code (`quietmd://pair?…`) for a new device to scan.
+    /// Showing a QR code (`moonnotes://pair?…`) for a new device to scan.
     Showing { code: String, digits: Option<String> },
     /// Done: the device let in (its name), or this one now in (empty).
     Done(String),
@@ -216,7 +216,7 @@ pub struct OwnServer {
 pub enum Setup {
     /// A server of one's own picked on the Sync page, none connected yet: connect to one or deploy one.
     Choose,
-    /// A connection link that came from outside (a QR code scanned, a `quietmd://` link): connect to
+    /// A connection link that came from outside (a QR code scanned, a `moonnotes://` link): connect to
     /// its server? Asked, never done on its own.
     Offer { link: String },
     /// Cloudflare's token page is open: waiting for the token copied there (the app takes it from the
@@ -301,7 +301,7 @@ pub enum Reason {
     Missing { files: Vec<(String, crate::remote::engine::Why)> },
     /// Sign in again.
     SignIn,
-    /// Update Quiet.
+    /// Update MoonNotes.
     Upgrade,
     /// First sync with files on both sides: download into a new folder, or put the two together.
     FirstChoice,

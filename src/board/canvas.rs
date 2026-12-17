@@ -446,10 +446,10 @@ fn moved(me: &mut BoardView, ev: &MouseMoveEvent, window: &mut Window, cx: &mut 
         }
     };
     if me.gesture.is_none() { me.gesture = g; }
-    let quiet = select && !finished;
-    if quiet { me.chrome_quiet.set(true); }
+    let moonnotes = select && !finished;
+    if moonnotes { me.chrome_quiet.set(true); }
     cx.notify();
-    if quiet { end_quiet(cx); }
+    if moonnotes { end_quiet(cx); }
 }
 
 /// `BoardView::chrome_quiet` marks this event's notifications as leaving

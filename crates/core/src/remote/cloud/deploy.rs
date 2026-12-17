@@ -1,5 +1,5 @@
 //! Putting the sync server on the person's own Cloudflare account from the app
-//! or `quiet sync deploy` (cloud-self-host.md §3.1): with an API token they
+//! or `moonnotes sync deploy` (cloud-self-host.md §3.1): with an API token they
 //! made on Cloudflare's page (the permissions filled in by [`token_page`]), this
 //! talks to Cloudflare's API directly, no Node, no wrangler, no GitHub. It makes
 //! (or finds, when run again) the D1 database and the R2 bucket, uploads the
@@ -37,7 +37,7 @@ pub fn token_page() -> String {
         { "key": "workers_routes", "type": "edit" },
         { "key": "zone", "type": "read" },
     ]);
-    format!("https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys={}&name={}&accountId=*&zoneId=all", query(&groups.to_string()), query("Quiet Sync"))
+    format!("https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys={}&name={}&accountId=*&zoneId=all", query(&groups.to_string()), query("MoonNotes Sync"))
 }
 
 /// Where files go: `Auto` is R2 when the account has it turned on, else Durable Objects.
@@ -124,8 +124,8 @@ impl<'a> Cloudflare<'a> {
     }
 
     fn error(&self, path: &str, f: Failed) -> Error {
-        if f.status == 401 || f.code == 10000 || f.code == 9109 { return Error::Auth("Cloudflare didn't accept this token: make a new one with the page Quiet opens".into()) }
-        if f.status == 403 { return Error::Other(format!("this token isn't allowed to do that ({path}): make it with the permissions Quiet's link fills in ({})", f.message)) }
+        if f.status == 401 || f.code == 10000 || f.code == 9109 { return Error::Auth("Cloudflare didn't accept this token: make a new one with the page MoonNotes opens".into()) }
+        if f.status == 403 { return Error::Other(format!("this token isn't allowed to do that ({path}): make it with the permissions MoonNotes's link fills in ({})", f.message)) }
         Error::Other(format!("Cloudflare: {} ({path})", f.message))
     }
 
@@ -208,7 +208,7 @@ impl<'a> Cloudflare<'a> {
             if let Some(t) = tag { m["old_tag"] = json!(t) }
             meta["migrations"] = m;
         }
-        let boundary = format!("quiet{}", uuid::Uuid::new_v4().simple());
+        let boundary = format!("moonnotes{}", uuid::Uuid::new_v4().simple());
         let mut body = Vec::new();
         let mut part = |name: &str, file: Option<&str>, ty: &str, bytes: &[u8]| {
             body.extend(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"{}\r\nContent-Type: {ty}\r\n\r\n", file.map_or(String::new(), |f| format!("; filename=\"{f}\""))).as_bytes());
@@ -317,7 +317,7 @@ pub fn deploy(http: &dyn Http, token: &str, o: &Options, step: &dyn Fn(Step)) ->
     bindings.extend(DO_BINDINGS.iter().map(|(n, c)| json!({ "type": "durable_object_namespace", "name": n, "class_name": c })));
     if r2 { bindings.push(json!({ "type": "r2_bucket", "name": "OBJECTS", "bucket_name": bucket })) }
     bindings.extend([plain("MODE", "selfhost"), plain("SERVER_VERSION", &o.version), plain("LOCATION_HINT", &region), plain("QUOTA_BYTES", &o.quota.unwrap_or_else(|| default_quota(storage)).to_string())]);
-    bindings.push(json!({ "type": "secret_text", "name": "QUIET_KEY", "text": key }));
+    bindings.push(json!({ "type": "secret_text", "name": "MOONNOTES_KEY", "text": key }));
     cf.upload(&acc, &name, bindings, tag.flatten().as_deref())?;
 
     step(Step::Address);
@@ -397,7 +397,7 @@ pub fn recover(http: &dyn Http, token: &str, base: &str) -> Result<Connection> {
     }
     let Some((acc, name)) = found else { return Err(Error::NotFound(format!("no Worker serving {host} in the Cloudflare account this token reaches: make the token while signed in to the account you deployed with"))) };
     let bindings = cf.bindings(&acc, &name)?;
-    if !bindings.iter().any(|b| b["name"] == "MODE" && b["text"] == "selfhost") { return Err(Error::Other(format!("{name} isn't a Quiet sync server"))) }
+    if !bindings.iter().any(|b| b["name"] == "MODE" && b["text"] == "selfhost") { return Err(Error::Other(format!("{name} isn't a MoonNotes sync server"))) }
     let db = bindings.iter().find(|b| b["type"] == "d1" && b["name"] == "DB").and_then(|b| b["id"].as_str().or(b["database_id"].as_str())).map(String::from)
         .ok_or_else(|| Error::Other(format!("{name} has no database (DB)")))?;
     let key = new_key();
@@ -468,7 +468,7 @@ mod tests {
                     let ty = req.headers.iter().find(|(k, _)| k == "Content-Type").unwrap().1.clone();
                     let boundary = ty.split("boundary=").nth(1).unwrap().to_string();
                     let body = String::from_utf8(req.body.unwrap()).unwrap();
-                    assert!(body.contains("Quiet's self-hosted sync server"), "the worker goes up");
+                    assert!(body.contains("MoonNotes's self-hosted sync server"), "the worker goes up");
                     let meta: Value = serde_json::from_str(body.split(&format!("--{boundary}")).nth(1).unwrap().split("\r\n\r\n").nth(1).unwrap().trim_end()).unwrap();
                     let tag = meta["migrations"]["new_tag"].as_str().map(String::from).or_else(|| self.scripts.lock().unwrap().iter().find(|s| s.0 == name).and_then(|s| s.1.clone()));
                     let mut s = self.scripts.lock().unwrap();
@@ -500,7 +500,7 @@ mod tests {
         assert_eq!(by("DB")["id"], "db-quiet-sync");
         assert_eq!(by("MODE")["text"], "selfhost");
         assert_eq!(by("QUOTA_BYTES")["text"], (4u64 << 30).to_string());
-        assert_eq!(by("QUIET_KEY")["text"], d.connection.secret);
+        assert_eq!(by("MOONNOTES_KEY")["text"], d.connection.secret);
         assert_eq!(by("BLOBS")["class_name"], "Blobs");
         assert!(!b.iter().any(|x| x["name"] == "OBJECTS"));
         assert_eq!(meta["placement"]["mode"], "smart");

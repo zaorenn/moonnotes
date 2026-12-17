@@ -181,10 +181,10 @@ describe("managing space", () => {
     const user = await userOf(t);
     const lib = await newLibrary(t, "Notes");
     const pic = "p".repeat(5000), pic2 = "q".repeat(3000);
-    const c1 = await commit(t, { "a.md": "doc", "attachments": { "s.PDF": "pdf" }, ".assets": { "p.png": pic, "q.png": pic2 }, ".quiet": { "trash": { "x": { "old.md": "trashed" } }, "format.json": "{}" } }, null);
+    const c1 = await commit(t, { "a.md": "doc", "attachments": { "s.PDF": "pdf" }, ".assets": { "p.png": pic, "q.png": pic2 }, ".moonnotes": { "trash": { "x": { "old.md": "trashed" } }, "format.json": "{}" } }, null);
     await move(t, lib, null, c1);
     // The pictures' pages went: one picture removed, the page edited.
-    const c2 = await commit(t, { "a.md": "doc, edited", "attachments": { "s.PDF": "pdf" }, ".assets": { "q.png": pic2 }, ".quiet": { "trash": { "x": { "old.md": "trashed" } }, "format.json": "{}" } }, c1);
+    const c2 = await commit(t, { "a.md": "doc, edited", "attachments": { "s.PDF": "pdf" }, ".assets": { "q.png": pic2 }, ".moonnotes": { "trash": { "x": { "old.md": "trashed" } }, "format.json": "{}" } }, c1);
     await move(t, lib, c1, c2);
     // Uploaded and never committed: history (nothing reaches it), not current files.
     await put(t, "blob", enc.encode("stray upload"));
@@ -232,9 +232,9 @@ describe("managing space", () => {
 
     // Let go of minutes after it was written: too young this time, so the collection comes back once it isn't.
     const young = "r".repeat(2000);
-    const c3 = await commit(t, { "a.md": "doc, edited", ".assets": { "q.png": pic2, "r.png": young }, ".quiet": { "format.json": "{}" } }, c2);
+    const c3 = await commit(t, { "a.md": "doc, edited", ".assets": { "q.png": pic2, "r.png": young }, ".moonnotes": { "format.json": "{}" } }, c2);
     await move(t, lib, c2, c3);
-    const c4 = await commit(t, { "a.md": "doc, edited", ".assets": { "q.png": pic2 }, ".quiet": { "format.json": "{}" } }, c3);
+    const c4 = await commit(t, { "a.md": "doc, edited", ".assets": { "q.png": pic2 }, ".moonnotes": { "format.json": "{}" } }, c3);
     await move(t, lib, c3, c4);
     await accountStub(user).scheduleGc(user, 0, true);
     await drain(user, gcDone);
@@ -296,9 +296,9 @@ describe("managing space", () => {
     const user = await userOf(t);
     const lib = await newLibrary(t, "Notes");
     const pic = "p".repeat(5000), dup = "d".repeat(3000);
-    const c1 = await commit(t, { "a.md": "doc", "plan.xml": "<doc/>", "t.sqlite": "table", ".assets": { "p.png": pic, "1-map.png": dup, "f.zip": "zip" }, "board-map.png": dup, ".quiet": { "meta": { "x": { "1.json": "{\"v\":0}" } }, "format.json": "{}" } }, null);
+    const c1 = await commit(t, { "a.md": "doc", "plan.xml": "<doc/>", "t.sqlite": "table", ".assets": { "p.png": pic, "1-map.png": dup, "f.zip": "zip" }, "board-map.png": dup, ".moonnotes": { "meta": { "x": { "1.json": "{\"v\":0}" } }, "format.json": "{}" } }, null);
     await move(t, lib, null, c1);
-    const c2 = await commit(t, { "a.md": "doc, edited", "plan.xml": "<doc/>", "t.sqlite": "table 2", ".assets": { "1-map.png": dup, "f.zip": "zip" }, "board-map.png": dup, ".quiet": { "meta": { "x": { "1.json": "{\"a\":1}" } }, "format.json": "{}" } }, c1);
+    const c2 = await commit(t, { "a.md": "doc, edited", "plan.xml": "<doc/>", "t.sqlite": "table 2", ".assets": { "1-map.png": dup, "f.zip": "zip" }, "board-map.png": dup, ".moonnotes": { "meta": { "x": { "1.json": "{\"a\":1}" } }, "format.json": "{}" } }, c1);
     await move(t, lib, c1, c2);
     await eventually(async () => (await fv(lib, "SELECT COUNT(*) AS n FROM file_versions"))[0].n, (n) => n >= 14);
     await accountStub(user).scheduleGc(user, 0, true);
@@ -347,7 +347,7 @@ describe("managing space", () => {
     expect(await held(user, await sha("doc, edited"))).toHaveLength(1);
     // The commits stay: only those versions were passed over.
     expect(((await (await call(t, "GET", `/v1/libraries/${lib}/log`)).json()) as any).commits).toHaveLength(2);
-    // .quiet's own history, as one.
+    // .moonnotes's own history, as one.
     sp = (await (await call(t, "POST", `/v1/libraries/${lib}/history/clear`, { internal: true })).json()) as any;
     expect(sp.libraries[0].history_internal).toEqual({ bytes: 0, files: 0 });
     await drain(user, gcDone);
@@ -497,7 +497,7 @@ describe("export", () => {
     r = await SELF.fetch(x.url!);
     expect(r.status).toBe(200);
     expect(r.headers.get("Content-Type")).toBe("application/zip");
-    expect(r.headers.get("Content-Disposition")).toMatch(/^attachment; filename="Quiet export \d{4}-\d\d-\d\d\.zip"$/);
+    expect(r.headers.get("Content-Disposition")).toMatch(/^attachment; filename="MoonNotes export \d{4}-\d\d-\d\d\.zip"$/);
     const zip = new Uint8Array(await r.arrayBuffer());
     expect(zip.length).toBe(x.bytes);
     const files = readZip(zip);
@@ -513,7 +513,7 @@ describe("export", () => {
     x = await (await call(t, "GET", `/v1/me/export/${x.id}`)).json() as Export;
     expect(x.status).toBe("ready");
     r = await SELF.fetch(`${x.url!}?day=2026-12-05`);
-    expect(r.headers.get("Content-Disposition")).toBe('attachment; filename="Quiet export 2026-12-05.zip"');
+    expect(r.headers.get("Content-Disposition")).toBe('attachment; filename="MoonNotes export 2026-12-05.zip"');
     expect((await r.arrayBuffer()).byteLength).toBe(x.bytes);
     expect(await r2Keys(`exports/${user}/`)).toHaveLength(1);
 

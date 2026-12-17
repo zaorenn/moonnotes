@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Make the guides' 数据表 files with the quiet CLI, in English and Chinese.
+"""Make the guides' 数据表 files with the moonnotes CLI, in English and Chinese.
 
-usage: python3 shared-mock/guides/tables.py path/to/quiet
+usage: python3 shared-mock/guides/tables.py path/to/moonnotes
 
   src/07a-reading-list.sqlite, src/zh/07a-reading-list.sqlite
       the example: 20 books, one field of each type a 数据表 offers (关联 and
@@ -21,12 +21,12 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 assert len(sys.argv) == 2, __doc__
-quiet = sys.argv[1]
+moonnotes = sys.argv[1]
 lib = tempfile.mkdtemp()
 atexit.register(shutil.rmtree, lib, True)
-subprocess.run([quiet, "ls"], env={"QUIET_MD_HOME": lib, "PATH": "/usr/bin:/bin"}, check=True, capture_output=True)  # makes it a library
+subprocess.run([moonnotes, "ls"], env={"MOONNOTES_HOME": lib, "PATH": "/usr/bin:/bin"}, check=True, capture_output=True)  # makes it a library
 def q(*args, rows=None):
-    subprocess.run([quiet, "--library", lib, *args], input=json.dumps(rows, ensure_ascii=False) if rows else None, text=True, check=True, capture_output=True)
+    subprocess.run([moonnotes, "--library", lib, *args], input=json.dumps(rows, ensure_ascii=False) if rows else None, text=True, check=True, capture_output=True)
 
 def make(out, title, view, fields, rows):
     """fields: (name, type, extra CLI args); the first is the table's title field."""

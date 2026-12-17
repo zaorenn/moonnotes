@@ -34,14 +34,14 @@ for n in ("quiet_sync.js", "quiet_sync_bg.wasm", "ahead.js"):
     w = w.replace(f'"./{n}"', f'"{urls[n]}"')
 put("sync-worker.js", w.encode())
 # The editor, twice: with the WebGL2 fallback, and with WebGPU only (smaller); boot.js takes one.
-wasm = (raw / "quiet_md_bg.wasm").read_bytes()
-put("quiet_md_bg.wasm", wasm, packed=True)
-put("quiet_md.js", (raw / "quiet_md.js").read_bytes())
-webgpu = (raw / "quiet_md_webgpu_bg.wasm").read_bytes()
-put("quiet_md_webgpu_bg.wasm", webgpu, packed=True)
-put("quiet_md_webgpu.js", (raw / "quiet_md_webgpu.js").read_bytes())
+wasm = (raw / "moonnotes_bg.wasm").read_bytes()
+put("moonnotes_bg.wasm", wasm, packed=True)
+put("moonnotes.js", (raw / "moonnotes.js").read_bytes())
+webgpu = (raw / "moonnotes_webgpu_bg.wasm").read_bytes()
+put("moonnotes_webgpu_bg.wasm", webgpu, packed=True)
+put("moonnotes_webgpu.js", (raw / "moonnotes_webgpu.js").read_bytes())
 # The service worker keeps the one this browser takes (sw.js?editor=…), not both.
-editors = {"gl": [urls["quiet_md.js"], urls["quiet_md_bg.wasm"]], "webgpu": [urls["quiet_md_webgpu.js"], urls["quiet_md_webgpu_bg.wasm"]]}
+editors = {"gl": [urls["moonnotes.js"], urls["moonnotes_bg.wasm"]], "webgpu": [urls["moonnotes_webgpu.js"], urls["moonnotes_webgpu_bg.wasm"]]}
 put("assets-late.bin", (raw / "assets-late.bin").read_bytes(), packed=True)
 put("guides.bin", (raw / "guides.bin").read_bytes(), packed=True)
 # The parts fetched when first needed (src/web_parts.rs), not by the service worker either.
@@ -55,7 +55,7 @@ assert langs, "no l10n-*.bin"
 for f in sorted((raw / "fonts").iterdir()): put(f"fonts/{f.name}", f.read_bytes(), packed=f.suffix == ".ttf")
 put("cloud.css", (web / "cloud.css").read_bytes())
 # The boot script, told where everything is.
-manifest = {k: v for k, v in urls.items() if k in ("sync-worker.js", "quiet_md.js", "quiet_md_bg.wasm", "quiet_md_webgpu.js", "quiet_md_webgpu_bg.wasm", "assets-late.bin", "guides.bin") or k.startswith("fonts/") or k.startswith("l10n-")}
+manifest = {k: v for k, v in urls.items() if k in ("sync-worker.js", "moonnotes.js", "moonnotes_bg.wasm", "moonnotes_webgpu.js", "moonnotes_webgpu_bg.wasm", "assets-late.bin", "guides.bin") or k.startswith("fonts/") or k.startswith("l10n-")}
 manifest["wasmSize"] = len(wasm)
 manifest["webgpuSize"] = len(webgpu)
 manifest["parts"] = parts

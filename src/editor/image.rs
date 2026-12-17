@@ -1099,7 +1099,7 @@ fn loading_el() -> AnyElement {
         .into_any_element()
 }
 
-/// The error box: its content depends on the box size. A quiet fill in a
+/// The error box: its content depends on the box size. A moonnotes fill in a
 /// hairline, crisp corners, 13pt secondary text and a link-coloured 点击重试.
 /// `missing`: the file a missing image was looked for at, shown under 文件不存在
 /// when there is room (#544).

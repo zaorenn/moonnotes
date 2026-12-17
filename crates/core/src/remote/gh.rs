@@ -1,9 +1,9 @@
 //! Where a mirror's GitHub repository and its credential come from, when the
-//! GitHub CLI is installed (`quiet sync mirror`, docs/design/history-and-sync.md
+//! GitHub CLI is installed (`moonnotes sync mirror`, docs/design/history-and-sync.md
 //! §6.2): gh owns the sign-in, so nobody copies a token or creates the
 //! repository on the web first. Pushing still goes through [`crate::git_push`]
 //! and starts no process per commit. Without `gh`, the mirror takes its token
-//! from `QUIET_MIRROR_TOKEN` or `--token -` as before.
+//! from `MOONNOTES_MIRROR_TOKEN` or `--token -` as before.
 
 use super::{Error, Result};
 use serde::Deserialize;
@@ -77,13 +77,13 @@ const GH_PATHS: &[&str] = &["/usr/local/bin/gh", "/usr/bin/gh", "/snap/bin/gh"];
 
 pub struct Gh<C = SystemGh> {
     commands: C,
-    /// `QUIET_MD_GH` can name an installation the usual lookup would miss.
+    /// `MOONNOTES_GH` can name an installation the usual lookup would miss.
     program: String,
 }
 
 impl Gh<SystemGh> {
     pub fn system() -> Self {
-        let program = std::env::var("QUIET_MD_GH").unwrap_or_else(|_| "gh".into());
+        let program = std::env::var("MOONNOTES_GH").unwrap_or_else(|_| "gh".into());
         Gh { commands: SystemGh, program }
     }
 }
@@ -105,7 +105,7 @@ impl<C: GhCommand> Gh<C> {
         else { Err(Error::Other(format!("gh auth status: {msg}"))) }
     }
 
-    /// The account selected in gh, not a second login owned by Quiet.md.
+    /// The account selected in gh, not a second login owned by MoonNotes.
     pub fn login(&self) -> Result<String> {
         let out = self.ok(&["api", "user", "--hostname", "github.com", "--jq", ".login"])?;
         let login = text(out.1);

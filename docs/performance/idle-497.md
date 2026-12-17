@@ -21,9 +21,9 @@ CPU is process user plus system CPU time divided by elapsed time. 100% represent
 Build the parent and the candidate with identical compiler options. Copy each binary aside. Run the following from the checkout containing the probe. Keep `FDL_SCRIPT` off for idle measurements. For a long idle measurement, use a sample longer than one minute so that the periodic reconciliation is included.
 
 ```sh
-cargo build --release --locked --features devtools --bin quiet_md
-python3 tools/perf/idle_probe.py target/release/quiet_md stress multi --warmup 20 --seconds 65 --hidden-seconds 16
-python3 tools/perf/idle_probe.py target/release/quiet_md short large long board table photo burst
+cargo build --release --locked --features devtools --bin moonnotes
+python3 tools/perf/idle_probe.py target/release/moonnotes stress multi --warmup 20 --seconds 65 --hidden-seconds 16
+python3 tools/perf/idle_probe.py target/release/moonnotes short large long board table photo burst
 ```
 
 The probe prints JSON lines including once-per-second CPU and physical footprint, visible window count, activation at both ends of the interval and the time to discover disk changes. It creates the fixtures before starting the clock. The helper hides only the measured process.
@@ -151,11 +151,11 @@ The list view built a row for every entry of the folder on every frame; the grid
 
 ## At rest: waiting instead of looking
 
-Measured 2026-12-05 against main at `bb6c6ae4` ("before") and the three #497 commits on top (`227434ef`, `f9077321`, `701e5b41`, "after"), with `tools/perf/idle_compare.py` on macOS and `tools/perf/idle_windows.ps1` on Windows. Every app opens the same 2,389-line, 300 KB Markdown file (the repository's docs concatenated) and is left alone; Quiet runs on a temporary library with update checks and telemetry off. CPU is the mean over 60 s after 20 s of settling, 100% = one core, summed over all of an app's processes (WebKit's and Chromium's helpers included); wakeups are idle and interrupt wakeups per second (`top`'s IDLEW). One run per cell at 02:00 with nothing else on the desktop; a second run was cut short by the window guard, and shorter daytime runs agree with it.
+Measured 2026-12-05 against main at `bb6c6ae4` ("before") and the three #497 commits on top (`227434ef`, `f9077321`, `701e5b41`, "after"), with `tools/perf/idle_compare.py` on macOS and `tools/perf/idle_windows.ps1` on Windows. Every app opens the same 2,389-line, 300 KB Markdown file (the repository's docs concatenated) and is left alone; MoonNotes runs on a temporary library with update checks and telemetry off. CPU is the mean over 60 s after 20 s of settling, 100% = one core, summed over all of an app's processes (WebKit's and Chromium's helpers included); wakeups are idle and interrupt wakeups per second (`top`'s IDLEW). One run per cell at 02:00 with nothing else on the desktop; a second run was cut short by the window guard, and shorter daytime runs agree with it.
 
 ### macOS (M5 Pro, macOS 27.2), CPU % / wakeups per second
 
-| Scene | Quiet before | **Quiet after** | MarkText 0.24.0 | SoloMD 5.4.11 | Markdown Preview 0.0.76 |
+| Scene | MoonNotes before | **MoonNotes after** | MarkText 0.24.0 | SoloMD 5.4.11 | Markdown Preview 0.0.76 |
 |---|---:|---:|---:|---:|---:|
 | On screen, not frontmost | 0.69 / 21.6 | **0.006 / 0.4** | 0.60 / 22.5 | 0.018 / 2.6 | 0.011 / 2.9 |
 | Frontmost, caret in the note | 0.49 / 21.7 | **0.009 / 0.6** | 0.60 / 22.6 | 2.74 / 239 | 0.026 / 1.9 |
@@ -163,11 +163,11 @@ Measured 2026-12-05 against main at `bb6c6ae4` ("before") and the three #497 com
 | Hidden (⌘H) | 0.12 / 4.9 | **0.009 / 0.4** | 0.76 / 22.4 | 0.025 / 1.9 | 0.010 / 2.2 |
 | On screen, 10,000 notes in the sidebar | 0.10 / 3.3 | **0.028 / 0.4** | — | — | — |
 
-The caret blinks for 10 s after the last key or click, then stays drawn, so the frontmost row above is the caret at rest. While it blinks Quiet draws two frames a second, the whole window each time (1.3–1.8 ms): 0.49–0.74% / 15–19 wakeups, about MarkText's level all the time and a fifth of SoloMD's.
+The caret blinks for 10 s after the last key or click, then stays drawn, so the frontmost row above is the caret at rest. While it blinks MoonNotes draws two frames a second, the whole window each time (1.3–1.8 ms): 0.49–0.74% / 15–19 wakeups, about MarkText's level all the time and a fifth of SoloMD's.
 
 ### Windows 11 (sida-windows, NVIDIA GPU), CPU % / context switches per second
 
-| Scene | Quiet before | **Quiet after** |
+| Scene | MoonNotes before | **MoonNotes after** |
 |---|---:|---:|
 | In front | 0.93 / 388 | **0.050 / 64** |
 | Another window in front | 1.08 / 388 | **0.075 / 63** |

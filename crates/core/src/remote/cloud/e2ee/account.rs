@@ -195,7 +195,7 @@ pub fn unlock(svc: &dyn KeyService, device: DeviceKeys, trusted: &(u64, String))
         _ => return fail("this device isn't paired for end-to-end encryption yet"),
     }
     let arks = open_boxes(svc, &device.xwing, &members)?;
-    if !arks.contains_key(&members.epoch) { return fail("this device hasn't been given the newest key yet: open Quiet on another device") }
+    if !arks.contains_key(&members.epoch) { return fail("this device hasn't been given the newest key yet: open MoonNotes on another device") }
     Ok(Unlocked { device, members, records, arks })
 }
 
@@ -411,7 +411,7 @@ impl Unlocked {
 
 /// What the screens do during a pairing.
 pub trait PairUi {
-    /// The code to show: a `quietmd://pair?…` URI for a QR code, or the words to type.
+    /// The code to show: a `moonnotes://pair?…` URI for a QR code, or the words to type.
     fn show(&self, code: &str);
     /// The four digits both screens show: whether the person says they match.
     fn confirm(&self, digits: &str) -> bool;

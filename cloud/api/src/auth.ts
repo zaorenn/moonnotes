@@ -27,7 +27,7 @@ export const TEST_ENVIRONMENTS = new Set(["staging", "dev"]);
 
 export const LIFETIME: Record<string, number> = { app: 365 * DAY, cli: 90 * DAY, web: 30 * DAY };
 
-/** `web`: the request came with app.quiet.md's cookie, not a bearer token. */
+/** `web`: the request came with moonnotes.invalid's cookie, not a bearer token. */
 export interface Who { user: string; session: string; device: string; device_name: string; web: boolean }
 
 interface Identity { subject: string; email: string; name: string; picture: string | null; quota?: number }
@@ -60,7 +60,7 @@ async function google(env: Env, token: string, nonce?: string): Promise<Identity
 }
 
 /** What every client says when the closed beta turns a sign-in away (each in its own words and languages, the same sentence). */
-export const CLOSED_BETA = "Quiet sync is in a closed beta, and this Google account isn't on the list yet.";
+export const CLOSED_BETA = "MoonNotes sync is in a closed beta, and this Google account isn't on the list yet.";
 
 /** Whether `email` (Google's, verified) is on the closed beta's list, itself or by its domain. */
 async function invited(env: Env, email: string): Promise<boolean> {
@@ -183,7 +183,7 @@ async function open(env: Env, provider: Provider, id: Identity & { join?: boolea
   }
   if (!row) {
     // Apple shares the email only the first time the app is authorized: without it (an account deleted here meanwhile) there is nothing to make one with.
-    if (!id.email) fail("bad_request", "Apple didn't share an email: remove Quiet under Settings › Apple Account › Sign in with Apple, then sign in again");
+    if (!id.email) fail("bad_request", "Apple didn't share an email: remove MoonNotes under Settings › Apple Account › Sign in with Apple, then sign in again");
     // The closed beta: a new account only for someone on the list (existing ones keep working).
     if (env.SIGNUP !== "open" && !(await invited(env, id.email))) fail("closed_beta", CLOSED_BETA);
     const uid = newId("u_");
@@ -294,13 +294,13 @@ export async function unlink(env: Env, user: string, provider: string): Promise<
   return signInsOf(env, user);
 }
 
-/** app.quiet.md's session cookie (cloud/web), which the web client's requests carry. */
+/** moonnotes.invalid's session cookie (cloud/web), which the web client's requests carry. */
 export const WEB_COOKIE = "__Host-quiet_session";
 
 /**
- * The web client's session (docs/design/cloud-sync.md §12): app.quiet.md
+ * The web client's session (docs/design/cloud-sync.md §12): moonnotes.invalid
  * passes its own `/v1/*` requests here unchanged (a service binding), so
- * they keep app.quiet.md's address and its HttpOnly cookie. Only for those,
+ * they keep moonnotes.invalid's address and its HttpOnly cookie. Only for those,
  * and only when they come from a page of that site: a change (and a
  * WebSocket, which browsers open with an Origin) must name it as its Origin;
  * a plain read may go without one (SameSite=Lax keeps other sites' requests
@@ -324,8 +324,8 @@ function webToken(env: Env, req: Request): string | null {
 }
 
 /**
- * A self-hosted server's web client (on app.quiet.md, another origin) can't set headers on a
- * WebSocket: it offers the subprotocols `quiet` and `bearer.<token>`, and the server answers `quiet`.
+ * A self-hosted server's web client (on moonnotes.invalid, another origin) can't set headers on a
+ * WebSocket: it offers the subprotocols `moonnotes` and `bearer.<token>`, and the server answers `moonnotes`.
  */
 function socketBearer(req: Request): string | undefined {
   if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket") return undefined;
@@ -338,7 +338,7 @@ function socketBearer(req: Request): string | undefined {
 
 /** Which browser a web session's request comes from: one web session may sync in several tabs over time, each browser a device of its own. */
 function webDevice(req: Request): string {
-  const d = req.headers.get("Quiet-Device") ?? new URL(req.url).searchParams.get("device") ?? "";
+  const d = req.headers.get("MoonNotes-Device") ?? new URL(req.url).searchParams.get("device") ?? "";
   return /^[A-Za-z0-9-]{8,64}$/.test(d) ? d : "web";
 }
 

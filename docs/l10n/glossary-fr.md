@@ -1,6 +1,6 @@
 # French (fr) glossary
 
-Reference for translating Quiet's interface into French (`src/l10n/fr.rs`). New strings follow this table. Sources, in order of priority: the French macOS system UI (menus *Fichier / Édition / Présentation / Fenêtre / Aide*, Finder, *Corbeille*, *Réglages*), then Notion, Obsidian and Lark in French, then Microsoft Word / Windows for Windows-only strings (*Explorateur de fichiers*). The board (Excalidraw-based) strings follow Excalidraw's French wording where it does not clash with the terms below.
+Reference for translating MoonNotes's interface into French (`src/l10n/fr.rs`). New strings follow this table. Sources, in order of priority: the French macOS system UI (menus *Fichier / Édition / Présentation / Fenêtre / Aide*, Finder, *Corbeille*, *Réglages*), then Notion, Obsidian and Lark in French, then Microsoft Word / Windows for Windows-only strings (*Explorateur de fichiers*). The board (Excalidraw-based) strings follow Excalidraw's French wording where it does not clash with the terms below.
 
 ## Conventions
 
@@ -19,17 +19,17 @@ Reference for translating Quiet's interface into French (`src/l10n/fr.rs`). New 
 | Numbers / units | Space before %: *{} %*. Thousands separator: space (*2 000 × 400*). Mo, Go. Countdown units: *jours / heures / minutes / secondes*. Relative time: *il y a {} min*, *il y a {} h*, *à l’instant*. |
 | Dates | Day before month: `{d}/{mo}/{y}`, `{d}/{mo}`, `{vm}/{vy}`. Weekdays short *lun mar mer jeu ven sam dim*, full *lundi … dimanche* (lowercase). *événement* (traditional spelling). |
 | Keys | *Entrée* (Enter/Return), *Échap* (Esc), *Retour arrière* (Backspace), *Espace*, *Tab*. Keep ⌘⇧⌥⌃ and *Ctrl+Shift+M* exactly as in the source (do not localize to *Maj*). |
-| Product | **Quiet** (never Quiet.md). CLI `quiet` lowercase. Keep `.quiet`, `.gitignore`, `.assets`, `.excalidraw`, Markdown, DocxXML, CSV, YAML front matter, iCloud Drive, SiYuan, Obsidian, Feishu as is. Use *app* (Apple French) for "application". |
+| Product | **MoonNotes** (never MoonNotes). CLI `moonnotes` lowercase. Keep `.moonnotes`, `.gitignore`, `.assets`, `.excalidraw`, Markdown, DocxXML, CSV, YAML front matter, iCloud Drive, SiYuan, Obsidian, Feishu as is. Use *app* (Apple French) for "application". |
 | Length | Menu items and buttons stay short; prefer *Activer / quitter le mode plein écran* over paraphrase. |
 
 ## macOS menus and system terms
 
 | 中文 | English | Français |
 |---|---|---|
-| 关于 Quiet | About Quiet | À propos de Quiet |
+| 关于 MoonNotes | About MoonNotes | À propos de MoonNotes |
 | 设置 / 设置… | Settings | Réglages / Réglages… |
-| 服务 / 隐藏 Quiet / 隐藏其他 / 全部显示 | Services / Hide / Hide Others / Show All | Services / Masquer Quiet / Masquer les autres / Tout afficher |
-| 退出 Quiet | Quit Quiet | Quitter Quiet |
+| 服务 / 隐藏 MoonNotes / 隐藏其他 / 全部显示 | Services / Hide / Hide Others / Show All | Services / Masquer MoonNotes / Masquer les autres / Tout afficher |
+| 退出 MoonNotes | Quit MoonNotes | Quitter MoonNotes |
 | 文件 / 编辑 / 显示 (menu) / 窗口 / 帮助 | File / Edit / View / Window / Help | Fichier / Édition / Présentation / Fenêtre / Aide |
 | 撤销 / 重做 | Undo / Redo | Annuler / Rétablir |
 | 剪切 / 拷贝·复制 / 粘贴 / 全选 | Cut / Copy / Paste / Select All | Couper / Copier / Coller / Tout sélectionner |
@@ -162,7 +162,7 @@ Reference for translating Quiet's interface into French (`src/l10n/fr.rs`). New 
 | 中文 | English | Français |
 |---|---|---|
 | 检查更新… / 自动检查更新 | Check for Updates… | Rechercher des mises à jour… / Rechercher les mises à jour automatiquement |
-| 已是最新版本 | up to date | Quiet est à jour |
+| 已是最新版本 | up to date | MoonNotes est à jour |
 | 重启以更新 | Restart to Update | Redémarrer pour mettre à jour |
 | 下载更新 / 新版本 | download | Télécharger / nouvelle version |
 | 同步 | sync | synchronisation / synchroniser |
