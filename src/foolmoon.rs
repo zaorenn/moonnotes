@@ -80,6 +80,7 @@ pub fn tell_open(title: &str, link: &str) {
     #[cfg(not(target_family = "wasm"))]
     if std::env::var_os("MOONNOTES_HOME").is_none() {
         foolmoon_core::handoff::tell("moonnotes", title, "MoonNotes", vec![link.into()]);
+        foolmoon_core::recent::note("moonnotes", "note", title, "MoonNotes", vec![link.into()]);
     }
     #[cfg(target_family = "wasm")]
     let _ = (title, link);
