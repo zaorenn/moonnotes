@@ -74,6 +74,17 @@ pub fn register() {
     });
 }
 
+/// Ay Akışı: the page being written, for the notch's "go on with it" (foolmoon_core::handoff). Its `moonnotes://` link opens it
+/// again (handed to the copy running, single_instance). Not with a library of its own (`MOONNOTES_HOME`, a test's).
+pub fn tell_open(title: &str, link: &str) {
+    #[cfg(not(target_family = "wasm"))]
+    if std::env::var_os("MOONNOTES_HOME").is_none() {
+        foolmoon_core::handoff::tell("moonnotes", title, "MoonNotes", vec![link.into()]);
+    }
+    #[cfg(target_family = "wasm")]
+    let _ = (title, link);
+}
+
 #[cfg(all(test, not(target_family = "wasm")))]
 mod tests {
     use foolmoon_core::{Choice, Material};
