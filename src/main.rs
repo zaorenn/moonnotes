@@ -434,6 +434,7 @@ fn main() {
         set_app_icon();
         init_app(cx);
         hotpatch::watch(cx);
+        foolmoon::watch(cx);
         // `moonnotes window`: the CLI's own channel to the windows
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
         window_control::listen(cx);

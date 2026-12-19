@@ -10,22 +10,85 @@ use gpui::Hsla;
 #[cfg(not(target_family = "wasm"))]
 pub use foolmoon_core::{Look, Tokens};
 
-/// The look, unless it is turned off.
+/// Whether MoonNotes currently follows FoolMoon's shared look (`theme.json`).
 #[cfg(not(target_family = "wasm"))]
-pub fn look() -> Option<&'static Look> {
-    static LOOK: std::sync::OnceLock<Option<Look>> = std::sync::OnceLock::new();
-    LOOK.get_or_init(|| {
-        // tests draw with MoonNotes' own colours, whatever look this computer has
-        if cfg!(test) || std::env::var("MOONNOTES_FOOLMOON").is_ok_and(|v| v == "0") { return None }
-        Some(foolmoon_core::Theme::load().unwrap_or_default().choice.resolve())
-    })
-    .as_ref()
+static FOLLOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+#[cfg(not(target_family = "wasm"))]
+static THEME_DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(not(target_family = "wasm"))]
+fn state() -> &'static std::sync::RwLock<Option<Look>> {
+    static LOOK: std::sync::OnceLock<std::sync::RwLock<Option<Look>>> = std::sync::OnceLock::new();
+    LOOK.get_or_init(|| std::sync::RwLock::new(load_now()))
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn load_now() -> Option<Look> {
+    if cfg!(test) || std::env::var("MOONNOTES_FOOLMOON").is_ok_and(|v| v == "0") {
+        return None;
+    }
+    if !FOLLOW.load(std::sync::atomic::Ordering::Relaxed) {
+        return None;
+    }
+    Some(foolmoon_core::Theme::load().unwrap_or_default().choice.resolve())
+}
+
+/// Reloads FoolMoon's look from disk; returns true when it changed.
+#[cfg(not(target_family = "wasm"))]
+pub fn reload() -> bool {
+    let next = load_now();
+    let mut g = state().write().unwrap_or_else(|e| e.into_inner());
+    if *g == next {
+        return false;
+    }
+    *g = next;
+    true
+}
+
+/// Turns following FoolMoon's shared theme on or off live.
+#[cfg(not(target_family = "wasm"))]
+pub fn set_follow(on: bool) {
+    FOLLOW.store(on, std::sync::atomic::Ordering::Relaxed);
+    reload();
+}
+
+#[cfg(target_family = "wasm")]
+pub fn set_follow(_: bool) {}
+
+/// Watches `theme.json` and `theme.moonnotes.json` so FoolMoon look changes apply live.
+pub fn watch(cx: &mut gpui::App) {
+    #[cfg(not(target_family = "wasm"))]
+    {
+        if cfg!(test) || std::env::var("MOONNOTES_FOOLMOON").is_ok_and(|v| v == "0") {
+            return;
+        }
+        if let Ok(w) = foolmoon_core::shared::watch(&["theme.json", "theme.moonnotes.json"], |_| {
+            THEME_DIRTY.store(true, std::sync::atomic::Ordering::Release);
+        }) {
+            std::mem::forget(w);
+        }
+        cx.spawn(async move |cx| {
+            loop {
+                cx.background_executor().timer(std::time::Duration::from_millis(450)).await;
+                if THEME_DIRTY.swap(false, std::sync::atomic::Ordering::AcqRel) && reload() {
+                    let _ = cx.update(|cx| {
+                        crate::settings::apply_appearance(&crate::settings::prefs().appearance);
+                        crate::settings::sync_dark(cx);
+                        cx.refresh_windows();
+                    });
+                }
+            }
+        }).detach();
+    }
+    #[cfg(target_family = "wasm")]
+    let _ = cx;
 }
 
 /// One of the look's colours, if there is a look.
 #[cfg(not(target_family = "wasm"))]
 pub fn pick(f: impl FnOnce(&Tokens) -> foolmoon_core::Color) -> Option<Hsla> {
-    look().map(|l| hsla(f(&l.tokens)))
+    let g = state().read().unwrap_or_else(|e| e.into_inner());
+    g.as_ref().map(|l| hsla(f(&l.tokens)))
 }
 
 /// `fm!(ink1)`: that colour of the look, or None (no look, or the web build).
@@ -43,7 +106,7 @@ pub(crate) use fm;
 /// Whether the material is a dark one: None without a look.
 pub fn dark() -> Option<bool> {
     #[cfg(not(target_family = "wasm"))]
-    { look().map(|l| !l.tokens.light) }
+    { state().read().unwrap_or_else(|e| e.into_inner()).as_ref().map(|l| !l.tokens.light) }
     #[cfg(target_family = "wasm")]
     { None }
 }
@@ -51,7 +114,7 @@ pub fn dark() -> Option<bool> {
 /// How see-through the window is: None without a look, 0 for a solid material, up to 0.4 (words stay on 60% of the stone).
 pub fn clear() -> Option<f32> {
     #[cfg(not(target_family = "wasm"))]
-    { look().map(|l| if l.finish.clear >= 0.05 { (l.finish.clear as f32).clamp(0., 0.4) } else { 0. }) }
+    { state().read().unwrap_or_else(|e| e.into_inner()).as_ref().map(|l| if l.finish.clear >= 0.05 { (l.finish.clear as f32).clamp(0., 0.4) } else { 0. }) }
     #[cfg(target_family = "wasm")]
     { None }
 }

@@ -149,6 +149,9 @@ pub struct Preferences {
     pub crash_reports: bool,
     /// Light or dark look: "light", "dark", or empty to follow the system.
     pub appearance: String,
+    /// Follow FoolMoon Launcher's shared theme live.
+    #[serde(default = "yes")]
+    pub follow_foolmoon: bool,
     /// The last version that opened this library (changelog.rs).
     pub seen_version: String,
     /// The last version whose ready package a toast offered (update.rs): once per version.
@@ -428,10 +431,12 @@ fn system_lang() -> Lang {
     sys_locale::get_locales().find_map(|l| lang_for_locale(&l)).unwrap_or(Lang::En)
 }
 
+fn yes() -> bool { true }
+
 impl Default for Preferences {
     fn default() -> Self {
         let lang = system_lang();
-        Preferences { theme: String::new(), feishu: true, english: lang != Lang::Zh, language: lang.code().into(), remote_images: true, quick_hotkey: true, auto_update: true, usage_stats: Some(true), crash_reports: true, appearance: String::new(), seen_version: String::new(), update_offered: String::new(), close_to_tray: true, tray_hinted: false, motion: String::new(), new_default: String::new(), last_new: String::new(), search_engine: String::new(), start_folder: false, folder_name_unfolds: true, browser: String::new(), opaque_window: false, emoji_style: String::new(), hide_outline: false, outline_right: false, profile_name: String::new(), profile_avatar: String::new(), comment_pane: String::new(), sidebar_closed: false, ui_font: String::new(), ui_family: String::new(), doc_family: String::new(), code_family: String::new(), doc_size: String::new(), line_height: String::new(), para_gap: String::new(), title_size: String::new(), page_width: String::new(), migrate_later: 0, find_regex: false, backspace_to_title: true, cjk_spacing: false, font_favorites: vec![], recent_doc_fonts: vec![], recent_ui_fonts: vec![], recent_code_fonts: vec![], quick_note_folder: String::new(), quick_note_path: String::new(), quick_note_name: String::new(), quick_note_drop_empty: false, sync_proxy: String::new(), typewriter: false, paragraph_focus: false, insert_menu: String::new(), link_schemes: vec![], vim: false, vim_ime: true, spell_check: false, grammar_check: false, spell_lang: String::new(), doc_info: false, doc_props: false, smooth_caret: false, page_numbers: false, image_width: String::new(), image_align: String::new(), code_wrap: false, code_indent: String::new(), md_shortcuts: true, auto_pair: false, smart_punct: false, calc: false, paste_plain: false, custom_colors: vec![], last_colors: None, color_presets: vec![], board_top_picks: Default::default(), board: Default::default() }
+        Preferences { theme: String::new(), feishu: true, english: lang != Lang::Zh, language: lang.code().into(), remote_images: true, quick_hotkey: true, auto_update: false, usage_stats: Some(false), crash_reports: false, appearance: String::new(), follow_foolmoon: true, seen_version: String::new(), update_offered: String::new(), close_to_tray: true, tray_hinted: false, motion: String::new(), new_default: String::new(), last_new: String::new(), search_engine: String::new(), start_folder: false, folder_name_unfolds: true, browser: String::new(), opaque_window: false, emoji_style: String::new(), hide_outline: false, outline_right: false, profile_name: String::new(), profile_avatar: String::new(), comment_pane: String::new(), sidebar_closed: false, ui_font: String::new(), ui_family: String::new(), doc_family: String::new(), code_family: String::new(), doc_size: String::new(), line_height: String::new(), para_gap: String::new(), title_size: String::new(), page_width: String::new(), migrate_later: 0, find_regex: false, backspace_to_title: true, cjk_spacing: false, font_favorites: vec![], recent_doc_fonts: vec![], recent_ui_fonts: vec![], recent_code_fonts: vec![], quick_note_folder: String::new(), quick_note_path: String::new(), quick_note_name: String::new(), quick_note_drop_empty: false, sync_proxy: String::new(), typewriter: false, paragraph_focus: false, insert_menu: String::new(), link_schemes: vec![], vim: false, vim_ime: true, spell_check: false, grammar_check: false, spell_lang: String::new(), doc_info: false, doc_props: false, smooth_caret: false, page_numbers: false, image_width: String::new(), image_align: String::new(), code_wrap: false, code_indent: String::new(), md_shortcuts: true, auto_pair: false, smart_punct: false, calc: false, paste_plain: false, custom_colors: vec![], last_colors: None, color_presets: vec![], board_top_picks: Default::default(), board: Default::default() }
     }
 }
 
@@ -465,7 +470,8 @@ pub(crate) fn show_lang(lang: Lang) {
 pub fn load() {
     *STAMP.lock().unwrap() = stamp();
     let mut p = fdl_core::vfs::read(path()).ok().and_then(|b| serde_json::from_slice::<Preferences>(&b).ok()).unwrap_or_default();
-    if settle_usage_stats(&mut p) { keep_usage_stats(p.usage_stats.unwrap_or(true)); }
+    if settle_usage_stats(&mut p) { keep_usage_stats(p.usage_stats.unwrap_or(false)); }
+    crate::foolmoon::set_follow(p.follow_foolmoon);
     if let Some(root) = look_dir() {
         let look = crate::store::Store::look_at(&root);
         let d = Preferences::default();
@@ -1888,6 +1894,12 @@ impl Workspace {
         }
         // 匿名使用统计 off: forget the app's id and waiting days.
         if old.usage_stats() && !p.usage_stats() { crate::usage::forget(); }
+        if p.follow_foolmoon != old.follow_foolmoon {
+            crate::foolmoon::set_follow(p.follow_foolmoon);
+            apply_appearance(&p.appearance);
+            sync_dark(cx);
+            cx.refresh_windows();
+        }
         if p.appearance != old.appearance { apply_appearance(&p.appearance); }
         if p.close_to_tray != old.close_to_tray { crate::tray::sync(); }
         if p.doc_family != old.doc_family { crate::fonts::probe(&p.doc_family, cx); }
@@ -2363,10 +2375,13 @@ impl Workspace {
         // The page itself, the group's last row: no frame around it.
         let shown = { let list = themes::themes(); list.iter().find(|t| t.id == current).or_else(|| list.first()).map(|t| sample_page(t, PAGE_S)) };
         let sample = div().w_full().h(px(640.)).children(shown);
+        let follow_fm = prefs().follow_foolmoon;
         div().w_full().flex().flex_col().gap(px(crate::design::geo().section_gap))
             .child(div().w_full().flex().flex_col().gap(px(crate::design::geo().section_gap))
                 .child(group("group-appearance", None, [
-                    Some(row(tr("外观", "Appearance"), None, {
+                    Some(row(tr("跟随 FoolMoon 外观", "Follow FoolMoon appearance"), Some(tr("开启时实时使用 FoolMoon 启动器中选择的配色与材质。", "Live-follows the color and material picked in FoolMoon Launcher.").into()),
+                        switch("pref-follow-foolmoon", follow_fm).on_click(cx.listener(|w, _, _, cx| w.set_pref(|p| p.follow_foolmoon = !p.follow_foolmoon, cx)))).into_any_element()),
+                    (!follow_fm).then(|| row(tr("外观", "Appearance"), None, {
                         let at = match prefs().appearance.as_str() { "light" => 1, "dark" => 2, _ => 0 };
                         segmented("appearance", &[tr("跟随系统", "System"), tr("浅色", "Light"), tr("深色", "Dark")], at,
                             |w, i, cx| w.set_pref(|p| p.appearance = ["", "light", "dark"][i].into(), cx), cx)
