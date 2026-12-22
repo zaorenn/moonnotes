@@ -670,12 +670,13 @@ pub fn apply_appearance(pref: &str) {
 
 /// Draw light or dark as the preference and the system say; true when the look changed.
 pub fn sync_dark(cx: &App) -> bool {
-    let on = match prefs().appearance.as_str() {
+    // FoolMoon: while its look is followed, its material alone says light or dark. An appearance picked before that (its
+    // row is hidden then) would put the ink of one on the ground of the other. The system decides only without either.
+    let on = crate::foolmoon::dark().unwrap_or_else(|| match prefs().appearance.as_str() {
         "light" => false,
         "dark" => true,
-        // FoolMoon: the material chosen in the launcher is light or dark; the system decides only without one
-        _ => crate::foolmoon::dark().unwrap_or_else(|| matches!(cx.window_appearance(), WindowAppearance::Dark | WindowAppearance::VibrantDark)),
-    };
+        _ => matches!(cx.window_appearance(), WindowAppearance::Dark | WindowAppearance::VibrantDark),
+    });
     let changed = theme::set_dark(on);
     if changed { themes::touch(); }
     changed
@@ -3745,11 +3746,12 @@ mod tests {
         assert!(!settled && p.usage_stats());
         let (p, settled) = old(r#"{"auto_update": true, "usage_stats": false}"#);
         assert!(!settled && !p.usage_stats());
-        // A new install counts, and saves the switch.
+        // (MoonNotes) A new install does not count, and saves the switch as it is.
         let mut p = Preferences::default();
-        assert!(!settle_usage_stats(&mut p) && p.usage_stats());
-        assert_eq!(serde_json::to_value(&p).unwrap()["usage_stats"], true);
-        // Then turning 自动检查更新 off leaves it alone.
+        assert!(!settle_usage_stats(&mut p) && !p.usage_stats());
+        assert_eq!(serde_json::to_value(&p).unwrap()["usage_stats"], false);
+        // Turned on by hand, 自动检查更新 off leaves it alone.
+        p.usage_stats = Some(true);
         p.auto_update = false;
         let back: Preferences = serde_json::from_value(serde_json::to_value(&p).unwrap()).unwrap();
         assert!(back.usage_stats() && p.usage_stats());
