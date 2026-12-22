@@ -1,0 +1,71 @@
+name: Release
+
+# A tag like v0.2.14 makes a release: the installer, its SHA-256, and the signature the launcher asks for before it installs
+# anything (made with the secret UPDATE_SIGNING_KEY; without it a tag stops here). Started by hand it only makes the installer, unsigned.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: The tag is the version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "v$(grep -m1 '^version' Cargo.toml | sed 's/[^"]*"\([^"]*\)".*/\1/')" = "$GITHUB_REF_NAME"
+
+      - name: Build
+        run: cargo build --release --bin moonnotes-app
+
+      - name: Gather the files
+        shell: bash
+        run: |
+          mkdir -p dist/app dist/out
+          cp target/release/moonnotes-app.exe dist/app/
+          cp LICENSE dist/app/LICENSE.txt
+          cp NOTICE dist/app/NOTICE.txt
+          cp THIRD_PARTY.md dist/app/THIRD-PARTY.md
+
+      - name: NSIS
+        shell: pwsh
+        run: if (-not (Test-Path 'C:/Program Files (x86)/NSIS/makensis.exe')) { winget install --id NSIS.NSIS -e --silent --accept-package-agreements --accept-source-agreements }
+
+      - name: Installer
+        env:
+          UPDATE_SIGNING_KEY: ${{ github.ref_type == 'tag' && secrets.UPDATE_SIGNING_KEY || '' }}
+        shell: bash
+        run: node crates/foolmoon-core/kit/pack.mjs dist/app dist/out --version "$(grep -m1 '^version' Cargo.toml | sed 's/[^"]*"\([^"]*\)".*/\1/')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/out/MoonNotes_*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "MoonNotes ${GITHUB_REF_NAME#v}" --generate-notes
