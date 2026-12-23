@@ -249,7 +249,7 @@ describe("sessions per device", () => {
     const cli = await signIn("last-seen@example.com");
     const lib = await newLibrary(cli);
     const user = "(SELECT id FROM users WHERE email = 'last-seen@example.com')";
-    const seen = async () => (await E.DB.prepare(`SELECT last_seen FROM sessions WHERE user_id = ${user}`).first<any>()).last_seen as number;
+    const seen = async () => (await E.DB.prepare(`SELECT last_seen FROM sessions WHERE user_id = ${user}`).first()).last_seen as number;
     // Two minutes since it was last seen: the next request (a sync's) says so.
     await E.DB.prepare(`UPDATE sessions SET last_seen = last_seen - 120000 WHERE user_id = ${user}`).run();
     expect(Date.now() - await seen()).toBeGreaterThan(110_000);

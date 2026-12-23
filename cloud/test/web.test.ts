@@ -129,7 +129,7 @@ describe("web", () => {
     // A browser's requests name it and the tab (`<id>-<tab>`); removing the browser (its id) ends it.
     const r = await SELF.fetch("http://localhost:8788/v1/me", { headers: { Cookie: cookie, "MoonNotes-Protocol": "1", "MoonNotes-Device": `${device}-1a2b3c4d` } });
     expect(r.status).toBe(200);
-    const row = async () => E.DB.prepare(`SELECT device_id FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = '${email}')`).first<any>();
+    const row = async () => E.DB.prepare(`SELECT device_id FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = '${email}')`).first();
     await eventually(async () => (await row())?.device_id, (d) => d === `${device}-1a2b3c4d`);
     const app = await signIn(email);
     expect(await (await call(app, "DELETE", `/v1/sessions?device=${device}`)).json()).toEqual({ revoked: 1, current: false });

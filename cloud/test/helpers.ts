@@ -97,7 +97,7 @@ export async function age(user: string, ms: number) {
   // One under way finishes first: it may be past the point where it would have taken them.
   const stub = accountStub(user);
   for (let i = 0; i < 2000; i++) {
-    const gc = (await stub.jobs()).find((j) => j.name === "gc");
+    const gc = ((await (stub as any).jobs()) as { name: string; state: any }[]).find((j) => j.name === "gc");
     if (!gc || gc.state.phase === "start") break;
     await runDurableObjectAlarm(stub as any);
   }

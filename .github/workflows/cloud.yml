@@ -24,8 +24,11 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run typecheck
+        if: ${{ !cancelled() }}
       - run: npx vitest run
+        if: ${{ !cancelled() }}
       - name: worker.js matches its source
+        if: ${{ !cancelled() }}
         run: |
           npm run build:selfhost
           git diff --exit-code -- selfhost/worker.js

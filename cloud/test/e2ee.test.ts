@@ -241,7 +241,7 @@ describe("encrypted libraries", () => {
     // D1's plaintext version rows go after the answer; the time they went is set then.
     for (let i = 0; i < 50 && !l.plaintext_purged; i++) { await new Promise((r) => setTimeout(r, 20)); l = (await (await call2(t, "GET", `/v1/libraries/${lib}`)).json()) as any; }
     expect(l.plaintext_purged).toBeGreaterThan(0);
-    expect((await E.DB.prepare("SELECT COUNT(*) AS n FROM file_versions WHERE library_id = ?").bind(lib).first<{ n: number }>())!.n).toBe(0);
+    expect((await E.DB.prepare("SELECT COUNT(*) AS n FROM file_versions WHERE library_id = ?").bind(lib).first())!.n).toBe(0);
     expect(await inDO(libraryStub(lib), (o) => o.sql.exec("SELECT COUNT(*) AS n FROM file_versions").one().n)).toBe(0);
     const log = (await (await call2(t, "GET", `/v1/libraries/${lib}/log`)).json()) as any;
     expect(log.commits.map((c: any) => c.commit)).toEqual([c2.commit, c1.commit]);
