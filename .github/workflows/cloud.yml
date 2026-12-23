@@ -1,0 +1,31 @@
+name: Sync server
+
+# The sync server's own tests, and whether the ready-built worker.js still matches its source.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["cloud/**", ".github/workflows/cloud.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run
+      - name: worker.js matches its source
+        run: |
+          npm run build:selfhost
+          git diff --exit-code -- selfhost/worker.js

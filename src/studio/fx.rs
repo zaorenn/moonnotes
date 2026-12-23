@@ -71,7 +71,9 @@ const GROUPS: [(&str, &[&str]); 4] = [
 
 impl StudioView {
     pub(super) fn add_effect(&mut self, id: Id, name: &str, cx: &mut Context<Self>) {
-        let Some(fx) = Fx::all().into_iter().find(|f| f.name() == name) else { return };
+        let Some(mut fx) = Fx::all().into_iter().find(|f| f.name() == name) else { return };
+        // a white outline on white paper would look as if nothing had come: the colour in hand then
+        if let (Fx::Outline { color, .. }, Some(p)) = (&mut fx, self.s().doc.paper) && p.iter().all(|c| *c > 230) { let c = self.prefs.color; if c.iter().any(|c| *c < 200) { *color = [c[0], c[1], c[2], 255]; } }
         self.pop = None;
         self.tab = panel::Tab::Effects;
         self.fx_at = self.edit(cx, |s| { s.set(id, "effect", false, |l| l.effects.push(Effect { fx, on: true })); s.doc.get(id).map_or(0, |l| l.effects.len() - 1) });

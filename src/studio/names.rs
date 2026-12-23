@@ -83,23 +83,101 @@ pub fn part(r: Role) -> String {
     if r == r.other() { return name.into() }
     format!("{} {name}", if r.is_right() { tr("Right") } else { tr("Left") })
 }
-/// An expression as its maker called it, or what that means.
+/// An expression as its maker called it, or what that means: mostly the names models for MikuMikuDance
+/// share, with a side and a number after them (`にこり２右`: Cheerful (right) 2).
 pub fn feel(name: &str) -> String {
-    let n = name.trim();
-    match n.to_lowercase().as_str() {
-        "まばたき" | "blink" | "眨眼" => tr("Eyes shut"), "笑い" | "ウィンク笑" => tr("Smiling eyes"), "ウィンク" | "blink_l" | "blinkleft" => tr("Wink left"), "ウィンク右" | "blink_r" | "blinkright" => tr("Wink right"), "ウィンク２" | "ウィンク2" => tr("Smiling wink left"), "ウィンク２右" | "ｳｨﾝｸ２右" | "ウィンク2右" => tr("Smiling wink right"),
+    let whole: String = name.trim().chars().map(|c| match c { '０'..='９' => char::from(b'0' + (c as u32 - '０' as u32) as u8), '＋' => '+', c => c }).collect();
+    if let Some(t) = feeling(&whole) { return t.into() }
+    let (mut n, mut side, mut more) = (whole.clone(), None, String::new());
+    for _ in 0..2 {
+        let cut = n.trim_end_matches(|c: char| c.is_ascii_digit() || c == '+').len();
+        if cut > 0 { more.insert_str(0, &n[cut..]); n.truncate(cut); }
+        if side.is_some() { break }
+        let end = |a: &str| n.strip_suffix(a).filter(|r| a.starts_with('_') || r.ends_with(|c: char| !c.is_ascii())).map(str::to_string);
+        if let Some(r) = end("_R").or_else(|| end("_r")).or_else(|| end("R")) { (n, side) = (r, Some(true)); }
+        else if let Some(r) = end("_L").or_else(|| end("_l")).or_else(|| end("L")) { (n, side) = (r, Some(false)); }
+        else if let Some(i) = n.find(['右', '左']).filter(|_| n.chars().count() > 1) { side = Some(n[i..].starts_with('右')); n.remove(i); }
+    }
+    // (`まばたきA`: another of the same)
+    if let Some(c @ ('A' | 'B')) = n.chars().last().filter(|_| !n.is_ascii()) { n.pop(); more = format!("{c}{more}"); }
+    let Some(t) = feeling(&n) else { return whole };
+    let t = match side { Some(true) => crate::localized_format!("{} (right)", t), Some(false) => crate::localized_format!("{} (left)", t), None => t.to_string() };
+    if more.is_empty() { t } else { format!("{t} {more}") }
+}
+fn feeling(n: &str) -> Option<&'static str> {
+    Some(match n.to_lowercase().as_str() {
+        "まばたき" | "blink" | "眨眼" => tr("Eyes shut"), "笑い" | "笑い目" | "ウィンク笑" => tr("Smiling eyes"), "ウィンク" | "blink_l" | "blinkleft" => tr("Wink left"), "ウィンク右" | "blink_r" | "blinkright" => tr("Wink right"), "ウィンク２" | "ウィンク2" => tr("Smiling wink left"), "ウィンク２右" | "ｳｨﾝｸ２右" | "ｳｨﾝｸ2右" | "ウィンク2右" => tr("Smiling wink right"),
         "びっくり" | "surprised" => tr("Surprised"), "じと目" | "jito" => tr("Half-shut eyes"), "ｷﾘｯ" | "キリッ" | "きりっ" => tr("Sharp eyes"), "なごみ" => tr("At peace"), "はぅ" => tr("Squeezed shut"), "瞳小" => tr("Small pupils"), "瞳大" => tr("Large pupils"), "悲しむ" | "悲しい" | "哀しい" | "sad" | "sorrow" => tr("Sad"),
         "真面目" => tr("Serious"), "困る" => tr("Troubled"), "怒り" | "angry" => tr("Angry"), "にこり" => tr("Cheerful"), "上" => tr("Up"), "下" => tr("Down"),
         "あ" | "aa" | "a" => tr("Mouth: a"), "い" | "ih" | "i" => tr("Mouth: i"), "う" | "ou" | "u" => tr("Mouth: u"), "え" | "ee" | "e" => tr("Mouth: e"), "お" | "oh" | "o" => tr("Mouth: o"), "ん" => tr("Mouth: closed"), "あ２" | "あ2" => tr("Mouth: a, wide"), "ワ" => tr("Open smile"),
         "にやり" => tr("Smirk"), "にやり２" | "にやり2" => tr("Smirk 2"), "にっこり" | "happy" | "joy" | "fun" => tr("Smile"), "ぺろっ" => tr("Tongue out"), "てへぺろ" => tr("Cheeky"), "口角上げ" => tr("Mouth corners up"), "口角下げ" => tr("Mouth corners down"), "口横広げ" => tr("Mouth wider"), "むっ" => tr("Pout"), "∧" => tr("Mouth ∧"), "□" => tr("Square mouth"),
         "照れ" | "頬染め" => tr("Blush"), "涙" | "泪" => tr("Tears"), "青ざめる" => tr("Gone pale"), "relaxed" => tr("Relaxed face"),
-        _ => return n.to_string(),
-    }.into()
+        "たれ目" | "垂れ目" => tr("Drooping eyes"),
+        "悲しい目" => tr("Sad eyes"),
+        "恐ろしい子！" | "恐ろしい子" => tr("Shocked, eyes blank"),
+        "はちゅ目" | "はちゅ" => tr("Round blank eyes"),
+        "星目" => tr("Star eyes"),
+        "はぁと" | "はぁと目" | "ハート" => tr("Heart eyes"),
+        "カメラ目" => tr("Eyes to the viewer"),
+        "ハイライト消" | "ハイライト消し" => tr("No shine in the eyes"),
+        "見開く" => tr("Eyes wide open"),
+        "in" => tr("Looking in"),
+        "out" => tr("Looking out"),
+        "lookup" | "up" => tr("Looking up"),
+        "lookdown" | "down" => tr("Looking down"),
+        "lookleft" | "left" => tr("Looking left"),
+        "lookright" | "right" => tr("Looking right"),
+        "入" => tr("Drawn together"),
+        "前" => tr("Forward"),
+        "中" => tr("Middle@@place"),
+        "平行" => tr("Level"),
+        "怪訝" => tr("Puzzled"),
+        "口" => tr("Mouth aside"),
+        "口斜" => tr("Slanted mouth"),
+        "口上" => tr("Mouth higher"),
+        "口下" => tr("Mouth lower"),
+        "口後" => tr("Mouth further back"),
+        "口横狭げ" | "口横狭め" | "口横縮小" => tr("Mouth narrower"),
+        "口角前" => tr("Mouth corners forward"),
+        "唇中" => tr("Lips inward"),
+        "歯上げ" => tr("Teeth up"),
+        "歯下げ" => tr("Teeth down"),
+        "舌下" => tr("Tongue down"),
+        "頬を膨" | "頬膨らみ" => tr("Puffed cheeks"),
+        "鼻上" => tr("Nose higher"),
+        "鼻下" => tr("Nose lower"),
+        "齶" => tr("Jaw aside"),
+        "齶上" => tr("Jaw up"),
+        "齶前" => tr("Jaw forward"),
+        "なんで" => tr("Wavering mouth"),
+        "ああ" => tr("Mouth: a, very wide"),
+        "いい" => tr("Mouth: i, wide"),
+        "д" => tr("Shouting mouth"),
+        "汗" => tr("Sweat"),
+        "惊" => tr("Startled"),
+        "透過" => tr("See-through"),
+        "髪高光消" => tr("No shine in the hair"),
+        "facered" => tr("Blush"),
+        "zzz" => tr("Asleep"),
+        _ => return None,
+    })
 }
 /// Why a model can't be read, for the reasons one meets.
 pub fn model_error(e: &str) -> String {
     match e {
         "the zip has a password: take the files out of it first" => tr("The zip has a password: take the files out of it first").into(), "there is no 3D model in the zip" => tr("There is no 3D model in the zip").into(), "the file is too large" => tr("The file is too large").into(),
         e => e.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use core::prelude::v1::test;
+    #[test]
+    fn expressions_are_told_with_their_side_and_number() {
+        for (a, b) in [("笑い目+右", "Smiling eyes (right) +"), ("にこり２右", "Cheerful (right) 2"), ("口横広げ2左", "Mouth wider (left) 2"), ("じと目L", "Half-shut eyes (left)"), ("右口角上げ", "Mouth corners up (right)"),
+            ("Up_L", "Looking up (left)"), ("д左2", "Shouting mouth (left) 2"), ("困るA", "Troubled A"), ("ハイライト消し", "No shine in the eyes"), ("ウィンク２右", "Smiling wink right"), ("ｳｨﾝｸ２右", "Smiling wink right"), ("O(∩_∩)O", "O(∩_∩)O"), ("lip thin2", "lip thin2")] {
+            assert_eq!(super::feel(a), b);
+        }
     }
 }
