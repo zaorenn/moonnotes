@@ -142,8 +142,8 @@ Whiteboard and history modules in core:
 
 | Module | Contents |
 |---|---|
-| `crates/draw` (`moon_draw`) | The drawing engine, without a window: tiles and layers (`doc`, `tile`), brushes (`brush`, `stroke`), blending and live effects (`compose`, `blend`, `effects`), undo (`studio`), the `.ora` file (`ora`), and 3D figures (`three`: readers for PMX/PMD, VRM/glTF, FBX/OBJ and zips, the rig, posing, hanging cloth, a CPU renderer) |
-| `src/studio/` | The drawing's view: canvas, brush and layer panels, colour, effects, references, PDF pages, and posing on the canvas (`pose`, `pose_tab`) |
+| `crates/draw` (`moon_draw`) | The drawing engine, without a window: tiles and layers (`doc`, `tile`), brushes (`brush`, `stroke`), blending and live effects (`compose`, `blend`, `effects`), undo (`studio`), held shapes made clean (`shape`), lifted pixels bent by corners or a net (`bend`), lines to draw by (`guide`), the `.ora` file (`ora`), and 3D figures (`three`: readers for PMX/PMD, VRM/glTF, FBX/OBJ and zips, the rig, posing, hanging cloth, a CPU renderer) |
+| `src/studio/` | The drawing's view: canvas, brush and layer panels, colour, effects, references, PDF pages, and posing on the canvas (`pose`, `pose_tab`). A pen is read from the window's own messages (`pen`); with Windows Ink off, from the tablet's driver (`wintab`) |
 | `whiteboard.rs` | Board blocks (`BlockKind::Board`), standalone `.excalidraw` I/O, SVG and searchable text |
 | `board/` model | Excalidraw ports: `types`, `new_element`, `mutate`, `scene`, `fractional_index`, `app_state`, `consts`, `random`, `color`, `utils`. I/O: `restore`, `json`, `encode`, `clipboard`, `transform`. See [Whiteboard design](design/whiteboard-excalidraw.md). |
 | Geometry | `math`, `bounds`, `collision`, `deconstruct`, `shape`, `hachure`, `freehand`, `handles`, `size_helpers`, `viewport` |

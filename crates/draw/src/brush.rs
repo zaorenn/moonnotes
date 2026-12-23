@@ -11,7 +11,13 @@ pub enum Act {
     /// Drags along what is already there.
     Smudge,
     Blur,
+    /// These move the pixels themselves: along with the hand, apart, together, around.
+    Push,
+    Swell,
+    Pinch,
+    Twirl,
 }
+impl Act { pub fn bends(self) -> bool { matches!(self, Act::Push | Act::Swell | Act::Pinch | Act::Twirl) } }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Tip {
@@ -90,7 +96,7 @@ pub const SIZES: (f32, f32) = (0.5, 1000.);
 impl Brush {
     fn preset(id: &str, size: f32) -> Brush { Brush { id: id.into(), size, ..Brush::default() } }
     /// Laid straight onto the pixels dab by dab instead of gathered into one stroke.
-    pub fn direct(&self) -> bool { matches!(self.act, Act::Smudge | Act::Blur) || (self.act == Act::Paint && (self.mix > 0. || self.color_jitter > 0.)) }
+    pub fn direct(&self) -> bool { matches!(self.act, Act::Smudge | Act::Blur) || self.act.bends() || (self.act == Act::Paint && (self.mix > 0. || self.color_jitter > 0.)) }
     /// A line of one solid shape: drawn as such, without dabs.
     pub fn solid(&self) -> bool {
         self.tip == Tip::Round && self.hardness >= 0.9 && self.flow >= 0.999 && self.flow_min >= 0.999 && self.round >= 0.999 && self.tilt == 0. && self.size_jitter == 0. && self.scatter == 0. && self.count <= 1 && !self.direct()
@@ -130,6 +136,12 @@ impl Brush {
                 Brush { act: Act::Smudge, hardness: 0.3, flow: 0.9, flow_min: 0.3, spacing: 0.03, drag: 0.9, ..b("smudge", 60.) },
                 Brush { act: Act::Smudge, hardness: 0., flow: 0.6, flow_min: 0.15, spacing: 0.02, drag: 0.6, ..b("soften", 90.) },
                 Brush { act: Act::Blur, hardness: 0.2, flow: 0.9, flow_min: 0.2, spacing: 0.1, ..b("blur", 80.) },
+            ]),
+            ("liquify", vec![
+                Brush { act: Act::Push, hardness: 0., flow_min: 0.2, spacing: 0.04, smooth: 0.1, ..b("push", 160.) },
+                Brush { act: Act::Swell, hardness: 0., flow: 0.5, flow_min: 0.1, spacing: 0.06, smooth: 0.1, ..b("swell", 160.) },
+                Brush { act: Act::Pinch, hardness: 0., flow: 0.5, flow_min: 0.1, spacing: 0.06, smooth: 0.1, ..b("pinch", 160.) },
+                Brush { act: Act::Twirl, hardness: 0., flow: 0.5, flow_min: 0.1, spacing: 0.06, smooth: 0.1, ..b("twirl", 200.) },
             ]),
             ("erasers", vec![
                 Brush { act: Act::Erase, size_min: 0.4, ..b("eraser", 40.) },

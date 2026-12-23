@@ -106,4 +106,64 @@ mod tests {
         assert!(c[0] > 0.99 && c[1] < 0.01, "{c:?} {:?}", m.looks);
         assert!(m.bones.len() >= 2);
     }
+
+    /// The mannequin as an animation program writes it: centimetres, Mixamo's bone names, a skin with a cluster for each bone.
+    fn written(m: &Model) -> String {
+        use std::fmt::Write;
+        let rig = m.rig.as_ref().unwrap();
+        let places = m.places(&m.rest());
+        let list = |v: Vec<f64>| v.iter().map(|x| format!("{x:.6}")).collect::<Vec<_>>().join(",");
+        let ints = |v: Vec<i64>| v.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",");
+        let grid = |m: &M4, k: f32| list([m.x, m.y, m.z].iter().flat_map(|c| [c.x, c.y, c.z, 0.]).chain([m.t.x * k, m.t.y * k, m.t.z * k, 1.]).map(|v| v as f64).collect());
+        let (mut o, mut c) = (String::new(), String::new());
+        let named = |i: usize| rig.role(i).map_or(format!("extra{i}"), |r| { let k = match r.key() { "hips" => "Hips", "spine" => "Spine", "chest" => "Spine1", "upperChest" => "Spine2", "neck" => "Neck", "head" => "Head", "shoulder" => "Shoulder", "upperArm" => "Arm", "lowerArm" => "ForeArm", "hand" => "Hand", "upperLeg" => "UpLeg", "lowerLeg" => "Leg", "foot" => "Foot", "toes" => "ToeBase", k => k }; let side = if r.0 < 6 { "" } else if r.is_right() { "Right" } else { "Left" }; format!("mixamorig:{side}{k}") });
+        for (i, b) in m.bones.iter().enumerate() {
+            // turned as XYZ angles
+            let e = b.r.euler();
+            let _ = write!(o, "Model: {}, \"Model::{}\", \"LimbNode\" {{\nVersion: 232\nProperties70: {{\nP: \"Lcl Translation\", \"Lcl Translation\", \"\", \"A\",{},{},{}\nP: \"Lcl Rotation\", \"Lcl Rotation\", \"\", \"A\",{},{},{}\n}}\n}}\n", 1000 + i, named(i), b.t.x * 100., b.t.y * 100., b.t.z * 100., e.x, e.y, e.z);
+            let _ = writeln!(c, "C: \"OO\",{},{}", 1000 + i, b.parent.map_or(0, |p| 1000 + p));
+        }
+        let (mut pos, mut tri, mut on): (Vec<f64>, Vec<i64>, Vec<Vec<(i64, f64)>>) = (vec![], vec![], vec![vec![]; m.bones.len()]);
+        for p in &m.parts {
+            let from = (pos.len() / 3) as i64;
+            for (i, v) in p.pos.iter().enumerate() {
+                // as it stands: each part hangs on its bones by maps of its own
+                let mut at = V3::ZERO;
+                for (j, w) in p.joints[i].iter().zip(p.weights[i]) { if w > 0. { let (b, h) = &p.bones[*j as usize]; at += (places[*b] * *h).at(*v) * w; on[*b].push((from + i as i64, w as f64)); } }
+                pos.extend([at.x as f64 * 100., at.y as f64 * 100., at.z as f64 * 100.]);
+            }
+            for t in &p.tri { tri.extend([from + t[0] as i64, from + t[1] as i64, -(from + t[2] as i64) - 1]); }
+        }
+        let _ = write!(o, "Geometry: 10, \"Geometry::body\", \"Mesh\" {{\nVertices: *{} {{\na: {}\n}}\nPolygonVertexIndex: *{} {{\na: {}\n}}\nGeometryVersion: 124\n}}\nModel: 11, \"Model::Body\", \"Mesh\" {{\nVersion: 232\n}}\nDeformer: 12, \"Deformer::\", \"Skin\" {{\nVersion: 101\n}}\n", pos.len(), list(pos), tri.len(), ints(tri));
+        c += "C: \"OO\",11,0\nC: \"OO\",10,11\nC: \"OO\",12,10\n";
+        for (i, v) in on.iter().enumerate().filter(|(_, v)| !v.is_empty()) {
+            let _ = write!(o, "Deformer: {}, \"SubDeformer::\", \"Cluster\" {{\nVersion: 100\nIndexes: *{} {{\na: {}\n}}\nWeights: *{} {{\na: {}\n}}\nTransform: *16 {{\na: {}\n}}\nTransformLink: *16 {{\na: {}\n}}\n}}\n", 5000 + i, v.len(), ints(v.iter().map(|p| p.0).collect()), v.len(), list(v.iter().map(|p| p.1).collect()), grid(&places[i].inv(), 100.), grid(&places[i], 100.));
+            let _ = write!(c, "C: \"OO\",{},12\nC: \"OO\",{},{}\n", 5000 + i, 1000 + i, 5000 + i);
+        }
+        format!("; FBX 7.4.0 project file\nFBXHeaderExtension: {{\nFBXHeaderVersion: 1003\nFBXVersion: 7400\n}}\nGlobalSettings: {{\nVersion: 1000\nProperties70: {{\nP: \"UpAxis\", \"int\", \"Integer\", \"\",1\nP: \"UpAxisSign\", \"int\", \"Integer\", \"\",1\nP: \"FrontAxis\", \"int\", \"Integer\", \"\",2\nP: \"FrontAxisSign\", \"int\", \"Integer\", \"\",1\nP: \"CoordAxis\", \"int\", \"Integer\", \"\",0\nP: \"CoordAxisSign\", \"int\", \"Integer\", \"\",1\nP: \"UnitScaleFactor\", \"double\", \"Number\", \"\",1\n}}\n}}\nObjects: {{\n{o}}}\nConnections: {{\n{c}}}\n")
+    }
+    #[test]
+    fn a_body_with_bones_is_found_and_can_be_posed() {
+        use crate::three::{doll, rig::{Role, Stance}, pose::Body};
+        let own = doll::make(&doll::Build::man());
+        let text = written(&own);
+        if let Some(to) = std::env::var_os("FBX_OUT") { std::fs::write(to, &text).unwrap(); }
+        let m = open("man.fbx", text.as_bytes(), &|_| None).unwrap();
+        assert_eq!(m.triangles(), own.triangles());
+        let (lo, hi) = m.reach(&m.places(&m.rest()));
+        assert!((hi.y - lo.y - 1.78).abs() < 0.08, "in metres: {lo:?} {hi:?}");
+        let rig = m.rig.clone().expect("the bones are known by their names");
+        let hand = Role::of_name("rightHand").unwrap();
+        for r in ["leftHand", "head", "leftFoot", "rightLowerLeg"] { assert!(rig.get(Role::of_name(r).unwrap()).is_some(), "{r}"); }
+        // the hand is pulled up in front: the arm goes with it
+        let stance = Stance::of(&m);
+        let b = Body { model: &m, stance: &stance };
+        let mut p = crate::three::pose::Pose::default();
+        let to = v3(-0.25, 1.5, 0.35);
+        b.reach(&mut p, hand, to, false, None);
+        let at = b.posed(&p).places[rig.get(hand).unwrap()].t;
+        assert!((at - to).len() < 0.12, "{at:?}");
+        let up = m.reach(&b.posed(&p).places);
+        assert!(up.1.z > 0.3, "the skin came along: {up:?}");
+    }
 }

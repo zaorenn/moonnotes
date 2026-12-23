@@ -4,7 +4,7 @@
 //! without a window); here is what one sees and touches:
 //!
 //! - `screen`: the canvas pane as tiles, only those a stroke touches drawn again.
-//! - `pen`: pressure, tilt and fingers, from the system's own messages.
+//! - `pen`: pressure, tilt and fingers, from the system's own messages; `wintab`: from the tablet's driver where Windows Ink is off.
 //! - `hand`: what the pointer does with each tool.
 //! - `overlay`: what is drawn over the canvas (the brush's ring, handles, a shape being pulled).
 //! - `bars`, `panel`, `fx`, `picker`, `pieces`: the tools, the options, colours, layers, effects.
@@ -33,6 +33,8 @@ mod pose_tab;
 pub mod prefs;
 mod refs;
 mod screen;
+#[cfg(windows)]
+mod wintab;
 
 pub use keys::bind_keys;
 
@@ -76,6 +78,13 @@ pub enum Tool { #[default] Brush, Eraser, Blend, Bucket, Shape, Select, Move, Pi
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Marquee { #[default] Rect, Ellipse, Lasso, Wand }
+
+/// What pulling at lifted pixels does: resizes them whole, sets their corners as if seen at an angle, or bends them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Pulls { #[default] Whole, Corners, Net }
+
+/// A tool held by its key: the one before comes back when the key is let go of, if it was used meanwhile.
+struct Spring { key: String, before: Tool, used: bool, over: bool }
 
 /// The popup open, one at a time.
 #[derive(Clone, Debug, PartialEq)]
@@ -126,6 +135,8 @@ pub struct StudioView {
     pub tool: Tool,
     /// The tool a held key or the pen's other end took the place of.
     gesture: Option<Gesture>,
+    spring: Option<Spring>,
+    pulls: Pulls,
     /// The pointer over the canvas, in its device pixels.
     pointer: Option<(f32, f32)>,
     mods: Modifiers,
@@ -183,12 +194,12 @@ impl StudioView {
         let subs = vec![
             cx.on_release_in(window, move |me, window, _| { pen::leave(id); me.flush(); me.screen.drop_all(window); }),
             cx.on_app_quit(|me, _| { me.flush(); async {} }),
-            cx.observe_window_activation(window, |me, window, cx| if window.is_window_active() { me.look_at_disk(cx); } else { me.space = false; me.save_soon(0, cx); }),
+            cx.observe_window_activation(window, |me, window, cx| if window.is_window_active() { me.look_at_disk(cx); } else { me.space = false; me.spring = None; me.save_soon(0, cx); }),
         ];
         let mut me = StudioView {
             focus: cx.focus_handle(), path, title: title.into(), state: keep::State::Reading, pages: vec![Studio::new(Doc::new(1, 1))], at: 0, pdf: None, refs: vec![], ref_drag: None, pdf_busy: false, saver: keep::Saver::default(), read_only,
             composer: Composer::default(), screen: screen::Screen::default(), view: View::new(1., 1.), fitted: false, bounds: Bounds::default(), scale: 1., holes: Rc::default(), panes,
-            tool: Tool::Brush, prefs, gesture: None, pointer: None, mods: Modifiers::default(), space: false, fingers: vec![], fingers_from: None, last_end: None, mouse_p: 0.5, start: Instant::now(), pen_off: 0.,
+            tool: Tool::Brush, prefs, gesture: None, spring: None, pulls: Pulls::Whole, pointer: None, mods: Modifiers::default(), space: false, fingers: vec![], fingers_from: None, last_end: None, mouse_p: 0.5, start: Instant::now(), pen_off: 0.,
             pop: None, slide: None, typing: None, pop_from: SharedString::default(), marks: Rc::default(), picking: Default::default(), hsv: (0., 0., 0.), hsv2: (0., 0., 0.), hsv_of: Default::default(), tab: Default::default(), fx_at: 0, renaming: None, drop_at: None, posing: Default::default(), thumbs: Default::default(), shots: Default::default(), dialog: None, dialog_focus: None, alone: false, ants: 0, crept: false, ant_task: None, _subs: subs,
         };
         me.set_color(me.prefs.color, cx);
@@ -243,8 +254,12 @@ impl StudioView {
         if matches!(t, Tool::Brush | Tool::Eraser | Tool::Blend | Tool::Bucket | Tool::Shape) && self.scene().is_some() && !self.read_only { self.draw_over(cx); }
         if self.tool != t && self.s().lifted.is_some() { self.edit(cx, |s| s.finish()); }
         self.tool = t;
+        // what can be moved shows its handles right away
+        if t == Tool::Move && !self.read_only && self.ready() && self.gesture.is_none() { let _ = self.take_up(); }
         self.show(cx);
     }
+    /// Takes the selected pixels (or the layer's) into the hand.
+    fn take_up(&mut self) -> Result<(), No> { if self.s().lifted.is_none() { self.pulls = Pulls::Whole; } self.sm().lift() }
     fn set_color(&mut self, c: [u8; 3], cx: &mut Context<Self>) {
         let (h, s, v) = picker::hsv(c);
         // grey has no hue of its own, black no saturation: the picker's stay where they were

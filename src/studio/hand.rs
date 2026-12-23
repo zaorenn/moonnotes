@@ -2,7 +2,9 @@
 
 use super::pen::{Phase, Touch};
 use super::*;
+use moon_draw::bend::Bend;
 use moon_draw::geom::Affine;
+use moon_draw::guide::{Guide, Net};
 use moon_draw::select::{self, Near};
 use moon_draw::shape;
 use moon_draw::stroke::Sample;
@@ -19,7 +21,11 @@ enum With { Mouse, Pen, Eraser, Barrel }
 
 /// A handle of what is being moved: a side or corner (−1, 0, 1 each way), the turn, or all of it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Grip { Whole, Turn, Side(i8, i8) }
+pub enum Grip { Whole, Turn, Side(i8, i8), /** One of a bent picture's points. */ Point(usize) }
+
+/// Whether a stroke follows a guide: not, the hand hasn't shown which way yet, or along one.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Lead { Free, Asked, Along((f32, f32)) }
 
 pub enum Gesture {
     Stroke {
@@ -30,10 +36,13 @@ pub enum Gesture {
         meant: Option<(Vec<Sample>, (f32, f32))>,
         /// Another brush than the tool's (the pen's other end).
         snaps: bool,
+        lead: Lead,
     },
     Shape { a: (f32, f32), form: Form, tool: Tool, points: Vec<Sample>, p: f32 },
     Region { a: (f32, f32), b: (f32, f32), points: Vec<(f32, f32)>, how: Join, held: bool },
-    Carry { grip: Grip, from: (f32, f32), start: Affine },
+    Carry { grip: Grip, from: (f32, f32), start: Affine, bend: Option<Bend> },
+    /// A guide's vanishing point.
+    Vanish(usize),
     Pan { last: (f32, f32) },
     Turn { last: (f32, f32), angle: f32 },
     Zoom { from: (f32, f32), last: f32 },
@@ -89,6 +98,7 @@ pub fn cursor(me: &StudioView) -> CursorStyle {
         Tool::Pose => if me.scene().is_none() { CursorStyle::Arrow } else if me.pointer.and_then(|p| me.pose_over(p)).is_some() { CursorStyle::PointingHand } else { CursorStyle::OpenHand },
         Tool::Move => match me.pointer.and_then(|p| me.grip_at(p)) {
             Some(Grip::Turn) => CursorStyle::Crosshair,
+            Some(Grip::Point(_)) => CursorStyle::PointingHand,
             Some(Grip::Side(x, y)) => side_cursor(me, x, y),
             _ => CursorStyle::Move,
         },
@@ -130,7 +140,9 @@ impl StudioView {
         let at = (h.x, h.y);
         let c = self.canvas_point(at);
         if self.space { self.start_view(at, m); cx.notify(); return }
+        if let Some(s) = &mut self.spring { s.used = true; }
         let tool = match with { _ if self.tool == Tool::Pose => Tool::Pose, With::Barrel => Tool::Picker, With::Eraser => Tool::Eraser, _ => self.held_tool(m) };
+        if tool == Tool::Hand && let Some(i) = self.vanish_at(at) { self.gesture = Some(Gesture::Vanish(i)); return }
         if tool == Tool::Hand { self.start_view(at, m); cx.notify(); return }
         if tool == Tool::Picker { self.gesture = Some(Gesture::Pick { was: self.prefs.color }); self.pick_at(c, cx); return }
         if tool == Tool::Pose || self.tool == Tool::Pose { self.pose_press(at, m, with == With::Barrel, cx); return }
@@ -145,9 +157,10 @@ impl StudioView {
                 }
                 let s = self.sample(&h);
                 let brush = self.brush_of(tool).clone();
-                let snaps = self.prefs.snap && !brush.direct() && tool != Tool::Eraser;
+                let lead = if self.s().guide.leads && self.s().guide.net != Net::Off && !brush.act.bends() { Lead::Asked } else { Lead::Free };
+                let snaps = self.prefs.snap && !brush.direct() && tool != Tool::Eraser && lead == Lead::Free;
                 if !self.start_stroke(brush, s, cx) { return }
-                self.gesture = Some(Gesture::Stroke { raw: vec![s], rest: (h.x, h.y, h.t), meant: None, snaps });
+                self.gesture = Some(Gesture::Stroke { raw: vec![s], rest: (h.x, h.y, h.t), meant: None, snaps, lead });
                 cx.notify();
             }
             Tool::Bucket => {
@@ -179,9 +192,11 @@ impl StudioView {
             Tool::Move => {
                 let grip = if self.s().lifted.is_some() { self.grip_at(at) } else { Some(Grip::Whole) };
                 let Some(grip) = grip else { self.edit(cx, |s| s.finish()); return };
-                if let Err(no) = self.sm().lift() { self.refused(no, cx); return }
-                let Some(start) = self.s().lifted.as_ref().map(|l| l.picture.at) else { return };
-                self.gesture = Some(Gesture::Carry { grip, from: c, start });
+                if let Err(no) = self.take_up() { self.refused(no, cx); return }
+                // Ctrl pulls the one corner, whatever they do else
+                let grip = match grip { Grip::Side(x, y) if x != 0 && y != 0 && (m.control || m.platform) => { self.set_pulls(Pulls::Corners, cx); Grip::Point(match (x, y) { (-1, -1) => 0, (1, -1) => 1, (1, 1) => 2, _ => 3 }) } g => g };
+                let Some((start, bend)) = self.s().lifted.as_ref().map(|l| (l.picture.at, l.bend.clone())) else { return };
+                self.gesture = Some(Gesture::Carry { grip, from: c, start, bend });
                 self.show(cx);
             }
             Tool::Picker | Tool::Hand | Tool::Pose => {}
@@ -214,12 +229,24 @@ impl StudioView {
         let c = self.canvas_point(at);
         let Some(mut g) = self.gesture.take() else { return };
         match &mut g {
-            Gesture::Stroke { raw, rest, meant, .. } => {
+            Gesture::Stroke { raw, rest, meant, lead, .. } => {
                 if let Some((points, held)) = meant {
                     let v = pulled(points, *held, c);
+                    let v = if m.shift { shape::even(&v) } else { v };
                     self.sm().pen_shape(&v);
                 } else {
-                    for h in hits { let s = self.sample(h); raw.push(s); self.sm().pen_move(s); }
+                    for h in hits {
+                        let mut s = self.sample(h);
+                        let o = raw.first().map_or((s.x, s.y), |a| (a.x, a.y));
+                        if *lead == Lead::Asked {
+                            // too near yet to tell the way
+                            if (s.x - o.0).hypot(s.y - o.1) * self.view.zoom < 7. * self.scale { continue }
+                            *lead = self.s().guide.way(o, (s.x, s.y)).map_or(Lead::Free, Lead::Along);
+                        }
+                        if let Lead::Along(way) = *lead { (s.x, s.y) = Guide::onto(o, way, (s.x, s.y)); }
+                        raw.push(s);
+                        self.sm().pen_move(s);
+                    }
                     if (h.x - rest.0).hypot(h.y - rest.1) > 5. * self.scale { *rest = (h.x, h.y, h.t); }
                 }
             }
@@ -229,7 +256,17 @@ impl StudioView {
                 *b = if m.shift && !*held && self.prefs.marquee != Marquee::Lasso { let d = (c.0 - a.0).abs().max((c.1 - a.1).abs()); (a.0 + d.copysign(c.0 - a.0), a.1 + d.copysign(c.1 - a.1)) } else { c };
                 for h in hits { let p = self.canvas_point((h.x, h.y)); if points.last().is_none_or(|l| (l.0 - p.0).hypot(l.1 - p.1) * self.view.zoom > 1.) { points.push(p); } }
             }
-            Gesture::Carry { grip, from, start } => {
+            Gesture::Carry { grip, from, bend: Some(b), .. } => {
+                let mut to = b.clone();
+                match *grip {
+                    Grip::Point(i) => if let Some(p) = b.points().get(i) { to.pull(i, (p.0 + c.0 - from.0, p.1 + c.1 - from.1)); },
+                    Grip::Turn => { let o = b.at(0.5, 0.5); let g = (c.1 - o.1).atan2(c.0 - o.0) - (from.1 - o.1).atan2(from.0 - o.0); to = to.moved(&Affine::shift(o.0, o.1).of(&Affine::turn(g)).of(&Affine::shift(-o.0, -o.1))); }
+                    _ => to = to.moved(&Affine::shift(c.0 - from.0, c.1 - from.1)),
+                }
+                self.sm().bend(to);
+            }
+            Gesture::Vanish(i) => if let Some(p) = self.sm().guide.vanish.get_mut(*i) { *p = c; },
+            Gesture::Carry { grip, from, start, .. } => {
                 let Some(b) = self.s().lifted.as_ref().map(|l| l.bounds) else { return };
                 let to = carried(*grip, *from, c, start, (b.w() as f32, b.h() as f32), m);
                 self.sm().carry(to);
@@ -279,6 +316,10 @@ impl StudioView {
     }
 
     fn release(&mut self, h: Option<Hit>, cx: &mut Context<Self>) {
+        self.let_go(h, cx);
+        if self.gesture.is_none() && self.spring.as_ref().is_some_and(|s| s.over) { self.spring_back(cx); }
+    }
+    fn let_go(&mut self, h: Option<Hit>, cx: &mut Context<Self>) {
         let Some(g) = self.gesture.take() else { return };
         match g {
             Gesture::Stroke { raw, meant, .. } => {
@@ -305,7 +346,7 @@ impl StudioView {
             Gesture::Pick { .. } => { self.used_color(); self.show(cx); }
             Gesture::Pose(d) => self.pose_release(*d, h.map(|h| (h.x, h.y)), cx),
             Gesture::Size { .. } => self.show(cx),
-            Gesture::Pan { .. } | Gesture::Turn { .. } | Gesture::Zoom { .. } => cx.notify(),
+            Gesture::Pan { .. } | Gesture::Turn { .. } | Gesture::Zoom { .. } | Gesture::Vanish(_) => cx.notify(),
         }
     }
     /// The gesture is dropped as if it never began.
@@ -313,6 +354,7 @@ impl StudioView {
         let Some(g) = self.gesture.take() else { return false };
         match g {
             Gesture::Stroke { .. } | Gesture::Shape { .. } => { self.sm().cancel(); }
+            Gesture::Carry { bend: Some(b), .. } => self.sm().bend(b),
             Gesture::Carry { start, .. } => self.sm().carry(start),
             Gesture::Pick { was } => self.set_color(was, cx),
             Gesture::Pose(d) => self.pose_abandon(*d),
@@ -325,7 +367,7 @@ impl StudioView {
     /// Before each frame: what goes on by itself.
     pub(super) fn frame(&mut self, cx: &mut Context<Self>) {
         let now = self.now();
-        let Some(Gesture::Stroke { raw, rest, meant, snaps }) = &mut self.gesture else { return };
+        let Some(Gesture::Stroke { raw, rest, meant, snaps, .. }) = &mut self.gesture else { return };
         if meant.is_some() { return }
         if *snaps && now - rest.2 > 550. && raw.len() > 6 && let Some(v) = shape::meant(raw) {
             let held = raw.last().map_or((0., 0.), |s| (s.x, s.y));
@@ -339,13 +381,32 @@ impl StudioView {
 
     /// A lifted picture's corners on the screen (left top, right top, right bottom, left bottom).
     pub(super) fn lifted_corners(&self) -> Option<[(f32, f32); 4]> {
-        let l = self.s().lifted.as_ref()?;
-        let m = self.view.map().of(&l.picture.at);
-        let (w, h) = (l.bounds.w() as f32, l.bounds.h() as f32);
-        Some([m.at(0., 0.), m.at(w, 0.), m.at(w, h), m.at(0., h)])
+        let m = self.view.map();
+        Some(self.s().lifted.as_ref()?.corners().map(|p| m.at(p.0, p.1)))
+    }
+    /// What pulling does from now on.
+    pub(super) fn set_pulls(&mut self, to: Pulls, cx: &mut Context<Self>) {
+        if self.read_only { return }
+        if let Err(no) = self.take_up() { self.refused(no, cx); return }
+        if to == self.pulls { return }
+        self.pulls = to;
+        let s = self.sm();
+        if to != Pulls::Net { s.unbend(); }
+        if to != Pulls::Whole && let Some(l) = &s.lifted {
+            let b = l.bend.clone().unwrap_or_else(|| Bend::of(&l.picture.at, l.bounds.w() as f32, l.bounds.h() as f32));
+            s.bend(if to == Pulls::Net { b.net() } else { b });
+        }
+        self.changed(cx);
+    }
+    /// The vanishing point under the pointer.
+    fn vanish_at(&self, p: (f32, f32)) -> Option<usize> {
+        let g = &self.s().guide;
+        if g.net != Net::Perspective { return None }
+        g.vanish.iter().position(|q| { let q = self.view.to_screen(q.0, q.1); (q.0 - p.0).hypot(q.1 - p.1) < 16. * self.scale })
     }
     /// The handles: where each is and what it does.
     pub(super) fn grips(&self) -> Vec<((f32, f32), Grip)> {
+        if let Some(b) = self.s().lifted.as_ref().and_then(|l| l.bend.as_ref()) { return b.points().iter().enumerate().map(|(i, p)| (self.view.to_screen(p.0, p.1), Grip::Point(i))).collect() }
         let Some(q) = self.lifted_corners() else { return vec![] };
         let mid = |a: (f32, f32), b: (f32, f32)| ((a.0 + b.0) / 2., (a.1 + b.1) / 2.);
         let long = |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).hypot(a.1 - b.1) > 60. * self.scale;
@@ -372,8 +433,15 @@ impl StudioView {
     }
     /// Changes what is lifted around its own middle.
     pub(super) fn carry_by(&mut self, m: Affine, cx: &mut Context<Self>) {
-        if self.s().lifted.is_none() && let Err(no) = self.sm().lift() { self.refused(no, cx); return }
+        if self.s().lifted.is_none() && let Err(no) = self.take_up() { self.refused(no, cx); return }
         let Some(l) = &self.s().lifted else { return };
+        if let Some(b) = l.bend.clone() {
+            let o = b.at(0.5, 0.5);
+            let b = b.moved(&Affine::shift(o.0, o.1).of(&m).of(&Affine::shift(-o.0, -o.1)));
+            self.sm().bend(b);
+            self.changed(cx);
+            return
+        }
         let at = l.picture.at;
         let o = at.at(l.bounds.w() as f32 / 2., l.bounds.h() as f32 / 2.);
         let to = Affine::shift(o.0, o.1).of(&m).of(&Affine::shift(-o.0, -o.1)).of(&at);
@@ -533,7 +601,7 @@ fn pulled(v: &[Sample], held: (f32, f32), to: (f32, f32)) -> Vec<Sample> {
 /// Where a picture of `size` that lay at `start` goes when `grip` is pulled from `from` to `to`.
 fn carried(grip: Grip, from: (f32, f32), to: (f32, f32), start: &Affine, size: (f32, f32), m: Modifiers) -> Affine {
     match grip {
-        Grip::Whole => {
+        Grip::Whole | Grip::Point(_) => {
             let (mut dx, mut dy) = (to.0 - from.0, to.1 - from.1);
             if m.shift { if dx.abs() > dy.abs() { dy = 0. } else { dx = 0. } }
             // whole pixels: nothing is blurred by being moved

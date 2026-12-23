@@ -7,6 +7,7 @@ use crate::ui::TipSide;
 use keys::Do;
 use moon_draw::brush::{Act, Grain, SIZES, Tip};
 use moon_draw::geom::{Affine, Rect};
+use moon_draw::guide::{Guide, Net};
 use moon_draw::stroke::{Mirror, Paint, Sample, Stroke};
 use moon_draw::tile::Pixels;
 use std::collections::HashMap;
@@ -115,7 +116,7 @@ impl StudioView {
                     .child(w(self.bar("studio-opacity", tr("Opacity"), b.opacity, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).opacity = v.max(0.01)), 130.))
                     .when(!shape, |d| d.child(w(self.bar("studio-smooth", tr("Smoothing"), b.smooth, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).smooth = v), 130.)))
                     .child(self.tool_button("studio-pressure", "studio/pressure", tr("Pen pressure"), None, self.pop == Some(Pop::Pressure), TipSide::Below).relative().child(self.mark("pressure")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "pressure".into(); me.pop = Some(Pop::Pressure); me.show(cx); })))
-                    .child(self.tool_button("studio-mirror", "studio/symmetry", tr("Symmetry"), None, mirrored, TipSide::Below).relative().child(self.mark("mirror")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "mirror".into(); me.pop = Some(Pop::Mirror); me.show(cx); })))
+                    .child(self.tool_button("studio-mirror", "studio/symmetry", tr("Symmetry and guide lines"), None, mirrored || self.s().guide.net != Net::Off, TipSide::Below).relative().child(self.mark("mirror")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "mirror".into(); me.pop = Some(Pop::Mirror); me.show(cx); })))
             }
             Tool::Bucket => { let near = self.near_options(true, cx); d.children(near) }
             Tool::Select => {
@@ -125,7 +126,7 @@ impl StudioView {
                 let d = d.child(self.choose("studio-marquee", &items, at, cx, move |me, i, _| me.prefs.marquee = kinds[i].0).flex_none());
                 if self.prefs.marquee == Marquee::Wand { let near = self.near_options(false, cx); d.children(near) } else { d.child(hint(tr("Drag to select; Shift adds, Alt takes away"))) }
             }
-            Tool::Move => d.children(self.move_buttons(cx)).child(hint(tr("Pull a corner to resize, outside it to turn; Shift: freely, or by 15°"))),
+            Tool::Move => d.child(self.pulls_choice("studio-pulls", cx).flex_none()).children(self.move_buttons(cx)).child(hint(match self.pulls { Pulls::Whole => tr("Pull a corner to resize, outside it to turn; Shift: freely, or by 15°"), Pulls::Corners => tr("Pull each corner where it belongs"), Pulls::Net => tr("Pull the points: the picture follows") })),
             Tool::Picker => d.child(hint(tr("Click the canvas for its colour. While drawing, hold Alt."))),
             Tool::Pose => self.pose_options(d, cx),
             Tool::Hand => d.child(hint(tr("Drag to move the page; the wheel zooms, Shift+Space turns"))),
@@ -142,6 +143,11 @@ impl StudioView {
         v.push(div().flex_none().child(self.switch("studio-touching", tr("Touching only"), p.touching, cx, |me, on, _| me.prefs.touching = on)).into_any_element());
         v.push(div().flex_none().child(self.switch("studio-all", tr("All layers"), p.all_layers, cx, |me, on, _| me.prefs.all_layers = on)).into_any_element());
         v
+    }
+    /// What pulling at moved pixels does.
+    pub(super) fn pulls_choice(&self, id: &'static str, cx: &mut Context<Self>) -> Div {
+        const ALL: [Pulls; 3] = [Pulls::Whole, Pulls::Corners, Pulls::Net];
+        self.choose(id, &[("", tr("Resize")), ("", tr("Perspective")), ("", tr("Warp"))], ALL.iter().position(|p| *p == self.pulls).unwrap_or(0), cx, |me, i, cx| me.set_pulls(ALL[i], cx))
     }
     /// Turning and mirroring what is moved.
     pub(super) fn move_buttons(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -171,7 +177,7 @@ impl StudioView {
                 .when(mine, |d| d.child(self.mini("studio-b-bin", "bin", tr("Delete this brush"), false).on_click(cx.listener(move |me, _, _, cx| { let id = me.brush_of(t).id.clone(); me.prefs.kit.brushes.retain(|b| b.id != id); me.prefs.kit.mend(); me.show(cx); })))))
             .child(bar!("size", tr("Size"), SIZE, size)).child(bar!("hard", tr("Hardness"), p, hardness)).child(bar!("opacity", tr("Opacity"), p, opacity)).child(bar!("flow", tr("Flow"), p, flow)).child(bar!("smooth", tr("Smoothing"), p, smooth))
             .child(part(tr("Pressure changes"))).child(bar!(inv "p-size", tr("Size"), size_min)).child(bar!(inv "p-opacity", tr("Opacity"), opacity_min)).child(bar!(inv "p-flow", tr("Flow"), flow_min)).child(bar!("tilt", tr("Tilt"), p, tilt));
-        if b.act != Act::Paint { return d.child(bar!("drag", tr("Carry"), p, drag)) }
+        if b.act != Act::Paint { return d.when(b.act == Act::Smudge, |d| d.child(bar!("drag", tr("Carry"), p, drag))) }
         d.child(part(tr("Tip"))).child(self.choose("studio-b-tip", &tips, b.tip as usize, cx, move |me, i, _| me.brush_mut(t).tip = [Tip::Round, Tip::Flat, Tip::Bristle, Tip::Pixel][i]))
             .child(bar!("round", tr("Roundness"), Span { min: 0.05, ..p }, round)).child(bar!("angle", tr("Angle"), Span::new(-180., 180., "°"), angle)).child(bar!("spacing", tr("Spacing"), Span { min: 0.01, max: 3., ..p }.fine(2.), spacing))
             .child(self.switch("studio-b-follow", tr("Turns with the stroke"), b.follow, cx, move |me, on, _| me.brush_mut(t).follow = on))
@@ -225,21 +231,52 @@ impl StudioView {
         self.popup("studio-feel", 260., cx).padded().child(heading(tr("How the pen feels")))
             .child(div().h(px(90.)).p(px(8.)).rounded(px(9.)).bg(design::alpha(color::foreground(), 0.05)).child(curve))
             .child(self.bar("studio-feel-bar", if self.prefs.feel < -0.02 { tr("Soft") } else if self.prefs.feel > 0.02 { tr("Firm") } else { tr("Natural") }, self.prefs.feel, Span { min: -1., ..Span::PERCENT }, cx, |me, v, _, _| me.prefs.feel = v))
+            .child(self.press_test(cx))
             .child(div().flex().flex_col()
                 .child(self.switch("studio-mouse-p", tr("A mouse's speed makes its pressure"), self.prefs.mouse_pressure, cx, |me, on, _| me.prefs.mouse_pressure = on))
                 .child(self.switch("studio-snap", tr("Hold still to straighten a shape"), self.prefs.snap, cx, |me, on, _| me.prefs.snap = on))
                 .child(self.switch("studio-finger", tr("Fingers draw too"), self.prefs.finger_draws, cx, |me, on, _| me.prefs.finger_draws = on)))
             .into_any_element()
     }
+    /// A place to press the pen on: how hard it does, and who says so.
+    fn press_test(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let now = pen::pressure();
+        let say = match pen::source() {
+            pen::Source::System => tr("The pen's pressure arrives (Windows Ink)"),
+            pen::Source::Driver => tr("The pen's pressure arrives (tablet driver)"),
+            pen::Source::Nobody => tr("No pen pressure so far. Press here with the pen; if nothing moves, turn on Windows Ink in the tablet's settings."),
+        };
+        let again = cx.listener(|me, _: &MouseMoveEvent, _, cx| me.show(cx));
+        div().id("studio-press-test").relative().overflow_hidden().rounded(px(9.)).bg(design::alpha(color::foreground(), 0.05)).px(px(10.)).py(px(9.))
+            .on_mouse_move(again).on_mouse_down(MouseButton::Left, cx.listener(|me, _, _, cx| me.show(cx))).on_mouse_up(MouseButton::Left, cx.listener(|me, _, _, cx| me.show(cx)))
+            .child(div().absolute().left_0().top_0().bottom_0().w(relative(now.unwrap_or(0.))).bg(design::alpha(color::primary(), 0.3)))
+            .child(div().relative().flex().items_center().gap(px(8.)).text_size(px(11.5)).line_height(px(16.)).text_color(color::muted_foreground()).child(div().flex_1().min_w_0().whitespace_normal().child(say)).children(now.map(|p| div().flex_none().text_color(color::foreground()).child(format!("{:.0}%", p * 100.)))))
+    }
     fn mirror_popup(&self, cx: &mut Context<Self>) -> AnyElement {
         let now = self.s().mirror;
         let (cx0, cy0) = (self.s().doc.w as f32 / 2., self.s().doc.h as f32 / 2.);
         let n = if let Mirror::Round { n, .. } = now { n as f32 } else { 6. };
         let kinds = [(tr("Off"), Mirror::Off), (tr("Left and right"), Mirror::Upright(cx0)), (tr("Up and down"), Mirror::Level(cy0)), (tr("Four ways"), Mirror::Both(cx0, cy0)), (tr("Round@@around"), Mirror::Round { x: cx0, y: cy0, n: n as u32 })];
-        let mut m = self.popup("studio-mirrors", 220., cx).menu();
+        let mut m = self.popup("studio-mirrors", 300., cx).menu().child(div().px(px(8.)).pt(px(4.)).child(heading(tr("Symmetry"))));
         for (i, (name, k)) in kinds.into_iter().enumerate() { m = m.child(design::MenuItem::new(("studio-mirror-kind", i)).label(name).checked(std::mem::discriminant(&k) == std::mem::discriminant(&now)).on_click(cx.listener(move |me, _, _, cx| { me.sm().mirror = k; if !matches!(k, Mirror::Round { .. }) { me.pop = None; } me.show(cx); }))); }
         if matches!(now, Mirror::Round { .. }) { m = m.child(div().px(px(8.)).py(px(4.)).child(self.bar("studio-mirror-n", tr("Parts"), n, Span::new(2., 24., ""), cx, move |me, v, _, _| me.sm().mirror = Mirror::Round { x: cx0, y: cy0, n: v as u32 }))); }
-        m.into_any_element()
+        // lines to draw by
+        const NETS: [Net; 4] = [Net::Off, Net::Squares, Net::Isometric, Net::Perspective];
+        let g = self.s().guide.clone();
+        let (w, h) = (cx0 * 2., cy0 * 2.);
+        let mut d = div().px(px(8.)).py(px(4.)).flex().flex_col().gap(px(6.)).child(heading(tr("Guide lines")))
+            .child(self.choose("studio-guide", &[("", tr("None@@lines")), ("", tr("Grid@@lines")), ("", tr("Isometric")), ("", tr("Perspective"))], NETS.iter().position(|n| *n == g.net).unwrap_or(0), cx, move |me, i, _| {
+                let g = &mut me.sm().guide;
+                g.net = NETS[i];
+                if g.net == Net::Perspective && g.vanish.is_empty() { g.vanish = Guide::points_for(1, w, h); }
+            }));
+        if matches!(g.net, Net::Squares | Net::Isometric) { d = d.child(self.bar("studio-guide-step", tr("Spacing"), g.step, Span::new(10., 600., " px").fine(1.6), cx, |me, v, _, _| me.sm().guide.step = v)); }
+        if g.net == Net::Perspective {
+            d = d.child(self.choose("studio-vanish", &[("", tr("1 point")), ("", tr("2 points")), ("", tr("3 points"))], g.vanish.len().clamp(1, 3) - 1, cx, move |me, i, _| me.sm().guide.vanish = Guide::points_for(i + 1, w, h)))
+                .child(div().text_size(px(11.5)).whitespace_normal().text_color(color::muted_foreground()).child(tr("The points are pulled with the hand (H)")));
+        }
+        if g.net != Net::Off { d = d.child(self.switch("studio-leads", tr("Strokes follow the lines"), g.leads, cx, |me, on, _| me.sm().guide.leads = on)); }
+        m.child(design::MenuSeparator::new()).child(d).into_any_element()
     }
     /// What one reaches for most, at the pointer: the last colours, the brushes used, size, undo.
     fn quick(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {

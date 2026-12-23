@@ -28,6 +28,7 @@ pub fn paint(me: &mut StudioView, window: &mut Window, _: &mut Context<StudioVie
     if !me.ready() { return }
     let b = me.bounds;
     window.with_content_mask(Some(ContentMask { bounds: b, ..Default::default() }), |window| {
+        guides(me, window);
         mirrors(me, window);
         moving(me, window);
         pose::paint(me, window);
@@ -55,7 +56,7 @@ pub fn paint(me: &mut StudioView, window: &mut Window, _: &mut Context<StudioVie
                 both(&[c - point(px(0.), px(5.)), c + point(px(0.), px(5.))], false, None, window);
             }
             Some(Gesture::Size { from, .. }) => brush_ring(me, *from, true, window),
-            Some(Gesture::Pan { .. } | Gesture::Turn { .. } | Gesture::Zoom { .. } | Gesture::Carry { .. }) => {}
+            Some(Gesture::Pan { .. } | Gesture::Turn { .. } | Gesture::Zoom { .. } | Gesture::Carry { .. } | Gesture::Vanish(_)) => {}
             _ => if let Some(p) = me.pointer && !me.space && matches!(me.held_tool(me.mods), Tool::Brush | Tool::Eraser | Tool::Blend) { brush_ring(me, p, false, window) }
         }
     });
@@ -89,9 +90,27 @@ fn mirrors(me: &StudioView, window: &mut Window) {
         Mirror::Round { x, y, n } => for i in 0..n { let g = i as f32 / n as f32 * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2; let r = w.max(h) * 0.5; l((x, y), (x + r * g.cos(), y + r * g.sin())); },
     }
 }
+/// The guide's lines, and the points they run to.
+fn guides(me: &StudioView, window: &mut Window) {
+    let (g, d) = (&me.s().guide, &me.s().doc);
+    if g.net == moon_draw::guide::Net::Off { return }
+    let mut all = PathBuilder::stroke(px(1.));
+    for (a, b) in g.lines(d.w as f32, d.h as f32) { all.move_to(me.window_point(a)); all.line_to(me.window_point(b)); }
+    if let Ok(p) = all.build() { window.paint_path(p, hsla(0.57, 0.85, 0.5, 0.3)); }
+    if g.net != moon_draw::guide::Net::Perspective { return }
+    for p in &g.vanish {
+        let c = me.window_point(*p);
+        let k = if me.tool == Tool::Hand { 7. } else { 4. };
+        window.paint_quad(quad(Bounds::new(c - point(px(k), px(k)), size(px(2. * k), px(2. * k))), px(k), white(), px(2.), hsla(0.57, 0.85, 0.5, 1.), BorderStyle::Solid));
+    }
+}
 fn moving(me: &StudioView, window: &mut Window) {
     let Some(q) = me.lifted_corners() else { return };
-    let v: Vec<Point<Pixels>> = q.iter().map(|p| at(me, *p)).collect();
+    let bend = me.s().lifted.as_ref().and_then(|l| l.bend.as_ref());
+    let v: Vec<Point<Pixels>> = match bend { Some(b) => b.rim(if me.pulls == Pulls::Net { 24 } else { 1 }).into_iter().map(|p| me.window_point(p)).collect(), None => q.iter().map(|p| at(me, *p)).collect() };
+    if let (Some(b), Pulls::Net) = (bend, me.pulls) {
+        for i in 1..3 { let k = i as f32 / 3.; for f in [|k: f32, t: f32| (k, t), |k: f32, t: f32| (t, k)] { let l: Vec<_> = (0..=24).map(|t| { let (u, v) = f(k, t as f32 / 24.); me.window_point(b.at(u, v)) }).collect(); line(&l, false, 1., None, design::alpha(color::primary(), 0.55), window); } }
+    }
     line(&v, true, 2.4, None, hsla(0., 0., 0., 0.25), window);
     line(&v, true, 1.4, None, color::primary(), window);
     if matches!(me.gesture, Some(Gesture::Carry { grip: Grip::Whole, .. })) { return }
@@ -116,11 +135,12 @@ pub fn hud(me: &StudioView, cx: &mut Context<StudioView>) -> Option<AnyElement> 
     if me.read_only || me.gesture.as_ref().is_some_and(|g| !matches!(g, Gesture::Pose(_))) { return None }
     if let Some(h) = me.pose_hud(cx) { return Some(h) }
     if me.gesture.is_some() { return None }
+    let pulls = me.s().lifted.is_some().then(|| me.pulls_choice("hud-pulls", cx));
     let b = |id: &'static str, icon: &str, tip: &str, d: Do| me.mini(id, icon, tip, false).size(px(30.)).on_click(cx.listener(move |me, _, window, cx| me.run(d, window, cx)));
     let line = || div().w(px(1.)).h(px(16.)).mx(px(3.)).bg(color::border());
     let bar = eat(div().id("studio-hud")).relative().occlude().h(px(38.)).px(px(5.)).flex().items_center().gap(px(2.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).child(me.hole());
-    let bar = if me.s().lifted.is_some() {
-        bar.child(b("hud-cancel", "x", tr("Give up (Esc)"), Do::Escape))
+    let bar = if let Some(pulls) = pulls {
+        bar.child(pulls).child(line()).child(b("hud-cancel", "x", tr("Give up (Esc)"), Do::Escape))
             .child(design::Button::primary("hud-ok").sized(design::ButtonSize::Sm).icon("check").label(tr("Done")).on_click(cx.listener(|me, _, window, cx| me.run(Do::Enter, window, cx))))
     } else if me.s().selection.is_some() && matches!(me.tool, Tool::Select | Tool::Brush | Tool::Bucket) {
         bar.child(b("hud-none", "x", tr("Deselect (Ctrl+D)"), Do::SelectNone)).child(b("hud-invert", "studio/swap", tr("The rest instead (Ctrl+Shift+I)"), Do::Invert)).child(line())

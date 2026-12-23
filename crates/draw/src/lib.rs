@@ -6,12 +6,14 @@
 //! shows, turned, mirrored and zoomed. [`studio`] is the open document: tools,
 //! undo and what has to be drawn again.
 
+pub mod bend;
 pub mod blend;
 pub mod brush;
 pub mod compose;
 pub mod doc;
 pub mod effects;
 pub mod geom;
+pub mod guide;
 pub mod noise;
 pub mod ora;
 pub mod select;

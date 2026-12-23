@@ -1,11 +1,13 @@
 //! The open drawing: which layer the pen is on, the stroke being drawn, undo, and
 //! everything a menu or a panel can do to layers. Each change ends as one undo step.
 
+use crate::bend::Bend;
 use crate::blend::{self, Blend};
 use crate::brush::Brush;
 use crate::compose::{self, Opts};
 use crate::doc::{Damage, Doc, Id, Kind, Layer, Picture};
 use crate::geom::{Affine, Rect};
+use crate::guide::Guide;
 use crate::select::{self, Join, Near};
 use crate::stroke::{Mirror, Paint, Sample, Stroke};
 use crate::tile::{Key, Mask, Pixels, Px, T, TU, premul, rect_of};
@@ -19,7 +21,21 @@ const BYTES: usize = 1 << 30;
 struct Step { doc: Doc, active: Id, selection: Option<Mask>, what: &'static str }
 
 /// Pixels being moved, turned or resized: cut out of their layer until put down.
-pub struct Lifted { pub layer: Id, pub picture: Picture, pub start: Affine, under: Pixels, pub bounds: Rect }
+pub struct Lifted {
+    pub layer: Id, pub picture: Picture, pub start: Affine, under: Pixels, pub bounds: Rect,
+    /// Pulled out of its rectangle: where it is instead of `picture.at`.
+    pub bend: Option<Bend>,
+    /// Was bent and is a picture of its own by now.
+    baked: bool,
+    /// Comes back when it is put down where it was.
+    redo: Vec<Step>,
+}
+impl Lifted {
+    fn new(layer: Id, picture: Picture, under: Pixels, redo: Vec<Step>) -> Lifted { Lifted { layer, start: picture.at, bounds: Rect::new(0, 0, picture.w as i32, picture.h as i32), picture, under, bend: None, baked: false, redo } }
+    fn lay(&self) -> Pixels { match &self.bend { Some(b) => b.lay(&self.picture.px, self.picture.w, self.picture.h), None => self.picture.lay() } }
+    /// Its corners: left top, right top, right bottom, left bottom.
+    pub fn corners(&self) -> [(f32, f32); 4] { match &self.bend { Some(b) => b.corners(), None => { let (w, h) = (self.bounds.w() as f32, self.bounds.h() as f32); [(0., 0.), (w, 0.), (w, h), (0., h)].map(|p| self.picture.at.at(p.0, p.1)) } } }
+}
 
 pub struct Studio {
     pub doc: Doc,
@@ -29,6 +45,7 @@ pub struct Studio {
     pub on_mask: bool,
     pub color: [u8; 3],
     pub mirror: Mirror,
+    pub guide: Guide,
     undo: Vec<Step>,
     redo: Vec<Step>,
     stroke: Option<(Stroke, Id, Step)>,
@@ -47,7 +64,7 @@ pub enum No { Hidden, Locked, NotPaint, Nothing }
 impl Studio {
     pub fn new(doc: Doc) -> Studio {
         let active = doc.first_paint().unwrap_or(0);
-        Studio { doc, active, selection: None, on_mask: false, color: [20, 20, 28], mirror: Mirror::Off, undo: vec![], redo: vec![], stroke: None, lifted: None, joined: None, version: 0, seed: 1 }
+        Studio { doc, active, selection: None, on_mask: false, color: [20, 20, 28], mirror: Mirror::Off, guide: Guide::default(), undo: vec![], redo: vec![], stroke: None, lifted: None, joined: None, version: 0, seed: 1 }
     }
     pub fn layer(&self) -> Option<&Arc<Layer>> { self.doc.get(self.active) }
 
@@ -103,7 +120,7 @@ impl Studio {
     /// Drops it instead. Says whether there was something.
     pub fn cancel(&mut self) -> bool {
         if let Some((_, _, s)) = self.stroke.take() { self.doc = s.doc; self.version += 1; return true }
-        if let Some(l) = self.lifted.take() { if let Some(m) = self.doc.edit(l.layer) { m.pixels = l.under; } self.undo.pop().map(|s| { self.doc = s.doc; self.selection = s.selection; }); self.version += 1; return true }
+        if let Some(l) = self.lifted.take() { if let Some(s) = self.undo.pop() { (self.doc, self.selection) = (s.doc, s.selection); } self.redo = l.redo; self.version += 1; return true }
         false
     }
 
@@ -132,6 +149,8 @@ impl Studio {
     pub fn pen_down(&mut self, brush: Brush, s: Sample) -> Result<(), No> {
         self.finish();
         self.may_draw()?;
+        // a mask has no pixels to move
+        if self.on_mask && brush.act.bends() { return Err(No::NotPaint) }
         let before = self.step("stroke");
         let id = self.active;
         self.seed = self.seed.wrapping_add(1);
@@ -255,9 +274,9 @@ impl Studio {
         if l.locked { return Err(No::Locked) }
         if !self.doc.seen(l.id) { return Err(No::Hidden) }
         if let Kind::Picture(p) = &l.kind {
-            let s = self.step("move");
+            let (s, redo) = (self.step("move"), std::mem::take(&mut self.redo));
             self.keep(s);
-            self.lifted = Some(Lifted { layer: l.id, picture: p.clone(), start: p.at, under: Pixels::default(), bounds: Rect::new(0, 0, p.w as i32, p.h as i32) });
+            self.lifted = Some(Lifted::new(l.id, p.clone(), Pixels::default(), redo));
             return Ok(())
         }
         if !l.kind.paintable() { return Err(No::NotPaint) }
@@ -265,33 +284,55 @@ impl Studio {
         if let Some(m) = &self.selection { up = within(up, m); }
         let r = up.bounds();
         if r.is_empty() { return Err(No::Nothing) }
-        let s = self.step("move");
+        let (s, redo) = (self.step("move"), std::mem::take(&mut self.redo));
         self.keep(s);
         let picture = Picture { w: r.w() as u32, h: r.h() as u32, px: Arc::new(up.read(&r)), at: Affine::shift(r.x0 as f32, r.y0 as f32) };
         let sel = self.selection.take();
         let mut under = l.pixels.clone();
         match &sel { None => under = Pixels::default(), Some(m) => cut(&mut under, m) }
-        self.lifted = Some(Lifted { layer: l.id, start: picture.at, picture, under, bounds: Rect::new(0, 0, r.w(), r.h()) });
+        self.lifted = Some(Lifted::new(l.id, picture, under, redo));
         Ok(())
     }
     /// Where the lifted pixels are now.
     pub fn carry(&mut self, at: Affine) {
         let Some(l) = &mut self.lifted else { return };
-        l.picture.at = at;
-        let (whole, under) = (l.picture.clone(), l.under.clone());
+        (l.picture.at, l.bend) = (at, None);
+        self.lay_lifted();
+    }
+    /// Pulls them out of their rectangle.
+    pub fn bend(&mut self, b: Bend) {
+        let Some(l) = &mut self.lifted else { return };
+        l.bend = Some(b);
+        self.lay_lifted();
+    }
+    /// What is bent becomes a picture as it is now, to be moved and turned like any other.
+    pub fn unbend(&mut self) {
+        let Some(l) = &mut self.lifted else { return };
+        if l.bend.is_none() { return }
+        let px = l.lay();
+        let r = px.bounds();
+        if r.is_empty() { return }
+        l.picture = Picture { w: r.w() as u32, h: r.h() as u32, px: Arc::new(px.read(&r)), at: Affine::shift(r.x0 as f32, r.y0 as f32) };
+        (l.bounds, l.bend, l.baked) = (Rect::new(0, 0, r.w(), r.h()), None, true);
+    }
+    fn lay_lifted(&mut self) {
+        let Some(l) = &self.lifted else { return };
+        let (up, under, at, flat) = (l.lay(), l.under.clone(), l.picture.at, l.bend.is_none() && !l.baked);
         let Some(layer) = self.doc.edit(l.layer) else { return };
-        if let Kind::Picture(p) = &mut layer.kind { p.at = at; layer.pixels = whole.lay(); } else {
+        // a placed picture is only ever moved; bent it is pixels
+        if !flat && matches!(layer.kind, Kind::Picture(_)) { layer.kind = Kind::Paint; }
+        if let Kind::Picture(p) = &mut layer.kind { p.at = at; layer.pixels = up; } else {
             // moved by whole pixels nothing is blurred
             let mut out = under;
-            for (k, t) in whole.lay().tiles { let u = out.edit(k); for i in 0..TU * TU { u.0[i] = blend::over(u.0[i], t.0[i]); } }
+            for (k, t) in up.tiles { let u = out.edit(k); for i in 0..TU * TU { u.0[i] = blend::over(u.0[i], t.0[i]); } }
             layer.pixels = out;
         }
         self.version += 1;
     }
     pub fn put_down(&mut self) {
         let Some(l) = self.lifted.take() else { return };
-        let moved = l.picture.at != l.start;
-        if !moved { if let Some(s) = self.undo.pop() { (self.doc, self.selection) = (s.doc, s.selection); } }
+        let moved = l.bend.is_some() || l.baked || l.picture.at != l.start;
+        if !moved { if let Some(s) = self.undo.pop() { (self.doc, self.selection) = (s.doc, s.selection); } self.redo = l.redo; }
         self.version += 1;
     }
 
@@ -547,6 +588,39 @@ mod tests {
         assert!(s.cancel());
         assert_eq!(at(&s, 100, 50), INK);
         assert_eq!(s.can_undo(), Some("select"));
+    }
+    #[test]
+    fn what_is_lifted_can_be_bent_and_let_go() {
+        let mut s = Studio::new(Doc::new(600, 600));
+        s.add(Layer::new("a", Kind::Paint));
+        s.select(select::rectangle((100., 100.), (200., 200.), &s.doc.rect()), Join::New);
+        s.fill().unwrap();
+        s.undo(); s.redo(); s.undo();
+        s.redo();
+        s.undo();
+        let could = s.can_redo();
+        // lifted and put down where it was: nothing happened, not even to redo
+        s.fill().unwrap();
+        s.select_none();
+        s.undo();
+        s.lift().unwrap();
+        s.finish();
+        assert!(s.can_redo().is_some() && could.is_some() && s.selection.is_some());
+        s.lift().unwrap();
+        s.bend(Bend::Corners([(300., 300.), (400., 320.), (400., 380.), (300., 400.)]));
+        let seen = |s: &Studio, x, y| s.layer().unwrap().pixels.at(x, y)[3];
+        assert_eq!((seen(&s, 350, 350), seen(&s, 150, 150), seen(&s, 395, 305)), (255, 0, 0));
+        s.unbend();
+        let at = s.lifted.as_ref().unwrap().picture.at;
+        s.carry(Affine::shift(0., 100.).of(&at));
+        assert_eq!((seen(&s, 350, 450), seen(&s, 350, 310)), (255, 0));
+        s.finish();
+        assert!(s.undo());
+        assert_eq!((seen(&s, 350, 450), seen(&s, 150, 150)), (0, 255));
+        // given up while bent
+        s.lift().unwrap();
+        s.bend(Bend::Corners([(300., 300.), (400., 320.), (400., 380.), (300., 400.)]));
+        assert!(s.cancel() && seen(&s, 150, 150) == 255 && seen(&s, 350, 350) == 0);
     }
     #[test]
     fn layers_join_looking_the_same() {

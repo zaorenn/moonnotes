@@ -136,6 +136,16 @@ pub fn reach(keys: FxHashSet<Key>, by: i32) -> FxHashSet<Key> {
     keys.iter().flat_map(|&(x, y)| (-n..=n).flat_map(move |dy| (-n..=n).map(move |dx| (x + dx, y + dy)))).collect()
 }
 
+/// Half as wide and high, each pixel the mean of four.
+pub(crate) fn half(src: &[Px], w: usize, h: usize) -> Vec<Px> {
+    let (hw, hh) = (w / 2, h / 2);
+    (0..hw * hh).into_par_iter().map(|i| {
+        let (x, y) = (i % hw * 2, i / hw * 2);
+        let p = [src[y * w + x], src[y * w + x + 1], src[(y + 1) * w + x], src[(y + 1) * w + x + 1]];
+        std::array::from_fn(|c| ((p[0][c] as u32 + p[1][c] as u32 + p[2][c] as u32 + p[3][c] as u32 + 2) / 4) as u8)
+    }).collect()
+}
+
 impl Picture {
     pub fn new(w: u32, h: u32, px: Vec<Px>) -> Picture { Picture { w, h, px: Arc::new(px), at: Affine::ID } }
     /// Fitted into `r`, whole.
@@ -149,11 +159,7 @@ impl Picture {
         let (mut src, mut sw, mut sh, mut at) = (std::borrow::Cow::Borrowed(self.px.as_slice()), self.w as usize, self.h as usize, self.at);
         while at.det().abs() < 0.25 && sw > 1 && sh > 1 {
             let (hw, hh) = (sw / 2, sh / 2);
-            let half: Vec<Px> = (0..hw * hh).into_par_iter().map(|i| {
-                let (x, y) = (i % hw * 2, i / hw * 2);
-                let p = [src[y * sw + x], src[y * sw + x + 1], src[(y + 1) * sw + x], src[(y + 1) * sw + x + 1]];
-                std::array::from_fn(|c| ((p[0][c] as u32 + p[1][c] as u32 + p[2][c] as u32 + p[3][c] as u32 + 2) / 4) as u8)
-            }).collect();
+            let half = half(&src, sw, sh);
             // the halves cover the same picture, also when a side was odd
             at = at.of(&Affine::scale(sw as f32 / hw as f32, sh as f32 / hh as f32));
             (src, sw, sh) = (half.into(), hw, hh);

@@ -23,12 +23,13 @@ pub fn brush(b: &Brush) -> String {
         "pencil" => tr("Pencil"), "mech-pencil" => tr("Mechanical pencil"), "soft-pencil" => tr("Soft pencil"), "charcoal" => tr("Charcoal"), "crayon" => tr("Crayon"), "pastel" => tr("Pastel"),
         "marker" => tr("Marker"), "watercolor" => tr("Watercolour"), "wet" => tr("Wet brush"), "oil" => tr("Oil"), "gouache" => tr("Gouache"), "airbrush" => tr("Airbrush"),
         "spray" => tr("Spray"), "sparks" => tr("Sparks"), "smudge" => tr("Smudge"), "soften" => tr("Soften"), "blur" => tr("Blur"),
+        "push" => tr("Push"), "swell" => tr("Swell"), "pinch" => tr("Pinch"), "twirl" => tr("Twirl"),
         "eraser" => tr("Eraser"), "soft-eraser" => tr("Soft eraser"), "kneaded" => tr("Kneaded eraser"),
         other => return other.to_string(),
     }.to_string()
 }
 pub fn brush_group(g: &str) -> &'static str {
-    match g { "pens" => tr("Pens"), "pencils" => tr("Pencils"), "paint" => tr("Paint"), "effects" => tr("Effects@@brushes"), "blend" => tr("Blending"), "erasers" => tr("Erasers"), _ => tr("My brushes") }
+    match g { "pens" => tr("Pens"), "pencils" => tr("Pencils"), "paint" => tr("Paint"), "effects" => tr("Effects@@brushes"), "blend" => tr("Blending"), "liquify" => tr("Liquify"), "erasers" => tr("Erasers"), _ => tr("My brushes") }
 }
 pub fn blend(b: Blend) -> &'static str {
     match b {

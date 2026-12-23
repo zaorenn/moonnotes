@@ -39,20 +39,37 @@ pub fn listeners(d: Stateful<Div>, cx: &mut Context<StudioView>) -> Stateful<Div
             if k.key == "space" { if !me.space { me.space = true; cx.notify(); } cx.stop_propagation(); return }
             let c = k.key_char.as_deref().unwrap_or(&k.key).to_lowercase();
             let m = k.modifiers;
+            // a key held on is the same press
+            if ev.is_held && !matches!(c.as_str(), "[" | "]" | "{" | "}" | "," | ".") { if me.spring.is_some() { cx.stop_propagation(); } return }
             // AltGr writes [ and ] on many keyboards
             if (m.control || m.platform || m.alt) && !matches!(c.as_str(), "[" | "]" | "{" | "}") { return }
-            if me.letter(&c, window, cx) { cx.stop_propagation(); }
+            let before = me.tool;
+            if me.letter(&c, window, cx) {
+                if me.tool != before { me.spring = Some(Spring { key: k.key.clone(), before, used: false, over: false }); }
+                cx.stop_propagation();
+            }
         }))
-        .on_key_up(cx.listener(|me, ev: &KeyUpEvent, _, cx| if ev.keystroke.key == "space" { me.space = false; cx.notify(); }))
+        .on_key_up(cx.listener(|me, ev: &KeyUpEvent, _, cx| {
+            if ev.keystroke.key == "space" { me.space = false; cx.notify(); }
+            if me.spring.as_ref().is_some_and(|s| s.key == ev.keystroke.key) { me.spring_back(cx); }
+        }))
 }
 
 impl StudioView {
+    /// The key of a held tool was let go of: what the hand is doing is still ended with it.
+    pub(super) fn spring_back(&mut self, cx: &mut Context<Self>) {
+        let Some(s) = &mut self.spring else { return };
+        if s.used && self.gesture.is_some() { s.over = true; return }
+        let Some(s) = self.spring.take() else { return };
+        if s.used && s.before != Tool::Pose { self.set_tool(s.before, cx); }
+    }
     fn letter(&mut self, c: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let t = self.brush_tool();
         match c {
             "b" => self.set_tool(Tool::Brush, cx), "e" => self.set_tool(Tool::Eraser, cx), "n" => self.set_tool(Tool::Blend, cx), "g" => self.set_tool(Tool::Bucket, cx), "u" => self.set_tool(Tool::Shape, cx),
             "v" => self.set_tool(Tool::Move, cx), "i" | "ı" => self.set_tool(Tool::Picker, cx), "h" => self.set_tool(Tool::Hand, cx),
-            "m" => { self.prefs.marquee = if self.tool == Tool::Select && self.prefs.marquee == Marquee::Rect { Marquee::Ellipse } else { Marquee::Rect }; self.set_tool(Tool::Select, cx) }
+            // the kind used last; pressed again the next one
+            "m" => { self.prefs.marquee = match (self.tool == Tool::Select, self.prefs.marquee) { (_, Marquee::Wand) | (true, Marquee::Lasso) => Marquee::Rect, (true, Marquee::Rect) => Marquee::Ellipse, (true, Marquee::Ellipse) => Marquee::Lasso, (false, m) => m }; self.set_tool(Tool::Select, cx) }
             "l" => { self.prefs.marquee = Marquee::Lasso; self.set_tool(Tool::Select, cx) }
             "w" => { self.prefs.marquee = Marquee::Wand; self.set_tool(Tool::Select, cx) }
             "p" => self.pose_tool(cx),
@@ -95,7 +112,7 @@ impl StudioView {
             Do::Group => { let n = self.next_name(tr("Group@@name")); self.edit(cx, |s| s.group(id, n)); }
             Do::Ungroup => { self.edit(cx, |s| s.ungroup(id)); }
             Do::NewLayer => self.new_layer(cx),
-            Do::Transform => self.set_tool(Tool::Move, cx),
+            Do::Transform => { if self.read_only { return } self.spring = None; if let Err(no) = self.take_up() { self.refused(no, cx); return } self.set_tool(Tool::Move, cx) }
             Do::Mask => { self.edit(cx, |s| { if s.add_mask(id) { s.selection = None; } }); }
             Do::Fill | Do::FillBack => { let c = if d == Do::Fill { self.prefs.color } else { self.prefs.back }; let r = self.edit(cx, |s| { s.color = c; Some(s.fill()) }); if let Some(Err(no)) = r { self.refused(no, cx); } }
             Do::ZoomIn => self.zoom_by(1.25, cx), Do::ZoomOut => self.zoom_by(0.8, cx), Do::Fit => self.fit(cx), Do::Real => { let z = 1. / self.view.zoom; self.zoom_by(z, cx) }

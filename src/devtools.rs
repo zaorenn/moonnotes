@@ -1513,6 +1513,9 @@ fn run(cmd: &str, rest: &str, window: &mut Window, cx: &mut App) {
             window.dispatch_event(PlatformInput::MouseDown(MouseDownEvent { button, position, modifiers, click_count: 1, first_mouse: false }), cx);
             window.dispatch_event(PlatformInput::MouseUp(MouseUpEvent { button, position, modifiers, click_count: 1 }), cx);
         }
+        // a key held: `keydown m`, then later `keyup m`
+        "keydown" => if let Ok(ks) = crate::shortcuts::parse_key(rest.trim()) { window.dispatch_keystroke(ks, cx); },
+        "keyup" => if let Ok(ks) = crate::shortcuts::parse_key(rest.trim()) { window.dispatch_event(PlatformInput::KeyUp(KeyUpEvent { keystroke: ks }), cx); },
         "key" => {
             for k in rest.split_whitespace() {
                 match crate::shortcuts::parse_key(k) {

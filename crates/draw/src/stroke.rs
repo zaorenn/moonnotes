@@ -68,6 +68,10 @@ pub struct Stroke {
     total: Option<f32>,
     carried: Vec<Option<Vec<[f32; 4]>>>,
     picked: Vec<Option<[f32; 4]>>,
+    /// Where each pixel was taken from, for brushes that bend: the pixels are read once, from before the stroke, and stay sharp.
+    bent: FxHashMap<Key, Box<[[f32; 2]]>>,
+    /// The last dab's place, for each copy.
+    dabbed: Vec<Option<(f32, f32)>>,
 }
 
 /// How far a stroke reached in one go.
@@ -76,7 +80,7 @@ pub type Touched = FxHashMap<Key, Rect>;
 impl Stroke {
     pub fn new(brush: Brush, paint: Paint, before: &Pixels, seed: u32) -> Stroke {
         let n = paint.mirror.copies();
-        Stroke { brush, paint, before: before.clone(), before_mask: None, gathered: FxHashMap::default(), path: vec![], calm: None, last: None, walked: 0, due: 0., long: 0., dir: 0., dabs: 0, seed, total: None, carried: vec![None; n], picked: vec![None; n] }
+        Stroke { brush, paint, before: before.clone(), before_mask: None, gathered: FxHashMap::default(), path: vec![], calm: None, last: None, walked: 0, due: 0., long: 0., dir: 0., dabs: 0, seed, total: None, carried: vec![None; n], picked: vec![None; n], bent: FxHashMap::default(), dabbed: vec![None; n] }
     }
     pub fn on_mask(brush: Brush, paint: Paint, before: &Mask, seed: u32) -> Stroke { Stroke { before_mask: Some(before.clone()), ..Stroke::new(brush, paint, &Pixels::default(), seed) } }
 
@@ -341,6 +345,7 @@ impl Stroke {
     fn move_paint(&mut self, dabs: &[Dab], px: &mut Pixels) -> Touched {
         let mut touched = Touched::default();
         let b = self.brush.clone();
+        if b.act.bends() { for d in dabs { self.bend(d, px, &mut touched); } return touched }
         for d in dabs {
             // what is carried is moved by whole pixels, so the dab is too
             let d = &if b.act == Act::Smudge { Dab { x: d.x.floor() + 0.5, y: d.y.floor() + 0.5, ..*d } } else { *d };
@@ -392,6 +397,73 @@ impl Stroke {
             for k in keys_in(&r) { let c = r.and(&rect_of(k)); touched.entry(k).and_modify(|q| *q = q.or(&c)).or_insert(c); }
         }
         touched
+    }
+    /// One dab that moves pixels.
+    fn bend(&mut self, d: &Dab, px: &mut Pixels, touched: &mut Touched) {
+        let last = self.dabbed[d.copy].replace((d.x, d.y));
+        let by = last.map_or((0., 0.), |l| (d.x - l.0, d.y - l.1));
+        if self.brush.act == Act::Push && by == (0., 0.) { return }
+        let n = (d.r.ceil() as i32 + 1) * 2;
+        let r = Rect::sized(d.x.floor() as i32 - n / 2, d.y.floor() as i32 - n / 2, n, n);
+        let w = n as usize;
+        let mut cover = vec![0f32; w * w];
+        shape(&self.brush, d, &r, &r, |i, c| cover[i] = c);
+        if let Some(s) = &self.paint.selection { for (c, s) in cover.iter_mut().zip(s.read(&r)) { *c *= s as f32 / 255.; } }
+        // where they were taken from until now
+        let mut was = vec![[0f32; 2]; w * w];
+        for k in keys_in(&r) {
+            let (Some(t), tr) = (self.bent.get(&k), rect_of(k)) else { continue };
+            let c = r.and(&tr);
+            for y in c.y0..c.y1 { for x in c.x0..c.x1 { was[((y - r.y0) * n + x - r.x0) as usize] = t[((y - tr.y0) * T + x - tr.x0) as usize]; } }
+        }
+        let (act, flow, hand) = (self.brush.act, d.flow.clamp(0., 1.), if self.paint.mirror != Mirror::Off && d.copy % 2 == 1 { -1. } else { 1. });
+        let now: Vec<[f32; 2]> = (0..w * w).into_par_iter().map(|i| {
+            let c = cover[i] * flow;
+            if c <= 0. { return was[i] }
+            let (x, y) = ((i % w) as f32, (i / w) as f32);
+            let (ox, oy) = (x + r.x0 as f32 + 0.5 - d.x, y + r.y0 as f32 + 0.5 - d.y);
+            let (sx, sy) = match act {
+                Act::Push => (-by.0 * c, -by.1 * c),
+                Act::Swell => (-ox * c * 0.08, -oy * c * 0.08),
+                Act::Pinch => (ox * c * 0.08, oy * c * 0.08),
+                _ => { let (a, b) = turn(ox, oy, -0.09 * c * hand); (a - ox, b - oy) }
+            };
+            // the way back from there goes on from where that was taken
+            let (u, v) = ((x + sx).clamp(0., (w - 1) as f32), (y + sy).clamp(0., (w - 1) as f32));
+            let (x0, y0) = (u as usize, v as usize);
+            let (x1, y1, fx, fy) = ((x0 + 1).min(w - 1), (y0 + 1).min(w - 1), u.fract(), v.fract());
+            let at = |x: usize, y: usize| was[y * w + x];
+            let (a, b, c, e) = (at(x0, y0), at(x1, y0), at(x0, y1), at(x1, y1));
+            let l = |j: usize| { let (p, q) = (a[j] + (b[j] - a[j]) * fx, c[j] + (e[j] - c[j]) * fx); p + (q - p) * fy };
+            [sx + l(0), sy + l(1)]
+        }).collect();
+        let from = now.iter().zip(&cover).enumerate().filter(|(_, (_, c))| **c > 0.).fold(Rect::EMPTY, |q, (i, (s, _))| {
+            let (x, y) = (((i % w) as i32 + r.x0) as f32 + s[0], ((i / w) as i32 + r.y0) as f32 + s[1]);
+            q.or(&Rect::new(x.floor() as i32, y.floor() as i32, x.floor() as i32 + 2, y.floor() as i32 + 2))
+        });
+        if from.is_empty() { return }
+        let src = self.before.read(&from);
+        let (sw, lock) = (from.w() as usize, self.paint.lock_alpha);
+        let mut out = px.read(&r);
+        out.par_iter_mut().enumerate().for_each(|(i, o)| {
+            if cover[i] <= 0. { return }
+            let (x, y) = (((i % w) as i32 + r.x0 - from.x0) as f32 + now[i][0], ((i / w) as i32 + r.y0 - from.y0) as f32 + now[i][1]);
+            let (x0, y0) = (x as usize, y as usize);
+            let (fx, fy) = (x - x0 as f32, y - y0 as f32);
+            let at = |x: usize, y: usize| src[y * sw + x];
+            let (a, b, c, e) = (at(x0, y0), at(x0 + 1, y0), at(x0, y0 + 1), at(x0 + 1, y0 + 1));
+            let mut p: Px = std::array::from_fn(|j| { let l = |p: u8, q: u8, t: f32| p as f32 + (q as f32 - p as f32) * t; let (p, q) = (l(a[j], b[j], fx), l(c[j], e[j], fx)); (p + (q - p) * fy + 0.5) as u8 });
+            if lock { let q = crate::tile::straight(p); p = premul([q[0], q[1], q[2], o[3]]); }
+            *o = [p[0].min(p[3]), p[1].min(p[3]), p[2].min(p[3]), p[3]];
+        });
+        px.write(&r, &out);
+        for k in keys_in(&r) {
+            let tr = rect_of(k);
+            let c = r.and(&tr);
+            let t = self.bent.entry(k).or_insert_with(|| vec![[0f32; 2]; TU * TU].into_boxed_slice());
+            for y in c.y0..c.y1 { for x in c.x0..c.x1 { t[((y - tr.y0) * T + x - tr.x0) as usize] = now[((y - r.y0) * n + x - r.x0) as usize]; } }
+            touched.entry(k).and_modify(|q| *q = q.or(&c)).or_insert(c);
+        }
     }
     /// Every tile the stroke has been on.
     pub fn keys(&self) -> FxHashSet<Key> { self.gathered.keys().copied().collect() }
@@ -516,6 +588,32 @@ mod tests {
             let reach = (size * (0.5 + spread) * 3.) as i32 + 4;
             assert_eq!(px.at(300, 200 + reach.min(290)), under.at(300, 200 + reach.min(290)), "{id}");
             assert!(px.tiles.values().all(|t| t.0.iter().all(|p| p[0] <= p[3] && p[1] <= p[3] && p[2] <= p[3])), "{id}: colour over its alpha");
+        }
+    }
+    #[test]
+    fn pixels_pushed_go_with_the_hand_and_stay_sharp() {
+        let mut under = Pixels::default();
+        // an upright line, four wide
+        under.write(&Rect::new(198, 100, 202, 300), &vec![[0, 0, 0, 255]; 800]);
+        let b = Brush { smooth: 0., flow: 1., ..Brush::named("push").unwrap() };
+        let mut px = under.clone();
+        let mut st = Stroke::new(b, paint(), &under, 1);
+        for i in 0..=30 { st.add(s(200. + i as f32, 200., 1., i as f64), &mut px); }
+        st.end(&mut px);
+        let at = |y: i32| { let r = px.read(&Rect::new(0, y, 400, y + 1)); let sum: f32 = r.iter().map(|p| p[3] as f32).sum(); (r.iter().enumerate().map(|(x, p)| x as f32 * p[3] as f32).sum::<f32>() / sum, r.iter().map(|p| p[3]).max().unwrap()) };
+        assert!(at(200).0 > 215., "{:?}", at(200));
+        assert!(at(200).1 > 230, "blurred: {:?}", at(200));
+        assert!((at(110).0 - 199.5).abs() < 0.01);
+        // apart and together
+        for (id, wider) in [("swell", true), ("pinch", false)] {
+            let mut under = Pixels::default();
+            under.write(&Rect::new(180, 180, 220, 220), &vec![[0, 0, 0, 255]; 1600]);
+            let mut px = under.clone();
+            let mut st = Stroke::new(Brush { smooth: 0., flow: 1., ..Brush::named(id).unwrap() }, paint(), &under, 1);
+            for i in 0..=40 { st.add(s(200. + (i % 2) as f32 * 8., 200., 1., i as f64), &mut px); }
+            st.end(&mut px);
+            let n = px.read(&Rect::new(0, 200, 400, 201)).iter().filter(|p| p[3] > 127).count();
+            assert_eq!(n > 40, wider, "{id}: {n}");
         }
     }
     #[test]

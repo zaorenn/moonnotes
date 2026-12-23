@@ -11,7 +11,8 @@ Written in Rust, drawn on the graphics card. Part of FoolMoon. <a href="#türkç
 - **Write.** Type `#`, `-`, `[]` or `>` and Markdown formats itself: lists, to-dos, tables, code, maths, pictures, links between notes.
 - **Sketch.** A whiteboard inside a note, or as an `.excalidraw` file that excalidraw.com opens.
 - **Draw.** Layers with blend modes, masks and live effects, brushes that follow the pen's pressure and tilt, pictures to draw after, and PDF pages
-  to draw on. Kept as `.ora`, which Krita and GIMP open.
+  to draw on. Strokes are smoothed; hold still at the end of one and it becomes a clean line, circle or box. Hold M to select, let go, and
+  Ctrl+T moves, turns, sets in perspective or warps it. Liquify brushes, symmetry, and grid, isometric or perspective lines that strokes can follow. Kept as `.ora`, which Krita and GIMP open.
 - **Pose.** Put a mannequin or a 3D model of your own (PMX, PMD, VRM, glTF, FBX, OBJ, or the zip it came in) on the canvas and pull it into a pose
   right there, then draw over it. MoonNotes brings no characters; what you may do with a model is up to its maker, whose note is shown on import.
 - **Bring your notes** from Obsidian, Logseq, SiYuan, iA Writer, Typora or any folder of Markdown; the originals are left alone.
@@ -47,7 +48,9 @@ Bilgisayarında duran hızlı ve sade notlar: gerçek klasörler, yazarken kendi
 katmanlı çizim.
 
 - **Notların dosyadır**, seçtiğin klasörlerde durur. Hesap gerekmez; kullanım sayısı ya da hata raporu gönderilmez.
-- **Çiz:** katmanlar, katman efektleri, kalem basıncı, üzerinden çizmek için resim ve PDF sayfaları. Dosya `.ora`; Krita ve GIMP de açar.
+- **Çiz:** katmanlar, katman efektleri, kalem basıncı, üzerinden çizmek için resim ve PDF sayfaları. Çizgi yumuşatılır; sonunda basılı
+  bekleyince düzgün çizgi, daire ya da kutu olur. M'ye basılı tutup seç, Ctrl+T ile oynat, döndür, perspektif ver ya da bük. Sıvılaştırma fırçaları,
+  simetri ve çizginin izleyebildiği kare, izometrik, perspektif kılavuzları. Dosya `.ora`; Krita ve GIMP de açar.
 - **Poz ver:** hazır mankeni ya da kendi 3D modelini (PMX, PMD, VRM, glTF, FBX, OBJ veya zip'i) tuvale koy, elinden tutup çek, üstüne çiz.
   MoonNotes karakter getirmez; modelle ne yapabileceğini yapımcısı belirler, notu içe alırken gösterilir.
 - **Yaz, taşı:** tablolar, kod, matematik, resimler; Obsidian, Logseq ve başka uygulamalardan içe alma.
