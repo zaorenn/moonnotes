@@ -110,7 +110,7 @@ impl Editor {
     /// 画板's text before any in the text opens the board at it (`show_board_hit`).
     /// With `on`, the hit [`body_hit_on`] that line finds (#467).
     pub fn reveal_body_hit(&mut self, q: &str, on: Option<(&str, usize)>, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if self.table_file { return false; }
+        if self.table_file || self.drawing_file.is_some() { return false; }
         if let Some((line, nth)) = on.filter(|_| !self.board_file) { return self.reveal_hit(body_hit_on(&self.core, q, line, nth), window, cx) }
         let hit = if self.board_file { None } else { first_body_hit(&self.core, q) };
         if self.show_board_hit(q, hit.as_ref().map(|h| h.0), window, cx) { return true; }

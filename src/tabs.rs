@@ -441,7 +441,7 @@ impl Workspace {
             self.new_tab(Some(id.to_string()), true, window, cx);
             return true;
         }
-        crate::crash::crumb("open", match self.store.kind(id) { crate::store::DocKind::Board => "board", crate::store::DocKind::Table => "table", crate::store::DocKind::Doc => "doc" });
+        crate::crash::crumb("open", match self.store.kind(id) { crate::store::DocKind::Board => "board", crate::store::DocKind::Table => "table", crate::store::DocKind::Drawing => "drawing", crate::store::DocKind::Doc => "doc" });
         let opened = self.try_open(id, window, cx);
         if opened && let Some(e) = self.entries.iter().find(|e| e.id == id) {
             let link = fdl_core::app_url::Target::Doc { top: Some(e.top.clone()), doc: id.to_string(), block: None, comment: None, element: None }.to_url();

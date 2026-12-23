@@ -62,6 +62,8 @@ pub enum EditorEvent {
     LibraryChanged,
     /// A note edited in a 数据库's record panel was saved: its row follows.
     NoteSaved(Box<crate::table::NoteSaved>),
+    /// The studio wrote its drawing's file.
+    DrawingSaved,
     /// A pick on a cloud sync conflict bar: the record it settles and what to keep.
     CloudPick(std::path::PathBuf, crate::cloud::Keep),
 }
@@ -386,6 +388,9 @@ pub struct Editor {
     pub(super) datatables: super::datatable::DataTablesUi,
     /// A standalone 数据库 (`.sqlite`): its table fills the pane.
     pub table_file: bool,
+    /// A standalone drawing (`.ora`), at this path: the studio fills the pane.
+    pub drawing_file: Option<std::path::PathBuf>,
+    pub(super) drawing: Option<super::drawing::DrawingUi>,
     /// An `.html` page (#438), at this path: read only, never saved, with 在浏览器中打开 under its title.
     pub html_file: Option<std::path::PathBuf>,
     pub(super) btn: super::button::BtnUi,
@@ -769,6 +774,8 @@ impl Editor {
             boards: Default::default(),
             datatables: Default::default(),
             table_file: false,
+            drawing_file: None,
+            drawing: None,
             html_file: None,
             btn,
             rm,
@@ -797,7 +804,7 @@ impl Editor {
     /// Where the caret is, to be written down (src/restore.rs): the anchor's and the head's
     /// selectable stop and offset in it. `None` in a 画板 or a 数据表 file, which have none.
     pub fn caret_place(&self) -> Option<[u32; 4]> {
-        if self.board_file || self.table_file { return None }
+        if self.whole_file() { return None }
         let units = self.core.units();
         let ix = |b| units.iter().position(|u| u.id == b).map(|i| i as u32);
         let s = self.core.sel;
@@ -808,7 +815,7 @@ impl Editor {
     /// changed so that it no longer fits (fewer stops, or the two ends now in different tables).
     /// The page isn't scrolled to it: the 阅读位置 says where the page is.
     pub fn put_caret(&mut self, at: [u32; 4]) {
-        if self.board_file || self.table_file { return }
+        if self.whole_file() { return }
         let units = self.core.units();
         let pos = |u: u32, off: u32| -> Option<(Pos, Option<BlockId>)> {
             let u = units.get(u as usize)?;

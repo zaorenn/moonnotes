@@ -2239,6 +2239,7 @@ impl Editor {
         // Focus given to the editor (its tab or window coming back, its row clicked again, a dialog
         // closed) goes on to the board: the editor isn't drawn, so the keys went nowhere and the
         // tool letters waited for a click on the canvas.
+        if let Some(el) = self.drawing_el(window, cx) { return div().size_full().child(el).into_any_element(); }
         if self.board_open() {
             if self.focus.is_focused(window) && let Some(b) = self.board_view() { b.update(cx, |b, cx| b.focus(window, cx)); }
             return div().size_full().children(self.board_el()).into_any_element();

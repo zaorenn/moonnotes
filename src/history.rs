@@ -383,7 +383,8 @@ impl Workspace {
         }
     }
 
-    fn is_table(&self, id: &str) -> bool { self.entries.iter().any(|e| e.id == id && e.meta.kind == crate::store::DocKind::Table) }
+    /// A file the app doesn't keep as text: a 数据库, a drawing.
+    fn is_table(&self, id: &str) -> bool { self.entries.iter().any(|e| e.id == id && e.meta.kind.is_file()) }
 
     pub fn restore_selected(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((id, name)) = self.history.as_ref().and_then(|h| h.selected.clone().map(|n| (h.id.clone(), n))) else { return };
@@ -407,7 +408,7 @@ impl Workspace {
         // a 数据库 writes as it is edited: nothing of the present may be pending when its file is replaced
         let table = self.is_table(id);
         // a build without 数据库 leaves its file as it is
-        if table { if let Some(ed) = self.editor.clone() { ed.update(cx, |e, cx| e.commit_tables(cx)); } crate::table::flush_all(cx); }
+        if table { if let Some(ed) = self.editor.clone() { ed.update(cx, |e, cx| { e.commit_tables(cx); e.flush_drawing(cx); }); } crate::table::flush_all(cx); }
         let doc = match self.store.restore_version(id, name) {
             Ok(d) => d,
             Err(e) => return self.set_history_error(e.to_string(), cx),
@@ -429,7 +430,7 @@ impl Workspace {
         }
         if table && let Some(p) = self.store.file_path(id) { crate::table::reload(&p, cx); }
         if let Some(ed) = &self.editor {
-            ed.update(cx, |e, cx| { if e.table_file { e.reset_tables(); } e.receive_document(&Core::new(doc), cx) });
+            ed.update(cx, |e, cx| { if e.table_file { e.reset_tables(); } e.receive_document(&Core::new(doc), cx); e.drawing_changed(cx); });
         }
         self.unsaved = false;
         self.status = crate::app::SaveStatus::Saved;

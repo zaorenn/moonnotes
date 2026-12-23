@@ -1,0 +1,24 @@
+//! The drawing engine behind MoonNotes' 绘画 (`.ora`) documents, free of any window:
+//! a document is a tree of layers whose pixels are sparse tiles shared between
+//! undo steps ([`doc`], [`tile`]); brushes lay dabs into a stroke ([`brush`],
+//! [`stroke`]); [`compose`] puts the layers together with their blend modes
+//! ([`blend`]) and live effects ([`effects`]); [`view`] draws what a viewport
+//! shows, turned, mirrored and zoomed. [`studio`] is the open document: tools,
+//! undo and what has to be drawn again.
+
+pub mod blend;
+pub mod brush;
+pub mod compose;
+pub mod doc;
+pub mod effects;
+pub mod geom;
+pub mod noise;
+pub mod ora;
+pub mod select;
+pub mod shape;
+pub mod stroke;
+pub mod studio;
+pub mod three;
+pub mod tile;
+pub mod view;
+pub mod zip;

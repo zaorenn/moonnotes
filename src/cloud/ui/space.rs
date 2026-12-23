@@ -173,7 +173,7 @@ fn kind_of(path: &str) -> Kind {
         "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "svg" | "heic" | "avif" | "tif" | "tiff" => Kind::Picture,
         "xml" if !in_assets => Kind::Document,
         "md" | "markdown" | "mdown" | "mdx" if !in_assets => Kind::Markdown,
-        "excalidraw" if !in_assets => Kind::Board,
+        "excalidraw" | "ora" if !in_assets => Kind::Board,
         _ => Kind::File,
     }
 }

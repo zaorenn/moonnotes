@@ -73,7 +73,7 @@ pub fn stamp(name: &str) -> Option<u64> { name.split_once('-')?.0.parse().ok() }
 fn safe_name(name: &str) -> bool {
     !name.contains('/') && !name.contains('\\') && !name.contains("..")
         && stamp(name).is_some()
-        && (name.ends_with(".xml") || name.ends_with(".md") || name.ends_with(".sqlite"))
+        && (name.ends_with(".xml") || name.ends_with(".md") || name.ends_with(".sqlite") || name.ends_with(".ora"))
 }
 
 /// Where a snapshot is (a 数据表's is opened in place, read-only, to preview it).
@@ -141,7 +141,7 @@ pub fn snapshot_bytes(quiet_dir: &Path, id: &str, ext: &str, previous: &[u8], ms
 /// `snapshot_bytes` leaving the library's budget to the caller (`fit_budget` once
 /// after many, as a move that rewrites the links in hundreds of pages does).
 pub fn snapshot_unbudgeted(quiet_dir: &Path, id: &str, ext: &str, previous: &[u8], mut ms: u64, limit: u32, force: bool) -> Result<()> {
-    if previous.is_empty() || !matches!(ext, "xml" | "md" | "sqlite") { return Ok(()) }
+    if previous.is_empty() || !matches!(ext, "xml" | "md" | "sqlite" | "ora") { return Ok(()) }
     let mut versions = list(quiet_dir, id, false);
     if let Some(last) = versions.first() {
         // The same text never adds a snapshot, forced or not: 保存当前版本

@@ -797,6 +797,7 @@ fn kind_class(e: &Entry) -> u8 {
         DocKind::Doc => if e.meta.markdown { 2 } else { 1 },
         DocKind::Board => 3,
         DocKind::Table => 4,
+        DocKind::Drawing => 5,
     }
 }
 
@@ -1130,7 +1131,7 @@ impl Workspace {
         e.meta.modified.hash(&mut stamp);
         crate::settings::feishu().hash(&mut stamp);
         // a 数据库's rows live in its file, saved apart from the index: its time is the card's too
-        let file_time = (e.meta.kind == crate::store::DocKind::Table).then(|| self.store.file_path(&e.id).and_then(|p| modified(&p))).flatten();
+        let file_time = e.meta.kind.is_file().then(|| self.store.file_path(&e.id).and_then(|p| modified(&p))).flatten();
         file_time.hash(&mut stamp);
         // and a page's embedded tables: a row changed there redraws the card
         let cached_tables = self.folder_page.thumbs.borrow().get(&e.id).map(|(_, t, _)| tables_time(&t.tables)).unwrap_or(0);

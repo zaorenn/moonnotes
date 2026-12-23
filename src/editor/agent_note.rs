@@ -27,7 +27,7 @@ impl Editor {
 
     /// 问 Codex from a 数据表 block (`block`) or a table file: the selection, quoted with where it is.
     pub(super) fn ask_table(&mut self, block: crate::model::BlockId, p: panel::TablePick, cx: &mut Context<Self>) {
-        let at = if self.table_file { None } else { fdl_core::block_ref::pin_of(&self.core.doc, block) };
+        let at = if self.table_file || self.drawing_file.is_some() { None } else { fdl_core::block_ref::pin_of(&self.core.doc, block) };
         let me = cx.entity();
         panel::with_doc(me.clone(), cx, move |doc, cx| {
             let ok = panel::draft(&panel::table_blocks(&doc, at.as_deref(), &p));

@@ -176,10 +176,15 @@ pub enum DocKind {
     /// 数据表: a `.sqlite` file (`table::sqlite`). Read and written by the
     /// table itself; the store only knows it as a page holding one 数据表 block.
     Table,
+    /// A drawing: an `.ora` file (OpenRaster, which Krita and GIMP open too). Read and written
+    /// by the studio itself (`crates/draw`); here a page holding the picture of it.
+    Drawing,
 }
 
 impl DocKind {
     pub fn is_doc(&self) -> bool { *self == DocKind::Doc }
+    /// Not text: a file its own view reads and writes, only shown and named by the store.
+    pub fn is_file(self) -> bool { matches!(self, DocKind::Table | DocKind::Drawing) }
 
     /// The file extension (a document's is `md` when it is Markdown).
     pub fn ext(self, markdown: bool) -> &'static str {
@@ -187,6 +192,7 @@ impl DocKind {
             DocKind::Doc => if markdown { "md" } else { "xml" },
             DocKind::Board => "excalidraw",
             DocKind::Table => "sqlite",
+            DocKind::Drawing => "ora",
         }
     }
 
@@ -201,6 +207,16 @@ pub fn read_only_name(name: &str) -> bool { crate::html_page::is_html_name(name)
 
 /// A 数据表 file, by its name.
 fn table_file(p: &Path) -> bool { p.file_name().and_then(|n| n.to_str()).and_then(DocKind::of_name).is_some_and(|k| k.0 == DocKind::Table) }
+
+/// A file that is not text, by its name (`DocKind::is_file`).
+fn kept_file(p: &Path) -> bool { p.file_name().and_then(|n| n.to_str()).and_then(DocKind::of_name).is_some_and(|k| k.0.is_file()) }
+
+/// The page the store hands out for a file it doesn't read: a 数据表's block, a drawing's picture.
+fn page_of_file(kind: DocKind, title: &str, rel: &str) -> Document {
+    if kind == DocKind::Table { return crate::table::file_doc(title, rel) }
+    let picture = crate::model::BlockKind::Image { src_kind: "path".into(), src: rel.into(), width: None, height: None, caption: None, crop: None, share: None };
+    Document { title: crate::model::RichText::plain(title), blocks: vec![crate::model::Block::new(picture, crate::model::RichText::default())], ..Default::default() }
+}
 
 fn catalogue_closed_default() -> bool { true }
 
@@ -909,6 +925,9 @@ fn replace(tmp: &Path, path: &Path) -> std::io::Result<()> {
 /// Write `bytes` to `path` through a temporary file, so a crash leaves
 /// either the old or the new contents.
 pub(crate) fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> Result<()> { write_atomic_then(path, bytes, true) }
+
+/// The same for a file the app packs itself (an `.ora` drawing being drawn on).
+pub fn write_whole(path: &std::path::Path, bytes: &[u8]) -> Result<()> { write_atomic(path, bytes) }
 
 /// How far a file is pushed to the disk before it replaces the old one.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -2644,7 +2663,7 @@ impl Store {
     /// `text` (a file's contents) as a document.
     fn parse_doc(&self, id: &str, text: &str) -> Result<Document> {
         if self.kind(id) == DocKind::Board { return crate::whiteboard::parse_file(text, &self.markdown_title(id)); }
-        if self.kind(id) == DocKind::Table { return Ok(crate::table::file_doc(&self.markdown_title(id), &self.index[id].rel)); }
+        if self.kind(id).is_file() { return Ok(page_of_file(self.kind(id), &self.markdown_title(id), &self.index[id].rel)); }
         // an Obsidian Base: a table of its folder's pages, as its views say (the editor reads them)
         if self.index.get(id).is_some_and(Meta::obsidian_base) { return Ok(crate::table::file_doc(&self.markdown_title(id), &self.index[id].rel)); }
         if self.is_html(id) {
@@ -2698,7 +2717,7 @@ impl Store {
     /// (`MarkdownLoad::run`) and finish with `finish_markdown_load`. None for anything else, which
     /// `load_for_edit` reads as before, its errors included.
     pub fn markdown_load(&self, id: &str) -> Option<MarkdownLoad> {
-        if !self.index.contains_key(id) || !self.is_markdown(id) || matches!(self.kind(id), DocKind::Board | DocKind::Table) { return None }
+        if !self.index.contains_key(id) || !self.is_markdown(id) || matches!(self.kind(id), DocKind::Board | DocKind::Table | DocKind::Drawing) { return None }
         let path = self.path(id);
         if crate::vfs::is_dataless(&path) || crate::vfs::metadata(&path).ok()?.len() < OFF_THREAD_BYTES { return None }
         Some(MarkdownLoad { title: self.markdown_title(id), base: self.base(id), path })
@@ -2780,7 +2799,7 @@ impl Store {
     /// it: (source, path relative to its folder).
     fn serialize_with_copies(&self, id: &str, doc: &Document, disk: Option<&str>) -> (String, Vec<(PathBuf, String)>) {
         if self.kind(id) == DocKind::Board { return (crate::whiteboard::write_file(doc), vec![]); }
-        if self.kind(id) == DocKind::Table { return (String::new(), vec![]); }
+        if self.kind(id).is_file() { return (String::new(), vec![]); }
         if !self.is_markdown(id) {
             let mut portable = self.portable_sources(id, doc);
             let mut refresh_tables = false;
@@ -3048,8 +3067,9 @@ impl Store {
                     DOC_READS.with(|n| n.set(n.get() + 1));
                     // a 数据表 is not text: its words come from the file's cells
                     let table = table_file(&p);
-                    let Ok(text) = (if table { Ok(String::new()) } else { crate::vfs::read_to_string(&p) }) else { continue };
-                    let doc = if table { Document::default() } else { self.parse_doc(&id, &text).unwrap_or_default() };
+                    let whole = kept_file(&p);
+                    let Ok(text) = (if whole { Ok(String::new()) } else { crate::vfs::read_to_string(&p) }) else { continue };
+                    let doc = if whole { Document::default() } else { self.parse_doc(&id, &text).unwrap_or_default() };
                     let body = if table { crate::table::block_text(&self.top_dir, &crate::table::TableRef::new(p.strip_prefix(&self.top_dir).map(|r| r.to_string_lossy().into_owned()).unwrap_or_default())) } else { doc.plain_text() };
                     let parsed = Parsed { title: doc.title.text.clone(), icon: doc.icon.clone(), body: body.into(), props: doc.props.clone().map(Into::into), reminders: doc.reminders(), links: if table { self.table_links(&p) } else { doc.doc_links() }, files: self.file_refs(&id, &doc), comments: doc.comments.len(), tags: doc.tags(), aliases: doc.aliases() };
                     if let Some((t, len)) = stamp { self.parsed.insert(id.clone(), (t, len, parsed.clone())); }
@@ -3580,8 +3600,9 @@ impl Store {
                     DOC_READS.with(|n| n.set(n.get() + 1));
                     // a 数据表 is not text: its words come from the file's cells
                     let table = table_file(&p);
-                    let Ok(text) = (if table { Ok(String::new()) } else { crate::vfs::read_to_string(&p) }) else { continue };
-                    let doc = if table { Document::default() } else { self.parse_doc(&id, &text).unwrap_or_default() };
+                    let whole = kept_file(&p);
+                    let Ok(text) = (if whole { Ok(String::new()) } else { crate::vfs::read_to_string(&p) }) else { continue };
+                    let doc = if whole { Document::default() } else { self.parse_doc(&id, &text).unwrap_or_default() };
                     let body = if table { crate::table::block_text(&self.top_dir, &crate::table::TableRef::new(p.strip_prefix(&self.top_dir).map(|r| r.to_string_lossy().into_owned()).unwrap_or_default())) } else { doc.plain_text() };
                     let parsed = Parsed { title: doc.title.text.clone(), icon: doc.icon.clone(), body: body.into(), props: doc.props.clone().map(Into::into), reminders: doc.reminders(), links: if table { self.table_links(&p) } else { doc.doc_links() }, files: self.file_refs(&id, &doc), comments: doc.comments.len(), tags: doc.tags(), aliases: doc.aliases() };
                     if let Some((t, len)) = stamp { self.parsed.insert(id.clone(), (t, len, parsed.clone())); reparsed = true; }
@@ -3744,7 +3765,7 @@ impl Store {
     fn read_doc_text(&self, id: &str) -> Result<String> {
         let p = self.path(id);
         // a 数据表 is not text: the table reads its own file
-        if self.kind(id) == DocKind::Table { anyhow::ensure!(p.fs_exists(), "数据库文件已不在原处，可能已被移动或删除"); return Ok(String::new()); }
+        if self.kind(id).is_file() { anyhow::ensure!(p.fs_exists(), "{}文件已不在原处，可能已被移动或删除", if self.kind(id) == DocKind::Table { "数据库" } else { "绘画" }); return Ok(String::new()); }
         anyhow::ensure!(!crate::vfs::is_dataless(&p), NOT_DOWNLOADED);
         match crate::vfs::read_to_string(&p) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound && layout::placeholder(&p).is_some_and(|ph| ph.fs_exists()) => {
@@ -3782,7 +3803,7 @@ impl Store {
     /// the baseline: the caller keeps what it shows and tries again later.
     pub fn refresh_external(&self, id: &str) -> Result<Option<Document>> {
         let kind = self.kind(id);
-        if kind == DocKind::Table { return Ok(None) }
+        if kind.is_file() { return Ok(None) }
         let disk = self.read_doc_text(id)?;
         if self.loaded.borrow().get(id).is_none_or(|base| base == &disk) { return Ok(None) }
         // An empty `.excalidraw` reads as an empty board: here it is a writer between truncating and writing.
@@ -3827,7 +3848,7 @@ impl Store {
 
     pub(crate) fn keep_version(&self, id: &str, previous: &str, force: bool, budget: bool) {
         // As a save keeps them: not a 本机文件's, a 数据表 its own way.
-        if self.index.get(id).is_none_or(Meta::local) || self.kind(id) == DocKind::Table || self.is_read_only_file(id) { return }
+        if self.index.get(id).is_none_or(Meta::local) || self.kind(id).is_file() || self.is_read_only_file(id) { return }
         let s = self.settings();
         if !s.keeps_history() { return }
         let ext = if self.is_markdown(id) { "md" } else { "xml" };
@@ -4009,7 +4030,7 @@ impl Store {
 
     fn write_doc(&mut self, id: &str, doc: &Document) -> Result<Meta> {
         // A 数据表 writes its own file as it is edited; saving its page only follows the title.
-        if self.kind(id) == DocKind::Table {
+        if self.kind(id).is_file() {
             let title = doc.title.text.trim().to_string();
             if !title.is_empty() && title != self.markdown_title(id) && let Err(e) = self.follow_title(id, &title, true) { self.warnings.push(format!("未能按标题重命名文件：{e}")); }
             let t = now();
@@ -4195,15 +4216,43 @@ impl Store {
         Ok(id)
     }
 
-    /// 创建副本 of a 数据表 (`duplicate`): its file copied under `title` into folder `parent`.
-    pub(super) fn copy_table_in(&mut self, src: &str, title: &str, parent: Option<&str>) -> Result<String> {
-        anyhow::ensure!(!self.flat && self.kind(src) == DocKind::Table, "不是数据库");
+    /// A new drawing in folder `parent`: an `.ora` file named `title`, holding `bytes`.
+    pub fn create_drawing_in(&mut self, title: &str, bytes: &[u8], parent: Option<&str>) -> Result<String> {
+        anyhow::ensure!(!self.flat, "旧格式的文档库不能新建绘画");
         let id = uuid::Uuid::new_v4().to_string();
         let lock = self.begin_write()?;
         self.validate_folder(None, parent)?;
         let t = now();
         let dir = self.folder_rel(parent);
-        let rel = join_rel(&dir, &self.free_name(&dir, &file_name_for(title), Some(DocKind::Table.ext(false)), None));
+        let rel = join_rel(&dir, &self.free_name(&dir, &file_name_for(title), Some(DocKind::Drawing.ext(false)), None));
+        self.index.insert(id.clone(), Meta { created: t, modified: t, opened: t, rel, ..Default::default() });
+        derive_tree(&mut self.index);
+        if let Err(e) = self.write_file(&self.path(&id), bytes).and_then(|_| self.save_index()) { self.index.remove(&id); return Err(e); }
+        self.record_file_change(&id, None);
+        drop(lock);
+        self.place_new(&id, parent)?;
+        Ok(id)
+    }
+
+    /// The studio wrote drawing `id`'s file itself: its row's time follows.
+    pub fn drawing_saved(&mut self, id: &str) -> Result<Option<Meta>> {
+        let t = now();
+        let Some(m) = self.index.get_mut(id).filter(|m| m.kind == DocKind::Drawing) else { return Ok(None) };
+        m.modified = t;
+        let m = m.clone();
+        self.save_index()?;
+        Ok(Some(m))
+    }
+
+    /// 创建副本 of a 数据表 (`duplicate`): its file copied under `title` into folder `parent`.
+    pub(super) fn copy_table_in(&mut self, src: &str, title: &str, parent: Option<&str>) -> Result<String> {
+        anyhow::ensure!(!self.flat && self.kind(src).is_file(), "不是数据库");
+        let id = uuid::Uuid::new_v4().to_string();
+        let lock = self.begin_write()?;
+        self.validate_folder(None, parent)?;
+        let t = now();
+        let dir = self.folder_rel(parent);
+        let rel = join_rel(&dir, &self.free_name(&dir, &file_name_for(title), Some(self.kind(src).ext(false)), None));
         let from = self.path(src);
         self.index.insert(id.clone(), Meta { created: t, modified: t, opened: t, rel, ..Default::default() });
         derive_tree(&mut self.index);
@@ -4216,14 +4265,14 @@ impl Store {
 
     /// 另存副本 of a 数据表's version: the snapshot's file as a new 数据表 named `title`, beside the original.
     pub fn copy_table_version(&mut self, src: &str, name: &str, title: &str) -> Result<String> {
-        anyhow::ensure!(!self.flat && self.kind(src) == DocKind::Table, "不是数据库");
+        anyhow::ensure!(!self.flat && self.kind(src).is_file(), "不是数据库");
         let bytes = crate::versions::read_bytes(&self.history_base(), src, name, false)?;
         let parent = self.index.get(src).and_then(|m| m.parent.clone());
         let id = uuid::Uuid::new_v4().to_string();
         let lock = self.begin_write()?;
         let t = now();
         let dir = self.folder_rel(parent.as_deref());
-        let rel = join_rel(&dir, &self.free_name(&dir, &file_name_for(title), Some(DocKind::Table.ext(false)), None));
+        let rel = join_rel(&dir, &self.free_name(&dir, &file_name_for(title), Some(self.kind(src).ext(false)), None));
         self.index.insert(id.clone(), Meta { created: t, modified: t, opened: t, rel, ..Default::default() });
         derive_tree(&mut self.index);
         if let Err(e) = write_atomic(&self.path(&id), &bytes).and_then(|_| self.save_index()) { self.index.remove(&id); return Err(e); }
@@ -4899,11 +4948,11 @@ impl Store {
     /// Parse a snapshot into a document, for 另存副本. A 数据表's is its page
     /// showing the snapshot file itself (which opens read-only, being history).
     pub fn version_document(&self, id: &str, name: &str) -> Result<Document> {
-        if self.kind(id) == DocKind::Table {
+        if self.kind(id).is_file() {
             let p = self.version_file(id, name)?;
             anyhow::ensure!(p.fs_exists(), "历史版本已不存在");
             let rel = crate::paths::portable_in(&p, &self.top_dir).unwrap_or_default();
-            return Ok(crate::table::file_doc(&self.markdown_title(id), &rel));
+            return Ok(page_of_file(self.kind(id), &self.markdown_title(id), &rel));
         }
         let text = self.version_text(id, name)?;
         self.parse_version(id, name, &text)
@@ -4924,8 +4973,8 @@ impl Store {
     /// the same file as the newest version still adds nothing).
     pub fn snapshot_table(&self, id: &str, force: bool) -> Result<bool> {
         if !self.settings().keeps_history() { return Ok(false) }
-        anyhow::ensure!(crate::table::sqlite::available(), "数据表 isn't available here");
-        anyhow::ensure!(self.kind(id) == DocKind::Table, "不是数据库");
+        anyhow::ensure!(self.kind(id) != DocKind::Table || crate::table::sqlite::available(), "数据表 isn't available here");
+        anyhow::ensure!(self.kind(id).is_file(), "不是数据库");
         // SQLite writes its file itself, past `vfs`: the object store is told here.
         if self.recording() {
             let o = self.objects().context("本机历史版本已关闭")?;
@@ -4940,7 +4989,7 @@ impl Store {
         if let Some(newest) = &before && self.tables_kept.borrow().get(id).is_some_and(|(seen, name)| name == newest && meta::still(&path, &Some(seen.clone()))) { return Ok(false) }
         let seen = meta::seen_now(&path);
         let bytes = crate::vfs::read(&path)?;
-        crate::versions::snapshot_bytes(&self.history_base(), id, "sqlite", &bytes, crate::time::now_ms(), self.settings().history_limit(), force)?;
+        crate::versions::snapshot_bytes(&self.history_base(), id, self.kind(id).ext(false), &bytes, crate::time::now_ms(), self.settings().history_limit(), force)?;
         let after = self.versions(id).first().map(|v| v.name.clone());
         // Forced, the newest version is now the file as read: the same or just made from it.
         if force && let (Some(seen), Some(name)) = (seen, &after) { self.tables_kept.borrow_mut().insert(id.to_string(), (seen, name.clone())); }
@@ -4949,6 +4998,8 @@ impl Store {
 
     /// The text a version's changes are counted on: a 数据表's rows as lines.
     fn version_body(&self, id: &str, name: Option<&str>) -> Result<String> {
+        // a drawing has no lines to count
+        if self.kind(id) == DocKind::Drawing { return Ok(String::new()) }
         if self.kind(id) == DocKind::Table {
             let p = match name { Some(n) => self.version_file(id, n)?, None => self.path(id) };
             return Ok(crate::table::diff_text(&p));
@@ -4982,11 +5033,11 @@ impl Store {
     /// snapshot first, then the chosen version is parsed for `save` to write.
     pub fn restore_version(&self, id: &str, name: &str) -> Result<Document> {
         // a 数据表: its file now kept as a version, then the version's file put in its place
-        if self.kind(id) == DocKind::Table {
+        if self.kind(id).is_file() {
             let bytes = self.version_bytes(id, name)?;
             let _ = self.snapshot_table(id, true);
             write_atomic(&self.path(id), &bytes)?;
-            return Ok(crate::table::file_doc(&self.markdown_title(id), &self.index[id].rel));
+            return Ok(page_of_file(self.kind(id), &self.markdown_title(id), &self.index[id].rel));
         }
         let text = self.version_text(id, name)?;
         let s = self.settings();
@@ -5005,7 +5056,7 @@ impl Store {
     /// written — the caller can say so instead of silently doing nothing.
     pub fn save_version_now(&self, id: &str) -> Result<bool> {
         if !self.settings().keeps_history() { anyhow::bail!("本机历史版本已关闭（设置 › 通用 › 版本历史）") }
-        if self.kind(id) == DocKind::Table { return self.snapshot_table(id, true); }
+        if self.kind(id).is_file() { return self.snapshot_table(id, true); }
         anyhow::ensure!(!self.is_read_only_file(id), "这个文件只能阅读，没有历史版本");
         if self.recording() { return Ok(self.commit_now(id)?.is_some()) }
         let text = crate::vfs::read_to_string(self.path(id))?;

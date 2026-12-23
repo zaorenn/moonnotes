@@ -395,6 +395,21 @@ pub fn frame_drawn(window: &mut Window, cx: &mut App) {
     }
 }
 
+/// `path`'s picture changed in its file (a drawing drawn on): it is decoded again where it is shown.
+pub fn redrawn(path: &Path, cx: &mut App) {
+    let Some(e) = PICTURES.with(|p| p.get().cloned()) else { return };
+    let map = e.read(cx).0.clone();
+    let mut map = map.borrow_mut();
+    let keys: Vec<Resource> = map.iter().filter(|(_, s)| s.path.as_deref() == Some(path)).map(|(r, _)| r.clone()).collect();
+    for r in keys { if let Some(Slot { image: Some(Ok(im)), .. }) = map.remove(&r) { cx.defer(move |cx| cx.drop_image(im, None)); } }
+}
+
+/// The picture in the file at `path`: the file itself, or how a drawing (`.ora`) looks with its layers together.
+fn picture_bytes(path: &Path) -> std::io::Result<Vec<u8>> {
+    let b = fdl_core::vfs::read(path)?;
+    if b.starts_with(b"PK") && path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ora")) { moon_draw::ora::merged(&b) } else { Ok(b) }
+}
+
 /// devtools: take every hollow picture out of this window's atlas and draw a
 /// frame, as a rebuilt atlas (Windows device loss) would. Returns how many.
 #[cfg(feature = "devtools")]
@@ -599,6 +614,7 @@ pub(crate) fn turns(o: image::metadata::Orientation) -> bool {
 /// `path`'s size as shown, its EXIF orientation applied (a header and the Exif segment read, not
 /// the pixels).
 pub(crate) fn shown_dims(path: &Path) -> Option<(u32, u32)> {
+    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("ora")) { return image::ImageReader::new(std::io::Cursor::new(picture_bytes(path).ok()?)).with_guessed_format().ok()?.into_dimensions().ok() }
     let f = fdl_core::vfs::File::open(path).ok()?;
     let (w, h) = image::ImageReader::new(std::io::BufReader::new(f)).with_guessed_format().ok()?.into_dimensions().ok()?;
     let mut head = vec![];
@@ -608,7 +624,7 @@ pub(crate) fn shown_dims(path: &Path) -> Option<(u32, u32)> {
 
 /// `path` decoded whole and turned as its EXIF says.
 pub(crate) fn decode_shown(path: &Path) -> Option<image::DynamicImage> {
-    let bytes = fdl_core::vfs::read(path).ok()?;
+    let bytes = picture_bytes(path).ok()?;
     let mut im = image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format().ok()?.decode().ok()?;
     im.apply_orientation(orientation_of(&bytes));
     Some(im)
@@ -621,7 +637,7 @@ fn shrunk(path: &Path, cap: u32) -> Result<(image::DynamicImage, u32, u32), Imag
     let (im, w, h) = match if cap > 0 { decode_png(path, cap) } else { None } {
         Some(p) => p,
         None => {
-            let bytes = fdl_core::vfs::read(path)?;
+            let bytes = picture_bytes(path)?;
             // a board's SVG picture (from excalidraw.com): drawn at its own size, or shrunk to `cap`
             if is_svg(&bytes) { return svg_pixels(&bytes, cap).ok_or(ImageCacheError::Other(Arc::new(anyhow::anyhow!("svg")))); }
             let format = image::guess_format(&bytes)?;

@@ -254,6 +254,8 @@ impl BoardView {
     /// `kept`: what this board left when it last closed; its history comes
     /// back when the board is still as it left it.
     pub fn new(board: Arc<Board>, kept: Option<Kept>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        // a pen's strokes have its pressure (`tools::freedraw`)
+        crate::studio::pen::watch(window);
         let mut app = AppState::default();
         app.apply_exported(&board.app);
         prefs::load(&mut app);

@@ -15,6 +15,7 @@ mod render;
 #[cfg(any(target_os = "macos", target_os = "linux", windows))]
 mod window_control;
 mod board;
+mod studio;
 #[cfg(unix)]
 #[global_allocator]
 static ALLOC: big_alloc::Alloc = big_alloc::Alloc;
@@ -317,6 +318,7 @@ pub(crate) fn init_app(cx: &mut App) {
     // binding wins a tie): on a board ⌘[ ⌘] are its layers, not 后退 / 前进, ⌘↑ a flowchart node,
     // not 上层文件夹, ⌘+ ⌘− ⌘0 its zoom, and off the Mac Alt+arrows walk its nodes, not the history
     board::bind_keys(cx);
+    studio::bind_keys(cx);
     board::bind_late_keys(cx);
     regions::bind_keys(cx);
     settings::load();

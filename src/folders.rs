@@ -6,7 +6,7 @@ use gpui::{prelude::FluentBuilder, *};
 
 /// What a 新建 row makes.
 #[derive(Clone, Copy)]
-enum Make { Doc, Markdown, Table, Board, Folder }
+enum Make { Doc, Markdown, Table, Board, Drawing, Folder }
 
 /// The 新建 menu's submenus: 从模板新建, 导入.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -97,6 +97,28 @@ impl Workspace {
             Err(e) => self.status = crate::app::SaveStatus::Failed(crate::localized_format!("新建失败：{}", "Could not create document: {}", crate::settings::diagnostic(&e.to_string()))),
         }
         self.remember_files(file_before, tr("新建画板", "New board"));
+        cx.notify();
+    }
+
+    /// 新建 › 绘画: a standalone `.ora` file in `parent`, opened at once in the studio.
+    pub(crate) fn create_drawing(&mut self, parent: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        self.create_menu = None;
+        let p = parent.clone();
+        if !self.save_before(cx, move |w, window, cx| w.create_drawing(p.clone(), window, cx)) { return; }
+        let file_before = self.store.track_file_changes();
+        match crate::studio::blank().and_then(|b| self.store.create_drawing_in(tr("未命名绘画", "Untitled drawing"), &b, parent.as_deref())) {
+            Ok(id) => {
+                self.search_open = false;
+                self.doc_info = None;
+                self.entries.set(self.store.list());
+                self.sort();
+                self.reveal_in_tree(&id);
+                self.search.update(cx, |s, cx| s.set_text("", cx));
+                self.open(&id, window, cx);
+            }
+            Err(e) => self.status = crate::app::SaveStatus::Failed(crate::localized_format!("新建失败：{}", "Could not create document: {}", crate::settings::diagnostic(&e.to_string()))),
+        }
+        self.remember_files(file_before, tr("新建绘画", "New drawing"));
         cx.notify();
     }
 
@@ -338,6 +360,7 @@ impl Workspace {
             // 数据库 above 画板 (the maintainer, 2026-11-25: the more finished of the two first).
             ("create-table", "datatable", crate::settings::text("数据库"), Make::Table),
             ("create-board", "board", crate::settings::text("画板"), Make::Board),
+            ("create-drawing", "drawing", tr("绘画", "Drawing"), Make::Drawing),
             ("create-folder", "folder", tr("文件夹", "Folder"), Make::Folder),
         ]
     }
@@ -350,6 +373,7 @@ impl Workspace {
             Make::Markdown => self.create_doc(true, parent, window, cx),
             Make::Table => self.create_table(parent, window, cx),
             Make::Board => self.create_board(parent, window, cx),
+            Make::Drawing => self.create_drawing(parent, window, cx),
             Make::Folder => self.new_folder(parent, window, cx),
         }
     }

@@ -2,6 +2,7 @@ mod agent_note;
 pub mod bidi;
 mod board;
 mod datatable;
+mod drawing;
 mod button;
 mod caption;
 pub mod caret_glide;

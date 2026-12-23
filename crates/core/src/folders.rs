@@ -130,7 +130,7 @@ impl Store {
     fn copy_into(&mut self, id: &str, title: Option<&str>, parent: Option<&str>, copies: &mut Vec<(String, String)>, template: Option<(u64, bool)>) -> Result<String> {
         let m = self.index.get(id).cloned().ok_or_else(|| anyhow::anyhow!("文档或文件夹不存在"))?;
         // a template's folder or 数据库 is named as its name fills; a page as its title does
-        let filled = template.filter(|_| title.is_none() && (m.folder.is_some() || m.kind == DocKind::Table)).map(|(now, zh)| {
+        let filled = template.filter(|_| title.is_none() && (m.folder.is_some() || m.kind.is_file())).map(|(now, zh)| {
             crate::template::fill_name(m.folder.as_deref().unwrap_or_else(|| stem_of(base_name(&m.rel))), now, zh)
         });
         let title = title.or(filled.as_deref());
@@ -144,7 +144,7 @@ impl Store {
             for k in kids { self.copy_into(&k, (note.as_deref() == Some(&k)).then_some(title), Some(&new), copies, template)?; }
             return Ok(new);
         }
-        if m.kind == DocKind::Table && crate::table::sqlite::available() {
+        if m.kind == DocKind::Drawing || (m.kind == DocKind::Table && crate::table::sqlite::available()) {
             let own = title.map_or_else(|| stem_of(base_name(&m.rel)).to_string(), str::to_string);
             let new = self.copy_table_in(id, &own, parent)?;
             copies.push((id.to_string(), new.clone()));

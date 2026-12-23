@@ -11,7 +11,7 @@ use crate::store::DocKind;
 use std::path::Path;
 
 /// The files a folder lists, by extension in any case: their kind, and whether Markdown.
-pub const LIBRARY_FILES: [(&str, DocKind, bool); 10] = [
+pub const LIBRARY_FILES: [(&str, DocKind, bool); 11] = [
     ("xml", DocKind::Doc, false),
     ("md", DocKind::Doc, true), ("markdown", DocKind::Doc, true), ("mdown", DocKind::Doc, true),
     // MDX (Mintlify, Docusaurus, Nextra docs): Markdown whose JSX and `import` lines are kept as they are.
@@ -22,6 +22,8 @@ pub const LIBRARY_FILES: [(&str, DocKind, bool); 10] = [
     ("base", DocKind::Doc, false),
     ("excalidraw", DocKind::Board, false),
     ("sqlite", DocKind::Table, false),
+    // A drawing: OpenRaster, as Krita and GIMP write it (`crates/draw`).
+    ("ora", DocKind::Drawing, false),
 ];
 
 /// Attachments a document shows in place: pictures, and a PDF's first page in 预览视图

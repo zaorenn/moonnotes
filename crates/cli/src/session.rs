@@ -112,7 +112,7 @@ pub(crate) fn date(secs: u64) -> String { let (y, m, d, h, mi) = fdl_core::time:
 
 pub(crate) fn kind_of(e: &Entry) -> &'static str {
     if e.meta.folder.is_some() { return "folder"; }
-    match e.meta.kind { DocKind::Doc if e.meta.markdown => "md", DocKind::Doc => "doc", DocKind::Board => "board", DocKind::Table => "table" }
+    match e.meta.kind { DocKind::Doc if e.meta.markdown => "md", DocKind::Doc => "doc", DocKind::Board => "board", DocKind::Table => "table", DocKind::Drawing => "drawing" }
 }
 
 /// `s` with Windows' backslashes as `/`, which library paths use; elsewhere as it is.
@@ -1370,7 +1370,7 @@ impl Session {
                         VersionOp::Delete(name) => { store.delete_version(&id, &name).map_err(io)?; report.push(json!({ "path": path, "action": "version deleted", "to": name })); }
                         VersionOp::Copy(name, title) => {
                             // 另存副本: a 数据库's snapshot beside it; a document's at its top-level folder's top, as the app does.
-                            let made = if store.kind(&id) == DocKind::Table { store.copy_table_version(&id, &name, &title).map_err(io)? } else {
+                            let made = if store.kind(&id).is_file() { store.copy_table_version(&id, &name, &title).map_err(io)? } else {
                                 let mut doc = store.version_document(&id, &name).map_err(io)?;
                                 doc.title = RichText::plain(&title);
                                 if store.is_markdown(&id) { store.create_markdown_in(&doc, "", None) } else { store.create_from_in(&doc, None) }.map_err(io)?

@@ -305,7 +305,7 @@ impl Workspace {
     pub fn find_in_doc(&mut self, replace: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.close_doc_menu(cx);
         // the document's text is hidden under an open board
-        if self.editor.as_ref().is_some_and(|e| e.read(cx).board_open()) { return; }
+        if self.editor.as_ref().is_some_and(|e| { let e = e.read(cx); e.board_open() || e.drawing_file.is_some() }) { return; }
         if let Some(ed) = &self.editor {
             ed.update(cx, |e, cx| e.open_find(replace, window, cx));
         }
@@ -321,7 +321,7 @@ impl Workspace {
         let width = entry.and_then(|e| e.meta.width).unwrap_or_else(crate::settings::page_width);
         let refs_shown = !entry.is_some_and(|e| e.meta.refs_hidden);
         // which list the 「…」 shows (`items`)
-        let page = self.editor.as_ref().map_or(Page::Doc, |e| { let e = e.read(cx); if e.table_file { Page::Table } else if e.board_file { Page::BoardFile } else if e.board_open() { Page::Board } else { Page::Doc } });
+        let page = self.editor.as_ref().map_or(Page::Doc, |e| { let e = e.read(cx); if e.table_file || e.drawing_file.is_some() { Page::Table } else if e.board_file { Page::BoardFile } else if e.board_open() { Page::Board } else { Page::Doc } });
         let reading = self.reading();
         if crate::theme::compact(f32::from(window.viewport_size().width)) {
             return vec![self.render_doc_sheet(&id, (pinned, refs_shown, reading), (page != Page::Doc, matches!(page, Page::BoardFile | Page::Table)), window, cx)];

@@ -190,7 +190,7 @@ mod tests {
         let mut pics = 0;
         for e in &docs {
             let path = s.file_path(&e.id).unwrap();
-            let text = if e.meta.kind == crate::store::DocKind::Table { String::new() } else { crate::vfs::read_to_string(&path).unwrap() };
+            let text = if e.meta.kind.is_file() { String::new() } else { crate::vfs::read_to_string(&path).unwrap() };
             // Every picture, attachment and cover it names, where it says.
             for part in text.split("\".assets/").skip(1) {
                 let end = part.find('"').unwrap();

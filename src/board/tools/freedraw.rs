@@ -5,8 +5,8 @@
 //! stroke by speed. A Force Touch trackpad does (GPUI's `MousePressureEvent`,
 //! macOS only): once it reports one the stroke records `pressures`, one per
 //! point, as upstream does with `event.pressure` (the points so far take the
-//! first; the force-click stage counts as full pressure). Pens and tablets
-//! report none through GPUI, and the pointer counts as a mouse, so the
+//! first; the force-click stage counts as full pressure). A pen on Windows gives
+//! its own (`crate::studio::pen`: GPUI passes none on). The pointer counts as a mouse, so the
 //! streamline stays `DEFAULT_STROKE_STREAMLINE`. The tool stays on after a stroke.
 
 use super::super::BoardView;
@@ -22,6 +22,7 @@ use std::collections::BTreeSet;
 pub struct FreeDrawGesture { pub id: String }
 
 pub fn down(me: &mut BoardView, p: [f64; 2], _: Mods, cx: &mut Context<BoardView>) {
+    pen(me);
     let frame = me.top_frame_at(p, &BTreeSet::new());
     let mut o = me.current_opts(ElementType::FreeDraw, p[0], p[1]);
     o.frame_id = frame;
@@ -36,6 +37,7 @@ pub fn down(me: &mut BoardView, p: [f64; 2], _: Mods, cx: &mut Context<BoardView
 }
 
 pub fn drag(me: &mut BoardView, g: FreeDrawGesture, p: [f64; 2], cx: &mut Context<BoardView>) -> Option<Gesture> {
+    pen(me);
     if let Some(e) = me.scene.get_element(&g.id) {
         let d = [p[0] - e.x, p[1] - e.y];
         if e.points().and_then(|q| q.last()) != Some(&d) {
@@ -63,6 +65,9 @@ pub fn up(me: &mut BoardView, g: FreeDrawGesture, p: [f64; 2], cx: &mut Context<
     me.commit(Some(CaptureUpdateAction::Immediately), cx);
 }
 
+/// How hard the pen that draws presses now, if a pen does.
+fn pen(me: &mut BoardView) { if let Some(p) = crate::studio::pen::pressure() { me.pressure = Some(p.clamp(0., 1.)); real(me, p.clamp(0., 1.)); } }
+
 /// A point, and its pressure unless simulated.
 fn push(e: &mut super::super::types::Element, d: [f64; 2], p: Option<f32>) {
     if let super::super::types::Kind::FreeDraw(f) = &mut e.kind {
@@ -79,7 +84,11 @@ pub fn pressure(me: &mut BoardView, ev: &gpui::MousePressureEvent) {
     // `clamp` keeps a NaN: a trackpad's odd reading is no reading
     let p = match ev.stage { PressureStage::Zero => None, PressureStage::Normal => ev.pressure.is_finite().then(|| ev.pressure.clamp(0., 1.)), PressureStage::Force => Some(1.) };
     me.pressure = p;
-    let (Some(p), Some(Gesture::FreeDraw(g))) = (p, &me.gesture) else { return };
+    if let Some(p) = p { real(me, p); }
+}
+/// The stroke being drawn has a real pressure from here on: what it has so far takes `p`.
+fn real(me: &mut BoardView, p: f32) {
+    let Some(Gesture::FreeDraw(g)) = &me.gesture else { return };
     let id = g.id.clone();
     me.scene.mutate_element(&id, false, |e| if let super::super::types::Kind::FreeDraw(f) = &mut e.kind && f.simulate_pressure {
         f.simulate_pressure = false;

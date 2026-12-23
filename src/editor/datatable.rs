@@ -289,6 +289,7 @@ impl Editor {
     pub fn holds_focus(&self, window: &Window, cx: &App) -> bool {
         self.focus.contains_focused(window, cx) || self.tables_focused(window, cx)
             || self.board_view().is_some_and(|b| b.read(cx).focus.contains_focused(window, cx))
+            || self.drawing_view().is_some_and(|d| d.read(cx).focus.contains_focused(window, cx))
     }
 
     /// The page is about to be replaced by another copy of itself (a version previewed, or back to

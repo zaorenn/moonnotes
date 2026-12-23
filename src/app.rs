@@ -1303,7 +1303,7 @@ impl Workspace {
         }
         // 版本历史 of a 数据库 (written as it is edited): the file as it is left and as it is
         // opened is kept as a version; a file unchanged since the newest version adds nothing
-        let table = |w: &Self, i: &str| w.entries.iter().any(|e| e.id == i && e.meta.kind == crate::store::DocKind::Table);
+        let table = |w: &Self, i: &str| w.entries.iter().any(|e| e.id == i && e.meta.kind.is_file());
         if let Some(cur) = self.current.clone() && table(self, &cur) { let _ = self.store.snapshot_table(&cur, true); }
         if table(self, id) { let _ = self.store.snapshot_table(id, true); }
         // Still only in iCloud (#406): reading it downloads it, which can take
@@ -1338,6 +1338,7 @@ impl Workspace {
         let modified = meta.as_ref().map_or_else(crate::time::now, |m| m.modified);
         let width = meta.as_ref().and_then(|m| m.width);
         let pinned = meta.as_ref().is_some_and(|m| !m.catalogue_closed);
+        let drawing_path = meta.as_ref().filter(|m| m.kind == crate::store::DocKind::Drawing).and_then(|_| self.store.file_path(id));
         let html_path = meta.as_ref().filter(|m| m.html()).and_then(|_| self.store.file_path(id));
         // 锁定 (lock_ui.rs): read-only whatever the mode, its board in view mode, its table taking no edits
         let locked = self.lock_of(id).is_some();
@@ -1350,12 +1351,13 @@ impl Workspace {
             e.doc_id = id.to_string();
             // an Obsidian `.base` is a table of its folder's pages, over the pane as a 数据表 file is
             e.table_file = meta.as_ref().is_some_and(|m| m.kind == crate::store::DocKind::Table || m.obsidian_base());
+            e.drawing_file = drawing_path;
             e.html_file = html_path;
             if let Some(m) = &meta {
                 e.created = m.created;
                 e.info = m.info;
                 if locked { e.set_locked(true, m.reading || m.html(), cx); }
-                else if !e.board_file && !e.table_file { e.set_read_only(m.reading || m.html(), cx); }
+                else if !e.whole_file() { e.set_read_only(m.reading || m.html(), cx); }
                 // a build without 数据库 shows a table file's page as a placeholder, not to be edited
             }
             e
@@ -1384,6 +1386,11 @@ impl Workspace {
             EditorEvent::Mode(reading) => this.set_mode(*reading, window, cx),
             EditorEvent::Unlock => if let Some(id) = this.current.clone() { if this.lock_of(&id) == Some(crate::store::LockedBy::Own) { this.set_locked(&id, false, window, cx) } else { this.refuse_locked(&id, cx); } },
             EditorEvent::Info(info) => this.set_info_row(*info),
+            EditorEvent::DrawingSaved => if let Some(id) = this.current.clone() && let Ok(Some(m)) = this.store.with(Some(&id), |s| s.drawing_saved(&id)) {
+                this.edit_rows_everywhere(cx, |rows| if let Some(e) = rows.iter_mut().find(|e| e.id == id) { e.meta.modified = m.modified; });
+                this.sort();
+                cx.notify();
+            },
             EditorEvent::Save => {
                 if !this.flush(cx) { this.confirm = Some(Confirm::SaveFailed); cx.notify(); }
             }
@@ -1992,7 +1999,11 @@ impl Workspace {
         if self.preview.is_some() || self.store.file_task_busy() || self.tree_writes_pending() || matches!(self.confirm, Some(Confirm::SaveFailed)) { return false }
         let Some(id) = self.current.clone() else { return true };
         if !self.unsaved { self.follow_moved_links(cx); }
-        if self.store.kind(&id) == crate::store::DocKind::Table { return true }
+        match self.store.kind(&id) {
+            crate::store::DocKind::Table => return true,
+            crate::store::DocKind::Drawing => { if let Some(ed) = self.editor.clone() { ed.update(cx, |e, cx| e.drawing_changed(cx)); } return true }
+            _ => {}
+        }
         if self.unsaved {
             self.flush_in_use(cx);
             return true
@@ -2070,7 +2081,7 @@ impl Workspace {
     /// the top bar shows the error.
     pub fn flush(&mut self, cx: &mut Context<Self>) -> bool {
         // 数据库 write their own files; a cell still being edited goes in first (leaving the page drops its view)
-        if let Some(ed) = self.editor.clone() { ed.update(cx, |e, cx| e.commit_tables(cx)); }
+        if let Some(ed) = self.editor.clone() { ed.update(cx, |e, cx| { e.commit_tables(cx); e.flush_drawing(cx); }); }
         self.flush_in_use(cx)
     }
 
@@ -2351,7 +2362,7 @@ impl Workspace {
         // crumb back to it, and the board is the page
         let board_block = self.editor.as_ref().is_some_and(|e| e.read(cx).board_block_open());
         let table_block = self.editor.as_ref().is_some_and(|e| e.read(cx).table_block_open());
-        let table_file = self.editor.as_ref().is_some_and(|e| e.read(cx).table_file);
+        let table_file = self.editor.as_ref().is_some_and(|e| { let e = e.read(cx); e.table_file || e.drawing_file.is_some() });
         let save_error = match &self.status {
             SaveStatus::Failed(error) => Some(error.clone()),
             _ => None,
@@ -2733,6 +2744,11 @@ impl Workspace {
         crate::editor::image::frame_drawn(window, cx);
         // a 数据库 file renamed or moved (the sidebar, 移动到): its view writes where the file now is
         if let (Some(id), Some(ed)) = (&self.current, &self.editor) && ed.read(cx).table_file && let Some(p) = self.store.file_path(id) { ed.update(cx, |e, cx| e.table_file_at(&p, cx)); }
+        // so does a drawing's studio
+        if let (Some(id), Some(ed)) = (&self.current, &self.editor) && ed.read(cx).drawing_file.is_some() && let Some(p) = self.store.file_path(id) {
+            let title = self.entries.iter().find(|e| e.id == *id).map(|e| e.title.clone()).unwrap_or_default();
+            ed.update(cx, |e, cx| e.drawing_file_at(&p, &title, cx));
+        }
         // Full screen: the sidebar is solid (`Theme::window`) and the native glass stays hidden.
         crate::theme::set_fullscreen(window.is_fullscreen());
         // sliding (`sidebar_slide`): how much of it shows

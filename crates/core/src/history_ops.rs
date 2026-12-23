@@ -30,7 +30,7 @@ impl std::error::Error for Problem {}
 pub fn problem(code: &'static str, message: impl Into<String>, hint: Option<&str>) -> anyhow::Error { Problem { code, message: message.into(), hint: hint.map(str::to_string) }.into() }
 
 /// The extensions a page or board may be named without.
-const EXTS: [&str; 4] = ["xml", "md", "excalidraw", "sqlite"];
+const EXTS: [&str; 5] = ["xml", "md", "excalidraw", "sqlite", "ora"];
 
 /// `p` is `rel` or inside it; `rel` without its extension names a page removed since too.
 pub fn under(p: &str, rel: &str) -> bool { rel.is_empty() || p == rel || p.strip_prefix(rel).is_some_and(|r| r.starts_with('/') || EXTS.iter().any(|e| r.strip_prefix('.') == Some(e))) }
