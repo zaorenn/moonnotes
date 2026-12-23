@@ -15,6 +15,7 @@ pub mod pose;
 pub mod props;
 pub mod ready;
 pub mod rig;
+pub mod terms;
 
 use doll::Build;
 use draw::{Hit, Job, Shape, Stood};

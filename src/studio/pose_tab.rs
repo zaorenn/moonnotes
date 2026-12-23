@@ -7,12 +7,11 @@ use super::*;
 use crate::design::{self, color};
 use crate::ui::TipSide;
 use moon_draw::three::doll::{self, Build};
-use moon_draw::three::math::*;
 use moon_draw::three::model::Kind as Feel;
 use moon_draw::three::props::{self, PROPS, Prop};
 use moon_draw::three::ready::{self, HANDS, READY};
 use moon_draw::three::rig::Role;
-use moon_draw::three::{Camera, Kept, Scene, Shade, Source};
+use moon_draw::three::{Camera, Kept, Scene, Shade, Source, terms};
 use std::collections::HashMap;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -45,10 +44,13 @@ fn draw_shot(k: &Shot, man: &Arc<Kept>, mine: &[prefs::OwnPose]) -> Option<Scene
             let id = doll(&mut s);
             let f = s.get_mut(id)?;
             let (c, sp) = ready::hand(HANDS[*i]);
-            man.body().reach(&mut f.pose, Role::HAND, v3(0.35, 1.5, 0.3), false, None);
+            f.pose = ready::pose(&man.body(), ready::Ready::TPose);
             man.body().fingers(&mut f.pose, false, c, sp);
             let at = f.joints().into_iter().find(|j| j.0 == Role::finger(2, 0))?.2;
-            s.camera = Camera { mid: at, yaw: 110., pitch: 10., far: 0.62, ..s.camera };
+            // into the palm, the fingers up; a thumb held up points there
+            let up = HANDS[*i] == ready::Hand::ThumbUp;
+            s.camera = Camera { mid: at, yaw: 0., pitch: -50., roll: if up { 0. } else { -90. }, far: 0.56, ..s.camera };
+            (s.light.yaw, s.light.pitch) = (35., -20.);
             return Some(s)
         }
         Shot::Prop(i) => { s.add(Source::Prop(PROPS[*i]), Arc::new(Kept::new(props::make(PROPS[*i]))), String::new()); s.camera.pitch = 20.; s.style.lines = 1.; }
@@ -282,9 +284,19 @@ impl StudioView {
     /// Who made the model and what may be done with it.
     pub(super) fn pose_about_popup(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let Some((name, about)) = self.scene().and_then(|(_, s)| { let f = self.figure(&s).or(s.figures.last())?; Some((f.name.clone(), f.kept.model.about.clone())) }) else { return div().into_any_element() };
+        let said = terms::terms(&about);
+        let short = (!said.is_empty()).then(|| {
+            let (ask, no): (Vec<_>, Vec<_>) = said.into_iter().partition(|t| *t == terms::Term::Credit);
+            let line = |icon: &str, c: Hsla, t: String| div().flex().gap(px(7.)).text_size(px(12.5)).child(design::icon(icon, 15., c)).child(div().flex_1().min_w_0().child(t));
+            div().flex().flex_col().gap(px(5.))
+                .children((!ask.is_empty()).then(|| line("info", color::primary(), tr("It asks you to name the maker and the source.").to_string())))
+                .children((!no.is_empty()).then(|| line("x", color::primary(), crate::localized_format!("It seems to forbid: {}", no.iter().map(|t| names::term(*t)).collect::<Vec<_>>().join(", ")))))
+                .child(div().text_size(px(11.)).text_color(color::muted_foreground()).child(tr("Found by known words in the note; what the note itself says is what counts.")))
+        });
         self.popup("pose-about-popup", 400., cx).padded().child(div().flex().flex_col().gap(px(8.))
             .child(div().flex().items_center().gap(px(8.)).child(design::icon("info", 16., color::primary())).child(div().flex_1().truncate().font_weight(FontWeight::SEMIBOLD).child(name)))
             .child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(tr("This is what its maker wrote. The model is theirs: see what they allow before you use it.")))
+            .children(short)
             .child(div().id("pose-about-text").max_h(px(300.)).overflow_y_scroll().p(px(10.)).rounded(px(9.)).bg(design::alpha(color::foreground(), 0.05)).text_size(px(12.)).child(about))
             .child(div().flex().justify_end().child(design::Button::primary("pose-about-ok").sized(design::ButtonSize::Sm).label(tr("Understood")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; me.show(cx); }))))).into_any_element()
     }
@@ -357,7 +369,7 @@ mod tests {
     #[test]
     fn every_card_has_its_picture() {
         let man = Arc::new(Kept::new(doll::make(&Build::man())));
-        let mine = [prefs::OwnPose { name: "A".into(), parts: vec![("leftUpperArm".into(), Quat::about(V3::Z, 0.4))], shift: V3::ZERO }];
+        let mine = [prefs::OwnPose { name: "A".into(), parts: vec![("leftUpperArm".into(), moon_draw::three::math::Quat::about(moon_draw::three::math::V3::Z, 0.4))], shift: moon_draw::three::math::V3::ZERO }];
         for k in [Shot::Ready(0), Shot::Ready(READY.len() - 1), Shot::Hand(2), Shot::Prop(0), Shot::Doll(5), Shot::Mine("A".into())] {
             let px = draw_shot(&k, &man, &mine).unwrap().draw(CARD.0, CARD.1, 1);
             assert!(px.iter().filter(|p| p[3] > 200).count() > 150, "{k:?}");

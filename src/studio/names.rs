@@ -7,6 +7,15 @@ use moon_draw::three::props::Prop;
 use moon_draw::three::ready::{Hand, Ready};
 use moon_draw::three::rig::Role;
 
+/// What a model's maker forbids.
+pub fn term(t: moon_draw::three::terms::Term) -> &'static str {
+    use moon_draw::three::terms::Term::*;
+    tr(match t {
+        Credit => "using it unnamed", PassOn => "passing the model on", Sell => "commercial use", Adult => "adult content", Politics => "politics and religion",
+        Violence => "gore and violence", Parts => "taking parts of it for other models", Games => "game mods", Insult => "insulting people or the character", Claim => "calling it your own work",
+    })
+}
+
 pub fn brush(b: &Brush) -> String {
     if !b.name.is_empty() { return b.name.clone() }
     match b.id.as_str() {

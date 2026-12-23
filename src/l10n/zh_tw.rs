@@ -47,7 +47,6 @@ pub(super) const STRINGS: &[(&str, &str)] = &[
     ("Left", "靠左"),
     ("Done", "完成"),
     ("Layers", "圖層"),
-    ("Gradient", "漸層"),
     ("Rename", "重新命名"),
     ("Open", "開啟"),
     ("Scene", "畫布"),

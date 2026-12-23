@@ -47,7 +47,6 @@ pub(super) const STRINGS: &[(&str, &str)] = &[
     ("Left", "يسار"),
     ("Done", "تم"),
     ("Layers", "الطبقات"),
-    ("Gradient", "تدرّجات"),
     ("Rename", "إعادة تسمية"),
     ("Open", "فتح"),
     ("Scene", "المشهد"),

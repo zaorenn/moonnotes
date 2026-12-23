@@ -47,7 +47,6 @@ pub(super) const STRINGS: &[(&str, &str)] = &[
     ("Left", "Izquierda"),
     ("Done", "Listo"),
     ("Layers", "Capas"),
-    ("Gradient", "Degradados"),
     ("Rename", "Renombrar"),
     ("Open", "Abrir"),
     ("Scene", "Escena"),

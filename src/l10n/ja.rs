@@ -47,7 +47,6 @@ pub(super) const STRINGS: &[(&str, &str)] = &[
     ("Left", "左揃え"),
     ("Done", "完了"),
     ("Layers", "レイヤー"),
-    ("Gradient", "グラデーション"),
     ("Rename", "名前を変更"),
     ("Open", "開く"),
     ("Scene", "シーン"),

@@ -132,8 +132,6 @@ pub fn pose(b: &Body, kind: Ready) -> Pose {
             m.foot(r, 0.03, -0.66, 0.36, 2., 78.); m.toes(r, 14.);
             m.hand(r, n(-0.02, -0.18, 0.62), n(0.5, -1., -0.6)); m.hand(l, n(0.22, -0.46, -0.24), n(0.35, 0.1, -1.));
             for s in [l, r] { m.fingers(s, Hand::Fist); }
-            ground = false;
-            m.p.shift.y += 0.02 * m.leg;
         }
         Ready::Jump => {
             m.hips(n(0., 0.42, 0.), n(4., 8., 0.)); m.back(n(-10., 4., 0.)); m.head(n(-12., 0., 0.));

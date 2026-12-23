@@ -278,7 +278,7 @@ impl StudioView {
             .child(item("add-model", "studio/cube", tr("3D model…")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Model, window, cx))))
             .child(design::MenuSeparator::new())
             .child(item("add-fill", "studio/fill", tr("One colour")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let c = me.prefs.color; let n = me.next_name(tr("Colour")); me.add_layer(Kind::Fill([c[0], c[1], c[2], 255]), n, cx, |_| {}); })))
-            .child(item("add-gradient", "studio/gradient", tr("Gradient@@layer")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let (a, b) = (me.prefs.color, me.prefs.back); let n = me.next_name(tr("Gradient")); me.add_layer(Kind::Gradient(Gradient { from: [a[0], a[1], a[2], 255], to: [b[0], b[1], b[2], 255], angle: 90., round: false }), n, cx, |_| {}); })))
+            .child(item("add-gradient", "studio/gradient", tr("Gradient@@layer")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let (a, b) = (me.prefs.color, me.prefs.back); let n = me.next_name(tr("Gradient@@layer")); me.add_layer(Kind::Gradient(Gradient { from: [a[0], a[1], a[2], 255], to: [b[0], b[1], b[2], 255], angle: 90., round: false }), n, cx, |_| {}); })))
             .child(item("add-adjust", "studio/adjust", tr("Adjust the colours under it")).on_click(cx.listener(|me, _, _, cx| {
                 me.pop = None;
                 let n = me.next_name(tr("Adjustment"));

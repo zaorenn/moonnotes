@@ -139,16 +139,17 @@ impl StudioView {
         let code = div().id("studio-code").h(px(28.)).flex_1().px(px(8.)).rounded(px(7.)).border_1().border_color(if on { color::ring() } else { color::border() }).bg(color::field()).flex().items_center().gap(px(4.)).text_size(px(12.))
             .child(div().text_color(color::muted_foreground()).child("#")).child(div().flex_1().child(field));
         let recent: Vec<[u8; 3]> = self.prefs.recent.iter().take(9).copied().collect();
+        let free = recent.len()..9;
         div().flex().flex_col().gap(px(10.)).child(square).child(hue).children(clearness)
             .child(div().flex().items_center().gap(px(8.))
                 .when(t == Target::Pen, |d| d.child(self.two_colours(28., cx)))
                 .when(t != Target::Pen, |d| d.child(div().size(px(28.)).flex_none().rounded(px(7.)).border_1().border_color(color::border()).bg({ let mut c = solid; c.a = now[3] as f32 / 255.; c })))
                 .child(code)
                 .child(self.mini("studio-dropper", "studio/dropper", tr("Pick from the canvas (I)"), self.tool == Tool::Picker).on_click(cx.listener(|me, _, _, cx| me.set_tool(Tool::Picker, cx)))))
-            .when(!recent.is_empty(), |d| d.child(div().flex().gap(px(5.)).children(recent.into_iter().enumerate().map(|(i, c)| {
+            .child(div().flex().gap(px(5.)).children(recent.into_iter().enumerate().map(|(i, c)| {
                 div().id(("studio-recent", i)).flex_1().h(px(20.)).rounded(px(5.)).border_1().border_color(color::border()).bg(hue_color(c)).cursor_control()
                     .on_click(cx.listener(move |me, _, _, cx| if t == Target::Pen { me.set_color(c, cx) } else { me.hsv2 = hsv(c); me.put_colour(t, [c[0], c[1], c[2], now[3]], false, cx) }))
-            }))))
+            })).children(free.map(|_| div().flex_1().h(px(20.)).rounded(px(5.)).bg(design::alpha(color::foreground(), 0.05)))))
     }
     /// The colour drawn with over the other one; a click changes them over.
     pub(super) fn two_colours(&self, size: f32, cx: &mut Context<Self>) -> Stateful<Div> {
