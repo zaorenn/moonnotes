@@ -30,7 +30,7 @@ describe("signing in with an email code", () => {
     expect(m.sent).toHaveLength(1);
     const code = m.last();
     expect(m.sent[0].to).toBe("new.person@example.com");
-    expect(m.sent[0].from).toEqual({ email: "no-reply@MoonNotes", name: "MoonNotes" });
+    expect(m.sent[0].from).toEqual({ email: "no-reply@moonnotes.invalid", name: "MoonNotes" });
     expect(m.sent[0].text).toContain(code);
     expect(m.sent[0].html).toContain(code);
     expect(m.sent[0].text).toContain("sign-in code");

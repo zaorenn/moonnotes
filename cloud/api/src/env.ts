@@ -28,7 +28,7 @@ export interface Env {
   APPLE_TEAM_ID?: string;
   /** Cloudflare Email Service (`send_email` binding), for sign-in codes (email.ts). Without it signing in with email is unavailable. */
   EMAIL?: SendEmail;
-  /** The address codes come from (on a domain onboarded to Email Service): `no-reply@MoonNotes`. */
+  /** The address codes come from (on a domain onboarded to Email Service): `no-reply@moonnotes.invalid`. */
   EMAIL_FROM?: string;
   /** The HMAC key codes are kept under (a wrangler secret, at least 16 characters); dev has a fixed one. */
   EMAIL_CODE_SECRET?: string;

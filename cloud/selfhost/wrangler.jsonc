@@ -1,4 +1,4 @@
-// Quiet's sync server on your own Cloudflare account.
+// MoonNotes's sync server on your own Cloudflare account.
 // The Deploy to Cloudflare button and `npx wrangler deploy` here make the D1
 // database on the first deploy; the server migrates it itself. Files are kept in
 // a Durable Object (free plan, no payment method needed). To use R2 instead,

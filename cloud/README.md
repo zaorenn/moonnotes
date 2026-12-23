@@ -59,7 +59,7 @@ The check is skipped only where the var `SIGNUP` is `open` (the `dev` environmen
 
 Sign-ins are limited in the Worker to `auth_per_ip_per_minute` per address (`api/src/limiter.ts`: one small Durable Object per address hash, forgotten two minutes after the last attempt; the web Worker passes the browser's `CF-Connecting-IP` to `Internal.signIn`). Before opening a domain, also add a WAF rate-limiting rule in the dashboard (Security › WAF › Rate limiting rules; the free plan has one), which turns floods away before they cost a Worker invocation:
 
-- **If** `(http.host in {"moonnotes.invalid" "moonnotes.invalid"} and (starts_with(http.request.uri.path, "/v1/auth/") or starts_with(http.request.uri.path, "/auth/")))`
+- **If** `(http.host in {"moonnotes.invalid"} and (starts_with(http.request.uri.path, "/v1/auth/") or starts_with(http.request.uri.path, "/auth/")))`
 - **Count by** IP, **when** more than **30 requests in 1 minute** (above the Worker's 20, so the Worker's own answer and Retry-After are what people normally see)
 - **Then** Block for 1 minute (the free plan's only duration is 10 s; use it there)
 

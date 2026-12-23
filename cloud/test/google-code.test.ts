@@ -5,7 +5,7 @@ import api from "../api/src/index";
 import { standInGoogle } from "../api/src/auth";
 import { E, call } from "./helpers";
 
-const DESKTOP = "314653000605-sa5f21o0eo34oc9js7s5qv3qeotsgqf3.apps.googleusercontent.com";
+const DESKTOP = "moonnotes-desktop.apps.googleusercontent.com";
 let signer: CryptoKey;
 const sent: URLSearchParams[] = [];
 let answer: (b: URLSearchParams) => Promise<Response>;

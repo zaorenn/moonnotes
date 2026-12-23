@@ -3167,15 +3167,15 @@ __name(withObjects, "withObjects");
 var MIGRATIONS = [
   {
     "name": "0001_init.sql",
-    "sql": "-- Accounts, sign-ins and indexes (docs/design/cloud-sync.md \xA74.1). Files\n-- themselves live in R2; heads and commit logs in each library's Durable Object.\n\nCREATE TABLE users (\n  id TEXT PRIMARY KEY,\n  email TEXT NOT NULL,\n  name TEXT NOT NULL DEFAULT '',\n  picture TEXT,\n  plan TEXT NOT NULL DEFAULT 'beta',\n  region TEXT NOT NULL DEFAULT 'global',\n  quota_bytes INTEGER NOT NULL,\n  created_at INTEGER NOT NULL,\n  deleted_at INTEGER\n);\n\n-- One row per way of signing in; only 'google' for now.\nCREATE TABLE identities (\n  provider TEXT NOT NULL,\n  subject TEXT NOT NULL,\n  user_id TEXT NOT NULL REFERENCES users(id),\n  email TEXT NOT NULL,\n  created_at INTEGER NOT NULL,\n  PRIMARY KEY (provider, subject)\n);\nCREATE INDEX identities_user ON identities(user_id);\n\n-- Only the SHA-256 of a token is kept.\nCREATE TABLE sessions (\n  token_hash TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL REFERENCES users(id),\n  kind TEXT NOT NULL,              -- 'app' | 'cli' | 'web'\n  device_id TEXT NOT NULL DEFAULT '',\n  device_name TEXT NOT NULL DEFAULT '',\n  platform TEXT NOT NULL DEFAULT '',\n  app_version TEXT NOT NULL DEFAULT '',\n  created_at INTEGER NOT NULL,\n  last_seen INTEGER NOT NULL,\n  expires_at INTEGER NOT NULL,\n  revoked_at INTEGER\n);\nCREATE INDEX sessions_user ON sessions(user_id);\n\nCREATE TABLE libraries (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL REFERENCES users(id),\n  name TEXT NOT NULL,\n  format INTEGER NOT NULL,\n  enc TEXT NOT NULL DEFAULT 'none',\n  region TEXT NOT NULL DEFAULT 'global',\n  head TEXT,\n  created_at INTEGER NOT NULL,\n  updated_at INTEGER NOT NULL,\n  deleted_at INTEGER,\n  bytes INTEGER NOT NULL DEFAULT 0,\n  files INTEGER NOT NULL DEFAULT 0\n);\nCREATE INDEX libraries_user ON libraries(user_id);\n\n-- Every path a commit changed, for a file's history in one query (\xA75.2).\nCREATE TABLE file_versions (\n  library_id TEXT NOT NULL,\n  path TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  commit_sha TEXT NOT NULL,\n  sha TEXT,                        -- NULL: removed\n  size INTEGER NOT NULL DEFAULT 0,\n  time INTEGER NOT NULL,\n  device_name TEXT NOT NULL DEFAULT '',\n  PRIMARY KEY (library_id, path, seq)\n);\n\n-- Account-level events: sign-in, deletion, export, restore. No contents.\nCREATE TABLE audit (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id TEXT,\n  kind TEXT NOT NULL,\n  detail TEXT NOT NULL DEFAULT '',\n  ip_hash TEXT,\n  time INTEGER NOT NULL\n);\nCREATE INDEX audit_user ON audit(user_id, time);\n"
+    "sql": "-- Accounts, sign-ins and indexes. Files\n-- themselves live in R2; heads and commit logs in each library's Durable Object.\n\nCREATE TABLE users (\n  id TEXT PRIMARY KEY,\n  email TEXT NOT NULL,\n  name TEXT NOT NULL DEFAULT '',\n  picture TEXT,\n  plan TEXT NOT NULL DEFAULT 'beta',\n  region TEXT NOT NULL DEFAULT 'global',\n  quota_bytes INTEGER NOT NULL,\n  created_at INTEGER NOT NULL,\n  deleted_at INTEGER\n);\n\n-- One row per way of signing in; only 'google' for now.\nCREATE TABLE identities (\n  provider TEXT NOT NULL,\n  subject TEXT NOT NULL,\n  user_id TEXT NOT NULL REFERENCES users(id),\n  email TEXT NOT NULL,\n  created_at INTEGER NOT NULL,\n  PRIMARY KEY (provider, subject)\n);\nCREATE INDEX identities_user ON identities(user_id);\n\n-- Only the SHA-256 of a token is kept.\nCREATE TABLE sessions (\n  token_hash TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL REFERENCES users(id),\n  kind TEXT NOT NULL,              -- 'app' | 'cli' | 'web'\n  device_id TEXT NOT NULL DEFAULT '',\n  device_name TEXT NOT NULL DEFAULT '',\n  platform TEXT NOT NULL DEFAULT '',\n  app_version TEXT NOT NULL DEFAULT '',\n  created_at INTEGER NOT NULL,\n  last_seen INTEGER NOT NULL,\n  expires_at INTEGER NOT NULL,\n  revoked_at INTEGER\n);\nCREATE INDEX sessions_user ON sessions(user_id);\n\nCREATE TABLE libraries (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL REFERENCES users(id),\n  name TEXT NOT NULL,\n  format INTEGER NOT NULL,\n  enc TEXT NOT NULL DEFAULT 'none',\n  region TEXT NOT NULL DEFAULT 'global',\n  head TEXT,\n  created_at INTEGER NOT NULL,\n  updated_at INTEGER NOT NULL,\n  deleted_at INTEGER,\n  bytes INTEGER NOT NULL DEFAULT 0,\n  files INTEGER NOT NULL DEFAULT 0\n);\nCREATE INDEX libraries_user ON libraries(user_id);\n\n-- Every path a commit changed, for a file's history in one query (\xA75.2).\nCREATE TABLE file_versions (\n  library_id TEXT NOT NULL,\n  path TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  commit_sha TEXT NOT NULL,\n  sha TEXT,                        -- NULL: removed\n  size INTEGER NOT NULL DEFAULT 0,\n  time INTEGER NOT NULL,\n  device_name TEXT NOT NULL DEFAULT '',\n  PRIMARY KEY (library_id, path, seq)\n);\n\n-- Account-level events: sign-in, deletion, export, restore. No contents.\nCREATE TABLE audit (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  user_id TEXT,\n  kind TEXT NOT NULL,\n  detail TEXT NOT NULL DEFAULT '',\n  ip_hash TEXT,\n  time INTEGER NOT NULL\n);\nCREATE INDEX audit_user ON audit(user_id, time);\n"
   },
   {
     "name": "0002_lifecycle.sql",
-    "sql": "-- Restore, deletion, export and garbage collection (docs/design/cloud-sync.md\n-- \xA75.2\u20135.5). The work itself runs in each account's Durable Object (alarms);\n-- an hourly Cron finds what is due.\n\n-- When the account's garbage collection last finished; the Cron nudges accounts it has missed.\nALTER TABLE users ADD COLUMN gc_at INTEGER;\nCREATE INDEX users_deleted ON users(deleted_at) WHERE deleted_at IS NOT NULL;\nCREATE INDEX users_gc ON users(gc_at);\n\n-- The head's seq, so the index written after a head move never goes back to an older one.\nALTER TABLE libraries ADD COLUMN seq INTEGER NOT NULL DEFAULT 0;\nCREATE INDEX libraries_deleted ON libraries(deleted_at) WHERE deleted_at IS NOT NULL;\n\n-- Thinning removes a commit's rows by seq.\nCREATE INDEX file_versions_seq ON file_versions(library_id, seq);\n\n-- Data exports: a zip in R2 under exports/<user id>/, downloadable once, for 24 hours.\nCREATE TABLE exports (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  status TEXT NOT NULL,            -- 'running' | 'ready' | 'downloaded' | 'expired' | 'failed'\n  history INTEGER NOT NULL DEFAULT 0,\n  r2_key TEXT NOT NULL,\n  token_hash TEXT,                 -- SHA-256 of the current one-time link's token\n  bytes INTEGER NOT NULL DEFAULT 0,\n  files INTEGER NOT NULL DEFAULT 0,\n  created_at INTEGER NOT NULL,\n  ready_at INTEGER,\n  expires_at INTEGER\n);\nCREATE INDEX exports_user ON exports(user_id, created_at);\nCREATE INDEX exports_expiry ON exports(status, expires_at);\n"
+    "sql": "-- Restore, deletion, export and garbage collection.\n-- The work itself runs in each account's Durable Object (alarms);\n-- an hourly Cron finds what is due.\n\n-- When the account's garbage collection last finished; the Cron nudges accounts it has missed.\nALTER TABLE users ADD COLUMN gc_at INTEGER;\nCREATE INDEX users_deleted ON users(deleted_at) WHERE deleted_at IS NOT NULL;\nCREATE INDEX users_gc ON users(gc_at);\n\n-- The head's seq, so the index written after a head move never goes back to an older one.\nALTER TABLE libraries ADD COLUMN seq INTEGER NOT NULL DEFAULT 0;\nCREATE INDEX libraries_deleted ON libraries(deleted_at) WHERE deleted_at IS NOT NULL;\n\n-- Thinning removes a commit's rows by seq.\nCREATE INDEX file_versions_seq ON file_versions(library_id, seq);\n\n-- Data exports: a zip in R2 under exports/<user id>/, downloadable once, for 24 hours.\nCREATE TABLE exports (\n  id TEXT PRIMARY KEY,\n  user_id TEXT NOT NULL,\n  status TEXT NOT NULL,            -- 'running' | 'ready' | 'downloaded' | 'expired' | 'failed'\n  history INTEGER NOT NULL DEFAULT 0,\n  r2_key TEXT NOT NULL,\n  token_hash TEXT,                 -- SHA-256 of the current one-time link's token\n  bytes INTEGER NOT NULL DEFAULT 0,\n  files INTEGER NOT NULL DEFAULT 0,\n  created_at INTEGER NOT NULL,\n  ready_at INTEGER,\n  expires_at INTEGER\n);\nCREATE INDEX exports_user ON exports(user_id, created_at);\nCREATE INDEX exports_expiry ON exports(status, expires_at);\n"
   },
   {
     "name": "0003_allowlist.sql",
-    "sql": `-- The closed beta (docs/design/cloud-security-review.md H3): who may make an account.
+    "sql": `-- The closed beta: who may make an account.
 -- An entry is an email (lowercase) or "@domain" for every address there (test accounts).
 -- Checked only when an account is first made; existing accounts keep working. Managed with
 -- cloud/scripts/allowlist.sh (wrangler d1 execute); SIGNUP=open on the api Worker turns it off.
@@ -3196,11 +3196,11 @@ CREATE TABLE allowlist (
   },
   {
     "name": "0006_selfhost.sql",
-    "sql": "-- A server on someone's own Cloudflare account (docs/design/cloud-self-host.md): its key and\n-- one-time pairing codes. Empty tables on MoonNotes's own service, which never reads them.\nCREATE TABLE IF NOT EXISTS selfhost (\n  k TEXT PRIMARY KEY,              -- key_hash (SHA-256 of the server key), key_set_at\n  v TEXT NOT NULL\n);\n\n-- Codes a connected device makes for another (POST /v1/pair): good once, for ten minutes.\nCREATE TABLE IF NOT EXISTS pair_codes (\n  hash TEXT PRIMARY KEY,           -- SHA-256 of the code\n  created_at INTEGER NOT NULL,\n  expires_at INTEGER NOT NULL,\n  used_at INTEGER,\n  by_session TEXT NOT NULL DEFAULT ''\n);\n"
+    "sql": "-- A server on someone's own Cloudflare account: its key and\n-- one-time pairing codes. Empty tables on Quiet's own service, which never reads them.\nCREATE TABLE IF NOT EXISTS selfhost (\n  k TEXT PRIMARY KEY,              -- key_hash (SHA-256 of the server key), key_set_at\n  v TEXT NOT NULL\n);\n\n-- Codes a connected device makes for another (POST /v1/pair): good once, for ten minutes.\nCREATE TABLE IF NOT EXISTS pair_codes (\n  hash TEXT PRIMARY KEY,           -- SHA-256 of the code\n  created_at INTEGER NOT NULL,\n  expires_at INTEGER NOT NULL,\n  used_at INTEGER,\n  by_session TEXT NOT NULL DEFAULT ''\n);\n"
   },
   {
     "name": "0007_e2ee.sql",
-    "sql": "-- End-to-end encrypted libraries (docs/design/cloud-e2ee.md \xA77). The service keeps these for the\n-- devices and reads none of them: records and boxes are signed or sealed by the devices.\n\n-- The account's device list: signed, hash-chained records (\xA75.3), appended at the end only.\nCREATE TABLE IF NOT EXISTS key_log (\n  user_id TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  body TEXT NOT NULL,              -- the record as the device wrote it (JSON, base64 inside)\n  created_at INTEGER NOT NULL,\n  PRIMARY KEY (user_id, seq)\n);\n\n-- The account root key, sealed to each recipient (a device, the recovery key, the password) per epoch.\nCREATE TABLE IF NOT EXISTS key_boxes (\n  user_id TEXT NOT NULL,\n  epoch INTEGER NOT NULL,\n  recipient TEXT NOT NULL,         -- the recipient's X-Wing key fingerprint\n  box TEXT NOT NULL,\n  created_at INTEGER NOT NULL,\n  PRIMARY KEY (user_id, epoch, recipient)\n);\n\n-- Each encrypted library's key per epoch, wrapped under the account root key.\nCREATE TABLE IF NOT EXISTS library_keys (\n  library_id TEXT NOT NULL,\n  epoch INTEGER NOT NULL,\n  box TEXT NOT NULL,\n  created_at INTEGER NOT NULL,\n  PRIMARY KEY (library_id, epoch)\n);\n\n-- An encrypted library's name and counts, sealed (its `name` is empty); when its plaintext was let go of.\nALTER TABLE libraries ADD COLUMN meta TEXT;\nALTER TABLE libraries ADD COLUMN plaintext_purged_at INTEGER;\n"
+    "sql": "-- End-to-end encrypted libraries. The service keeps these for the\n-- devices and reads none of them: records and boxes are signed or sealed by the devices.\n\n-- The account's device list: signed, hash-chained records (\xA75.3), appended at the end only.\nCREATE TABLE IF NOT EXISTS key_log (\n  user_id TEXT NOT NULL,\n  seq INTEGER NOT NULL,\n  body TEXT NOT NULL,              -- the record as the device wrote it (JSON, base64 inside)\n  created_at INTEGER NOT NULL,\n  PRIMARY KEY (user_id, seq)\n);\n\n-- The account root key, sealed to each recipient (a device, the recovery key, the password) per epoch.\nCREATE TABLE IF NOT EXISTS key_boxes (\n  user_id TEXT NOT NULL,\n  epoch INTEGER NOT NULL,\n  recipient TEXT NOT NULL,         -- the recipient's X-Wing key fingerprint\n  box TEXT NOT NULL,\n  created_at INTEGER NOT NULL,\n  PRIMARY KEY (user_id, epoch, recipient)\n);\n\n-- Each encrypted library's key per epoch, wrapped under the account root key.\nCREATE TABLE IF NOT EXISTS library_keys (\n  library_id TEXT NOT NULL,\n  epoch INTEGER NOT NULL,\n  box TEXT NOT NULL,\n  created_at INTEGER NOT NULL,\n  PRIMARY KEY (library_id, epoch)\n);\n\n-- An encrypted library's name and counts, sealed (its `name` is empty); when its plaintext was let go of.\nALTER TABLE libraries ADD COLUMN meta TEXT;\nALTER TABLE libraries ADD COLUMN plaintext_purged_at INTEGER;\n"
   }
 ];
 
@@ -4302,7 +4302,7 @@ var Account = class extends DurableObject3 {
   }
   /**
    * The ids a stored object of an encrypted library names (its envelope's refs): `[]` for a leaf
-   * (a blob, here or in R2), null when it isn't stored (cloud-e2ee.md §7).
+   * (a blob, here or in R2), null when it isn't stored.
    */
   refsOf(sha) {
     const r = this.sql.exec("SELECT bytes FROM objects WHERE sha = ? AND state = 1", sha).toArray()[0];
@@ -4311,7 +4311,7 @@ var Account = class extends DurableObject3 {
     const b = new Uint8Array(r.bytes);
     return isSealed(b) ? parseEnvelope(b).refs : [];
   }
-  /** Whether commit `sha` is stored encrypted (cloud-e2ee.md). */
+  /** Whether commit `sha` is stored encrypted. */
   sealedCommit(sha) {
     const b = this.small(sha, "commit");
     return !!b && isSealed(b);
@@ -4398,7 +4398,7 @@ var Account = class extends DurableObject3 {
   }
   /**
    * `verify` of each of `commits` in turn, each the next's parent, the first's `expect` (an encrypted
-   * library's copied history, cloud-e2ee.md §8), in one call: one call a commit took about 90 ms
+   * library's copied history), in one call: one call a commit took about 90 ms
    * between the two Durable Objects, so a library of 700 commits went past the app's 60 s.
    * Their times (the service's), or the first one that doesn't pass.
    */
@@ -4534,7 +4534,7 @@ var Account = class extends DurableObject3 {
    * A token bucket per account: holds `capacity`, refills `capacity` every
    * `periodMs`. False when `name` is spent for now. Kept in memory and written to `meta` at most
    * once a minute: every request takes from one, and a row per request was the most a commit
-   * wrote (history-and-sync.md §1.3). An object put away after a quiet spell picks up the
+   * wrote. An object put away after a quiet spell picks up the
    * written state, so a restart gives back at most a minute's worth.
    */
   take(name, cost, capacity, periodMs) {
@@ -4596,7 +4596,7 @@ var Account = class extends DurableObject3 {
    * `release`: what the person let go of (history cleared, a folder deleted for good) goes now,
    * not after the week's grace: objects once reached and reached no more are removed as soon as
    * they are found. A run under way already does it next, right after.
-   * `pending`: what no commit ever reached (未完成的上传: an upload cut short, a first upload that never finished)
+   * `pending`: what no commit ever reached (Unfinished uploads: an upload cut short, a first upload that never finished)
    * goes too, once 10 minutes old, rather than after the week: a folder deleted, or the person asking to clear it.
    */
   async scheduleGc(user, delayMs = 0, dirty = false, release = false, pending = false) {
@@ -4612,7 +4612,7 @@ var Account = class extends DurableObject3 {
     await this.schedule();
   }
   /**
-   * The space said no to an upload: a collection soon (at most hourly), which lets go of 未完成的上传 if they are what
+   * The space said no to an upload: a collection soon (at most hourly), which lets go of Unfinished uploads if they are what
    * fills it (jobs.ts, `stuck`) — so an account a cut-short upload filled frees itself as soon as anything tries again.
    */
   async refused(user) {
@@ -5373,7 +5373,7 @@ var Library = class extends DurableObject4 {
     return { ok: true, head: moved2, entry: { seq, commit, parent: v.parent, time: v.time, device_name: v.device_name, message: v.message }, changes: v.changes, bytes, files: files2 };
   }
   /**
-   * A plaintext library swapped for its encrypted copy (cloud-e2ee.md §8): `commits` (oldest first,
+   * A plaintext library swapped for its encrypted copy: `commits` (oldest first,
    * the new head last) each complete over the one before, the head still `expect`. The encrypted
    * chain is appended to the log, then the plaintext entries and their history index are dropped.
    * Returns the head and the plaintext commits let go of; the caller marks the library and has the
@@ -5472,7 +5472,7 @@ var Library = class extends DurableObject4 {
     return { head: retained[0] ?? null, retained, recent, seq: left[0]?.seq ?? 0, removed: drop2 };
   }
   /**
-   * 清除历史版本: every commit but the head leaves the log (`before`: only those that came before then, on the
+   * Clear History: every commit but the head leaves the log (`before`: only those that came before then, on the
    * server's clock), so only the files those left have are kept (the next collection removes the rest). The
    * seqs removed, and the first seq kept after them, for the history index.
    */
@@ -5505,7 +5505,7 @@ var Library = class extends DurableObject4 {
     await this.ready(lib);
     return history(this.sql, path);
   }
-  /** 云端空间's figures for this folder; for one deleted (`deleted`), no figures for clearing by age. */
+  /** Cloud storage's figures for this folder; for one deleted (`deleted`), no figures for clearing by age. */
   async space(lib, user, deleted) {
     if (this.gone) return none();
     await this.ready(lib);
@@ -5513,14 +5513,14 @@ var Library = class extends DurableObject4 {
     const t = Date.now();
     return space2(this.sql, deleted ? [] : this.cuts([t - 7 * DAY5, t - 30 * DAY5, t - 90 * DAY5]));
   }
-  /** 云端空间's list of this folder's files, history or duplicates. */
+  /** Cloud storage's list of this folder's files, history or duplicates. */
   async files(lib, user, q) {
     if (this.gone) return { total: 0, items: [] };
     await this.ready(lib);
     if (!this.owns(user)) return { total: 0, items: [] };
     return files(this.sql, q);
   }
-  /** 清除历史版本 by file: what the collection is to pass over (versions.clearFiles). */
+  /** Clear History by file: what the collection is to pass over (versions.clearFiles). */
   async clearFiles(lib, user, b) {
     if (this.gone || !this.owns(user)) return [];
     await this.ready(lib);

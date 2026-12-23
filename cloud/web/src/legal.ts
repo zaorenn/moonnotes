@@ -66,7 +66,7 @@ export const PRIVACY = `
 </ul>
 
 <h2>Contact</h2>
-<p>Questions or requests about your data: <a href="mailto:privacy@MoonNotes">privacy@MoonNotes</a>. If we change this policy in a way that matters, we will tell you in the app before the change takes effect.</p>
+<p>Questions or requests about your data: <a href="mailto:privacy@moonnotes.invalid">privacy@moonnotes.invalid</a>. If we change this policy in a way that matters, we will tell you in the app before the change takes effect.</p>
 <p class="muted">Last updated ${UPDATED}.</p>
 </section>
 `;
@@ -97,6 +97,6 @@ export const TERMS = `
 <p>As far as the law allows, we are not liable for indirect or consequential damages or for lost data, and our total liability is limited to the amount you paid us for the service in the past twelve months (nothing, during the free beta). Nothing in these terms limits rights you have under laws that can't be waived.</p>
 
 <h2>Changes and contact</h2>
-<p>We may update these terms; if a change matters, we will tell you in the app before it takes effect. Questions: <a href="mailto:hello@MoonNotes">hello@MoonNotes</a>. Abuse reports: <a href="mailto:abuse@MoonNotes">abuse@MoonNotes</a>.</p>
+<p>We may update these terms; if a change matters, we will tell you in the app before it takes effect. Questions: <a href="mailto:hello@moonnotes.invalid">hello@moonnotes.invalid</a>. Abuse reports: <a href="mailto:abuse@moonnotes.invalid">abuse@moonnotes.invalid</a>.</p>
 <p class="muted">Last updated ${UPDATED}.</p>
 `;

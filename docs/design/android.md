@@ -43,14 +43,7 @@ The root crate is a binary; rustc won't also make a cdylib of it, so `build-rust
 
 ## 3. Google OAuth clients
 
-Project `quiet-516421`. Android clients are matched by package name and signing certificate. They only let Credential Manager hand out tokens for the web client; no secret is involved.
-
-| Client | Key | SHA-1 |
-|---|---|---|
-| `314653000605-52q9mk478run3ru3urr57jpb4rh1grv2` | release (keychain `quiet-android-keystore`) | `39:F2:E3:3B:8A:47:D0:39:F9:EB:C8:30:7F:3C:CA:B6:F9:1E:FD:46` |
-| `314653000605-6m3l852mt27f6r1jc0r0jm7k7hpus4iq` | the build machine's debug key | `A5:81:E0:75:34:E1:2A:CF:4A:39:CD:E3:E6:A1:F2:03:97:36:0B:5D` |
-
-The id token's audience is the web client `314653000605-98hl6bdas5pa6t4ad6molvkcujpq9set`, which the service already accepts. A Google Play build is re-signed by Play's app signing key, whose SHA-1 needs a third Android client.
+Not set up: MoonNotes has no OAuth clients of its own yet. They will be needed per signing certificate (release, debug, and Play’s own once it re-signs), matched by package name; they only let Credential Manager hand out tokens for the web client, and no secret is involved.
 
 ## 4. Build and release
 
