@@ -1,7 +1,7 @@
-//! 导出为压缩包… in a folder's "…" (a top-level folder's, a folder's in the sidebar or on its page):
+//! Export as an archive… in a folder's "…" (a top-level folder's, a folder's in the sidebar or on its page):
 //! the folder as one `.zip` where the user picks, its pictures and attachments inside wherever
 //! the library keeps them (`fdl_core::zip_export`), so it opens with them anywhere once unpacked.
-//! Made off the main thread; a toast says where it went, with 在访达中显示.
+//! Made off the main thread; a toast says where it went, with Show in Finder.
 
 use crate::app::Workspace;
 use crate::settings::tr;
@@ -14,7 +14,7 @@ use std::path::PathBuf;
 pub(crate) fn offered() -> bool { !cfg!(any(target_family = "wasm", mobile)) }
 
 /// The menu item's words.
-pub(crate) fn label() -> &'static str { tr("导出为压缩包…", "Export as .zip…") }
+pub(crate) fn label() -> &'static str { tr("Export as .zip…") }
 
 #[cfg(not(target_family = "wasm"))]
 /// Where to save: the system save panel in Downloads, or a scripted answer (`pick`).
@@ -32,7 +32,7 @@ fn save_path(name: &str, cx: &mut App) -> impl std::future::Future<Output = Opti
 
 #[cfg(not(target_family = "wasm"))]
 impl Workspace {
-    /// 导出为压缩包… for the folder `dir` on disk (a top-level folder, or a folder in one).
+    /// Export as an archive… for the folder `dir` on disk (a top-level folder, or a folder in one).
     pub(crate) fn export_folder_zip(&mut self, dir: PathBuf, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
         cx.notify();
@@ -42,7 +42,7 @@ impl Workspace {
         cx.spawn_in(window, async move |this, cx| {
             let Some(mut out) = path.await else { return };
             if out.extension().is_none_or(|e| !e.eq_ignore_ascii_case("zip")) { out.set_extension("zip"); }
-            let busy = tr("正在导出压缩包…", "Exporting .zip…");
+            let busy = tr("Exporting .zip…");
             let _ = this.update(cx, |w, cx| w.show_toast_kind(ToastKind::Info, busy, cx));
             let done = cx.background_spawn(async move { fdl_core::zip_export::export(&top, &dir, &out) }).await;
             let _ = this.update(cx, |w, cx| {
@@ -50,10 +50,10 @@ impl Workspace {
                 match done {
                     Ok(e) => {
                         let file = e.zip.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                        let mut t = crate::design::Toast::new(ToastKind::Success, crate::localized_format!("已导出到「{}」", "Exported to “{}”", file));
+                        let mut t = crate::design::Toast::new(ToastKind::Success, crate::localized_format!("Exported to “{}”", file));
                         let missing = e.missing.len();
                         if missing > 0 {
-                            t = t.description(crate::localized_count!(missing, "{missing} 个图片或附件没有找到", "{missing} picture or attachment wasn't found", "{missing} pictures or attachments weren't found"));
+                            t = t.description(crate::localized_count!(missing, "{missing} picture or attachment wasn't found", "{missing} pictures or attachments weren't found"));
                         }
                         if crate::local_folders::can_reveal() {
                             let zip = e.zip.clone();
@@ -63,7 +63,7 @@ impl Workspace {
                     }
                     Err(err) => {
                         log::warn!("export as zip: {err:#}");
-                        w.show_toast_kind(ToastKind::Error, crate::settings::text("导出失败，请重试"), cx);
+                        w.show_toast_kind(ToastKind::Error, crate::settings::text("Export failed. Please try again."), cx);
                     }
                 }
             });

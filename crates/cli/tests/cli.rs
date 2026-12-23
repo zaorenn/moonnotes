@@ -563,12 +563,12 @@ fn usage_is_counted_by_command_name_only() {
     counted(&lib, &usage, &["ls"], None);
     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&usage).unwrap()).unwrap();
     assert!(v.get("days").is_none() && v.get("id").is_none(), "{v}");
-    // The app's 自动检查更新 off: nothing is written at all.
+    // The app's Check for updates automatically off: nothing is written at all.
     let other = lib.with_extension("usage2.json");
     std::fs::write(lib.join(".moonnotes/preferences.json"), r#"{"auto_update": false}"#).unwrap();
     counted(&lib, &other, &["ls"], None);
     assert!(!other.exists());
-    // 匿名使用统计, once touched, decides on its own.
+    // Anonymous usage statistics, once touched, decides on its own.
     std::fs::write(lib.join(".moonnotes/preferences.json"), r#"{"auto_update": false, "usage_stats": true}"#).unwrap();
     counted(&lib, &other, &["ls"], None);
     assert!(other.exists());
@@ -738,7 +738,7 @@ fn new_documents_land_in_one_folder() {
     assert!(work.join("Plan.xml").is_file());
     let out = folders_ok(&file, &["mv", "Work/Plan", "Personal/Kitchen"]);
     assert!(out.contains("moved across Personal/Kitchen/Plan.xml") && personal.join("Kitchen/Plan.xml").is_file() && !work.join("Plan.xml").exists(), "{out}");
-    // Each top-level folder's own 回收站: trashed in Personal, back in Personal.
+    // Each top-level folder's own Trash: trashed in Personal, back in Personal.
     folders_ok(&file, &["rm", "Personal/Shopping"]);
     let trash = folders_json(&file, &["trash"]);
     assert_eq!(trash["items"][0]["folder"], "Personal");
@@ -822,7 +822,7 @@ fn wiki_links_look_in_their_own_folder_first() {
 }
 
 /// `moonnotes folders`: the sidebar's list in `folders.json`, written by the same code as the app's
-/// 添加文件夹 / 从侧栏移除, with its checks.
+/// Add a folder / Remove from sidebar, with its checks.
 #[test]
 fn folders_add_list_and_remove() {
     let (_, file, _base) = top_folders(&[("Work", &[("Plan", PLAN)])]);
@@ -920,7 +920,7 @@ fn load_is_the_operation_and_open_its_old_name() {
     assert!(help.contains(" load ") && !help.contains(" open "), "{help}");
 }
 
-/// 置顶 and 创建副本, as the document's menu does them.
+/// Pinned and Duplicate, as the document's menu does them.
 #[test]
 fn pins_and_duplicates() {
     let lib = library(&[("Plan", PLAN)]);
@@ -932,7 +932,7 @@ fn pins_and_duplicates() {
     ok(&lib, &["unpin", "Plan"]);
     assert_ne!(entry(&lib, "Plan")["pinned"], true);
     assert!(ok(&lib, &["duplicate", "Plan"]).contains("duplicated"));
-    assert!(ok(&lib, &["read", "Plan 副本"]).contains("Ship the CLI."), "the copy holds the same text");
+    assert!(ok(&lib, &["read", "Plan copy"]).contains("Ship the CLI."), "the copy holds the same text");
     ok(&lib, &["duplicate", "Plan", "Template"]);
     assert!(entry(&lib, "Template").is_object());
     let o = script(&lib, "const d = lib.doc('Plan'); d.pin(); d.duplicate('Copy 2');", &[]);
@@ -941,32 +941,31 @@ fn pins_and_duplicates() {
     assert!(entry(&lib, "Copy 2").is_object());
 }
 
-/// `moonnotes guide import` (设置 › 关于 › 导入最新的开始指南): a dry run writes nothing; then the
-/// guide in each language as a folder of its own, beside what is there, numbered the second
+/// `moonnotes guide import` (Settings › About › Import latest Getting started): a dry run writes nothing; then the
+/// guide as a folder of its own, beside what is there, numbered the second
 /// time; its links all reach a page inside (`moonnotes check`); `moonnotes guide` still prints the guide.
 #[test]
 fn guide_import_makes_a_folder_of_its_own() {
     let lib = library(&[("Plan", PLAN)]);
-    let dry = json(&lib, &["guide", "import", "--lang", "en", "--dry-run"]);
+    let dry = json(&lib, &["guide", "import", "--dry-run"]);
     assert_eq!(dry["committed"], false);
     assert!(!lib.join("MoonNotes Guide").exists());
-    for (lang, name) in [("en", "MoonNotes Guide"), ("zh", "MoonNotes 指南"), ("en", "MoonNotes Guide (2)")] {
-        let v = json(&lib, &["guide", "import", "--lang", lang]);
+    for name in ["MoonNotes Guide", "MoonNotes Guide (2)"] {
+        let v = json(&lib, &["guide", "import"]);
         assert_eq!(v["changes"][0]["path"], name, "{v}");
         assert!(lib.join(name).is_dir());
     }
     let ls = ok(&lib, &["ls"]);
-    assert!(ls.contains("Plan") && ls.contains("MoonNotes 指南/"), "{ls}");
+    assert!(ls.contains("Plan") && ls.contains("MoonNotes Guide/"), "{ls}");
     assert!(ok(&lib, &["ls", "MoonNotes Guide (2)"]).contains("Welcome to MoonNotes"));
     let check = json(&lib, &["check"]);
     assert_eq!(check["issues"].as_array().map_or(0, Vec::len), 0, "{check}");
-    assert!(!moonnotes(&lib, &["guide", "import", "--lang", "fr"]).status.success());
     assert!(!moonnotes(&lib, &["guide", "import", "--in", "MoonNotes Guide"]).status.success());
     assert!(ok(&lib, &["guide"]).contains("# moonnotes"));
     let _ = std::fs::remove_dir_all(&lib);
 }
 
-/// `moonnotes props` reads and writes 属性 as the panel under the title does:
+/// `moonnotes props` reads and writes Attribute as the panel under the title does:
 /// only the lines of what changed are rewritten in a Markdown file.
 #[test]
 fn props_read_and_write_front_matter() {
@@ -1104,12 +1103,12 @@ fn dry_run_shows_every_edit_and_writes_nothing() {
 #[test]
 fn the_skills_examples_run() {
     let skill = include_str!("../../../skills/moonnotes/SKILL.md");
-    let lib = library(&[("周报", "# 本周进展\n发布延误两周\n\n## 风险\n- 无\n\n## 二、计划\n- [ ] 补测试"), ("其他", "正文")]);
-    ok(&lib, &["mkdir", "项目"]);
-    ok(&lib, &["new", "书单", "--kind", "table", "--fields", "书名,状态,评分"]);
-    ok(&lib, &["table", "field", "change", "书单", "评分", "--type", "number"]);
-    ok(&lib, &["table", "add", "书单", "--set", "书名=活着", "--set", "状态=想读", "--set", "评分=9"]);
-    ok(&lib, &["table", "view", "add", "书单", "在读"]);
+    let lib = library(&[("Weekly", "# This week\nThe release is two weeks late\n\n## Risks\n- None\n\n## 2. Plan\n- [ ] Add tests"), ("Other", "Words")]);
+    ok(&lib, &["mkdir", "Project"]);
+    ok(&lib, &["new", "Books", "--kind", "table", "--fields", "Title,Status,Rating"]);
+    ok(&lib, &["table", "field", "change", "Books", "Rating", "--type", "number"]);
+    ok(&lib, &["table", "add", "Books", "--set", "Title=Emma", "--set", "Status=To read", "--set", "Rating=9"]);
+    ok(&lib, &["table", "view", "add", "Books", "Reading"]);
     let mut ran = 0;
     for block in skill.split("```").skip(1).step_by(2) {
         for line in block.lines().map(str::trim).filter(|l| l.starts_with("moonnotes ")) {
@@ -1189,7 +1188,7 @@ fn render_reads_its_arguments_before_drawing() {
     let lib = library(&[("Plan", "# Goals\nShip it.\n\n# Risks\nNone.")]);
     let run = |args: &[&str]| { let o = moonnotes(&lib, &[&["render"][..], args].concat()); (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned()) };
     for (a, code, says) in [(&["Plan", "--png", "--width", "100"][..], 2, "--width"), (&["Plan", "--png", "--theme", "sepia"], 2, "--theme"), (&["Plan", "--png", "--scale", "9"], 2, "--scale"),
-        (&["Plan", "--png", "--out", "x.jpg"], 2, ".png"), (&["Plan", "--png", "--region", "1,2,3"], 2, "--region"), (&["Plan", "--png", "--frame", "f"], 2, "画板"),
+        (&["Plan", "--png", "--out", "x.jpg"], 2, ".png"), (&["Plan", "--png", "--region", "1,2,3"], 2, "--region"), (&["Plan", "--png", "--frame", "f"], 2, "board"),
         (&["Plan", "--png", "--section"], 2, "heading"), (&["Nope", "--png"], 3, "not_found"), (&["Plan", "Risks"], 2, "one document"), (&["Plan", "--format", "svg"], 2, "PNG only")] {
         let (c, _, err) = run(a);
         assert_eq!(c, Some(code), "{a:?}: {err}");
@@ -1207,7 +1206,7 @@ fn render_reads_its_arguments_before_drawing() {
     assert!(!file.exists());
 }
 
-/// 锁定: a locked document, or anything in a locked folder, refuses every write with `locked`
+/// Lock: a locked document, or anything in a locked folder, refuses every write with `locked`
 /// until unlocked; `ls` says which.
 #[test]
 fn locked_items_refuse_writes_until_unlocked() {

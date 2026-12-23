@@ -1,8 +1,8 @@
-"""The picture toolbar's file actions: a picture in the library shows 复制图片路径 (the whole path in its
-tooltip, a press copies it and says 已复制) and 在访达中显示 as two icons, not the path written out; a web
-picture only 复制链接. In a scratch library (web pictures not downloaded, nothing fetched): a click on
-each picture, shots `local` and `remote`, their tooltips (`tip`, `remote-tip`: a long path or address cut in the middle to fit), 复制图片路径 pressed (the simulated clipboard holds the path,
-shot `copied`). 在访达中显示 is never pressed. Build with --release --features devtools, then run this
+"""The picture toolbar's file actions: a picture in the library shows Copy Image Path (the whole path in its
+tooltip, a press copies it and says Copied) and Show in Finder as two icons, not the path written out; a web
+picture only Copy Link. In a scratch library (web pictures not downloaded, nothing fetched): a click on
+each picture, shots `local` and `remote`, their tooltips (`tip`, `remote-tip`: a long path or address cut in the middle to fit), Copy Image Path pressed (the simulated clipboard holds the path,
+shot `copied`). Show in Finder is never pressed. Build with --release --features devtools, then run this
 file. Needs Pillow. SHOTS_DIR keeps the screenshots, APPEARANCE=dark takes them dark, SHOT_PREFIX
 names them (before / after a change).
 """
@@ -29,7 +29,7 @@ im = Image.new("RGB", (600, 300), (70, 130, 200)); ImageDraw.Draw(im).ellipse((2
 script = work / "run.txt"
 script.write_text("""resize 1280 800
 wait 2500
-row 图片
+row Pictures
 wait 3000
 click 660 400
 wait 800

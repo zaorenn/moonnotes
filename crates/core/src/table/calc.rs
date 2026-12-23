@@ -1,6 +1,6 @@
-//! Computed columns: 公式, 查找引用, 自动编号, 创建时间, 最后更新时间. After
+//! Computed columns: Equation, Lookup, Auto number, Date created, Last modified time. After
 //! every change the lot is computed again, in dependency order across
-//! tables; a column that feeds itself shows `#循环引用`.
+//! tables; a column that feeds itself shows `#cycle Quote`.
 
 use super::field;
 use super::formula;
@@ -8,9 +8,9 @@ use super::model::*;
 use super::ops::Dirty;
 use std::collections::HashMap;
 
-pub const CYCLE: &str = "#循环引用";
-pub const BAD_FORMULA: &str = "#公式错误";
-pub const BAD_REF: &str = "#引用失效";
+pub const CYCLE: &str = "#CIRCULAR";
+pub const BAD_FORMULA: &str = "#ERROR";
+pub const BAD_REF: &str = "#REF";
 
 type Node = (TableId, FieldId);
 
@@ -92,7 +92,7 @@ fn visit(n: Node, edges: &HashMap<Node, Vec<Node>>, state: &mut HashMap<Node, u8
     bad
 }
 
-/// A 查找引用 column: for each record, the target field's values in the linked records, folded.
+/// A Lookup column: for each record, the target field's values in the linked records, folded.
 fn lookup(base: &Base, t: &Table, f: &Field) -> Vec<Value> {
     let broken = || vec![Value::Error(BAD_REF.into()); t.records.len()];
     let Some(via) = f.opts.via.and_then(|v| t.field(v)).filter(|v| v.ty == FieldType::Link) else { return broken() };

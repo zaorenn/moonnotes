@@ -1,4 +1,4 @@
-// The account's long work (docs/design/cloud-sync.md §5.2–5.5), run by the
+// The account's long work, run by the
 // Account Durable Object's alarm one step at a time. The service runs on the
 // free Workers plan, so no Queues, and each step stays small: a few dozen
 // calls to R2, D1 or other objects (50 subrequests per invocation), a few
@@ -55,7 +55,7 @@ export function jobTables(sql: SqlStorage) {
 
 const inList = (n: number) => Array(n).fill("?").join(",");
 
-/** A folder of the account being encrypted (cloud-e2ee.md §8): a key made in the last week, still plaintext. Its encrypted copy goes up as 未完成的上传. */
+/** A folder of the account being encrypted: a key made in the last week, still plaintext. Its encrypted copy goes up as Unfinished uploads. */
 export async function migrating(env: Env, user: string): Promise<boolean> {
   return !!(await env.DB.prepare(`SELECT 1 FROM libraries l WHERE l.user_id = ? AND l.deleted_at IS NULL AND l.enc = 'none'
       AND EXISTS (SELECT 1 FROM library_keys k WHERE k.library_id = l.id AND k.created_at > ?)`).bind(user, Date.now() - 7 * DAY).first());
@@ -69,12 +69,12 @@ async function gc(a: Account, user: string, s: any): Promise<Step> {
     case "start": {
       // Asked for, or one before found what it let go of too young to take: due again now.
       const release = !!a.get("release") || (a.get("release_due") ?? Infinity) <= t;
-      // Full, with 未完成的上传 in it and no folder being encrypted (its copy is such an upload): nothing can go up and
+      // Full, with Unfinished uploads in it and no folder being encrypted (its copy is such an upload): nothing can go up and
       // nothing will use them (an encryption the space cut short, a first upload's batch) — they go now, not in a week.
       const stuck = !release && a.used() + Math.max(1 << 20, a.quota() / 100) >= a.quota()
         && a.sql.exec("SELECT 1 FROM objects WHERE epoch IS NULL AND created < ? LIMIT 1", t - RELEASE_GRACE).toArray().length > 0
         && !(await migrating(env, user));
-      // 未完成的上传 let go of too (scheduleGc's `pending`).
+      // Unfinished uploads let go of too (scheduleGc's `pending`).
       const pending = stuck || (release && !!a.get("release_pending"));
       // Nothing written since the last full run: only thinning and aging need a pass, weekly.
       if (!release && !stuck && !a.get("dirty") && t - (a.get("gc_full") ?? 0) < GRACE) return finishGc(a, user, null);
@@ -199,7 +199,7 @@ function markOld(a: Account, sha: string, lib: string, path: string, epoch: numb
   const b = r.bytes ? new Uint8Array(r.bytes as ArrayBuffer) : null;
   try {
     // An encrypted object: what it names is in its refs; no paths, so its history ends only with
-    // the commits that reach it (cloud-e2ee.md §7).
+    // the commits that reach it.
     if (b && isSealed(b)) { const refs = parseEnvelope(b).refs; for (const x of refs) push(x, ""); return 1 + refs.length; }
     if (r.kind === "commit" && b) { push(decodeCommit(b).tree, ""); return 2; }
     if (r.kind === "tree" && b) {
@@ -279,7 +279,7 @@ async function finishGc(a: Account, user: string, s: any): Promise<Step> {
 
 class ExportFailed extends Error {}
 
-/** Only a device can read an encrypted library's commits: the export leaves them out (cloud-e2ee.md §9). */
+/** Only a device can read an encrypted library's commits: the export leaves them out. */
 const sealedCommit = (a: Account, sha: string) => { const b = a.small(sha, "commit"); return !!b && isSealed(b); };
 
 /** Bytes waiting for a part to fill up, kept between steps. */
@@ -500,7 +500,7 @@ async function dropLibrary(a: Account, user: string, id: string): Promise<boolea
 
 async function drop(a: Account, user: string, s: any): Promise<Step> {
   const libs: string[] = [...s.libs];
-  // Deleted for good by the person (管理空间's 永久删除): not waiting for the 30 days.
+  // Deleted for good by the person (Manage Storage's Delete Permanently): not waiting for the 30 days.
   const now: string[] = s.now ?? [];
   for (let n = 0; libs.length && n < 4; n++) {
     // Still deleted and past the 30 days (not brought back meanwhile).

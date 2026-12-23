@@ -1,4 +1,4 @@
-//! Conflict records (cloud-sync.md §6.5): where cloud sync puts "theirs"
+//! Conflict records: where cloud sync puts "theirs"
 //! when both devices changed the same blocks, instead of the conflict copy
 //! GitHub sync writes next to the file. A record lives only on the device
 //! that found the conflict, in the app's data (never in the folder, so it is
@@ -40,7 +40,7 @@ pub struct Conflict {
     /// while it was edited here, and the editor's save merged the two (`Store::save_editor_since`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub outside: bool,
-    /// Made because the side that lost couldn't go to this folder's 版本历史 (none here: 本机版本历史
+    /// Made because the side that lost couldn't go to this folder's Version history (none here: local Version history
     /// off, the CLI): kept even against another app on this computer, which otherwise goes to the
     /// later write with no record (`moot`). Without it that version would be gone (12-17).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -140,7 +140,7 @@ pub fn apply(current: &[u8], c: &Conflict, pick: Pick) -> Option<Vec<u8>> {
 }
 
 /// Whether a reversed record has nothing left to tell: the blocks of ours it says lost are in
-/// `current` again, every one (the device that kept its own over them then picked 都保留, or
+/// `current` again, every one (the device that kept its own over them then picked Keep both, or
 /// took them). A whole-file one when the file is ours again. Other records are the person's to pick.
 pub fn settled(c: &Conflict, current: &[u8]) -> bool {
     if !c.reverse { return false }
@@ -248,7 +248,7 @@ pub fn resolve(file: &Path) -> Result<()> {
 
 // ------------------------------------------------------------ the list
 
-/// One record as 设置 › 同步 › 待确认的改动 and `moonnotes sync conflicts` list it: the file it is about
+/// One record as Settings › Sync › Edits to review and `moonnotes sync conflicts` list it: the file it is about
 /// now (followed when it moved), who changed it, and whether the file is still there.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pending {

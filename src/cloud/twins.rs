@@ -44,13 +44,13 @@ pub(crate) fn pairs(links: &[Link], synced: &[Link], names: &HashMap<String, Str
 }
 
 /// Whether `rel` (in the folder left here) is the app's own and not anything the person wrote: its
-/// records (`.moonnotes/` but the 回收站 and 评论, which are pages and words), thumbnails, system litter.
+/// records (`.moonnotes/` but the Trash and Comments, which are pages and words), thumbnails, system litter.
 fn own(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
     if matches!(name, ".DS_Store" | "Thumbs.db" | "desktop.ini" | ".guides-pending") || name.ends_with(".tmp") { return true }
     if rel == ".assets/thumbs" || rel.starts_with(".assets/thumbs/") { return true }
     match rel.strip_prefix(".moonnotes") {
-        // the folder itself is walked: its 回收站 and 评论 count
+        // the folder itself is walked: its Trash and Comments count
         Some("") => false,
         Some(r) if r.starts_with('/') => !(r.starts_with("/trash/") || r == "/trash" || r.starts_with("/comments/") || r == "/comments"),
         _ => false,
@@ -62,7 +62,7 @@ fn own(rel: &str) -> bool {
 /// it; each empty folder is in `cloud` too. A file that can't be read counts as differing.
 pub(crate) fn compare(local: &Path, cloud: &Path) -> Twin {
     let mut bundle: std::collections::HashMap<&str, Vec<std::borrow::Cow<'static, [u8]>>> = Default::default();
-    for (n, b) in crate::guides::import_files(false).into_iter().chain(crate::guides::import_files(true)) { bundle.entry(n).or_default().push(b) }
+    for (n, b) in crate::guides::import_files() { bundle.entry(n).or_default().push(b) }
     fn walk(dir: &Path, rel: &str, out: &mut Vec<(String, PathBuf, bool)>) {
         let Ok(rd) = vfs::read_dir(dir) else { out.push((rel.to_string(), dir.to_path_buf(), false)); return };
         let mut any = false;
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn names_a_cloud_folder_takes_when_its_own_is_taken() {
         assert_eq!(base_name("MoonNotes Notes (2)"), Some("MoonNotes Notes"));
-        assert_eq!(base_name("笔记 (12)"), Some("笔记"));
+        assert_eq!(base_name("Notlar (12)"), Some("Notlar"));
         for n in ["MoonNotes Notes", "MoonNotes Notes (1)", "MoonNotes Notes (x)", " (2)", "Notes ()", "Notes(2)"] { assert_eq!(base_name(n), None, "{n}") }
     }
 
@@ -149,16 +149,16 @@ mod tests {
     }
 
     /// Only a folder whose every file the cloud's has as it is (or a guide as seeded) is the same;
-    /// a word changed, a file or an empty folder only here, a page in its 回收站: both stay.
+    /// a word changed, a file or an empty folder only here, a page in its Trash: both stay.
     #[test]
     fn a_folder_is_the_cloud_ones_only_when_nothing_would_be_lost() {
         let (here, cloud) = (temp("here"), temp("cloud"));
         // The guides as seeded here (the cloud has none of them), and the person's notes in both.
-        crate::guides::initialize(&here, false).unwrap();
+        crate::guides::initialize(&here).unwrap();
         for root in [&here, &cloud] {
             w(root, "周报.md", b"same");
             w(root, ".assets/p.png", b"\x89PNG");
-            vfs::create_dir_all(root.join("空")).unwrap();
+            vfs::create_dir_all(root.join("Empty")).unwrap();
         }
         // The app's own: its records, thumbnails, litter.
         w(&here, ".moonnotes/meta/dev/07.json", b"{}");
@@ -176,7 +176,7 @@ mod tests {
         vfs::write(&guide, [was.as_slice(), b" "].concat()).unwrap();
         assert!(matches!(compare(&here, &cloud), Twin::Differs(v) if v.len() == 1));
         vfs::write(&guide, &was).unwrap();
-        // A file only here; an empty folder only here; a page in the 回收站.
+        // A file only here; an empty folder only here; a page in the Trash.
         w(&here, "新.md", b"n");
         assert_eq!(compare(&here, &cloud), Twin::Differs(vec!["新.md".into()]));
         vfs::remove_file(here.join("新.md")).unwrap();
@@ -185,7 +185,7 @@ mod tests {
         vfs::remove_dir_all(here.join("只在这里")).unwrap();
         w(&here, ".moonnotes/trash/x/old.md", b"deleted page");
         assert_eq!(compare(&here, &cloud), Twin::Differs(vec![".moonnotes/trash/x/old.md".into()]));
-        // The cloud's 回收站 has it too: nothing lost.
+        // The cloud's Trash has it too: nothing lost.
         w(&cloud, ".moonnotes/trash/x/old.md", b"deleted page");
         assert_eq!(compare(&here, &cloud), Twin::Same);
         for d in [here, cloud] { let _ = vfs::remove_dir_all(d); }

@@ -1,5 +1,5 @@
-//! 文档目录: the heading outline at the top left of the page (or the top right:
-//! 外观 › 文档大纲, #518), and the page margins that make room for it.
+//! document Outline: the heading outline at the top left of the page (or the top right:
+//! Look › document outline, #518), and the page margins that make room for it.
 
 use super::core::{SectionPlace, TITLE};
 use super::render::{TOP, flattens, visible_with_gaps};
@@ -22,7 +22,7 @@ const GAP: f32 = PAD;
 const COMPACT_PAD: f32 = 20.;
 /// CATALOGUE_MAX_UNFOLD_WIDTH: the widest outline; longer headings end in an ellipsis.
 const UNFOLD: f32 = 236.5;
-/// The narrowest outline (the 展开目录 button and a short heading).
+/// The narrowest outline (the Show table of contents button and a short heading).
 const CAT_MIN: f32 = 88.;
 /// The measured width is rounded up to this step, so typing in a heading seldom changes the layout.
 const CAT_STEP: f32 = 20.;
@@ -52,9 +52,9 @@ pub enum CatMode {
     None,
     /// The list is shown in the left margin, this wide.
     Pinned(f32),
-    /// Only the 展开目录 button.
+    /// Only the Show table of contents button.
     Unpinned,
-    /// The margin can't hold the opened list: it floats over the text as an opaque panel (飞书's narrow outline).
+    /// The margin can't hold the opened list: it floats over the text as an opaque panel (Feishu's narrow outline).
     Forced,
 }
 
@@ -66,14 +66,14 @@ pub struct PageLayout {
     /// Width of the text column.
     pub content: f32,
     pub cat: CatMode,
-    /// The outline sits in the right margin (外观 › 文档大纲 右侧).
+    /// The outline sits in the right margin (Look › document outline Right).
     pub right: bool,
-    /// 评论's column, included in `mr` (`update_catalogue`); 0 without it.
+    /// Comments's column, included in `mr` (`update_catalogue`); 0 without it.
     pub column: f32,
 }
 
 /// How far a wide page-level table may reach past the text column on each side (`Editor::bleed`).
-/// `column`: 评论's column, which `update_catalogue` adds to `l.mr` but which the table must not
+/// `column`: Comments's column, which `update_catalogue` adds to `l.mr` but which the table must not
 /// run under: it did, so with the column open a wide table's last column sat behind it and its
 /// scroller never brought it out (user report, 2026-12-16).
 pub fn bleed(l: &PageLayout, column: f32) -> (f32, f32) {
@@ -213,7 +213,7 @@ pub fn entries(doc: &Document) -> Vec<CatEntry> {
     let mut levels: Vec<u8> = raw.iter().map(|r| r.2).collect();
     levels.sort();
     levels.dedup();
-    // The 文档图标 leads the title entry.
+    // The document icon leads the title entry.
     let lead = |s: Option<String>, (text, rich): (String, Option<RichText>)| match s {
         Some(s) => (format!("{s} {text}"), rich.map(|r| { let mut t = RichText::plain(format!("{s} ")); t.append(&r); t })),
         None => (text, rich),
@@ -342,7 +342,7 @@ fn rich_cut(e: &CatEntry, rich: &RichText, strong: bool, avail: f32, window: &mu
 }
 
 impl Editor {
-    /// The text column's max width: a theme sets 标准 (max-width); 较宽 / 全宽 stay.
+    /// The text column's max width: a theme sets Standard (max-width); Wide / Full width stay.
     pub(super) fn column_max(&self) -> Option<f32> {
         match self.page_width.unwrap_or_else(crate::settings::page_width) {
             crate::store::PageWidth::Standard => Some(crate::editor_theme::style().num("page.width")),
@@ -368,7 +368,7 @@ impl Editor {
 
     /// How far a wide page-level table may reach past the text column on
     /// each side: to the page's minimum margin, as in Feishu, but not over
-    /// a pinned catalogue (nor nearer to it than that margin), nor under 评论's column.
+    /// a pinned catalogue (nor nearer to it than that margin), nor under Comments's column.
     pub(super) fn bleed(&self) -> (f32, f32) {
         bleed(&self.layout, self.layout.column)
     }
@@ -392,10 +392,10 @@ impl Editor {
         if self.cat_width.0 != Some(key) {
             self.cat_width = (Some(key), self.measure_catalogue(window));
         }
-        // 评论's column takes its room from the right of the page first.
+        // Comments's column takes its room from the right of the page first.
         let column = if self.comment_column() { super::comments::COLUMN } else { 0. };
         let o = f32::from(self.pane_size().width) - column;
-        // 外观 › 文档大纲 off, or 专注模式: as a document without headings, no outline and no button
+        // Look › document outline off, or Focus Mode: as a document without headings, no outline and no button
         let p = crate::settings::prefs();
         let shown = !p.hide_outline && !self.focus_mode && !self.cat_entries.is_empty();
         let pinned = if crate::theme::compact(o) { self.cat_float } else { self.cat_pinned };
@@ -560,7 +560,7 @@ impl Editor {
             .map(|b| if right { b.right(pin_x) } else { b.left(pin_x) })
             .top(px(10.))
             .child(icon(if pinned { "catalogue-collapse" } else { "catalogue-list" }, 16., crate::design::color::muted_foreground()))
-            .tip_label(if pinned { crate::settings::text("收起目录") } else { crate::settings::text("展开目录") }.into(), TipSide::Above)
+            .tip_label(if pinned { crate::settings::text("Hide table of contents") } else { crate::settings::text("Show table of contents") }.into(), TipSide::Above)
             .on_click(cx.listener(move |ed, _, _, cx| ed.set_cat_pinned(!pinned, cx)));
 
         let pane = self.pane_size();
@@ -589,7 +589,7 @@ impl Editor {
                 .when(list_w.is_none(), |d| d.w(px(42.)).h(px(PIN_H)).pt_0())
                 // Glass over the text: the popover's face, translucent, with its ring and drop, so
                 // the list reads as a layer above the page, not as text over text.
-                // Opaque (飞书's): text showing through at 5% read as text over text in the dark.
+                // Opaque (Feishu's): text showing through at 5% read as text over text in the dark.
                 // The ring at least one device pixel, which 0.5pt is not on a 1x screen.
                 .when(floating, |d| {
                     let mut sh = crate::design::shadow::popover();
@@ -622,9 +622,9 @@ impl Editor {
                 .child(div().id("outline-panel").absolute().top_0().right_0().h_full().w(px(w)).pt(px(top + 12.)).pb(px(bottom)).pl(px(8.))
                     .bg(Theme::bg_body()).shadow(crate::design::shadow::dialog()).occlude().cursor(CursorStyle::Arrow)
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    // Named, as a panel is: 目录.
+                    // Named, as a panel is: Outline.
                     .child(div().h(px(44.)).pl(px(24.)).flex().items_center().text_size(px(17.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::text())
-                        .child(crate::settings::tr("目录", "Outline")))
+                        .child(crate::settings::tr("Outline@@document")))
                     // Clipped under the header: a scrolled row doesn't show above it.
                     .child(div().overflow_hidden().child(body))),
         )).with_priority(3).into_any_element()
@@ -884,7 +884,7 @@ mod tests {
     #[test]
     fn a_table_bleeds_into_the_margin_but_not_under_the_comment_column() {
         let column = 300.;
-        // as update_catalogue lays out a wide pane with 评论's column open: the page in what is left
+        // as update_catalogue lays out a wide pane with Comments's column open: the page in what is left
         let mut l = page_layout(1400. - column, Some(720.), None, false, false);
         let open = l.mr;
         l.mr += column;

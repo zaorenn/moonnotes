@@ -1,4 +1,4 @@
-//! Signing in on iOS (cloud-sync.md §4.2): Google's page in an
+//! Signing in on iOS: Google's page in an
 //! ASWebAuthenticationSession sheet over the app instead of the system
 //! browser. With the app's "iOS" OAuth client (`QuietGoogleIOSClientID` in
 //! Info.plist, from packaging/ios/Config) Google answers on the client's
@@ -32,7 +32,7 @@ thread_local! {
     static SHEET: RefCell<Option<(Retained<AnyObject>, Retained<AnyObject>)>> = const { RefCell::new(None) };
 }
 
-/// The person closed the sheet (取消, or swiped it away) before signing in.
+/// The person closed the sheet (Cancel, or swiped it away) before signing in.
 static CLOSED: AtomicBool = AtomicBool::new(false);
 
 /// Whether the sheet was closed without signing in since the last ask (the runtime
@@ -149,7 +149,7 @@ pub fn present(url: &str, scheme: &str) -> bool {
     true
 }
 
-/// Closes the sheet if it is up (取消 in the app while it waits).
+/// Closes the sheet if it is up (Cancel in the app while it waits).
 pub fn close() {
     if let Some((session, _)) = SHEET.with_borrow_mut(|s| s.take()) {
         unsafe { let _: () = msg_send![&*session, cancel]; }

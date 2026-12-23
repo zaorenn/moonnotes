@@ -1,4 +1,4 @@
-//! Boards leaving and entering the library (P4 / P5 of docs/design/board-parity.md):
+//! Boards leaving and entering the library:
 //! an excalidraw.com scene round trip, the canvas state a document's board keeps,
 //! pictures inline as data URLs, board JSON pasted into a document, image export.
 

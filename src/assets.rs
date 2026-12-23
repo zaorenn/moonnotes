@@ -50,13 +50,13 @@ static GUIDE_PICTURES: std::sync::OnceLock<Vec<(&'static str, Option<(f32, f32)>
 #[cfg(target_family = "wasm")]
 pub fn guide_pictures() -> &'static [(&'static str, Option<(f32, f32)>)] { GUIDE_PICTURES.get().map_or(&[], Vec::as_slice) }
 
-/// Takes `guides.bin`, the guides' words (`guides/`, `guides-zh/`), for core's `guides`; false if
+/// Takes `guides.bin`, the guides' words (`guides/`), for core's `guides`; false if
 /// malformed. Their pictures come in assets-late.bin.
 #[cfg(target_family = "wasm")]
 pub fn set_guides(bundle: Vec<u8>) -> bool {
     let Some(out) = unbundle(bundle) else { return false };
     let take = |prefix: &str| out.iter().filter_map(|(n, b)| Some((n.strip_prefix(prefix)?, *b))).filter(|(n, _)| *n != ".late").collect::<Vec<_>>();
-    fdl_core::guides::set_late(take("guides/"), take("guides-zh/"));
+    fdl_core::guides::set_late(take("guides/"));
     let late = out.iter().find(|(n, _)| *n == "guides/.late").and_then(|(_, b)| std::str::from_utf8(b).ok()).unwrap_or("");
     let _ = GUIDE_PICTURES.set(late.lines().filter_map(|l| {
         let mut f = l.split('\t');

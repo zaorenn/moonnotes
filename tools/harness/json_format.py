@@ -19,13 +19,13 @@ PRETTY_KEY = "alt-shift-m->Â" if sys.platform == "darwin" else "alt-shift-m"
 COMPACT_KEY = "alt-shift-n->˜" if sys.platform == "darwin" else "alt-shift-n"
 NATIVE_PRETTY = f"nkey {PRETTY_KEY}" if sys.platform == "darwin" else f"key {PRETTY_KEY}"
 NATIVE_COMPACT = f"nkey {COMPACT_KEY}" if sys.platform == "darwin" else f"key {COMPACT_KEY}"
-CODE_LOOSE = r'''{ "z" : 1.2300e+02, "a" : [ { "str" : "中文  \" } ",
+CODE_LOOSE = r'''{ "z" : 1.2300e+02, "a" : [ { "str" : "Chinese  \" } ",
 "esc" : "\u4e2d" }, [ ], { } ], "z" : 900719925474099999999 }'''
 CODE_PRETTY = r'''{
   "z": 1.2300e+02,
   "a": [
     {
-      "str": "中文  \" } ",
+      "str": "Chinese  \" } ",
       "esc": "\u4e2d"
     },
     [],
@@ -33,7 +33,7 @@ CODE_PRETTY = r'''{
   ],
   "z": 900719925474099999999
 }'''
-CODE_COMPACT = r'{"z":1.2300e+02,"a":[{"str":"中文  \" } ","esc":"\u4e2d"},[],{}],"z":900719925474099999999}'
+CODE_COMPACT = r'{"z":1.2300e+02,"a":[{"str":"Chinese  \" } ","esc":"\u4e2d"},[],{}],"z":900719925474099999999}'
 BODY_LOOSE = '{ "z": 1,\n\n "a": [ 2, 3 ] }'
 BODY_PRETTY = '{\n  "z": 1,\n  "a": [\n    2,\n    3\n  ]\n}'
 BODY_COMPACT = '{"z":1,"a":[2,3]}'

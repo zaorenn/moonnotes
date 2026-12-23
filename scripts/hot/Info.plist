@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- scripts/hot.sh 的 dx serve 打出来的应用用这份（Dioxus.toml 的 macos_info_plist；dx 0.7.10 的显示名写死成可执行文件名 QuietMd，
-     只能整份换）。标识和 scripts/preview.sh 的预览一样是 local.moonnotes.preview：屏幕录制、电脑操作的授权按标识记，预览和热更新授权一次就够。
-     版本号写死 0（预览不检查更新）。正式包由 scripts/package.sh、release.sh 自己写 Info.plist，不读这份。 -->
+<!-- The app that scripts/hot.sh's dx serve makes uses this one (macos_info_plist in Dioxus.toml; dx 0.7.10 fixes the shown name to the executable's,
+     so the whole file is replaced). Its identifier is local.moonnotes.preview, as scripts/preview.sh's: screen recording and control are allowed by identifier, so allowing once does for both.
+     The version is fixed at 0 (a preview looks for no updates). scripts/package.sh and release.sh write their own Info.plist. -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
 		<key>CFBundleDisplayName</key>
-		<string>MoonNotes Preview · 热更新</string>
+		<string>MoonNotes Preview · Hot reload</string>
 		<key>CFBundleExecutable</key>
 		<string>moonnotes</string>
 		<key>CFBundleIdentifier</key>
 		<string>local.moonnotes.preview</string>
 		<key>CFBundleName</key>
-		<string>MoonNotes Preview · 热更新</string>
+		<string>MoonNotes Preview · Hot reload</string>
 		<key>CFBundleIconFile</key>
 		<string>icon.icns</string>
 		<key>CFBundleInfoDictionaryVersion</key>

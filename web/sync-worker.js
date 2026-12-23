@@ -220,7 +220,7 @@ async function handle(m) {
     case "account": return refreshAccount();
     case "keys": clearTimeout(askTimer); return checkKeys();
     case "recover": {
-      // 用恢复码找回: let in by the recovery code (or the recovery password), no other device needed.
+      // Use a Recovery Code: let in by the recovery code (or the recovery password), no other device needed.
       if (signedOut || !account) return post({ t: "recovered", error: "sign in" });
       clearTimeout(askTimer);
       const k = JSON.parse(w.recover(m.text, !!m.password));
@@ -431,7 +431,7 @@ async function refreshAccount() {
 }
 
 // ---- Let in to the account's encrypted folders (cloud-e2ee.md §6.3): with nothing kept here, the
-// browser asks the account's devices (they show 允许 and four digits, as the page does; a phone can
+// browser asks the account's devices (they show Allow and four digits, as the page does; a phone can
 // scan the page's code to get there); looked at every ASK ms until one lets it in. Then the
 // encrypted folders that waited open, and those open sync again.
 

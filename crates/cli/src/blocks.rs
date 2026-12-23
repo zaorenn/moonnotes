@@ -64,7 +64,7 @@ pub fn block_json(it: &Item) -> Value {
         BlockKind::Code { lang, .. } if !lang.is_empty() => { v["lang"] = json!(lang); }
         BlockKind::Image { src, .. } => { v["src"] = json!(src); }
         BlockKind::DataTable(t) => { v["src"] = json!(t.src); }
-        // columns (from 1) whose 自动换行 is off
+        // columns (from 1) whose Wrap lines is off
         BlockKind::Table(t) if !t.nowrap.is_empty() => { v["nowrap"] = json!((0..t.ncols()).filter(|&c| t.nowrap(c)).map(|c| c + 1).collect::<Vec<_>>()); }
         _ => {}
     }
@@ -106,7 +106,7 @@ pub fn resolve(doc: &Document, anchor: &str) -> R<BlockId> {
         });
         return Err(stale.hint("the document changed since you read it: run `moonnotes outline` or `moonnotes blocks` again for current refs"));
     }
-    // A heading by its text, `## 标题` / `#标题` as written in Markdown or as the text alone, any level.
+    // A heading by its text, `## Title` / `#Title` as written in Markdown or as the text alone, any level.
     let bare = bare.trim();
     let heads: Vec<&Item> = all.iter().filter(|it| heading_level(it.block).is_some()).collect();
     let listed = |hits: &[&Item]| hits.iter().map(|it| format!("{} {}", pin(it), clip(&text_of(it.block), 40))).collect::<Vec<_>>().join("; ");

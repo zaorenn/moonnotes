@@ -6,7 +6,7 @@ use fdl_core::vfs as fs;
 // The bundle is core's (`moonnotes guide import` brings it too).
 use fdl_core::guides::files;
 #[cfg(test)]
-use fdl_core::guides::{FILES, zh};
+use fdl_core::guides::FILES;
 
 /// Any entry but the lock file means an existing library, even if all
 /// documents were deleted (`.moonnotes/` keeps its index); a pending directory is
@@ -19,13 +19,12 @@ pub(crate) fn seeded(root: &Path) -> std::io::Result<bool> {
 }
 
 /// Whether `root` holds the guides as this build seeds them and nothing else: every file
-/// outside `.moonnotes/` is one of the bundle's (English or Chinese) byte for byte as `seed` writes it
+/// outside `.moonnotes/` is one of the bundle's byte for byte as `seed` writes it
 /// on this system, and `.moonnotes/trash` holds nothing. A guide deleted doesn't count against it, a
 /// file added or edited does; so do the app's own caches not (`.assets/thumbs/`, `.DS_Store`).
 /// `.moonnotes/`'s records are the guides' order and pins, not anything written.
 pub(crate) fn pristine(root: &Path) -> bool {
-    let mut bundle: std::collections::HashMap<&str, Vec<std::borrow::Cow<'static, [u8]>>> = Default::default();
-    for (n, b) in import_files(false).into_iter().chain(import_files(true)) { bundle.entry(n).or_default().push(b) }
+    let bundle: std::collections::HashMap<&str, std::borrow::Cow<'static, [u8]>> = import_files().into_iter().collect();
     fn walk(dir: &Path, rel: &str, out: &mut Vec<(String, std::path::PathBuf)>) -> std::io::Result<()> {
         for e in fs::read_dir(dir)? {
             let e = e?;
@@ -40,7 +39,7 @@ pub(crate) fn pristine(root: &Path) -> bool {
     if trash.fs_is_dir() && fs::read_dir(&trash).map_or(true, |mut d| d.next().is_some()) { return false }
     let mut found = vec![];
     if walk(root, "", &mut found).is_err() || found.is_empty() { return false }
-    found.iter().all(|(rel, path)| bundle.get(rel.as_str()).is_some_and(|v| fs::read(path).is_ok_and(|b| v.iter().any(|g| **g == *b))))
+    found.iter().all(|(rel, path)| bundle.get(rel.as_str()).is_some_and(|v| fs::read(path).is_ok_and(|b| **v == *b)))
 }
 
 /// Puts the folder `pristine` found (or one the cloud's copy holds all of, `cloud::twins`) out of
@@ -98,7 +97,7 @@ const BUNDLED_DEVICE: &str = "guides";
 
 /// A guide document (not an asset or the index).
 fn is_doc(name: &str) -> bool { !name.starts_with('.') && name.ends_with(".xml") }
-/// A page of the guides: a document, the Markdown example, the 画板 or the 数据库.
+/// A page of the guides: a document, the Markdown example, the Board or the Database.
 #[cfg(test)]
 fn is_page(name: &str) -> bool { !name.starts_with('.') && fdl_core::store::DocKind::of_name(name).is_some() }
 
@@ -119,12 +118,12 @@ const WINDOWS_TEXT: &[(&str, &str)] = &[
     ("Copy the complete documents folder into Documents on the new Mac.", "Copy the complete documents folder into Documents on the new computer."),
     ("Press a new combination containing Command, Control or Option.", "Press a new combination containing Ctrl or Alt."),
     ("Hold <code>⌥</code> while clicking the arrow to do the same for every folder inside.", "Hold <code>Alt</code> while clicking the arrow to do the same for every folder inside."),
-    // ⌃⌘D is Ctrl+Shift+D there (Ctrl+Alt reads as AltGr, #290); this entry serves the Chinese guides too
+    // ⌃⌘D is Ctrl+Shift+D there (Ctrl+Alt reads as AltGr, #290)
     ("<code>⌃ ⌘ D</code>", "<code>Ctrl+Shift+D</code>"),
     ("<code>⌃ ⌘ T</code>", "<code>Alt+Shift+T</code>"),
-    // 专注模式 is Ctrl+Shift+Enter off the Mac (focus.rs: Ctrl+. is the input method's); for the Chinese guides too
+    // Focus Mode is Ctrl+Shift+Enter off the Mac (focus.rs: Ctrl+. is the input method's)
     ("<code>⌘ .</code>", "<code>Ctrl+Shift+Enter</code>"),
-    // 上层文件夹 is Alt+↑ off the Mac, in a document too (Ctrl+↑ stays the editor's)
+    // Enclosing Folder is Alt+↑ off the Mac, in a document too (Ctrl+↑ stays the editor's)
     ("Press <code>⌘ ↑</code> (Go › Enclosing Folder) to go up to the folder a document is in, or from a folder page to the folder above it, as in the Finder; while you type in a document, <code>⌘ ↑</code> moves to its start instead.",
      "Press <code>Alt+↑</code> (Go › Enclosing Folder) to go up to the folder a document is in, or from a folder page to the folder above it, as in File Explorer."),
     ("<code>⌘ ↑</code></p></td><td><p>Enclosing folder", "<code>Alt+↑</code></p></td><td><p>Enclosing folder"),
@@ -133,33 +132,9 @@ const WINDOWS_TEXT: &[(&str, &str)] = &[
      "<p>A note window is a small window of its own for writing a thought down. Close it when you are done; the note is saved with your documents.</p><ul>"),
 ];
 
-/// `WINDOWS_TEXT` for the Chinese guides.
-const WINDOWS_TEXT_ZH: &[(&str, &str)] = &[
-    ("每篇文档都是 Mac 上的一个文件", "每篇文档都是电脑上的一个文件"),
-    ("用时间机器备份整个文件夹，或者把它拷到另一台 Mac 上即可。", "用你的备份工具备份整个文件夹，或者把它拷到另一台电脑上即可。"),
-    ("在 macOS 上，按 <code>⌘ ⌃ ⇧ 4</code> 可以把框选的区域截图到剪贴板。", "按 <code>Win+Shift+S</code> 可以把框选的区域截图到剪贴板。"),
-    ("从访达把图片拖进文档。", "从文件资源管理器把图片拖进文档。"),
-    ("在访达中，也可以用“打开方式 › MoonNotes”打开：", "在文件资源管理器中，也可以用“打开方式 › MoonNotes”打开："),
-    ("在访达中显示该文件，", "在文件资源管理器中显示该文件，"),
-    ("你在访达里看到的，就是侧栏里显示的。", "你在文件资源管理器里看到的，就是侧栏里显示的。"),
-    ("文件夹在访达里打开；", "文件夹在文件资源管理器里打开；"),
-    ("在访达中放进这个文件夹", "在文件资源管理器中放进这个文件夹"),
-    ("可以使用 Mac 里的照片、插画或项目横幅。", "可以使用电脑里的照片、插画或项目横幅。"),
-    ("<h2>迁移到另一台 Mac</h2><ol><li>在旧 Mac 上按", "<h2>迁移到另一台电脑</h2><ol><li>在旧电脑上按"),
-    ("把完整的文档文件夹拷贝到新 Mac 的“文稿”文件夹中。", "把完整的文档文件夹复制到新电脑的“文档”文件夹中。"),
-    ("只要“文稿”文件夹在时间机器的备份范围内，它也会一并受到保护。", "只要“文档”文件夹在你的备份范围内，它也会一并受到保护。"),
-    ("按下新的组合键，需包含 Command、Control 或 Option。", "按下新的组合键，需包含 Ctrl 或 Alt。"),
-    ("按住 <code>⌥</code> 点击箭头，可以一并展开或收起里面的所有文件夹。", "按住 <code>Alt</code> 点击箭头，可以一并展开或收起里面的所有文件夹。"),
-    ("按 <code>⌘ ↑</code>（前往 › 上层文件夹）回到文档所在的文件夹，在文件夹页里按就回到上一层，和访达一样；在文档里打字时，<code>⌘ ↑</code> 仍是移到文首。",
-     "按 <code>Alt+↑</code>（前往 › 上层文件夹）回到文档所在的文件夹，在文件夹页里按就回到上一层，和文件资源管理器一样。"),
-    ("<code>⌘ ↑</code></p></td><td><p>上层文件夹", "<code>Alt+↑</code></p></td><td><p>上层文件夹"),
-    // The system-wide quick-note shortcut exists on macOS only.
-    ("<p>使用全局快捷键，即使正在用别的应用，也能随时打开一个小笔记窗口。记下想法后关闭窗口即可，笔记会和你的文档保存在一起。</p><ul><li>全局快捷键默认就开着：<code>⌥ Space</code>。如果已被其他应用占用，可以在 设置 › 快捷键 中换一个组合，比如 <code>⌥ ⇧ Space</code>；不需要时也可以在那里清除。注册失败时，设置中会显示提示。</li>", "<p>笔记窗口是一个独立的小窗口，用来随手记下想法。写完关闭即可，笔记会和你的文档保存在一起。</p><ul>"),
-];
-
 /// A guide document as the Windows build seeds it: Ctrl / Alt keys, no Mac-only steps.
 pub fn for_windows(xml: &str) -> String {
-    let text = WINDOWS_TEXT.iter().chain(WINDOWS_TEXT_ZH).fold(xml.to_string(), |s, (mac, win)| s.replace(mac, win));
+    let text = WINDOWS_TEXT.iter().fold(xml.to_string(), |s, (mac, win)| s.replace(mac, win));
     crate::shortcuts::windows_keys(&text)
 }
 
@@ -168,11 +143,8 @@ pub fn for_windows(xml: &str) -> String {
 const LINUX_TEXT: &[(&str, &str)] = &[
     ("<code>Win+Shift+S</code> captures a selection to the clipboard.", "Your desktop's screenshot tool can capture a selection to the clipboard."),
     ("In File Explorer", "In the file manager"), ("File Explorer", "the file manager"),
-    ("按 <code>Win+Shift+S</code> 可以把框选的区域截图到剪贴板。", "用系统自带的截图工具可以把框选的区域截图到剪贴板。"),
-    ("文件资源管理器", "文件管理器"),
-    // Vim 编辑模式's 自动切换输入法 isn't offered on Linux (settings.rs).
+    // Vim Edit mode's Switch input method automatically isn't offered on Linux (settings.rs).
     ("<li>If you type with an input method, turn on Switch input method automatically below it: outside Insert mode the keyboard switches to English input, and back when you insert.</li>", ""),
-    ("<li>用中文输入法时，可以打开下方的“自动切换输入法”：离开插入模式时切到英文输入，回到插入模式时切回来。</li>", ""),
 ];
 
 /// A guide document as the Linux build seeds it: `for_windows`, Windows' names made general.
@@ -184,19 +156,18 @@ fn for_system(xml: &str) -> Option<String> {
     if cfg!(target_os = "windows") { Some(for_windows(xml)) } else if cfg!(target_os = "linux") { Some(for_linux(xml)) } else { None }
 }
 
-/// The guides for 导入最新的开始指南 (`Store::import_guides`), in Chinese or else
-/// English: the documents as `seed` writes them on this system.
-pub fn import_files(chinese: bool) -> Vec<(&'static str, std::borrow::Cow<'static, [u8]>)> {
-    files(chinese).into_iter().map(|(n, b)| match std::str::from_utf8(b).ok().filter(|_| is_doc(n)).and_then(for_system) {
+/// The guides for Import latest Getting started (`Store::import_guides`): the documents as `seed` writes them on this system.
+pub fn import_files() -> Vec<(&'static str, std::borrow::Cow<'static, [u8]>)> {
+    files().into_iter().map(|(n, b)| match std::str::from_utf8(b).ok().filter(|_| is_doc(n)).and_then(for_system) {
         Some(xml) => (n, std::borrow::Cow::Owned(xml.into_bytes())),
         None => (n, std::borrow::Cow::Borrowed(b)),
     }).collect()
 }
 
-/// The guides into a new library at `root`, in Chinese or else English.
-pub fn initialize(root: &Path, chinese: bool) -> anyhow::Result<()> { seed(root, chinese) }
+/// The guides into a new library at `root`.
+pub fn initialize(root: &Path) -> anyhow::Result<()> { seed(root) }
 
-fn seed(root: &Path, chinese: bool) -> anyhow::Result<()> {
+fn seed(root: &Path) -> anyhow::Result<()> {
     fs::create_dir_all(root)?;
     if seeded(root)? { return Ok(()); }
     // Copies of the app may share a library: two started together on a new
@@ -210,7 +181,7 @@ fn seed(root: &Path, chinese: bool) -> anyhow::Result<()> {
     fs::create_dir_all(&pending)?;
     // Stage complete files before publishing. The pending directory lets a
     // failed first launch resume without mistaking it for an existing library.
-    for (name, bytes) in files(chinese) {
+    for (name, bytes) in files() {
         let path = pending.join(name);
         fs::create_dir_all(path.parent().unwrap())?;
         match std::str::from_utf8(bytes).ok().filter(|_| is_doc(name)).and_then(for_system) {
@@ -289,9 +260,9 @@ mod tests {
     /// name: a word changed or a file added keeps it (the cloud folder takes a new name).
     #[test]
     fn only_the_guides_as_seeded_are_pristine() {
-        for chinese in [false, true] {
+        {
             let root = fdl_core::vfs::TestDir::new("qmd-pristine");
-            super::initialize(&root, chinese).unwrap();
+            super::initialize(&root).unwrap();
             assert!(super::pristine(&root), "seeded");
             // The app's caches don't count.
             fdl_core::vfs::create_dir_all(root.join(".assets/thumbs/ab")).unwrap();
@@ -307,9 +278,9 @@ mod tests {
             fdl_core::vfs::write(&doc, &was).unwrap();
             assert!(super::pristine(&root));
             // A file of the user's.
-            fdl_core::vfs::write(root.join("我的笔记.md"), "mine").unwrap();
+            fdl_core::vfs::write(root.join("my notes.md"), "mine").unwrap();
             assert!(!super::pristine(&root), "added");
-            fdl_core::vfs::remove_file(root.join("我的笔记.md")).unwrap();
+            fdl_core::vfs::remove_file(root.join("my notes.md")).unwrap();
             // A page the user wrote and deleted.
             fdl_core::vfs::create_dir_all(root.join(".moonnotes/trash/x")).unwrap();
             assert!(!super::pristine(&root), "trash");
@@ -324,11 +295,11 @@ mod tests {
     #[test]
     fn existing_library_is_never_reseeded() {
         let root = fdl_core::vfs::TestDir::new("qmd-guides");
-        super::initialize(&root, false).unwrap();
+        super::initialize(&root).unwrap();
         let all = docs(&root);
         let first = all[0].clone();
         fdl_core::vfs::write(&first, "<title>mine</title>").unwrap();
-        super::initialize(&root, false).unwrap();
+        super::initialize(&root).unwrap();
         assert_eq!(fdl_core::vfs::read_to_string(&first).unwrap(), "<title>mine</title>");
         // Every note and folder deleted: `.moonnotes/` still says it is a library.
         for e in fdl_core::vfs::read_dir(&root).unwrap() {
@@ -336,7 +307,7 @@ mod tests {
             if p.file_name().unwrap().to_string_lossy().starts_with('.') { continue; }
             if p.fs_is_dir() { fdl_core::vfs::remove_dir_all(p).unwrap(); } else { fdl_core::vfs::remove_file(p).unwrap(); }
         }
-        super::initialize(&root, false).unwrap();
+        super::initialize(&root).unwrap();
         assert_eq!(docs(&root).len(), 0);
         fdl_core::vfs::remove_dir_all(&root).unwrap();
     }
@@ -345,7 +316,8 @@ mod tests {
     /// metadata as one device's shards: a new library has nothing to upgrade.
     #[test]
     fn guides_are_in_the_current_format() {
-        for files in [super::FILES, super::zh::FILES] {
+        {
+            let files = super::FILES;
             let (_, marker) = files.iter().find(|(n, _)| *n == ".moonnotes/format.json").unwrap();
             let marker: serde_json::Value = serde_json::from_slice(marker).unwrap();
             assert_eq!(marker["format"], fdl_core::store::FORMAT, "rebuild the guides with shared-mock/guides/build.py");
@@ -361,12 +333,8 @@ mod tests {
     /// links resolved to the documents, names following the store's rules.
     #[test]
     fn seeded_library_opens_with_its_folders_and_links() {
-        for chinese in [false, true] { seeded_library_opens(chinese); }
-    }
-
-    fn seeded_library_opens(chinese: bool) {
         let root = fdl_core::vfs::TestDir::new("qmd-guides-open");
-        super::seed(&root, chinese).unwrap();
+        super::seed(&root).unwrap();
         let moonnotes = root.join(crate::store::INTERNAL);
         let me = crate::store::device().id;
         assert_eq!(fdl_core::vfs::read_dir(moonnotes.join("meta")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect::<Vec<_>>(), std::slice::from_ref(&me));
@@ -380,9 +348,9 @@ mod tests {
         assert_eq!(store.devices().iter().map(|d| d.device.id.clone()).collect::<Vec<_>>(), [me]);
         // The top level in build.py's TOP order: the first guide, then its folders.
         let top: Vec<_> = { let mut v: Vec<_> = list.iter().filter(|e| e.meta.parent.is_none()).collect(); v.sort_by_key(|e| e.meta.top_order); v.into_iter().map(|e| e.title.clone()).collect() };
-        assert_eq!(top[0], if chinese { "欢迎使用 MoonNotes" } else { "Welcome to MoonNotes" }, "{top:?}");
+        assert_eq!(top[0], "Welcome to MoonNotes", "{top:?}");
         let docs: Vec<_> = list.iter().filter(|e| e.meta.folder.is_none()).collect();
-        assert_eq!(docs.len(), super::files(chinese).iter().filter(|(n, _)| super::is_page(n)).count());
+        assert_eq!(docs.len(), super::files().iter().filter(|(n, _)| super::is_page(n)).count());
         // The examples beside the guides are files of their own kinds.
         use fdl_core::store::DocKind;
         assert!(docs.iter().any(|e| e.meta.markdown) && docs.iter().any(|e| e.meta.kind == DocKind::Board) && docs.iter().any(|e| e.meta.kind == DocKind::Table));
@@ -392,7 +360,7 @@ mod tests {
         let links: Vec<_> = docs.iter().flat_map(|e| e.links.iter()).collect();
         assert!(!links.is_empty());
         for l in links { assert!(ids.contains(l.target.as_str()), "unresolved link {}", l.target); }
-        // So are the 数据库's 笔记 cells (the guide index's): each one a guide.
+        // So are the Database's Note cells (the guide index's): each one a guide.
         use fdl_core::table::{field, FieldType, Value};
         let mut notes = 0;
         for e in docs.iter().filter(|e| e.meta.kind == DocKind::Table) {
@@ -426,58 +394,24 @@ mod tests {
     }
 
     /// Every Mac-only passage still exists, and the Windows guides keep no Mac
-    /// key, in English and in Chinese.
+    /// key.
     #[test]
     fn windows_guides_use_windows_keys() {
-        for (chinese, table) in [(false, super::WINDOWS_TEXT), (true, super::WINDOWS_TEXT_ZH)] {
-            let files = super::files(chinese);
+        {
+            let table = super::WINDOWS_TEXT;
+            let files = super::files();
             let docs: Vec<&str> = files.iter().filter(|(n, _)| super::is_doc(n)).map(|(_, b)| std::str::from_utf8(b).unwrap()).collect();
             for (mac, _) in table { assert!(docs.iter().any(|d| d.contains(mac)), "stale WINDOWS_TEXT entry: {mac}"); }
             let all: String = docs.iter().map(|d| super::for_windows(d)).collect();
             assert!(all.contains("<code>Ctrl+B</code>") && all.contains("<code>Ctrl+Alt+1</code>") && all.contains("<code>Ctrl+Shift+C</code>"));
             let mac = |l: &&str| l.contains(['⌘', '⌥', '⇧', '⌃']);
             assert!(!all.lines().any(|l| mac(&l)), "{}", all.lines().find(mac).unwrap_or_default());
-            for finder in ["Finder", "访达"] { assert!(!all.contains(finder), "{}", all.lines().find(|l| l.contains(finder)).unwrap_or_default()); }
+            for finder in ["Finder"] { assert!(!all.contains(finder), "{}", all.lines().find(|l| l.contains(finder)).unwrap_or_default()); }
             // Linux: the same keys, no Windows names.
-            for (win, _) in super::LINUX_TEXT.iter().filter(|(w, _)| w.is_ascii() != chinese) { assert!(all.contains(win), "stale LINUX_TEXT entry: {win}"); }
+            for (win, _) in super::LINUX_TEXT{ assert!(all.contains(win), "stale LINUX_TEXT entry: {win}"); }
             let linux: String = docs.iter().map(|d| super::for_linux(d)).collect();
             assert!(!linux.lines().any(|l| mac(&l)) && linux.contains("<code>Ctrl+B</code>"));
-            for windows in ["File Explorer", "文件资源管理器", "Win+"] { assert!(!linux.contains(windows), "{}", linux.lines().find(|l| l.contains(windows)).unwrap_or_default()); }
-        }
-    }
-
-    /// The Chinese guides are the English ones in other words: the same
-    /// documents and folders (places, order), and only images the English
-    /// library brings along; but ids of their own, since both sets can be open
-    /// as two top-level folders (no id in two, `TopFolders::separate`).
-    #[test]
-    fn chinese_guides_match_the_english_ones() {
-        // Each item's fields from the shards, but its path, times and the stamps.
-        let index = |files: &[(&str, &[u8])]| -> Vec<(String, String)> {
-            let mut v = vec![];
-            for (_, json) in files.iter().filter(|(n, _)| n.starts_with(".moonnotes/meta/") && !n.ends_with("/device.json")) {
-                let shard: serde_json::Value = serde_json::from_slice(json).unwrap();
-                for (id, fields) in shard["items"].as_object().unwrap() {
-                    let f: serde_json::Map<_, _> = fields.as_object().unwrap().iter().filter(|(k, _)| !matches!(k.as_str(), "created" | "modified" | "path")).map(|(k, w)| (k.clone(), w[0].clone())).collect();
-                    v.push((id.clone(), serde_json::Value::from(f).to_string()));
-                }
-            }
-            v
-        };
-        let fields = |v: Vec<(String, String)>| { let mut f: Vec<String> = v.into_iter().map(|(_, f)| f).collect(); f.sort(); f };
-        assert_eq!(fields(index(super::zh::FILES)), fields(index(super::FILES)));
-        let en: std::collections::HashSet<String> = index(super::FILES).into_iter().map(|(id, _)| id).collect();
-        assert!(index(super::zh::FILES).iter().all(|(id, _)| !en.contains(id)), "the Chinese guides' ids are their own");
-        let names = |files: &[(&str, &[u8])]| files.iter().filter(|(n, _)| super::is_doc(n)).count();
-        assert_eq!(names(super::zh::FILES), names(super::FILES));
-        assert!(super::zh::FILES.iter().all(|(n, _)| !n.starts_with(".assets/")));
-        let assets: std::collections::HashSet<&str> = super::FILES.iter().map(|(n, _)| *n).filter(|n| n.starts_with(".assets/")).collect();
-        for (n, b) in super::zh::FILES.iter().filter(|(n, _)| super::is_doc(n)) {
-            let xml = std::str::from_utf8(b).unwrap();
-            for part in xml.split("=\".assets/").skip(1) {
-                let path = format!(".assets/{}", &part[..part.find('"').unwrap()]);
-                assert!(assets.contains(path.as_str()), "{n}: {path} is not in the English library");
-            }
+            for windows in ["File Explorer", "Win+"] { assert!(!linux.contains(windows), "{}", linux.lines().find(|l| l.contains(windows)).unwrap_or_default()); }
         }
     }
 
@@ -485,7 +419,7 @@ mod tests {
     #[test]
     fn simultaneous_first_launches() {
         let root = fdl_core::vfs::TestDir::new("fdl-guides");
-        let runs: Vec<_> = (0..4).map(|_| { let root = root.to_path_buf(); std::thread::spawn(move || super::initialize(&root, false)) }).collect();
+        let runs: Vec<_> = (0..4).map(|_| { let root = root.to_path_buf(); std::thread::spawn(move || super::initialize(&root)) }).collect();
         for r in runs { r.join().unwrap().unwrap(); }
         let count = super::FILES.iter().filter(|(n, _)| super::is_doc(n)).count();
         assert!(count > 0);
@@ -493,7 +427,7 @@ mod tests {
         assert!(!root.join(".guides-pending").fs_exists());
         // A library with content is never reseeded.
         for p in docs(&root) { fdl_core::vfs::remove_file(p).unwrap(); }
-        super::initialize(&root, false).unwrap();
+        super::initialize(&root).unwrap();
         assert_eq!(docs(&root).len(), 0);
         let _ = fdl_core::vfs::remove_dir_all(&root);
     }

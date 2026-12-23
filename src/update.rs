@@ -1,15 +1,15 @@
-//! 自动更新. A copy installed from a release package reads
+//! Automatic Update. A copy installed from a release package reads
 //! `https://moonnotes.invalid/latest/update-<platform>.json` (written last by
 //! scripts/publish-downloads.sh) 10s after launch, then hourly while one of its
 //! windows is in front and every 6h while none is, when a window comes forward
 //! an hour after the last look, and after the computer wakes, while
-//! 自动检查更新 is on; 检查更新… asks at once. A newer version downloads in the
-//! background without a word (no progress; 关于 says it is under way): the package is fetched
+//! Check for updates automatically is on; Check Now… asks at once. A newer version downloads in the
+//! background without a word (no progress; About says it is under way): the package is fetched
 //! with `curl`, its minisign signature checked against packaging/update-key.pub
 //! (the trusted comment must be the package's own file name, so an old signed
 //! package cannot pose as a newer version), and on macOS the unpacked app must
 //! also carry this copy's code signature team. Only then does the sidebar's
-//! update button appear, with a toast once per version (立即重启 / 稍后); one click quits through the usual save path and a detached
+//! update button appear, with a toast once per version (Restart now / Later); one click quits through the usual save path and a detached
 //! helper waits for this process to exit, then swaps the bundle (macOS), moves in
 //! the files the installer unpacked ahead (Windows; the installer itself, silently,
 //! when that cannot be done), or replaces the AppImage (Linux), then restarts.
@@ -19,19 +19,19 @@
 //! and nothing downloads twice; a launch removes versions it no longer needs.
 //! A failed download stays quiet and is tried again later ([`backoff`]); a
 //! package that fails verification is deleted. The automatic check skips a
-//! metered or offline connection (`network`). With 自动检查更新 off, 检查更新…
+//! metered or offline connection (`network`). With Check for updates automatically off, Check Now…
 //! does the same once: download quietly, then the pill.
 //!
 //! The manifest itself is not signed, so what it may say is narrowed (#41): the
 //! package must come from moonnotes.invalid over HTTPS (redirects included), and
 //! its signature's trusted comment must name that package, version and all.
 //!
-//! 强制更新 (docs/UPDATES.md): `latest/policy.json`, signed with the same key,
+//! force Update (docs/UPDATES.md): `latest/policy.json`, signed with the same key,
 //! may say this version is too old (`min_version`, per platform if need be).
-//! It is read at launch and hourly while 自动检查更新 is on (#771: with it off,
-//! MoonNotes does not go online for updates at all, policy and 日活 included); when it
+//! It is read at launch and hourly while Check for updates automatically is on (#771: with it off,
+//! MoonNotes does not go online for updates at all, policy and Sun live included); when it
 //! applies, the newest package downloads at once (same verification) and a
-//! dialog that cannot be dismissed offers 立即重启更新. Until the package is
+//! dialog that cannot be dismissed offers Restart and Update. Until the package is
 //! there (offline, a failed download) only a banner shows and the notes stay
 //! usable; it retries every few minutes. A policy that fails verification,
 //! asks for no newer version, or names a version the manifest does not offer
@@ -72,7 +72,7 @@ pub enum State {
     Current,
     /// On offer, not fetched: only a required update's banner passes through here.
     Available(Manifest),
-    /// Fetched in the background; only 关于 and a required update's banner say so.
+    /// Fetched in the background; only About and a required update's banner say so.
     Downloading(Manifest),
     /// Verified package: the new `.app`, Windows installer, or Linux AppImage.
     Ready(Manifest, PathBuf),
@@ -147,7 +147,7 @@ pub fn init(cx: &mut App) {
     cx.background_executor().spawn(async { tidy_renamed() }).detach();
     #[cfg(target_os = "windows")]
     std::thread::spawn(tidy_moved_aside);
-    // The policy, while 自动检查更新 is on (#771): soon after launch, then whenever it is due.
+    // The policy, while Check for updates automatically is on (#771): soon after launch, then whenever it is due.
     cx.spawn(async |cx| {
         cx.background_executor().timer(Duration::from_secs(3)).await;
         loop {
@@ -207,7 +207,7 @@ pub fn check_if_stale(cx: &mut App) {
 }
 
 /// Asks the server for the newest version and fetches it in the background.
-/// `manual` (检查更新…) also reports failures and an up-to-date copy and goes
+/// `manual` (Check Now…) also reports failures and an up-to-date copy and goes
 /// ahead on a metered connection; the automatic check says nothing at all.
 /// (MoonNotes) MoonNotes's updates came from its author's server, signed with its key; MoonNotes comes with the FoolMoon apps,
 /// so there is no feed to ask unless one is named (`MOONNOTES_UPDATE_URL`, tests and self-built feeds).
@@ -268,7 +268,7 @@ pub fn progress(m: &Manifest) -> f32 {
     if m.size == 0 { 0. } else { (got as f32 / m.size as f32).clamp(0., 1.) }
 }
 
-/// Downloads and verifies the version on offer (关于's 下载更新, a required update).
+/// Downloads and verifies the version on offer (About's Download, a required update).
 pub fn download(cx: &mut App) {
     let State::Available(m) = state(cx) else { return };
     fetch(m, true, cx);
@@ -276,13 +276,13 @@ pub fn download(cx: &mut App) {
 
 /// Fetches and stages `m` unless a package as new is staged already. Behind a
 /// staged package the pill stays until the newer one is ready. `manual`: a
-/// failure is reported, and the progress (关于, the banner) redrawn.
+/// failure is reported, and the progress (About, the banner) redrawn.
 fn fetch(m: Manifest, manual: bool, cx: &mut App) {
     if let State::Ready(r, _) = state(cx) && !newer(&m.version, &r.version) { return }
     if cx.global::<Updater>().busy { return }
     cx.global_mut::<Updater>().busy = true;
     if !matches!(state(cx), State::Ready(..)) { set(State::Downloading(m.clone()), cx) }
-    // Redraw the progress (read off the partial file, 关于 shows it) while the download runs; a
+    // Redraw the progress (read off the partial file, About shows it) while the download runs; a
     // background one less often.
     let tick = Duration::from_millis(if manual { 300 } else { 1000 });
     cx.spawn(async move |cx| loop {
@@ -342,26 +342,26 @@ pub fn install(cx: &mut App) {
 /// Where a copy that cannot update itself gets the new version.
 const WEBSITE: &str = "https://github.com/zaorenn/moonnotes";
 
-/// A package is ready: a toast says so once per version (立即重启 / 稍后), in the window in front.
+/// A package is ready: a toast says so once per version (Restart now / Later), in the window in front.
 /// Not over a required update's banner, which already asks.
 fn offer(m: &Manifest, cx: &mut App) {
     use crate::settings::tr;
     let mut p = crate::settings::prefs();
     if !toast_due(&p.update_offered, &m.version, cx.global::<Updater>().forced.is_some()) { return }
     let w = cx.active_window().or_else(|| cx.windows().first().copied()).and_then(|w| w.downcast::<crate::app::Workspace>());
-    // Every window closed, MoonNotes in the tray: a notice from there, and its menu offers 重启以更新.
+    // Every window closed, MoonNotes in the tray: a notice from there, and its menu offers Restart to Update.
     if w.is_none() && !crate::tray::keeps_running() { return }
     p.update_offered = m.version.clone();
     if let Err(e) = crate::settings::save(&p) { crate::logging::write(&format!("update offer: {e}")); }
     let Some(w) = w else {
-        return crate::tray::notify(&crate::localized_format!("MoonNotes {} 已准备好", "MoonNotes {} is ready", m.version), tr("重启即可更新：在托盘菜单中选「重启以更新」。", "Choose Restart to Update in the tray menu."), cx);
+        return crate::tray::notify(&crate::localized_format!("MoonNotes {} is ready", m.version), tr("Choose Restart to Update in the tray menu."), cx);
     };
-    let t = crate::design::Toast::new(crate::ui::ToastKind::Info, crate::localized_format!("MoonNotes {} 已准备好，重启即可更新", "MoonNotes {} is ready. Restart to update", m.version))
-        .action(tr("立即重启", "Restart now"), |_, cx| install(cx)).cancel(tr("稍后", "Later"), |_, _| {}).lasting();
+    let t = crate::design::Toast::new(crate::ui::ToastKind::Info, crate::localized_format!("MoonNotes {} is ready. Restart to update", m.version))
+        .action(tr("Restart now"), |_, cx| install(cx)).cancel(tr("Later"), |_, _| {}).lasting();
     let _ = w.update(cx, |ws, _, cx| ws.show_toast_with(t, cx));
 }
 
-// ---- 回滚 (设置 › 更新日志)
+// ---- roll back (Settings › Changelog)
 
 /// A rollback under way: the version coming down, and the last one's error.
 #[derive(Clone, Default)]
@@ -371,7 +371,7 @@ impl Global for RollbackState {}
 pub fn rollback_state(cx: &App) -> RollbackState { cx.try_global::<RollbackState>().cloned().unwrap_or_default() }
 
 /// This copy can put another version in its place (an installed, release-signed build): else
-/// 更新日志 offers the version's download page instead.
+/// Changelog offers the version's download page instead.
 pub fn can_replace_itself() -> bool { supported() }
 
 /// Where `version`'s packages are: `v<version>/` beside `latest/` (a test server's too).
@@ -393,11 +393,11 @@ fn release_manifest(version: &str) -> Result<Manifest, String> {
     Ok(m)
 }
 
-/// 回滚到此版本, once confirmed: `version`'s package from moonnotes.invalid, checked as an
+/// Roll back to here Version, once confirmed: `version`'s package from moonnotes.invalid, checked as an
 /// update is (size, signature under its own name, on macOS the team), then installed as one
-/// (the bundle swapped, the installer run, the AppImage replaced) and MoonNotes restarted. 自动检查更新
+/// (the bundle swapped, the installer run, the AppImage replaced) and MoonNotes restarted. Check for updates automatically
 /// goes off first, so the older copy does not update itself straight back (it reads the same
-/// switch); 关于 turns it on again. A failure says why on the page and changes nothing.
+/// switch); About turns it on again. A failure says why on the page and changes nothing.
 pub fn rollback(version: String, cx: &mut App) {
     if rollback_state(cx).version.is_some() || cx.global::<Updater>().busy { return }
     cx.set_global(RollbackState { version: Some(version.clone()), error: None });
@@ -438,13 +438,13 @@ fn drop_newer(root: &Path, version: &str) {
 
 fn install_failed(e: &str, cx: &mut App) {
     use crate::settings::tr;
-    let t = crate::design::Toast::new(crate::ui::ToastKind::Error, tr("无法完成更新", "Couldn't finish the update")).description(e.to_string())
-        .action(tr("下载新版本", "Download"), |_, cx| { crate::editor::open_link(cx, WEBSITE); }).close_button();
+    let t = crate::design::Toast::new(crate::ui::ToastKind::Error, tr("Couldn't finish the update")).description(e.to_string())
+        .action(tr("Download@@version"), |_, cx| { crate::editor::open_link(cx, WEBSITE); }).close_button();
     let window = cx.active_window().or_else(|| cx.windows().first().copied()).and_then(|w| w.downcast::<crate::app::Workspace>());
     if let Some(w) = window { let _ = w.update(cx, |ws, _, cx| ws.show_toast_with(t, cx)); }
 }
 
-// ---- 强制更新
+// ---- force Update
 
 /// `latest/policy.json`: the policy text exactly as signed, and the `.minisig`
 /// text whose trusted comment is [`policy_comment`] of it.
@@ -471,7 +471,7 @@ pub struct Forced {
     pub min: String,
     message_zh: String,
     message_en: String,
-    /// Why 立即重启更新 failed (a read-only Applications folder…): the banner says so.
+    /// Why Restart and Update failed (a read-only Applications folder…): the banner says so.
     pub error: Option<String>,
 }
 
@@ -506,12 +506,12 @@ fn policy_due(cx: &App) -> bool {
     policy_due_of(crate::settings::prefs().auto_update, u.policy_busy, waiting, u.policy_last.map(|t| t.elapsed()))
 }
 
-/// #771: with 自动检查更新 off the policy is never read on its own, so neither is the 日活 ping that rides on it.
+/// #771: with Check for updates automatically off the policy is never read on its own, so neither is the Sun live ping that rides on it.
 fn policy_due_of(auto_update: bool, busy: bool, waiting: bool, since_last: Option<Duration>) -> bool {
     auto_update && !busy && since_last.is_none_or(|d| d >= if waiting { POLICY_RETRY } else { POLICY_EVERY })
 }
 
-/// 重试 in the banner: read the policy again now.
+/// Retry in the banner: read the policy again now.
 pub fn retry_forced(cx: &mut App) {
     if let State::Ready(..) = state(cx) { return install(cx) }
     if cx.try_global::<Updater>().is_some_and(|u| !u.policy_busy) { check_policy(cx) }
@@ -557,11 +557,11 @@ fn check_policy(cx: &mut App) {
     }).detach();
 }
 
-/// 日活 the way Brave counts it (docs/design/TELEMETRY.md 第 11 节): the first policy read of a UTC day
+/// Sun live the way Brave counts it: the first policy read of a UTC day
 /// also asks for `latest/a/<platform>/<flags>/policy.json`, `flags` saying whether this is the copy's
 /// first today (`d`), this ISO week (`w`), this month (`m`). The download site rewrites it to
 /// `latest/policy.json` and its analytics count the paths. No id; sent by every copy that reads the policy,
-/// that is with 自动检查更新 on (#771). Kept: only the day of the last ping the server answered, so a
+/// that is with Check for updates automatically on (#771). Kept: only the day of the last ping the server answered, so a
 /// failed one is sent again an hour later and never twice.
 fn active_ping(base: &str, platform: &str) {
     let file = active_file();
@@ -677,14 +677,14 @@ pub fn prompt(window: &mut Window, cx: &mut Context<crate::app::Workspace>) -> O
     let state = state(cx);
     if blocking(cx) {
         let State::Ready(m, _) = &state else { return None };
-        let body = crate::localized_format!("这个版本需要更新后才能继续使用。{} 已下载好，重启即可完成更新，打开的文档会先保存。", "This version must be updated before you continue. Version {} is downloaded; MoonNotes restarts to finish, and open documents are saved first.", m.version);
-        let dialog = Dialog::alert("forced-update-dialog").title(tr("需要更新 MoonNotes", "MoonNotes needs to update"))
+        let body = crate::localized_format!("This version must be updated before you continue. Version {} is downloaded; MoonNotes restarts to finish, and open documents are saved first.", m.version);
+        let dialog = Dialog::alert("forced-update-dialog").title(tr("MoonNotes needs to update"))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(div().flex().flex_col().gap(px(8.))
                 .children(f.message().map(|t| div().child(ui::ui_para(t.to_string()))))
                 .child(div().text_color(color::muted_foreground()).child(ui::ui_para(body))))
             .footer(div().flex().justify_end()
-                .child(Button::primary("forced-update-restart").label(tr("立即重启更新", "Restart and Update")).on_click(|_, _, cx| install(cx))));
+                .child(Button::primary("forced-update-restart").label(tr("Restart and Update")).on_click(|_, _, cx| install(cx))));
         return Some(deferred(scrim().id("forced-update-mask").occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
@@ -692,9 +692,9 @@ pub fn prompt(window: &mut Window, cx: &mut Context<crate::app::Workspace>) -> O
     }
     let (text, retry): (String, bool) = match (&state, &f.error) {
         (State::Installing(_), _) => return None,
-        (State::Ready(..), Some(e)) => (crate::localized_format!("无法完成必需的更新：{}", "Couldn't finish a required update: {}", e), true),
-        (State::Downloading(m), _) => (crate::localized_format!("正在下载必需的更新 {}… {:.0}%", "Downloading a required update ({})… {:.0}%", m.version, progress(m) * 100.), false),
-        _ => (crate::localized_format!("这个版本需要更新到 {} 或更高。暂时无法下载，联网后会自动重试。", "This version must be updated to {} or later. The download retries automatically once you're online.", f.min), true),
+        (State::Ready(..), Some(e)) => (crate::localized_format!("Couldn't finish a required update: {}", e), true),
+        (State::Downloading(m), _) => (crate::localized_format!("Downloading a required update ({})… {:.0}%", m.version, progress(m) * 100.), false),
+        _ => (crate::localized_format!("This version must be updated to {} or later. The download retries automatically once you're online.", f.min), true),
     };
     let width = (f32::from(window.viewport_size().width) - 32.).clamp(200., 560.);
     let card = Popover::new("forced-update-banner").w(px(width)).flex().items_start().gap(px(10.)).px(px(14.)).py(px(10.))
@@ -704,7 +704,7 @@ pub fn prompt(window: &mut Window, cx: &mut Context<crate::app::Workspace>) -> O
         .child(div().flex_1().min_w_0().flex().flex_col()
             .child(ui::ui_para(text))
             .children(f.message().map(|t| div().text_size(px(12.)).line_height(px(18.)).text_color(color::muted_foreground()).truncate().child(t.to_string()))))
-        .when(retry, |d| d.child(Button::outline("forced-update-retry").sized(ButtonSize::Tool).label(tr("重试", "Retry")).on_click(|_, _, cx| retry_forced(cx))));
+        .when(retry, |d| d.child(Button::outline("forced-update-retry").sized(ButtonSize::Tool).label(tr("Retry")).on_click(|_, _, cx| retry_forced(cx))));
     Some(deferred(div().absolute().left_0().right_0().bottom(px(16.)).flex().justify_center().child(card)).with_priority(2).into_any_element())
 }
 
@@ -788,7 +788,7 @@ fn read_manifest(platform: &str) -> Result<Manifest, String> {
     let url = format!("{}/update-{platform}.json", override_url().as_deref().unwrap_or(BASE).trim_end_matches('/'));
     // Past any cache: an older manifest would point at an older package.
     let body = curl(&[NO_CACHE, &["--max-time", "20", &url]].concat())?;
-    let m: Manifest = serde_json::from_slice(&body).map_err(|e| format!("{}: {e}", crate::settings::tr("更新信息无法识别", "Unrecognised update information")))?;
+    let m: Manifest = serde_json::from_slice(&body).map_err(|e| format!("{}: {e}", crate::settings::tr("Unrecognised update information")))?;
     validate(&m, platform, override_url().is_some())?;
     Ok(m)
 }
@@ -797,7 +797,7 @@ fn read_manifest(platform: &str) -> Result<Manifest, String> {
 /// with a signature for that very file.
 fn validate(m: &Manifest, platform: &str, testing: bool) -> Result<(), String> {
     let name = package_name(&m.version, platform);
-    let bad = |what: &str| Err(format!("{}: {what}", crate::settings::tr("更新信息无效", "Invalid update information")));
+    let bad = |what: &str| Err(format!("{}: {what}", crate::settings::tr("Invalid update information")));
     if m.version.split('.').any(|p| p.parse::<u64>().is_err()) { return bad("version") }
     if !(m.url.starts_with(PACKAGES) || testing) || !m.url.ends_with(&format!("/{name}")) { return bad("url") }
     if m.size == 0 || m.size > 1 << 30 { return bad("size") }
@@ -849,7 +849,7 @@ fn stage(m: &Manifest, download: bool) -> Result<PathBuf, String> {
     let name = package_name(&m.version, platform);
     let dir = updates_dir().join(&m.version);
     private_dir(&updates_dir())?;
-    let failed = |what: &str| format!("{}: {what}", crate::settings::tr("更新包校验失败", "The update package failed verification"));
+    let failed = |what: &str| format!("{}: {what}", crate::settings::tr("The update package failed verification"));
     let key = public_key().ok_or_else(|| failed("key"))?;
     let file = stage_package(m, &dir, &name, &key, download)?;
     let discard = || { let _ = std::fs::remove_file(&file); let _ = std::fs::remove_file(dir.join("manifest.json")); };
@@ -914,7 +914,7 @@ fn unpack_setup(setup: &Path, dir: &Path, version: &str) {
 /// a program new to this computer waits for the system to look it over (macOS: XProtect, the
 /// notarization ticket, 0.4–0.65 s on an M5 Pro, longer on a slow connection; Windows: Defender,
 /// 0.1 s on sida-windows), and what it found stays with the file through the move into place,
-/// so 重启 does not wait for it.
+/// so restart does not wait for it.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn warm(program: &Path) {
     let t = std::time::Instant::now();
@@ -933,7 +933,7 @@ fn stage_package(m: &Manifest, dir: &Path, name: &str, key: &minisign_verify::Pu
         let _ = std::fs::remove_file(&file);
         if !download {
             let _ = std::fs::remove_file(dir.join("manifest.json"));
-            return Err(format!("{}: staged", crate::settings::tr("更新包校验失败", "The update package failed verification")));
+            return Err(format!("{}: staged", crate::settings::tr("The update package failed verification")));
         }
         let part = dir.join(part_name(name));
         let got = download_verified(m, name, key, &part);
@@ -1013,14 +1013,14 @@ fn download_verified(m: &Manifest, name: &str, key: &minisign_verify::PublicKey,
     let mut what = "";
     for fresh in [false, true] {
         // curl gets no path: a Windows curl.exe reads its arguments in the ANSI
-        // code page, which cannot spell every user folder name (中文 included).
+        // code page, which cannot spell every user folder name (Chinese included).
         let url = if fresh { uncached(&m.url) } else { m.url.clone() };
         let args = [if fresh { NO_CACHE } else { &[] }, &["--max-time", "900", &url]].concat();
         curl_to(&args, &|| std::fs::File::create(part).map(Stdio::from).map_err(|e| e.to_string()))?;
         let bytes = std::fs::read(part).map_err(|e| e.to_string())?;
         match wrong(&bytes) { None => return Ok(()), Some(w) => what = w }
     }
-    Err(format!("{} ({what})", crate::settings::tr("下载到的安装包和预期不一致，可能是网络缓存造成的。可以到官网下载最新版直接安装。", "The downloaded update doesn't match what was expected, possibly because of a network cache. You can download the latest version from the website and install it directly.")))
+    Err(format!("{} ({what})", crate::settings::tr("The downloaded update doesn't match what was expected, possibly because of a network cache. You can download the latest version from the website and install it directly.")))
 }
 
 /// `url` with a query no cache has seen.
@@ -1040,7 +1040,7 @@ fn curl_to(args: &[&str], stdout: &dyn Fn() -> Result<Stdio, String>) -> Result<
     if matches!(out.status.code(), Some(5 | 7 | 97)) && proxy.as_ref().is_some_and(|p| p.direct) { out = run(None)? }
     if out.status.success() { return Ok(out.stdout) }
     let msg = String::from_utf8_lossy(&out.stderr).trim().trim_start_matches("curl: ").to_string();
-    Err(format!("{}: {msg}", crate::settings::tr("无法连接更新服务器", "Could not reach the update server")))
+    Err(format!("{}: {msg}", crate::settings::tr("Could not reach the update server")))
 }
 
 /// `curl` as every download here runs it (fonts too: font_downloads):
@@ -1295,19 +1295,19 @@ fn relaunch_args() -> Vec<String> {
 #[cfg(target_os = "macos")]
 fn start_installer(new: &Path) -> Result<(), String> {
     use std::os::unix::process::CommandExt;
-    let app = app_bundle().ok_or_else(|| crate::settings::tr("找不到正在运行的应用", "Could not find the running app").to_string())?;
+    let app = app_bundle().ok_or_else(|| crate::settings::tr("Could not find the running app").to_string())?;
     let parent = app.parent().ok_or("parent")?;
     if app.to_string_lossy().contains("/AppTranslocation/") {
-        return Err(crate::settings::tr("请先把 MoonNotes 移到「应用程序」文件夹，再更新", "Move MoonNotes to the Applications folder first, then update").into());
+        return Err(crate::settings::tr("Move MoonNotes to the Applications folder first, then update").into());
     }
     // The folder must take the new bundle (a standard user cannot write to /Applications).
     let probe = parent.join(format!(".MoonNotes-update-{}", fdl_core::vfs::process_id()));
     if let Err(e) = std::fs::create_dir(&probe) {
         // Opened straight from the mounted .dmg (/Volumes/…, a read-only volume).
         if e.kind() == std::io::ErrorKind::ReadOnlyFilesystem {
-            return Err(crate::settings::tr("MoonNotes 正在安装盘里运行。请先把它拖到「应用程序」文件夹，从那里打开后再更新", "MoonNotes is running from the installer disk image. Drag it to the Applications folder, open it from there, then update").into());
+            return Err(crate::settings::tr("MoonNotes is running from the installer disk image. Drag it to the Applications folder, open it from there, then update").into());
         }
-        return Err(crate::localized_format!("没有写入 {} 的权限，请从网站下载新版本", "No permission to write to {}. Download the new version from the website instead.", parent.display()));
+        return Err(crate::localized_format!("No permission to write to {}. Download the new version from the website instead.", parent.display()));
     }
     let _ = std::fs::remove_dir(&probe);
     let old = parent.join(format!(".MoonNotes-old-{}.app", fdl_core::vfs::process_id()));
@@ -1489,12 +1489,12 @@ rm -rf -- "$stage""#;
 #[cfg(target_os = "linux")]
 fn start_installer(new: &Path) -> Result<(), String> {
     use std::os::unix::{fs::{MetadataExt, PermissionsExt}, process::CommandExt};
-    let app = appimage().ok_or_else(|| crate::settings::tr("请使用 AppImage 版本更新", "Use the AppImage edition to update in the app").to_string())?;
+    let app = appimage().ok_or_else(|| crate::settings::tr("Use the AppImage edition to update in the app").to_string())?;
     let parent = app.parent().ok_or("parent")?;
     let metadata = std::fs::metadata(&app).map_err(|e| e.to_string())?;
     let identity = format!("{}:{}", metadata.dev(), metadata.ino());
     let stage = parent.join(format!(".moonnotes-update-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir(&stage).map_err(|e| crate::localized_format!("无法在 {} 准备更新，请确认目录可写：{}", "Could not prepare the update in {}. Check directory permissions: {}", parent.display(), e))?;
+    std::fs::create_dir(&stage).map_err(|e| crate::localized_format!("Could not prepare the update in {}. Check directory permissions: {}", parent.display(), e))?;
     let result = (|| -> Result<(), String> {
         std::fs::set_permissions(&stage, std::fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?;
         // Stage on the destination filesystem for an atomic rename after quitting.

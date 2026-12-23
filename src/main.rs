@@ -315,8 +315,8 @@ pub(crate) fn init_app(cx: &mut App) {
     editor::image::bind_keys(cx);
     app::bind_keys(cx);
     // after the window's keys, which have no context (they match as deep as anything; the later
-    // binding wins a tie): on a board ⌘[ ⌘] are its layers, not 后退 / 前进, ⌘↑ a flowchart node,
-    // not 上层文件夹, ⌘+ ⌘− ⌘0 its zoom, and off the Mac Alt+arrows walk its nodes, not the history
+    // binding wins a tie): on a board ⌘[ ⌘] are its layers, not Back / Forward, ⌘↑ a flowchart node,
+    // not Enclosing Folder, ⌘+ ⌘− ⌘0 its zoom, and off the Mac Alt+arrows walk its nodes, not the history
     board::bind_keys(cx);
     studio::bind_keys(cx);
     board::bind_late_keys(cx);
@@ -334,7 +334,7 @@ pub(crate) fn init_app(cx: &mut App) {
 fn main() { web::main() }
 
 /// The `moonnotes` command line when this binary runs as it: the app ships one binary, not two
-/// (docs/performance/size-2026-12-10.md). macOS: `Contents/MacOS/moonnotes` is a link to this one,
+///. macOS: `Contents/MacOS/moonnotes` is a link to this one,
 /// so the name it was started by says so. Windows: moonnotes.exe (crates/cli-shim), a console
 /// program, starts this one with `--cli` first and hands it its console.
 #[cfg(any(target_os = "macos", windows))]
@@ -356,7 +356,7 @@ fn main() {
     if let Some(code) = selftest::command() { std::process::exit(code) }
     logging::init();
     hotpatch::start();
-    // the design system's 组件库 panel alone: no library, no main window (src/gallery)
+    // the design system's component gallery panel alone: no library, no main window (src/gallery)
     if gallery::wanted() { return gallery::run(); }
     // `moonnotes render`: one document drawn into a PNG, nothing on screen, then quit (src/render.rs)
     if let Some(r) = render::wanted() { return render::run(r); }
@@ -390,7 +390,7 @@ fn main() {
     foolmoon::register();
     // The top-level folders: a folders.json (even an empty one: every folder removed) or the
     // library builds before it used means this computer has been here
-    // before, and can show 更新日志.
+    // before, and can show Changelog.
     let existed = (!fixed && fdl_core::vfs::PathExt::fs_exists(fdl_core::top_folders::TopFolders::list_file().as_path())) || guides::seeded(&root).unwrap_or(false);
     // A first launch goes straight in: the default library (an old `MoonNotes`
     // is kept, `Store::default_in`) gets the guides and becomes a top-level
@@ -403,13 +403,12 @@ fn main() {
     // FDL_SEED: a script on an empty library starts as a first launch does (tools/harness/sidebar_open.py)
     let seed = local && (fixed || !existed) && (!scripted || selftest::active() || (cfg!(feature = "devtools") && std::env::var_os("FDL_SEED").is_some()));
     let first = local && !existed && !scripted && !fixed;
-    let chinese = seed && settings::prefs().lang() == settings::Lang::Zh;
     let opening = std::thread::spawn(move || {
         let mut failed = None;
-        if seed && let Err(err) = guides::initialize(&root, chinese) {
-            // First launch refused in Documents (#660: Windows' 受控文件夹访问, an antivirus) opens anyway and
+        if seed && let Err(err) = guides::initialize(&root) {
+            // First launch refused in Documents (#660: Windows' controlled folder Visited, an antivirus) opens anyway and
             // asks where else (`Confirm::LibraryFailed`); nothing is written down, so the next launch tries again.
-            if !first { logging::fatal(&format!("无法初始化文档库 / Could not set up the library at {}", root.display()), &err) }
+            if !first { logging::fatal(&format!("Could not set up the library at {}", root.display()), &err) }
             logging::write(&format!("ERROR could not set up the library at {}: {err:#}", root.display()));
             failed = Some((root.clone(), err));
         }

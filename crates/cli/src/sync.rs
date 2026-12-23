@@ -1,5 +1,4 @@
-//! `moonnotes sync …`: MoonNotes's cloud sync from the command line (cloud-sync.md
-//! §8). The CLI and the app on one computer are one device: the same session
+//! `moonnotes sync …`: MoonNotes's cloud sync from the command line. The CLI and the app on one computer are one device: the same session
 //! in the keychain, the same links and sync state (`remote::cloud::local`),
 //! and a lock per folder so they never sync it at the same time.
 
@@ -230,7 +229,7 @@ fn code_err(e: Error) -> Fail {
     }
 }
 
-/// `moonnotes sync e2ee …`: end-to-end encryption on this device (cloud-e2ee.md §6, §8).
+/// `moonnotes sync e2ee …`: end-to-end encryption on this device.
 fn e2ee(home: &Home, a: &Args, out: &mut String) -> R<()> {
     use fdl_core::remote::cloud::e2ee::account::{self as acc, DeviceKeys, Hold, Join, PairUi};
     use fdl_core::remote::cloud::e2ee::recovery::RecoveryKey;
@@ -296,7 +295,7 @@ fn e2ee(home: &Home, a: &Args, out: &mut String) -> R<()> {
             *out += if json_out { "{\"joined\":true}\n" } else { "this device has the keys now\n" };
             Ok(())
         }
-        // 允许: a new device that asked to be let in (`request`, or the app waiting on a new computer); the
+        // Allow: a new device that asked to be let in (`request`, or the app waiting on a new computer); the
         // oldest one, or the pairing id given; waits up to --wait seconds (default 0) for one to ask.
         "allow" => {
             let u = unlocked()?;
@@ -314,7 +313,7 @@ fn e2ee(home: &Home, a: &Args, out: &mut String) -> R<()> {
             *out += &if json_out { format!("{}\n", json!({ "added": added })) } else { format!("{} has the keys now\n", u.device_name(&added).unwrap_or(added)) };
             Ok(())
         }
-        // This device asks to be let in: a device that has the keys says 允许 (`allow`, or the app's notice).
+        // This device asks to be let in: a device that has the keys says Allow (`allow`, or the app's notice).
         "request" => {
             if home.device_keys().is_some() { return Err(fail("exists", "this device has its keys already")) }
             eprintln!("Waiting for another device to allow this one (Settings › Sync there, or `moonnotes sync e2ee allow`)…");
@@ -336,7 +335,7 @@ fn e2ee(home: &Home, a: &Args, out: &mut String) -> R<()> {
             *out += if json_out { "{\"removed\":true}\n" } else { "removed; it can't read anything written from now on\n" };
             Ok(())
         }
-        // A new recovery code (导出恢复码): the one before stops working.
+        // A new recovery code (Export Recovery code): the one before stops working.
         "recovery-code" => {
             let w = home.new_recovery_code(&api).map_err(err)?;
             *out += &if json_out { format!("{}\n", json!({ "recovery_key": w })) } else { format!("Your new recovery code (write it down; it is shown once, and the one before no longer works):\n\n{w}\n") };
@@ -541,7 +540,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             for l in &s.elsewhere { *out += &format!("{}\tin the cloud only (`moonnotes sync clone {} DEST`)\n", l.name, l.id); }
             Ok(())
         }
-        // 设置 › 同步's 云同步 switch, this device's every folder at once (no folder named)
+        // Settings › Sync's Cloud Sync switch, this device's every folder at once (no folder named)
         "on" | "off" if a.pos.get(1).is_none() => {
             let on = sub == "on";
             local::set_switch(&home.data, on).map_err(|e| fail("local", e.to_string()))?;
@@ -677,7 +676,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
             }
             Ok(())
         }
-        // What both devices changed, still to decide (the app's 设置 › 同步 › 待确认的改动), and a pick on it.
+        // What both devices changed, still to decide (the app's Settings › Sync › Edits to review), and a pick on it.
         "conflicts" => {
             let links: Vec<Link> = match a.pos.get(1) {
                 Some(spec) => { let t = top(spec)?; home.load().link(&t.key).cloned().into_iter().collect() }
@@ -766,7 +765,7 @@ pub fn sync(a: &Args, out: &mut String) -> R<()> {
 }
 
 
-/// `moonnotes sync space …` (docs/design/cloud-space.md): the account's space and each folder's share; one folder's
+/// `moonnotes sync space …`: the account's space and each folder's share; one folder's
 /// files, history or duplicates; clearing history (all, older than, deleted files', `.moonnotes/`'s, some files');
 /// deleting a library from the cloud (`remove`, 30 days to bring it back) or for good (`purge`).
 fn space(home: &Home, a: &Args, json_out: bool, out: &mut String) -> R<()> {

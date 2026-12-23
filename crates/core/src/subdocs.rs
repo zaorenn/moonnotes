@@ -1,27 +1,27 @@
 //! Child pages (#357) without a second kind of tree: a folder holding a
-//! document of its own name (`方案/方案.xml`) is that document with the
+//! document of its own name (`Plan/Plan.xml`) is that document with the
 //! rest of the folder as its child pages. Only documents take child pages: a
-//! Markdown file is a file of its own, so `方案/方案.md` is a plain file in a
-//! plain folder. One more file is its folder's own: a 数据表 with 笔记 columns
-//! lives with its notes (`书单/书单.sqlite`, `Store::table_folder`), and shows
+//! Markdown file is a file of its own, so `Plan/Plan.md` is a plain file in a
+//! plain folder. One more file is its folder's own: a database with Note columns
+//! lives with its notes (`Books/Books.sqlite`, `Store::table_folder`), and shows
 //! as the table with the notes under it; where a folder holds both, the
 //! document is the one. The rule is read
 //! from the disk only, nothing about it is kept in the index, so a library
 //! moved there by v0.1.11 (`migrate::pages_to_folders`), copied in from
-//! elsewhere or made by hand reads the same way. 新建子文档 under a document
+//! elsewhere or made by hand reads the same way. New child page under a document
 //! that is not one yet puts it in a folder of its name first.
 
 use super::*;
 
 /// Whether `m` sits in a folder named like itself: a document (not a
-/// Markdown file or a 画板) in the library, `X/X.xml`, or a 数据表, `X/X.sqlite`.
+/// Markdown file or a Board) in the library, `X/X.xml`, or a database, `X/X.sqlite`.
 pub(super) fn note_shape(m: &Meta) -> bool {
     if m.folder.is_some() || m.local() || m.markdown || !(m.kind.is_doc() || m.kind == DocKind::Table) { return false; }
     let dir = parent_rel(&m.rel);
     !dir.is_empty() && stem_of(base_name(&m.rel)) == base_name(dir)
 }
 
-/// The listed folders get their 正文: its id, and its title, icon and last
+/// The listed folders get their body text: its id, and its title, icon and last
 /// change, which are the folder's on screen.
 pub(super) fn mark_notes(notes: &HashMap<String, String>, out: &mut [Entry]) {
     if notes.is_empty() { return; }
@@ -40,7 +40,7 @@ pub(super) fn mark_notes(notes: &HashMap<String, String>, out: &mut [Entry]) {
 }
 
 impl Store {
-    /// Every folder's 正文 (folder id → document id).
+    /// Every folder's body text (folder id → document id).
     pub(super) fn folder_notes(&self) -> HashMap<String, String> {
         let mut out: HashMap<String, String> = HashMap::new();
         if self.flat { return HashMap::new(); }
@@ -53,33 +53,33 @@ impl Store {
         out
     }
 
-    /// Which of a folder's candidates is its 正文: the document before the 数据表, then by id.
+    /// Which of a folder's candidates is its body text: the document before the database, then by id.
     fn note_rank<'a>(&self, id: &'a str) -> (bool, &'a str) { (self.index.get(id).is_some_and(|m| !m.kind.is_doc()), id) }
 
-    /// Folder `id`'s 正文, if it has one.
+    /// Folder `id`'s body text, if it has one.
     pub fn note_of(&self, id: &str) -> Option<String> {
         let f = self.index.get(id).filter(|m| m.folder.is_some() && !m.local() && !self.flat)?;
         self.index.iter().filter(|(_, m)| m.parent.as_deref() == Some(id) && note_shape(m) && parent_rel(&m.rel) == f.rel).map(|(k, _)| k).min_by_key(|k| self.note_rank(k)).cloned()
     }
 
-    /// The folder 数据表 `id` keeps its notes in, the table itself moved into
-    /// one of its name first (`书单.sqlite` → `书单/书单.sqlite`) when it has
-    /// none yet: its first 笔记 column asks for this. The folder takes the
-    /// table's place and shows as the table; the move is recorded for 撤销.
+    /// The folder database `id` keeps its notes in, the table itself moved into
+    /// one of its name first (`Books.sqlite` → `Books/Books.sqlite`) when it has
+    /// none yet: its first Note column asks for this. The folder takes the
+    /// table's place and shows as the table; the move is recorded for Undo.
     pub fn table_folder(&mut self, id: &str) -> Result<String> {
-        anyhow::ensure!(!self.flat && self.index.get(id).is_some_and(|m| m.folder.is_none() && !m.local() && m.kind == DocKind::Table), "不是文档库里的数据库");
+        anyhow::ensure!(!self.flat && self.index.get(id).is_some_and(|m| m.folder.is_none() && !m.local() && m.kind == DocKind::Table), "Not a database of this library");
         if self.folder_of_note(id).is_none() { self.ensure_unlocked(id)?; }
         match self.folder_of_note(id) { Some(f) => Ok(f), None => self.wrap_in_folder(id) }
     }
 
-    /// The folder document `id` is the 正文 of.
+    /// The folder document `id` is the body text of.
     pub fn folder_of_note(&self, id: &str) -> Option<String> {
         let parent = self.index.get(id).filter(|m| note_shape(m))?.parent.clone()?;
         (self.note_of(&parent).as_deref() == Some(id)).then_some(parent)
     }
 
-    /// Whether 新建子文档 can be offered under `id`: a document in the library
-    /// (not a Markdown file, a 画板, a 数据表 or a 本机文件), or a folder with a 正文.
+    /// Whether New child page can be offered under `id`: a document in the library
+    /// (not a Markdown file, a Board, a database or a local File), or a folder with a body text.
     pub fn can_have_children(&self, id: &str) -> bool {
         if self.flat { return false; }
         match self.index.get(id) {
@@ -89,12 +89,12 @@ impl Store {
         }
     }
 
-    /// 新建子文档: `doc` saved as a new child page of document `id` (or of
-    /// the folder whose 正文 it is), the last one. A document without children
+    /// New child page: `doc` saved as a new child page of document `id` (or of
+    /// the folder whose body text it is), the last one. A document without children
     /// is first moved into a folder of its own name, which takes its place.
-    /// Returns the new document's id; the steps are recorded for 撤销.
+    /// Returns the new document's id; the steps are recorded for Undo.
     pub fn create_child(&mut self, id: &str, doc: &Document) -> Result<String> {
-        anyhow::ensure!(self.can_have_children(id), "不能在这里新建子文档");
+        anyhow::ensure!(self.can_have_children(id), "A child page can't be made here");
         // A page without children moves into a folder of its own first.
         self.ensure_unlocked(id)?;
         let folder = match self.index.get(id) {
@@ -104,11 +104,11 @@ impl Store {
         self.create_from_in(doc, Some(&folder))
     }
 
-    /// Put document `id` in a new folder named like its file, as its 正文
+    /// Put document `id` in a new folder named like its file, as its body text
     /// (first inside); the folder takes the document's place.
     fn wrap_in_folder(&mut self, id: &str) -> Result<String> {
         let _lock = self.begin_write()?;
-        let m = self.index.get(id).filter(|m| m.folder.is_none() && !m.local() && !m.markdown && (m.kind.is_doc() || m.kind == DocKind::Table)).cloned().ok_or_else(|| anyhow::anyhow!("文档不存在"))?;
+        let m = self.index.get(id).filter(|m| m.folder.is_none() && !m.local() && !m.markdown && (m.kind.is_doc() || m.kind == DocKind::Table)).cloned().ok_or_else(|| anyhow::anyhow!("Document not found"))?;
         let previous = self.index.clone();
         let dir = parent_rel(&m.rel).to_string();
         let name = self.free_name(&dir, stem_of(base_name(&m.rel)), None, None);
@@ -131,13 +131,13 @@ impl Store {
         Ok(folder)
     }
 
-    /// A 正文's title changed (`base`: the title as a name): the folder is
+    /// A body text's title changed (`base`: the title as a name): the folder is
     /// renamed after it and the file after the folder, so the two keep the
     /// same name. A child page already holding that name inside makes way.
     pub(super) fn follow_note_title(&mut self, id: &str, folder: &str, base: &str) -> Result<()> {
         let frel = self.index[folder].rel.clone();
         let dir = parent_rel(&frel).to_string();
-        // Its own name counts as free (`free_name`'s `own`), so 「方案 (2)」 renamed back to 「方案」 goes back when that is free.
+        // Its own name counts as free (`free_name`'s `own`), so “Plan (2)」 renamed back to “Plan” goes back when that is free.
         let name = self.free_name(&dir, base, None, Some(folder));
         let ext = ext_of(&self.index[id]).to_string();
         let want = format!("{name}.{ext}");

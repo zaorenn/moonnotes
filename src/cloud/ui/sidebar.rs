@@ -1,7 +1,7 @@
 //! The 12pt mark right of a synced top-level folder's name in the sidebar, only when it wants a look:
 //! a thin ring turning while it syncs, once that has gone on for `SETTLE` (a cloud with an arrow
 //! down on a first download), a cloud with a slash offline, an amber dot when it needs the person;
-//! a click on the dot explains, with the one thing to do, a click on the others opens 设置 › 同步.
+//! a click on the dot explains, with the one thing to do, a click on the others opens Settings › Sync.
 //! Up to date it shows nothing, encrypted or not (the lock went, 2026-12-12: end-to-end encryption
 //! is the default, not news on every row); hovering the row shows a cloud beside its "…" (`cloud`).
 
@@ -26,7 +26,7 @@ pub fn tip(f: &FolderSync) -> Option<String> { f.library.as_ref().map(|_| state_
 pub const SETTLE: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// The mark for folder `f`, if it shows one. `open` runs on a click on the amber dot, with where
-/// to hang the explanation; `settings` on a click on the others (设置 › 同步).
+/// to hang the explanation; `settings` on a click on the others (Settings › Sync).
 pub fn mark(f: &FolderSync, open: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static, settings: impl Fn(&mut Window, &mut App) + 'static) -> Option<AnyElement> {
     if f.library.is_none() && !matches!(f.state, SyncState::Attention(Reason::LocalOnly)) { return None }
     let id = SharedString::from(format!("sync-mark-{}", f.key));
@@ -47,10 +47,10 @@ pub fn mark(f: &FolderSync, open: impl Fn(Point<Pixels>, &mut Window, &mut App) 
             let at = std::rc::Rc::new(std::cell::Cell::new(Bounds::default()));
             let set = at.clone();
             let dot_tip: String = match r {
-                Reason::Locked => tr("本机文件完好，只是这台设备还不能同步这个加密文件夹", "Local files are safe; this device can’t sync this encrypted folder yet").into(),
+                Reason::Locked => tr("Local files are safe; this device can’t sync this encrypted folder yet").into(),
                 // a file or a few left out: the folder syncs, orange
                 Reason::Missing { files } => super::missing_line(files.len()),
-                _ => tr("需要处理", "Needs attention").into(),
+                _ => tr("Needs attention").into(),
             };
             let missing = matches!(r, Reason::Missing { .. });
             slot().relative().child(StatusDot::new().size(px(7.)).when(missing, |d| d.color(color::warning())))
@@ -66,7 +66,7 @@ pub fn mark(f: &FolderSync, open: impl Fn(Point<Pixels>, &mut Window, &mut App) 
 
 /// What the hover cloud's tooltip says.
 pub fn cloud_tip(encrypted: bool) -> &'static str {
-    if encrypted { tr("已同步到云端 · 端到端加密", "Synced to the cloud · End-to-end encrypted") } else { tr("已同步到云端", "Synced to the cloud") }
+    if encrypted { tr("Synced to the cloud · End-to-end encrypted") } else { tr("Synced to the cloud") }
 }
 
 /// A synced folder that is up to date, its row hovered: a small cloud beside the "…", as wide as

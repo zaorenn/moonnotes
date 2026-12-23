@@ -1,5 +1,5 @@
 //! Where a mirror's GitHub repository and its credential come from, when the
-//! GitHub CLI is installed (`moonnotes sync mirror`, docs/design/history-and-sync.md
+//! GitHub CLI is installed (`moonnotes sync mirror`
 //! §6.2): gh owns the sign-in, so nobody copies a token or creates the
 //! repository on the web first. Pushing still goes through [`crate::git_push`]
 //! and starts no process per commit. Without `gh`, the mirror takes its token

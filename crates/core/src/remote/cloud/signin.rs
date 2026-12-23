@@ -1,4 +1,4 @@
-//! Signing in on the desktop and from the CLI (cloud-sync.md §4.2): Google
+//! Signing in on the desktop and from the CLI: Google
 //! in the system browser, PKCE (S256), `state` and `nonce`, the answer caught
 //! on a 127.0.0.1 port open only for that one callback; the code goes to the
 //! service, which trades it for Google's id token ([`super::local::sign_in_code`]):

@@ -1,15 +1,15 @@
-"""The 画板's modes and panels, board-parity block P9 (docs/design/board-parity.md), in a
+"""The Board's modes and panels, board-parity block P9, in a
 disposable library, read back from `board-state` log lines and screenshots:
 
 - ⌥Z turns zen mode on and off; ⌥R view mode: a left drag there pans and moves nothing (the laser draws instead),
   the tool keys do nothing, the selection goes.
-- The right-click menu's 禅模式 turns zen mode on; its 退出禅模式 button turns it off.
-- 主菜单 › 偏好设置 opens its submenu; 显示提示 and 框选 › 相交 there switch, and a box that
+- The right-click menu's Zen mode turns zen mode on; its Exit zen mode button turns it off.
+- main menu › Preferences opens its submenu; Toolbar hints and Select on › Overlap there switch, and a box that
   only crosses a shape then selects it.
 - ⌥/ opens the stats panel; typing a width into W resizes the shape, dragging W's label
   widens it by the pixels dragged.
 - ⇧⌥D switches the app to dark and back (the panel and the submenu shot in both).
-- A second run on the same library opens the board with 显示提示 and the panel as left.
+- A second run on the same library opens the board with Toolbar hints and the panel as left.
 
 Build with --release --features devtools, then run this file (FDL_BIN selects another build).
 Screenshots stay in the work folder printed at the end (or BOARD_MODES_OUT).

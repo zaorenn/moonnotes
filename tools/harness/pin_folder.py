@@ -1,8 +1,8 @@
-"""A folder pinned (用户群「晚茶与夏」, 2026-12-12): its right-click menu has 添加到“置顶” as a page's
-does, 置顶 then lists it with a folder's icon, and a click on that row opens the folder's page.
+"""A folder pinned (user group“Evening tea”, 2026-12-12): its right-click menu has Add to“Pinned” as a page's
+does, Pinned then lists it with a folder's icon, and a click on that row opens the folder's page.
 
 Each case (light, dark) runs in a temporary library: Work (Plan, Draft) and Notes. The steps:
-right-click Work (shot `menu`), Pin (shot `pinned`), open Notes, then click Work's row in 置顶
+right-click Work (shot `menu`), Pin (shot `pinned`), open Notes, then click Work's row in Pinned
 (shot `opened`: Work's page). Build with --release --features devtools, then run this file;
 MOONNOTES_KEEP_TEST_DIRS=1 keeps the screenshots. `PLACE="x y"` puts the window there first.
 """

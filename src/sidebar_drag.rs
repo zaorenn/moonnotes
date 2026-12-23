@@ -9,8 +9,8 @@ use std::{cell::Cell, collections::HashSet, rc::Rc};
 use web_time::Instant;
 
 const PITCH: f32 = crate::sidebar::ROW_H + crate::sidebar::ROW_GAP;
-/// Whether clicking a folder open or shut animates (the drawer below): 外观 ›
-/// 动画 › 丰富. Otherwise rows appear and go in the same frame. Lifting and
+/// Whether clicking a folder open or shut animates (the drawer below): Look ›
+/// Animation › High. Otherwise rows appear and go in the same frame. Lifting and
 /// dropping an open folder keep their drawers either way.
 fn animate_folding() -> bool { crate::settings::motion_high() }
 /// Where a row at tree depth `depth` is drawn: a top-level folder is a group heading at the left
@@ -174,7 +174,7 @@ impl Drawer {
 
 /// The selection: drawn under its row, moving with it (folders opening, rows
 /// making room in a drag). A click moves it to the new row at once; with
-/// 动画 › 丰富 it glides there instead.
+/// Animation › High it glides there instead.
 struct Pill { id: String, pos: Spring, travel: bool }
 
 pub(crate) struct Drag {
@@ -229,11 +229,11 @@ pub(crate) struct SidebarDrag {
     pub icon_alt: bool,
     /// The press held ⌘ (Ctrl elsewhere): the row opens in a tab of its own, behind (tabs.rs).
     pub tab_press: bool,
-    /// The press was on a checked row in 批量操作: a drag carries all the checked rows, a click unchecks it.
+    /// The press was on a checked row in Select documents: a drag carries all the checked rows, a click unchecks it.
     pub batch_press: bool,
     /// The tree's rows, and the folders with something in them (they get a chevron).
     rows: std::cell::RefCell<RowCache>,
-    /// 置顶's rows, dragged into an order of their own (`pin_drag`).
+    /// Pinned's rows, dragged into an order of their own (`pin_drag`).
     pub pins: crate::pin_drag::PinRows,
 }
 
@@ -294,13 +294,13 @@ impl Workspace {
 
     fn drag_rows(&self) -> Rc<Vec<Row>> {
         let (key, order) = (self.list_key(), self.folder_page.order());
-        // 文件夹级排序 travels with the rows: a new map (`set_override`) is a new `Rc`.
+        // folder level Sort travels with the rows: a new map (`set_override`) is a new `Rc`.
         let overrides = self.folder_page.overrides().clone();
         let mut c = self.folder_drag.rows.borrow_mut();
         if c.key != key || c.order != Some(order) || !Rc::ptr_eq(&c.overrides, &overrides) || c.expanded != self.expanded {
             c.rows = crate::tree::Tree::with_overrides(&self.entries, Some(order), Some(&overrides)).rows(|id| self.expanded.contains(id)).into_iter()
                 .map(|(e, depth)| Row { entry: Rc::new(crate::tree::face(e)), depth }).collect::<Vec<_>>().into();
-            // A folder's 正文 is its own row, not something inside it.
+            // A folder's body text is its own row, not something inside it.
             let notes: HashSet<&str> = self.entries.iter().filter_map(|e| e.note.as_deref()).collect();
             let parents = self.entries.iter().filter(|e| !notes.contains(e.id.as_str())).filter_map(|e| e.meta.parent.clone()).collect();
             let mut by_id: Vec<usize> = (0..c.rows.len()).collect();
@@ -330,7 +330,7 @@ impl Workspace {
     pub(crate) fn move_folder_drag(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let Some(d) = self.folder_drag.active.as_mut() else { return };
         d.at = at;
-        // A top-level folder's row moves among the others only (`project_folder_drop`), never into one; in 批量操作 not at all.
+        // A top-level folder's row moves among the others only (`project_folder_drop`), never into one; in Select documents not at all.
         let top = crate::shared_store::top_of_row(&d.id).is_some();
         if !d.started && (!top || (self.batch.is_none() && self.store.shown_tops().len() > 1)) && (f32::from(at.x - d.start.x).hypot(f32::from(at.y - d.start.y)) >= 4.) {
             self.lift_folder_drag(window, cx);
@@ -474,7 +474,7 @@ impl Workspace {
         let rows = self.drag_rows();
         let y = f32::from(at.y - b.top());
         let g = group_gaps(&rows);
-        // Below the tree: the end of 我的文档.
+        // Below the tree: the end of My documents.
         if y > (rows.len() + 1) as f32 * PITCH + g[rows.len()] + 6. { return Some(SidebarDropAt { parent: None, slot: Some((rows.len(), 0)), before: None }); }
         // Rows where they stand with the open slot, as for a row being moved: the hit stays put while they make room.
         let cur = self.sidebar_drop.as_ref().and_then(|t| t.slot).map(|s| s.0);
@@ -501,7 +501,7 @@ impl Workspace {
         self.tabs.doc_drop = None;
         if self.folder_drag.pins.active.is_some() { return self.end_pin_drag(cancel, cx); }
         let rows = self.drag_rows();
-        // 自动排序 decides the order among siblings: a drop that only reorders them springs back.
+        // Automatic Sort decides the order among siblings: a drop that only reorders them springs back.
         let sorted = self.folder_page.order().field != crate::folder_page::PageSort::Manual;
         let held = self.folder_drag.active.as_ref().and_then(|d| self.entries.iter().find(|e| e.id == d.id)).map(|e| e.meta.parent.clone());
         let Some(d) = self.folder_drag.active.as_mut() else { return };
@@ -509,10 +509,10 @@ impl Workspace {
         let b = self.list_scroll.bounds();
         let cancel = cancel || d.at.x < b.left() || d.at.x > b.right() || d.at.y < b.top() || d.at.y > b.bottom();
         let top = crate::shared_store::top_of_row(&d.id).map(str::to_string);
-        // 自动排序 decides the order of the top-level folders' rows as well as of siblings.
+        // Automatic Sort decides the order of the top-level folders' rows as well as of siblings.
         let reorder = !cancel && sorted && held.as_ref() == Some(&d.parent);
         let before = rows.get(d.index).filter(|r| r.entry.meta.parent == d.parent).map(|r| r.entry.id.clone());
-        // A top-level folder: the order of the headings, written to folders.json under 手动排序
+        // A top-level folder: the order of the headings, written to folders.json under Manual order
         // (`reorder` cancels it first); the same order again means nothing to write.
         let tops = top.as_ref().map(|k| {
             let was: Vec<String> = self.store.top_folders().into_iter().map(|t| t.0).collect();
@@ -522,7 +522,7 @@ impl Workspace {
             (was, now)
         });
         let cancel = cancel || reorder || tops.as_ref().is_some_and(|(was, now)| was == now);
-        // 锁定: a locked page (or one in a locked folder) goes back where it was, and so does one dropped into a locked folder
+        // Lock: a locked page (or one in a locked folder) goes back where it was, and so does one dropped into a locked folder
         let cancel = cancel || (top.is_none() && self.folder_drag.active.as_ref().map(|d| (d.id.clone(), d.parent.clone()))
             .is_some_and(|(id, parent)| self.refuse_locked(&id, cx) || self.refuse_locked_folder(parent.as_deref(), cx)));
         let Some(d) = self.folder_drag.active.as_mut() else { return };
@@ -552,24 +552,24 @@ impl Workspace {
         if self.expanded.contains(&movement.id) { self.folder_drag.reopen = Some(movement.id.clone()); }
         if !cancel && let Some((was, now)) = tops {
             match self.store.arrange_tops(&now) {
-                Ok(()) => self.remember_places(crate::file_history::Places { pins: vec![], tops: Some((was, now)) }, crate::settings::tr("拖拽移动", "Drag move")),
+                Ok(()) => self.remember_places(crate::file_history::Places { pins: vec![], tops: Some((was, now)) }, crate::settings::tr("Drag move")),
                 Err(e) => self.show_toast_kind(crate::ui::ToastKind::Error, &e.to_string(), cx),
             }
             self.tops_changed(cx);
         } else if !cancel && let Some(sel) = self.batch.clone().filter(|b| b.len() > 1 && b.contains(&movement.id)) {
             // the checked rows go together, in the list's order, before the first sibling there not among them
             let before = rows.iter().skip(index).filter(|r| r.entry.meta.parent == movement.parent).map(|r| r.entry.id.clone()).find(|id| !sel.contains(id));
-            self.place_docs(&sel, movement.parent.clone(), before, crate::settings::tr("拖拽移动", "Drag move"), cx);
+            self.place_docs(&sel, movement.parent.clone(), before, crate::settings::tr("Drag move"), cx);
         } else if !cancel {
             if let Some(parent) = &movement.parent { self.expanded.insert(parent.clone()); }
             let file_before = self.entries.to_vec();
             self.apply_tree_move(&movement);
-            movement.history = self.remember_tree_move(file_before, crate::settings::tr("拖拽移动", "Drag move"));
+            movement.history = self.remember_tree_move(file_before, crate::settings::tr("Drag move"));
             self.queue_tree_write(TreeWrite::Move(movement), cx);
             self.sync_sub_pages(cx);
         }
-        if reorder { self.show_toast_with(crate::design::Toast::new(crate::ui::ToastKind::Info, crate::settings::tr("当前按自动顺序排列", "Pages are sorted automatically"))
-            .description(crate::settings::tr("在文件夹页的「显示」里选「手动排序」后可以拖动", "Choose Manual order in a folder's View menu to drag them")), cx); }
+        if reorder { self.show_toast_with(crate::design::Toast::new(crate::ui::ToastKind::Info, crate::settings::tr("Pages are sorted automatically"))
+            .description(crate::settings::tr("Choose Manual order in a folder's View menu to drag them")), cx); }
         cx.notify();
     }
 
@@ -579,13 +579,13 @@ impl Workspace {
         let mut movement = PendingMove { id: id.to_string(), parent: Some(folder.to_string()), before: None, history: 0, joined: false };
         let file_before = self.entries.to_vec();
         self.apply_tree_move(&movement);
-        movement.history = self.remember_tree_move(file_before, crate::settings::tr("拖拽移动", "Drag move"));
+        movement.history = self.remember_tree_move(file_before, crate::settings::tr("Drag move"));
         self.queue_tree_write(TreeWrite::Move(movement), cx);
         self.sync_sub_pages(cx);
         cx.notify();
     }
 
-    /// 手动排序 on a folder's page: `id` put before `before` among its siblings (`None`: last),
+    /// Manual order on a folder's page: `id` put before `before` among its siblings (`None`: last),
     /// saved and undone like a sidebar drop.
     pub(crate) fn reorder_page_item(&mut self, id: &str, before: Option<String>, cx: &mut Context<Self>) {
         let parent = self.entries.iter().find(|e| e.id == id).and_then(|e| e.meta.parent.clone());
@@ -593,7 +593,7 @@ impl Workspace {
         let mut movement = PendingMove { id: id.to_string(), parent, before, history: 0, joined: false };
         let file_before = self.entries.to_vec();
         self.apply_tree_move(&movement);
-        movement.history = self.remember_tree_move(file_before, crate::settings::tr("拖拽移动", "Drag move"));
+        movement.history = self.remember_tree_move(file_before, crate::settings::tr("Drag move"));
         self.queue_tree_write(TreeWrite::Move(movement), cx);
         self.sync_sub_pages(cx);
         cx.notify();
@@ -773,7 +773,7 @@ impl Workspace {
                 }
                 let fx = fd.fx.get_mut(id).expect("created with the row spring");
                 // Hover: one row at a time. Sweeping the pointer down the list must not
-                // leave a trail, so a row the pointer moved on from clears at once (丰富:
+                // leave a trail, so a row the pointer moved on from clears at once (High:
                 // in a few frames); only leaving the list lets the last wash linger.
                 let hot = hovered == Some(id.as_str());
                 let elsewhere = hovered.is_some() && !hot;
@@ -1103,7 +1103,7 @@ impl Workspace {
 /// folder's page is the one shown and whether it is unfolded: (open its page, unfold it — else fold).
 /// Every click flips the fold; the row also opens the page when another is shown (opening a folder
 /// elsewhere, by search, links or back, leaves the tree alone, #556).
-/// With 设置 › 通用 › 点击文件夹名时展开 off (#736) the name only opens the page and leaves the fold
+/// With Settings › General › Clicking a folder's name unfolds it off (#736) the name only opens the page and leaves the fold
 /// alone, as Finder's sidebar does; the chevron still folds. (open its page, the fold to set).
 fn folder_click(on_icon: bool, shown: bool, unfolded: bool, name_unfolds: bool) -> (bool, Option<bool>) {
     (!on_icon && !shown, (on_icon || name_unfolds).then_some(!unfolded))

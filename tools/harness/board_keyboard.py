@@ -1,4 +1,4 @@
-"""The board's chrome by the keyboard (docs/design/FOCUS.md, src/board/chrome/mod.rs).
+"""The board's chrome by the keyboard.
 
 Build with --release --features devtools, then run this file (FDL_BIN selects
 another build). Each theme runs once against a throwaway copy of lib_clean;

@@ -1,4 +1,4 @@
-//! 设置 › Agent: how to let an AI agent (Claude Code, Codex, …)
+//! Settings › Agent: how to let an AI agent (Claude Code, Codex, …)
 //! read and write the library: the skill and the `moonnotes` CLI it drives, a
 //! pair. First the line that installs the skill (`npx skills add`, pasted to
 //! the agent), then a sentence that has the agent set up both by following
@@ -18,7 +18,7 @@ const GUIDE: &str = "https://github.com/zaorenn/moonnotes/blob/main/docs/AGENT_I
 
 /// The sentence to paste to the agent.
 fn prompt() -> String {
-    crate::localized_format!("按照 {} 安装 MoonNotes 的 skill 和 CLI。", "Install the MoonNotes skill and CLI by following {}", GUIDE)
+    crate::localized_format!("Install the MoonNotes skill and CLI by following {}", GUIDE)
 }
 
 /// The skill's install line (Vercel's `skills` CLI, the agents' common installer).
@@ -33,7 +33,7 @@ fn bundled_cli() -> Option<PathBuf> {
     p.is_file().then_some(p)
 }
 
-/// macOS: the link 安装命令行工具 makes, in a folder of the user's own (no
+/// macOS: the link Install Command makes, in a folder of the user's own (no
 /// administrator password).
 #[cfg(target_os = "macos")]
 fn link_path() -> Option<PathBuf> { dirs::home_dir().map(|h| h.join(".local/bin/moonnotes")) }
@@ -89,7 +89,7 @@ fn snippet(id: &'static str, text: String, mono: bool, cx: &mut Context<Workspac
         .child(div().flex_1().min_w_0().py(px(4.)).when(mono, |d| d.font_family(crate::theme::MONO_FONT).text_size(px(g.text_xs)).line_height(px(g.text_xs * 1.6))).when(!mono, |d| d.text_size(px(g.text)).line_height(px(g.text * 1.5))).text_color(color::foreground()).child(text))
         .child(Button::ghost(id).icon("copy").on_click(cx.listener(move |w, _, _, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
-            w.show_toast_kind(ToastKind::Success, tr("已复制", "Copied"), cx);
+            w.show_toast_kind(ToastKind::Success, tr("Copied"), cx);
         })))
 }
 
@@ -107,12 +107,12 @@ fn part(title: &'static str, badge: Option<&'static str>, line: &'static str, bo
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 fn small(s: &'static str) -> Div { div().text_size(px(geo().text_xs)).line_height(px(geo().text_xs * 1.5)).text_color(color::muted_foreground()).child(s) }
 
-/// 设置 › Agent: the skill's install line, a prompt for the agent, the CLI.
+/// Settings › Agent: the skill's install line, a prompt for the agent, the CLI.
 pub(crate) fn page(cx: &mut Context<Workspace>) -> AnyElement {
-    let skill = part(tr("安装 Skill", "Install the skill"), Some(tr("推荐", "Recommended")), tr("把这行粘贴给你的 Agent，它会自己装好，之后就知道怎么用 MoonNotes。", "Paste this line to your agent. It installs itself and learns how to use MoonNotes."), vec![
+    let skill = part(tr("Install the skill"), Some(tr("Recommended")), tr("Paste this line to your agent. It installs itself and learns how to use MoonNotes."), vec![
         code("copy-skill", SKILL_ADD.into(), cx).into_any_element(),
     ]);
-    let ask = part(tr("让 Agent 帮你安装", "Let your agent set it up"), None, tr("或者把这句话发给你的 Agent。", "Or copy this to your agent."), vec![
+    let ask = part(tr("Let your agent set it up"), None, tr("Or copy this to your agent."), vec![
         prose("copy-prompt", prompt(), cx).into_any_element(),
     ]);
     // The platform's line: macOS installs the link from here.
@@ -120,22 +120,22 @@ pub(crate) fn page(cx: &mut Context<Workspace>) -> AnyElement {
     let platform = {
         let done = linked();
         Some(div().flex().items_center().gap(px(10.))
-            .child(Button::outline("install-cli").sized(ButtonSize::Sm).label(if done { tr("已安装", "Installed") } else { tr("安装命令行工具", "Install Command") }).disabled(done || bundled_cli().is_none())
+            .child(Button::outline("install-cli").sized(ButtonSize::Sm).label(if done { tr("Installed") } else { tr("Install Command") }).disabled(done || bundled_cli().is_none())
                 .on_click(cx.listener(|w, _, _, cx| match install_link() {
-                    Ok(_) => { w.show_toast_kind(ToastKind::Success, tr("已安装到 ~/.local/bin", "Installed in ~/.local/bin"), cx); cx.notify(); prefetch_panel_web(); }
-                    Err(e) => w.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("安装失败", "Install failed")).description(e.to_string()), cx),
+                    Ok(_) => { w.show_toast_kind(ToastKind::Success, tr("Installed in ~/.local/bin"), cx); cx.notify(); prefetch_panel_web(); }
+                    Err(e) => w.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("Install failed")).description(e.to_string()), cx),
                 })))
-            .child(small(tr("装到 ~/.local/bin，不需要管理员密码", "Goes in ~/.local/bin, no password needed")))
+            .child(small(tr("Goes in ~/.local/bin, no password needed")))
             .into_any_element())
     };
     #[cfg(target_os = "windows")]
-    let platform = Some(small(tr("安装程序已把 moonnotes 加入 PATH，新开的终端里就能用。", "The installer puts moonnotes on your PATH; open a new terminal to use it.")).into_any_element());
+    let platform = Some(small(tr("The installer puts moonnotes on your PATH; open a new terminal to use it.")).into_any_element());
     #[cfg(target_os = "linux")]
-    let platform = Some(small(tr("moonnotes 在安装包的 bin 文件夹里，和 MoonNotes 放在一起。", "moonnotes is in the package's bin folder, beside MoonNotes.")).into_any_element());
+    let platform = Some(small(tr("moonnotes is in the package's bin folder, beside MoonNotes.")).into_any_element());
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     let platform: Option<AnyElement> = None;
-    let cli_body = platform.into_iter().chain([code("copy-cli", tr("moonnotes ls\nmoonnotes read 文件夹/文档\nmoonnotes help", "moonnotes ls\nmoonnotes read Folder/Note\nmoonnotes help").into(), cx).into_any_element()]).collect();
-    let cli = part("CLI", None, tr("Skill 配套的命令行工具：在终端里用 moonnotes 命令列出、读写、搜索文档和数据库。", "The command the skill uses: list, read, write and search documents and databases with moonnotes."), cli_body);
+    let cli_body = platform.into_iter().chain([code("copy-cli", tr("moonnotes ls\nmoonnotes read Folder/Note\nmoonnotes help").into(), cx).into_any_element()]).collect();
+    let cli = part("CLI", None, tr("The command the skill uses: list, read, write and search documents and databases with moonnotes."), cli_body);
     let card = |id: &'static str, part: AnyElement| crate::design::Card::new(id).w_full().overflow_hidden().child(part).into_any_element();
     div().w_full().flex().flex_col().gap(px(geo().section_gap))
         .child(card("agents-skill", skill)).child(card("agents-ask", ask)).child(card("agents-cli", cli))

@@ -44,7 +44,7 @@ pub enum MigrationState {
 pub enum ConsentReason {
     /// The library is in a synced folder: another computer may still run an older build.
     Synced(SyncService),
-    /// Signs of another computer using it (its 本机文件, conflict copies, iCloud placeholders).
+    /// Signs of another computer using it (its local File, conflict copies, iCloud placeholders).
     OtherDevice(DeviceHint),
     /// The user went back to the old layout (`restore_backup`).
     Restored,
@@ -53,18 +53,18 @@ pub enum ConsentReason {
 /// What gave another computer away; the interface words it in its own language.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DeviceHint {
-    /// A 本机文件 whose path doesn't exist here.
+    /// A local File whose path doesn't exist here.
     MissingFile(String),
     /// A file sync left behind: a conflict copy, a placeholder, `index 2.json`.
     SyncCopy(String),
 }
 
-/// What a move did, for 更新日志.
+/// What a move did, for Changelog.
 #[derive(Clone, Debug)]
 pub struct MigrationReport {
     pub docs: usize,
     pub folders: usize,
-    /// The old layout, whole (for 在访达中显示).
+    /// The old layout, whole (for Show in Finder).
     pub backup: PathBuf,
 }
 
@@ -88,7 +88,7 @@ static UBIQUITY: std::sync::OnceLock<fn(&Path) -> bool> = std::sync::OnceLock::n
 pub fn set_ubiquity_probe(probe: fn(&Path) -> bool) { let _ = UBIQUITY.set(probe); }
 
 /// Whether `path` is synced, and by whom: iCloud Drive (or Documents with
-/// 桌面与文稿 on), or a provider under `~/Library/CloudStorage`.
+/// Desktop and Documents on), or a provider under `~/Library/CloudStorage`.
 pub fn sync_of(path: &Path) -> SyncService {
     let home = dirs::home_dir().unwrap_or_default();
     if path.starts_with(home.join("Library/Mobile Documents")) { return SyncService::ICloud }
@@ -102,8 +102,8 @@ pub fn sync_of(path: &Path) -> SyncService {
     SyncService::Local
 }
 
-/// The service that already keeps `path` in sync with other devices: `icloud` (also 文稿 and 桌面
-/// with 桌面与文稿 on), `onedrive`, `dropbox`, `google`, `nutstore` (坚果云), `baidu` (百度网盘),
+/// The service that already keeps `path` in sync with other devices: `icloud` (also Documents and Desktop
+/// with Desktop and Documents on), `onedrive`, `dropbox`, `google`, `nutstore` (Nutstore), `baidu` (Baidu Netdisk),
 /// `box`, or the name of another under `~/Library/CloudStorage` — found there, or by the folders
 /// they make on Windows and in the home folder. MoonNotes's sync on top of it keeps a second copy in
 /// step (Settings › Sync says so).
@@ -137,7 +137,7 @@ fn drive_roots() -> &'static [(PathBuf, &'static str)] {
             let Ok(v) = serde_json::from_slice::<serde_json::Value>(&v) else { continue };
             for kind in ["personal", "business"] { if let Some(p) = v[kind]["path"].as_str() { roots.push((PathBuf::from(p), "dropbox")) } }
         }
-        for (name, by) in [("Dropbox", "dropbox"), ("OneDrive", "onedrive"), ("Nutstore Files", "nutstore"), ("Nutstore", "nutstore"), ("坚果云", "nutstore"), ("我的坚果云", "nutstore"), ("BaiduSyncdisk", "baidu"), ("Google Drive", "google")] {
+        for (name, by) in [("Dropbox", "dropbox"), ("OneDrive", "onedrive"), ("Nutstore Files", "nutstore"), ("Nutstore", "nutstore"), ("Nutstore", "nutstore"), ("我的坚果云", "nutstore"), ("BaiduSyncdisk", "baidu"), ("Google Drive", "google")] {
             roots.push((home.join(name), by));
         }
         roots.retain(|(r, _)| !r.as_os_str().is_empty() && r != &home);
@@ -148,7 +148,7 @@ fn drive_roots() -> &'static [(PathBuf, &'static str)] {
 /// A provider's id from its folder's name (`OneDrive-Personal`'s `OneDrive`).
 fn named_drive(p: &str) -> Option<String> {
     let p = p.to_lowercase();
-    Some(match p.as_str() { "googledrive" | "google" => "google", "nutstore" | "坚果云" => "nutstore", "baidu" | "baidusyncdisk" => "baidu", "dropbox" | "onedrive" | "box" => &p, _ => return None }.to_string())
+    Some(match p.as_str() { "googledrive" | "google" => "google", "nutstore" | "Nutstore" => "nutstore", "baidu" | "baidusyncdisk" => "baidu", "dropbox" | "onedrive" | "box" => &p, _ => return None }.to_string())
 }
 
 /// Signs that another computer uses the old library at `root`.
@@ -206,7 +206,7 @@ pub(super) fn prune(root: &Path) {
 pub(super) fn restore(root: &Path) -> Result<RestoreReport> {
     let internal = root.join(INTERNAL);
     let backup = internal.join(BACKUP);
-    anyhow::ensure!(internal.join("format.json").fs_is_file() && (backup.join("format.json").fs_is_file() || backup.join("index.json").fs_is_file()), "没有可恢复的迁移前备份");
+    anyhow::ensure!(internal.join("format.json").fs_is_file() && (backup.join("format.json").fs_is_file() || backup.join("index.json").fs_is_file()), "There is no backup from before the upgrade to go back to");
     // A FORMAT 4 library: older builds lock `.moonnotes/.lock`.
     let _new = WriteLock(vec![lock_file(&internal.join(".lock"))?], None);
     let since = reread::<BackupInfo>(&internal.join(BACKUP_INFO)).map_or(0, |i| if i.done_ms > 0 { i.done_ms } else { i.created as u128 * 1000 });
@@ -290,7 +290,7 @@ pub(super) fn run(root: &Path, warnings: &mut Vec<String>) -> Result<MigrationRe
     let report = |docs, folders| MigrationReport { docs, folders, backup: internal.join(BACKUP) };
     if internal.join("format.json").fs_is_file() { finish(root, warnings); return Ok(report(0, 0)); }
     let format = reread::<FormatMarker>(&root.join("format.json")).map_or(0, |m| m.format);
-    anyhow::ensure!(format <= 3, "这个文档库由更新版本的 MoonNotes 创建，请升级后再打开");
+    anyhow::ensure!(format <= 3, "A newer MoonNotes made this library. Update MoonNotes to open it");
     if let Some(plan) = reread::<Plan>(&internal.join(PLAN)) { settle(root, &plan, warnings); }
     // A backup of an earlier move (the user went back since) is kept apart.
     if internal.join(BACKUP).fs_exists() { crate::vfs::rename(internal.join(BACKUP), internal.join(format!("{BACKUP}-{}", now())))?; }
@@ -306,7 +306,7 @@ pub(super) fn run(root: &Path, warnings: &mut Vec<String>) -> Result<MigrationRe
         }
         Err(e) => {
             settle(root, &plan, warnings);
-            Err(anyhow::anyhow!("文档库升级到新格式失败，已保持原样：{e}"))
+            Err(anyhow::anyhow!("The library could not be moved to the new format and is as it was: {e}"))
         }
     }
 }
@@ -324,7 +324,7 @@ fn settle(root: &Path, plan: &Plan, warnings: &mut Vec<String>) {
     } else {
         let kept = format!("{PLAN}.rejected");
         let _ = crate::vfs::rename(internal.join(PLAN), internal.join(&kept));
-        warnings.push(format!("上次未完成的格式升级留下的记录无效，没有按它清理（记录保留为 {INTERNAL}/{kept}）"));
+        warnings.push(format!("The record left by an unfinished format upgrade is invalid and was not used for cleanup (kept as {INTERNAL}/{kept})"));
     }
 }
 
@@ -383,7 +383,7 @@ pub(super) fn finish(root: &Path, warnings: &mut Vec<String>) {
             while to.fs_symlink_metadata().is_ok() { to = backup.join(format!("{name}.{n}")); n += 1; }
             crate::vfs::rename(&from, to)
         });
-        if let Err(e) = r { warnings.push(format!("旧格式的 {name} 未能移入 .moonnotes/{BACKUP}：{e}")); }
+        if let Err(e) = r { warnings.push(format!("{name}, in the old format, could not be moved into .moonnotes/{BACKUP}: {e}")); }
     }
     let _ = crate::vfs::remove_file(root.join(".lock"));
 }
@@ -438,11 +438,11 @@ impl Names {
 fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>) -> Result<(usize, usize)> {
     let internal = root.join(INTERNAL);
     let docs_dir = root.join("docs");
-    let mut index: HashMap<String, Meta> = load_json(&root.join("index.json"), "文档索引", warnings);
-    // `Attached::of` writes no 收藏: it goes over as the 置顶 it is now.
+    let mut index: HashMap<String, Meta> = load_json(&root.join("index.json"), "document index", warnings);
+    // `Attached::of` writes no Favorites: it goes over as the Pinned it is now.
     index.retain(|id, _| safe_entry_id(id));
     index.values_mut().for_each(Meta::take_star);
-    let trash = checked_trash(load_json(&root.join("trash").join("index.json"), "回收站索引", warnings));
+    let trash = checked_trash(load_json(&root.join("trash").join("index.json"), "Trash index", warnings));
     let file_of = |id: &str| -> Option<PathBuf> { ["xml", "md"].iter().map(|x| docs_dir.join(format!("{id}.{x}"))).find(|p| p.fs_is_file()) };
     if format < 2 {
         pages_to_folders(&mut index, |id| file_of(id).is_some(), |id| file_of(id).and_then(|p| crate::vfs::read_to_string(p).ok()).and_then(|x| docxml::parse(&x).ok()).map(|d| d.title.text));
@@ -464,7 +464,7 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
     });
     let assets = root.join("assets");
     let hide = !(assets.fs_exists() && root.join(ASSETS).fs_exists());
-    if !hide { warnings.push(format!("文档库里已有 {ASSETS} 文件夹，图片仍保留在 assets 中")); }
+    if !hide { warnings.push(format!("The library has a folder named {ASSETS} already, so pictures stay in assets")); }
     // Folders, outermost first, each named after its title in its parent.
     let mut names = Names(HashMap::new());
     let mut rels: HashMap<String, String> = HashMap::new();
@@ -489,11 +489,11 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
     // Documents, in the folder they were in.
     let mut written: Vec<(String, String, Meta, String)> = vec![]; // id, rel, meta, old text
     for (id, path, markdown) in &docs {
-        let text = crate::vfs::read_to_string(path).with_context(|| format!("无法读取 {}", path.display()))?;
+        let text = crate::vfs::read_to_string(path).with_context(|| format!("Could not read {}", path.display()))?;
         let t = crate::vfs::metadata(path).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or_else(now);
         let mut meta = index.get(id).cloned().filter(|m| m.folder.is_none() && !m.local()).unwrap_or(Meta { created: t, modified: t, ..Default::default() });
         meta.markdown = *markdown;
-        let title = if *markdown { meta.name.clone().unwrap_or_else(|| "未命名".into()) } else { docxml::parse(&text).map(|d| d.title.text).unwrap_or_default() };
+        let title = if *markdown { meta.name.clone().unwrap_or_else(|| "Untitled".into()) } else { docxml::parse(&text).map(|d| d.title.text).unwrap_or_default() };
         let dir = meta.parent.as_deref().and_then(|p| rels.get(p)).cloned().unwrap_or_default();
         let name = names.take(root, &dir, &file_name_for(&title), Some(if *markdown { "md" } else { "xml" }));
         written.push((id.clone(), join_rel(&dir, &name), meta, text));
@@ -504,7 +504,7 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
         let out = if meta.markdown { if hide { layout::hide_assets_md(text) } else { text.clone() } } else {
             let mut out = text.clone();
             if text.contains("doc-id=") {
-                let before = docxml::parse(text).with_context(|| format!("无法读取文档 {id}"))?;
+                let before = docxml::parse(text).with_context(|| format!("Could not read document {id}"))?;
                 let mut doc = before.clone();
                 let dir = parent_rel(rel);
                 layout::each_inline(&mut doc, &mut |i| {
@@ -513,7 +513,7 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
                 });
                 out = docxml::serialize(&doc);
                 let again = docxml::parse(&out)?;
-                anyhow::ensure!(again.plain_text() == before.plain_text() && again.title.text == before.title.text, "文档 {id} 改写链接后内容不一致");
+                anyhow::ensure!(again.plain_text() == before.plain_text() && again.title.text == before.title.text, "The content of document {id} differs after its links were rewritten");
             }
             if hide { layout::hide_assets_xml(&out) } else { out }
         };
@@ -529,17 +529,17 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
     plan.assets = hide && assets.fs_is_dir();
     write_atomic(&internal.join(PLAN), &serde_json::to_vec_pretty(plan)?)?;
     let abs = |rel: &str| rel.split('/').fold(root.to_path_buf(), |p, s| p.join(s));
-    for d in &dirs { crate::vfs::create_dir(abs(d)).with_context(|| format!("无法创建文件夹 {d}"))?; }
+    for d in &dirs { crate::vfs::create_dir(abs(d)).with_context(|| format!("Could not make the folder {d}"))?; }
     for (n, (rel, text)) in contents.iter().enumerate() {
         // Tests break a move half way through in a library named so.
         #[cfg(test)]
-        anyhow::ensure!(n < 2 || !root.to_string_lossy().contains("fail-migration"), "测试注入的失败");
+        anyhow::ensure!(n < 2 || !root.to_string_lossy().contains("fail-migration"), "a failure put there by a test");
         let _ = n;
-        let mut f = crate::vfs::OpenOptions::new().write(true).create_new(true).open(abs(rel)).with_context(|| format!("无法写入 {rel}"))?;
+        let mut f = crate::vfs::OpenOptions::new().write(true).create_new(true).open(abs(rel)).with_context(|| format!("Could not write {rel}"))?;
         f.write_all(text.as_bytes())?;
         crate::vfs::sync_all(&f)?;
     }
-    // The 回收站: same files under `.moonnotes/trash/`, same index.
+    // The Trash: same files under `.moonnotes/trash/`, same index.
     let trash_dir = internal.join("trash");
     crate::vfs::create_dir_all(&trash_dir)?;
     if let Ok(rd) = crate::vfs::read_dir(root.join("trash")) {
@@ -562,7 +562,7 @@ fn migrate(root: &Path, format: u32, plan: &mut Plan, warnings: &mut Vec<String>
     for id in &folders { disk.insert(format!("{}/", rels[id]), Attached::of(id, &index[id])); }
     for (id, rel, meta, _) in &written { disk.insert(rel.clone(), Attached::of(id, meta)); }
     write_atomic(&internal.join("index.json"), &serde_json::to_vec_pretty(&disk)?)?;
-    // This computer's: recently opened, 本机文件, window sizes.
+    // This computer's: recently opened, local File, window sizes.
     let local_path = local_file_for(root, &library_key(root));
     let mut local: Local = reread(&local_path).unwrap_or_default();
     local.opened = index.iter().filter(|(_, m)| m.opened > 0).map(|(k, m)| (k.clone(), m.opened)).collect();

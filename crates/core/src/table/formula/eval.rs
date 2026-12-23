@@ -503,10 +503,10 @@ fn format_num(x: f64, fmt: &str) -> String {
 }
 
 /// A date by pattern: `YYYY` `YY` `MM` `M` `DD` `D` `HH` `H` `mm` `m` `ss`
-/// `s`, `DDD` 周一, `DDDD` 星期一. An `M` after the hour (or before the
+/// `s`, `DDD` Mon, `DDDD` Monday. An `M` after the hour (or before the
 /// seconds) is minutes, whatever its case.
 fn format_date(ms: i64, fmt: &str) -> String {
-    const WEEK: [char; 7] = ['一', '二', '三', '四', '五', '六', '日'];
+    const WEEK: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     let (y, month, d, h, min) = date_parts(ms);
     let cs: Vec<char> = fmt.chars().collect();
     let mut out = String::new();
@@ -519,7 +519,7 @@ fn format_date(ms: i64, fmt: &str) -> String {
             'Y' | 'y' => { let _ = if run <= 2 { write!(out, "{:02}", y.rem_euclid(100)) } else { write!(out, "{y:04}") }; clock = false; }
             'M' | 'm' if clock || matches!(cs[i + run..].iter().find(|c| c.is_ascii_alphabetic()), Some('s' | 'S')) => { put(&mut out, min as i64); clock = false; }
             'M' | 'm' => put(&mut out, month as i64),
-            'D' | 'd' if run >= 3 => { out.push_str(if run == 3 { "周" } else { "星期" }); out.push(WEEK[weekday(day_no(ms)) as usize]); clock = false; }
+            'D' | 'd' if run >= 3 => { let w = WEEK[weekday(day_no(ms)) as usize]; out.push_str(if run == 3 { &w[..3] } else { w }); clock = false; }
             'D' | 'd' => { put(&mut out, d as i64); clock = false; }
             'H' | 'h' => { put(&mut out, h as i64); clock = true; }
             'S' | 's' => put(&mut out, ms.rem_euclid(60_000) / 1000),
@@ -625,14 +625,14 @@ fn dates(f: F, a: &[Value], ctx: &Ctx) -> Res<Value> {
             let (t, k) = (d(0)?, n(1)?);
             let ms = |per: i64| later(t, k * per as f64);
             match text(arg(a, 2)).trim().to_lowercase().as_str() {
-                "days" | "day" | "d" | "天" | "日" => ms(DAY_MS),
-                "weeks" | "week" | "w" | "周" => ms(7 * DAY_MS),
-                "hours" | "hour" | "h" | "小时" | "时" => ms(3_600_000),
-                "minutes" | "minute" | "min" | "分钟" | "分" => ms(60_000),
-                "seconds" | "second" | "s" | "秒" => ms(1000),
-                "months" | "month" | "月" => dated(add_months(t, k)?),
-                "quarters" | "quarter" | "季度" => dated(add_months(t, k * 3.)?),
-                "years" | "year" | "y" | "年" => dated(add_months(t, k * 12.)?),
+                "days" | "day" | "d" => ms(DAY_MS),
+                "weeks" | "week" | "w" => ms(7 * DAY_MS),
+                "hours" | "hour" | "h" => ms(3_600_000),
+                "minutes" | "minute" | "min" => ms(60_000),
+                "seconds" | "second" | "s" => ms(1000),
+                "months" | "month" => dated(add_months(t, k)?),
+                "quarters" | "quarter" => dated(add_months(t, k * 3.)?),
+                "years" | "year" | "y" => dated(add_months(t, k * 12.)?),
                 _ => return Err(err(E_VALUE)),
             }
         }

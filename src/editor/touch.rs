@@ -1,13 +1,13 @@
-//! Touch editing (docs/design/mobile.md 3.1), laid out as Feishu's iOS editor
+//! Touch editing, laid out as Feishu's iOS editor
 //! lays it out: handles on both ends of a selection and one edit menu hung
 //! over it (no format toolbar floating there too); a bar docked on the
-//! keyboard (格式 Aa, 插入, the block's menu, 图片, 待办, indents, undo / redo,
+//! keyboard (format Aa, Insert, the block's menu, Pictures, to-do, indents, undo / redo,
 //! the keyboard away), its Aa opening the formats over it; and a tap that
 //! shows a block's handle where a mouse would hover, only where the margin
 //! has room for it (never over the text: a phone's page has none). Drawn by
 //! GPUI, except the edit menu on iOS: the system's (UIEditMenuInteraction,
-//! `Window::show_edit_menu`), whose 粘贴 reads the clipboard without iOS
-//! asking 允许粘贴 every time; elsewhere it is drawn too.
+//! `Window::show_edit_menu`), whose Paste reads the clipboard without iOS
+//! asking Allow Paste every time; elsewhere it is drawn too.
 //!
 //! A finger on a block's handle drags the block as the mouse does (the same
 //! drop line and edge scrolling); let go without moving, it opens the menu.
@@ -57,22 +57,22 @@ pub struct Touch {
     /// What the last frame showed (focus, handle block, text drag, typing), for
     /// the diagnostic log: only changes are written.
     seen: Option<(bool, Option<BlockId>, bool, bool)>,
-    /// The keyboard bar's 格式 (Aa) panel is open over it.
+    /// The keyboard bar's format (Aa) panel is open over it.
     pub format: bool,
     /// The Aa button's window bounds, as last drawn: the panel hangs from it.
     aa: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
     /// A tap has put the caret down in this note (the one it opened with was not).
     pub tapped: bool,
-    /// The bar's 插入 (+) and block (⠿) buttons' window bounds, as last drawn: what
+    /// The bar's Insert (+) and block (⠿) buttons' window bounds, as last drawn: what
     /// they open hangs from them.
     plus: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
     grip: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
     /// The open slash or block menu came from the bar: it hangs over its button, clear
-    /// of the keyboard whatever its height (facekee, 九宫格: the + and ⠿ menus opened
+    /// of the keyboard whatever its height (facekee, 9 cells: the + and ⠿ menus opened
     /// at the caret, under the keyboard).
     pub from_bar: bool,
-    /// The edit menu showing is the system's (iOS: its 粘贴 reads the clipboard without the
-    /// 允许粘贴 prompt), and the selection it was closed over without a choice (it stays closed
+    /// The edit menu showing is the system's (iOS: its Paste reads the clipboard without the
+    /// Allow Paste prompt), and the selection it was closed over without a choice (it stays closed
     /// until the selection changes).
     system: std::rc::Rc<std::cell::Cell<bool>>,
     hushed: std::rc::Rc<std::cell::Cell<Option<(fdl_core::editor::core::Selection, bool)>>>,
@@ -152,13 +152,13 @@ pub fn items(read_only: bool, caret: bool) -> &'static [Item] {
 impl Item {
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Item::Cut => crate::settings::text("剪切"),
-            Item::Copy => crate::settings::text("复制"),
-            Item::Paste => crate::settings::text("粘贴"),
-            Item::Select => crate::settings::tr("选择", "Select"),
-            Item::SelectAll => crate::settings::text("全选"),
-            Item::Delete => crate::settings::text("删除"),
-            Item::Comment => crate::settings::text("评论"),
+            Item::Cut => crate::settings::text("Cut"),
+            Item::Copy => crate::settings::text("Copy"),
+            Item::Paste => crate::settings::text("Paste"),
+            Item::Select => crate::settings::tr("Select"),
+            Item::SelectAll => crate::settings::text("Select all"),
+            Item::Delete => crate::settings::text("Delete"),
+            Item::Comment => crate::settings::text("Comment"),
         }
     }
 }
@@ -280,7 +280,7 @@ impl Editor {
     /// already was (`was`: the caret before, while it showed) and where an earlier
     /// tap put it, or a double or triple tap's word or line, brings the menu. The
     /// caret a note opens with (its start, the first tap landing there) is not one
-    /// the person put down: no menu (facekee: 「每次进点去，都有这个菜单」).
+    /// the person put down: no menu (facekee: the menu came up at every tap).
     pub(super) fn touch_tap(&mut self, was: Option<Pos>, taps: usize, window: &Window, cx: &App) {
         if !self.touch.on { return }
         let caret = self.core.sel.is_collapsed();
@@ -306,7 +306,7 @@ impl Editor {
         }
     }
 
-    /// 选择: the word at the caret, as a long press would.
+    /// Select: the word at the caret, as a long press would.
     fn select_word(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let h = self.core.sel.head;
         let text = self.core.text_of(h.block).map(|t| t.text.clone()).unwrap_or_default();
@@ -323,7 +323,7 @@ impl Editor {
     pub(super) fn touch_layers(&self, window: &Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out = vec![];
         if !self.touch.on || !self.focus.is_focused(window) { self.hide_system_menu(window); return out }
-        // Under a menu (拼写's, held on a flagged word) the handles would draw over it.
+        // Under a menu (Spelling's, held on a flagged word) the handles would draw over it.
         if let Some(bars) = self.sel_bars().filter(|_| self.menu.is_none()) {
             for (end, b) in bars {
                 // The dot sits on the outer end: above the start, below the end.
@@ -348,8 +348,8 @@ impl Editor {
         (self.touch.on && !self.read_only && ime > px(0.) && self.focus.is_focused(window)).then(|| window.viewport_size().height - ime - px(KEY_BAR_H))
     }
 
-    /// The bar on the keyboard, as Feishu's: 格式 (Aa, the formats over it), 插入 (the
-    /// slash menu at the caret), the caret block's menu, 待办, indent and outdent,
+    /// The bar on the keyboard, as Feishu's: format (Aa, the formats over it), Insert (the
+    /// slash menu at the caret), the caret block's menu, to-do, indent and outdent,
     /// undo and redo, and the keyboard put away at its right end. It scrolls sideways
     /// when the window is too narrow for it all.
     fn key_bar(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -394,7 +394,7 @@ impl Editor {
             .child(format)
             .child(insert)
             .child(block)
-            // 图片 on the bar itself, used too often for the + menu (#636)
+            // Pictures on the bar itself, used too often for the + menu (#636)
             .child(tool("kb-image", "image").on_mouse_down(MouseButton::Left, cx.listener(|e: &mut Editor, _: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
                 e.touch.format = false;
@@ -414,7 +414,7 @@ impl Editor {
         Some(at(self.rel(point(left, top)), Anchor::TopLeft, bar))
     }
 
-    /// The keyboard bar's 格式 panel, hung over its Aa (side top, as shadcn's popovers
+    /// The keyboard bar's format panel, hung over its Aa (side top, as shadcn's popovers
     /// hang): the marks on the selection, then what the block is turned into. Each
     /// button runs the shortcut's action, on the selection or the caret's block.
     fn format_panel(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -469,7 +469,7 @@ impl Editor {
         Some((point(b.left(), top - px(4.)), (f32::from(top) - 4. - ceiling).max(0.)))
     }
 
-    /// 插入: the slash menu at the caret, as typing "/" there opens it (after a space
+    /// Insert: the slash menu at the caret, as typing "/" there opens it (after a space
     /// when the caret follows a word, which "/" alone would join).
     fn insert_slash(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let h = self.core.sel.head;
@@ -528,10 +528,10 @@ impl Editor {
     }
 
     fn touch_menu_at(&self, window: &Window, system: &std::cell::Cell<bool>, cx: &mut Context<Self>) -> Option<AnyElement> {
-        // a menu closed over a selection (复制, or dismissed) stays closed only while that selection
+        // a menu closed over a selection (Copy, or dismissed) stays closed only while that selection
         // does: any other, a caret too, ends it, before anything below returns early (it lasted
         // past a tap elsewhere, and a long press on the same word again brought no menu: facekee's
-        // 「少部分情况会触发弹出菜单」)
+        // the menu still came up now and then)
         let here = (self.core.sel, self.core.in_block_mode() && !self.core.selected_blocks().is_empty());
         if self.touch.hushed.get().is_some_and(|h| h != here) { self.touch.hushed_clear() }
         if self.touch.grab.is_some() || self.long_press || self.dragging || self.menu.is_some() || self.slash.is_some() || self.touch.format { return None }

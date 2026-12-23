@@ -55,7 +55,7 @@ app="$out/MoonNotes.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/"
 # The `moonnotes` command line is the app's own binary started by that name (src/main.rs `cli_args`):
-# a relative link, so it survives the bundle being moved, and links made to it (设置 › Agent's
+# a relative link, so it survives the bundle being moved, and links made to it (Settings › Agent's
 # ~/.local/bin/moonnotes, Homebrew's) keep working.
 ln -s moonnotes "$app/Contents/MacOS/moonnotes"
 "$app/Contents/MacOS/moonnotes" --version | grep -q '^moonnotes ' || { echo "Contents/MacOS/moonnotes does not run as the command line" >&2; exit 1; }
@@ -87,7 +87,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleVersion</key><string>$version</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSDocumentsFolderUsageDescription</key><string>MoonNotes 将笔记保存在文稿中的 MoonNotes Notes 文件夹。</string>
+<key>NSDocumentsFolderUsageDescription</key><string>MoonNotes keeps its library in the MoonNotes Notes folder in Documents.</string>
   <key>CFBundleDocumentTypes</key><array><dict>
     <key>CFBundleTypeName</key><string>Markdown</string>
     <key>CFBundleTypeRole</key><string>Editor</string>

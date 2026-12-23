@@ -17,7 +17,7 @@ the work folder printed at the end (or BOARD_FONT_OUT).
    starts the download by itself, so the font is there before the first
    Chinese text (prefetch-0-board: no note).
 3. Offline (no server, no cache): the board draws with the system font, the
-   note says the download failed, once, with 重试 (offline-0-start; dark:
+   note says the download failed, once, with Retry (offline-0-start; dark:
    dark-0-start), the app keeps running, and a copy as SVG goes ahead without
    Xiaolai, with a toast saying so (offline-3-copied).
 """
@@ -75,7 +75,7 @@ class Host(http.server.SimpleHTTPRequestHandler):
 
 
 def script(tag):
-    # the folder page's "+" › 画板, then a text (IME commit: Chinese), deselected
+    # the folder page's "+" › Board, then a text (IME commit: Chinese), deselected
     return f"""move 700 700
 wait 1500
 row lib
@@ -150,7 +150,7 @@ def main():
     hits.clear()
     out = work / "prefetch"
     out.mkdir(exist_ok=True)
-    (out / "script.txt").write_text("move 700 700\nwait 1500\nrow lib\nwait 800\nanchor create-folder\nwait 300\nrow 画板\nwait 2500\nshot prefetch-0-board\nwait 7000\n")
+    (out / "script.txt").write_text("move 700 700\nwait 1500\nrow lib\nwait 800\nanchor create-folder\nwait 300\nrow Board\nwait 2500\nshot prefetch-0-board\nwait 7000\n")
     subprocess.run([sys.executable, str(here / "run.py"), str(out / "script.txt"), str(zh), str(out)], env={**os.environ, "MOONNOTES_FONT_URL": url, "MOONNOTES_FONT_DIR": str(cache)}, check=True)
     assert hits == [f"/{name}"], f"a Chinese interface's board fetches Xiaolai unasked: {hits}"
     assert (cache / name).is_file(), "and caches it"

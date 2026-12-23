@@ -1,4 +1,4 @@
-"""重命名 and 移动到 show at once and are written in the background (src/tree_writes.rs).
+"""Rename and Move to show at once and are written in the background (src/tree_writes.rs).
 
 Build with --release --features devtools, then run this file. Every case
 renames in the sidebar with the write held back (`FDL_TREE_WRITE_DELAY`), acts
@@ -13,9 +13,9 @@ while it is on its way, and then checks the rows and the files on disk:
                 links to it follow) off the window's thread
   fails         the folder cannot be renamed (its parent is read-only): the old name is back,
                 the row is in its field with what was typed, a toast says why
-  move_dialog   移动到 puts a folder into another: there at once, a page in it opens once it has
+  move_dialog   Move to puts a folder into another: there at once, a page in it opens once it has
                 landed, links into it follow, ⌘Z brings it back
-  move_fails    移动到 a folder that cannot be written to: the row is back where it was
+  move_fails    Move to a folder that cannot be written to: the row is back where it was
   top_open      a top-level folder renamed with a page inside open: typed into, the page is saved in
                 the renamed folder, and folders.json lists the new path
   top_taken     a top-level folder renamed to a taken name: back in its field with what was
@@ -161,7 +161,7 @@ def moving(root):
     return root
 
 
-# 移动到 on Project's row, then in the dialog's tree the top-level folder opened (it is a row of
+# Move to on Project's row, then in the dialog's tree the top-level folder opened (it is a row of
 # its own, shut) and Target in it (Project itself is not offered), and OK: points in the
 # 1300×850 window every run starts with (the default size follows the display).
 MOVE = "rrow Project\nwait 300\nrow Move to\nwait 500\nclick 534 217\nwait 400\nclick 618 250\nwait 300\nclick 1017 710\n"

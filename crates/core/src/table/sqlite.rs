@@ -1,4 +1,4 @@
-//! The 数据表 file: a plain SQLite database in which every table is a SQL
+//! The database file: a plain SQLite database in which every table is a SQL
 //! table under its own name, with the columns and the values the app shows,
 //! so `sqlite3` or an agent reads and edits it without knowing MoonNotes.
 //! What only the app needs (field types, options, views) sits in four `_`
@@ -17,23 +17,15 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 /// `_meta.format`. 2: ids are random (no `next_id`, `next_rec`), `_order`
-/// is a text sort key, a row's times, writers and 自动编号 are columns of
+/// is a text sort key, a row's times, writers and Auto number are columns of
 /// their own (`SYSTEM`). A format 1 file reads as ever and is written in 2.
 pub const FORMAT: u32 = 2;
 
 const README: &str = "\
-MoonNotes 数据库文件。其中每张表就是一张同名的 SQL 表，列名就是字段名，值就是界面上看到的内容。
-- 每张表开头的七列：`id` 是记录的编号（主键），一个随机整数（小于 2^53）；`_order` 是手动排序的排序键，按字符串比较从小到大就是行的顺序（相同时按 id）；`_created_at`、`_updated_at` 是这条记录的创建、最后修改时间，UTC 的 ISO 8601，如 2027-01-15T00:02:03.123Z（也认 2027-01-15 08:02:03+08:00 这样带时区的写法，不带时区按 UTC）；`_created_by`、`_updated_by` 是谁建的、谁最后改的（`user` 是在 MoonNotes 里改的，`agent:名字` 是 Agent 写的），空表示不知道；`_auto` 是自动编号。
-- 表、字段、视图、选项的 id 也是随机整数，整个文件里不重复；新加的行不填 id 和 `_order` 也行，MoonNotes 读到时补上，排在最后；时间不填就按现在算，`_auto` 不填就发新号。
-- 单选存选项名；多选、人员存选项名的 JSON 数组；关联存对方表记录 id 的 JSON 数组；附件存 {path, name} 的 JSON 数组；笔记存那篇笔记相对这个文件所在文件夹的路径（如 `三体.xml`、`../别处/笔记.xml`）；日期是 2026-11-17 或 2026-11-17 09:30；复选框是 1 / 0；空格子是 NULL。
-- `_fields` 里 type 为 formula、lookup、auto_number、created_time、modified_time 的列是算出来的，直接改会被覆盖。
-- 别的列可以直接改，也可以加行、删行、加列、加表：MoonNotes 下次读取时照单全收，没见过的选项名会加进选项。
-- 选项的颜色、数字和日期的显示格式、公式、是否唯一键（`unique`，只是标记，不阻止重复）在 `_fields.options`；视图（筛选、排序、分组、列宽等）在 `_views.config`；表的顺序在 `_tables`。
-
 A MoonNotes database file. Each of its tables is a SQL table of the same name; its columns are the fields and its values are what the app shows.
 - Seven leading columns: `id` is the record's id (primary key), a random integer below 2^53; `_order` is its sort key in manual order: the rows sorted by it as strings are in order (equal keys by id); `_created_at` and `_updated_at` are when the record was made and last changed, UTC ISO 8601 such as 2027-01-15T00:02:03.123Z (2027-01-15 08:02:03+08:00, with an offset, reads too; no zone means UTC); `_created_by` and `_updated_by` say who made it and who changed it last (`user`: in MoonNotes; `agent:<name>`: an agent), empty when not known; `_auto` is its auto number.
 - Table, field, view and option ids are random integers too, each used once in the file. A row added without an id or `_order` is fine: MoonNotes fills them in when it reads it, and puts the row last; with no times it is taken as made now, with no `_auto` it gets a new number.
-- A single select holds the option's name; multi selects and people hold a JSON array of names; links hold a JSON array of the other table's record ids; attachments hold a JSON array of {path, name}; a note holds the path of its note relative to the folder this file is in (`三体.xml`, `../elsewhere/note.xml`); dates read 2026-11-17 or 2026-11-17 09:30; checkboxes are 1 / 0; an empty cell is NULL.
+- A single select holds the option's name; multi selects and people hold a JSON array of names; links hold a JSON array of the other table's record ids; attachments hold a JSON array of {path, name}; a note holds the path of its note relative to the folder this file is in (`Dune.xml`, `../elsewhere/note.xml`); dates read 2026-11-17 or 2026-11-17 09:30; checkboxes are 1 / 0; an empty cell is NULL.
 - Columns whose `_fields.type` is formula, lookup, auto_number, created_time or modified_time are computed: edits to them are overwritten.
 - Every other column can be edited directly, and rows, columns and tables added or removed: MoonNotes takes it all in the next time it reads the file, adding option names it has not seen.
 - Option colours, number and date formats, formulas and whether a field is a unique key (`unique`: a mark, duplicates are not refused) are in `_fields.options`; views (filter, sort, group, widths…) in `_views.config`; the order of tables in `_tables`.";
@@ -86,7 +78,7 @@ pub fn stamp(path: &Path) -> Option<u64> {
     Some(h.finish())
 }
 
-/// Whether `path` is a 数据表 file: SQLite with the four `_` tables beside the data
+/// Whether `path` is a database file: SQLite with the four `_` tables beside the data
 /// (`shown::ours`); another program's database is not one.
 pub fn is_table_file(path: &Path) -> bool {
     use std::io::Read;
@@ -142,10 +134,10 @@ fn sql_names<'a>(names: impl Iterator<Item = &'a str>, fallback: &str) -> Vec<St
     out
 }
 
-fn table_names(base: &Base) -> Vec<String> { sql_names(base.tables.iter().map(|t| t.name.as_str()), "数据表") }
-fn column_names(t: &Table) -> Vec<String> { sql_names(t.fields.iter().map(|f| f.name.as_str()), "字段") }
+fn table_names(base: &Base) -> Vec<String> { sql_names(base.tables.iter().map(|t| t.name.as_str()), "Data table") }
+fn column_names(t: &Table) -> Vec<String> { sql_names(t.fields.iter().map(|f| f.name.as_str()), "Field") }
 
-/// A column's declared type. Computed results are stored as they come, so 公式 / 查找引用 declare none.
+/// A column's declared type. Computed results are stored as they come, so Equation / Lookup declare none.
 fn decl(ty: FieldType) -> &'static str {
     match ty {
         FieldType::Formula | FieldType::Lookup => "",
@@ -223,7 +215,7 @@ fn cell<'a>(f: &'a Field, v: &'a Value) -> ToSqlOutput<'a> {
 }
 
 /// The columns every table starts with, and how they are declared: the record's id,
-/// sort key, times, writers and 自动编号. Then come the fields.
+/// sort key, times, writers and Auto number. Then come the fields.
 const SYSTEM: [(&str, &str); 7] = [("id", "INTEGER PRIMARY KEY"), ("_order", "TEXT"), ("_created_at", "TEXT"), ("_updated_at", "TEXT"), ("_created_by", "TEXT"), ("_updated_by", "TEXT"), ("_auto", "INTEGER")];
 
 fn insert_sql(name: &str, fields: usize) -> String { format!("INSERT OR REPLACE INTO {} VALUES (?{})", q(name), ", ?".repeat(SYSTEM.len() - 1 + fields)) }
@@ -379,10 +371,10 @@ pub fn all_text(path: &Path) -> Result<String> {
     Ok(out)
 }
 
-/// Give every 笔记 cell of the file the path `f` returns for it (None: as it
+/// Give every Note cell of the file the path `f` returns for it (None: as it
 /// is): a note or the table itself was renamed or moved (`Store::relocate`).
 /// Only the cells that change are written, the rows stamped as changed now, by
-/// the app (`user`); a file with no 笔记 column is not written at all. Returns the cells changed.
+/// the app (`user`); a file with no Note column is not written at all. Returns the cells changed.
 pub fn rewrite_notes(path: &Path, f: impl Fn(&str) -> Option<String>) -> Result<usize> {
     let mut conn = open(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     let file = tables(&conn)?;
@@ -408,7 +400,7 @@ pub fn rewrite_notes(path: &Path, f: impl Fn(&str) -> Option<String>) -> Result<
 }
 
 /// Every text cell of the file's data tables that holds `from`, with `to` in its place: the
-/// pictures and attachments they name moved to another folder (导入开始指南 into
+/// pictures and attachments they name moved to another folder (Import the guide into
 /// `.assets/guides-2/`). Cells only, no stamps: the file is a copy being put in place.
 pub fn replace_text(path: &Path, from: &str, to: &str) -> Result<usize> {
     let mut conn = open(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
@@ -430,7 +422,7 @@ pub fn replace_text(path: &Path, from: &str, to: &str) -> Result<usize> {
 /// program, or never been ours — then every table that isn't SQLite's or
 /// `_`-prefixed is a data table, with field types guessed from its columns.
 /// The SQL tables and their columns are what counts; `_tables` / `_fields`
-/// only describe them. Computed cells (公式, 查找引用…) come back empty:
+/// only describe them. Computed cells (Equation, Lookup…) come back empty:
 /// `Doc::new` computes them.
 pub fn load(path: &Path) -> Result<Base> { load_marked(path).map(|(base, _)| base) }
 
@@ -494,13 +486,13 @@ pub fn load_marked(path: &Path) -> Result<(Base, Dirty)> {
     let mut ours = HashSet::new();
     for i in 0..found.len() {
         // a name the app can carry, that no other table of the file has
-        let name = safe_name(found[i].0, "数据表", |x| base.tables.iter().any(|t| t.name.eq_ignore_ascii_case(x)) || found[i + 1..].iter().any(|f| f.0.eq_ignore_ascii_case(x)));
+        let name = safe_name(found[i].0, "Data table", |x| base.tables.iter().any(|t| t.name.eq_ignore_ascii_case(x)) || found[i + 1..].iter().any(|f| f.0.eq_ignore_ascii_case(x)));
         let (sql, t, described) = &mut found[i];
         t.name = name;
         if *described { ours.insert(t.id); }
         if let Some(t) = read_table(&conn, sql, std::mem::take(t), *described, &mut ids, &mut dirty, &mut renamed) { base.tables.push(t); }
     }
-    // 关联 cells follow records that got a new id
+    // Relation cells follow records that got a new id
     for t in &mut base.tables {
         let links: Vec<(FieldId, &HashMap<RecId, RecId>)> = t.fields.iter().filter(|f| f.ty == FieldType::Link).filter_map(|f| Some((f.id, renamed.get(&f.opts.link_table?)?))).collect();
         for r in &mut t.records {
@@ -588,7 +580,7 @@ fn read_table(conn: &Connection, sql: &str, mut t: Table, described: bool, ids: 
     // in the table but not described: new fields, after the others
     let guessed = t.fields.is_empty();
     for (k, &i) in free.iter().enumerate() {
-        let name = safe_name(&cols[i], "字段", |x| t.fields.iter().any(|f| f.name.eq_ignore_ascii_case(x)) || free[k + 1..].iter().any(|j| cols[*j].eq_ignore_ascii_case(x)));
+        let name = safe_name(&cols[i], "Field", |x| t.fields.iter().any(|f| f.name.eq_ignore_ascii_case(x)) || free[k + 1..].iter().any(|j| cols[*j].eq_ignore_ascii_case(x)));
         let decl = info.iter().find(|r| text(&r[1]) == cols[i]).map(|r| text(&r[2]).to_ascii_uppercase()).unwrap_or_default();
         let ty = guess(conn, &n, &cols[i], &decl);
         // an id every reader of the file gives it (`stable_id`), like the rest of what is made here
@@ -598,7 +590,7 @@ fn read_table(conn: &Connection, sql: &str, mut t: Table, described: bool, ids: 
     // the first field is the title
     if guessed && let Some(f) = t.fields.first_mut().filter(|f| matches!(f.ty, FieldType::SingleSelect | FieldType::Checkbox)) { f.ty = FieldType::Text; }
     if t.fields.is_empty() {
-        t.fields.push(Field { id: ids.stable(IdKind::Field, 0, t.id, cols.len() as u64), name: "文本".into(), ty: FieldType::Text, opts: FieldOpts::default(), desc: String::new() });
+        t.fields.push(Field { id: ids.stable(IdKind::Field, 0, t.id, cols.len() as u64), name: "Text".into(), ty: FieldType::Text, opts: FieldOpts::default(), desc: String::new() });
         at.push(None);
     }
 
@@ -682,7 +674,7 @@ fn read_table(conn: &Connection, sql: &str, mut t: Table, described: bool, ids: 
     marked.extend(super::order::repair(&mut t.records));
     if described { for id in marked { dirty.row(t.id, id); } }
     if t.views.is_empty() {
-        t.views.push(View { id: ids.stable(IdKind::View, 0, t.id, 0), name: "表格视图".into(), kind: ViewKind::Grid, opts: ViewOpts::default() });
+        t.views.push(View { id: ids.stable(IdKind::View, 0, t.id, 0), name: "Grid view".into(), kind: ViewKind::Grid, opts: ViewOpts::default() });
     }
     Some(t)
 }
@@ -1066,7 +1058,7 @@ mod tests {
         sync(&mut doc, &path);
     }
 
-    /// 过去 / 未来 N 天内 (#610): the number is kept in the file beside the choice an older version knows.
+    /// past / next N d within (#610): the number is kept in the file beside the choice an older version knows.
     #[test]
     fn a_span_of_days_is_kept_in_the_file() {
         let dir = Tmp::new("days");
@@ -1183,7 +1175,7 @@ mod tests {
         assert_eq!((r.created, r.auto), (T0 + 1000, 11));
         let r = t.record(3).unwrap();
         assert_eq!(r.get(f("状态").id), &Value::Select(vec![f("状态").option_named("3").unwrap().id]));
-        // its system columns are emptied or garbled, but the 创建 / 更新 / 编号 cells still say what they held
+        // its system columns are emptied or garbled, but the Created / Update / Number cells still say what they held
         assert_eq!((r.created, r.modified, r.auto, &r.created_by), (T0 + 3000, T0 + 233_331, 13, &None));
         // a table we were never told about, and one that lost its views
         let t = &got.tables[2];
@@ -1306,7 +1298,7 @@ mod tests {
         create(&path, &odd).unwrap();
         let got = load(&path).unwrap();
         assert_eq!(got.tables.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), ["数据表", "数据表 2", "tables"]);
-        assert_eq!(got.tables[2].fields.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["id 2", "ID 3", "meta", "字段"]);
+        assert_eq!(got.tables[2].fields.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["id 2", "ID 3", "meta", "Field"]);
         assert_eq!((got.tables[2].records.len(), got.tables[2].views.len()), (5, 1));
     }
 
@@ -1393,7 +1385,7 @@ mod tests {
         let check = |base: &Base| {
             let t = &base.tables[0];
             let got: Vec<_> = t.records.iter().map(|r| (r.id, r.created, r.modified, r.auto, r.created_by.clone(), r.updated_by.clone())).collect();
-            // the exact milliseconds; to the minute where only the text was; the 编号 cell where `_meta` is missing
+            // the exact milliseconds; to the minute where only the text was; the Number cell where `_meta` is missing
             assert_eq!(got[..2], [(11, 1_800_000_123_456, 1_800_000_300_000, 1, None, None), (22, field::date_ms(2027, 1, 15, 8, 2), field::date_ms(2027, 1, 16, 9, 0), 2, None, None)]);
             assert_eq!((got[2].0, got[2].3, got[2].2 == got[2].1, t.next_auto), (33, 7, true, 8));
         };
@@ -1473,7 +1465,7 @@ mod tests {
         assert_eq!(orders(), before);
     }
 
-    /// A 笔记 cell is its note's path, as text; option names another program wrote get the same ids on every read.
+    /// A Note cell is its note's path, as text; option names another program wrote get the same ids on every read.
     #[test]
     fn note_cells_hold_paths() {
         let dir = Tmp::new("notes");
@@ -1487,10 +1479,10 @@ mod tests {
         create(&path, &doc.base).unwrap();
         assert_eq!(reload(&path), doc.base);
         let conn = Connection::open(&path).unwrap();
-        assert_eq!(grid(&conn, r#"select "读书笔记" from "未命名数据表" order by _order limit 3"#), [[Sql::Text("三体.xml".into())], [Sql::Text("../别处/球状 闪电.xml".into())], [Sql::Null]]);
+        assert_eq!(grid(&conn, r#"select "读书笔记" from "Untitled table" order by _order limit 3"#), [[Sql::Text("三体.xml".into())], [Sql::Text("../别处/球状 闪电.xml".into())], [Sql::Null]]);
         assert_eq!(grid(&conn, "select type from _fields where name = '读书笔记'"), [[Sql::Text("note".into())]]);
         // another program points a row at a note, and writes option names the field hasn't got
-        conn.execute_batch(&format!(r#"UPDATE "未命名数据表" SET "读书笔记" = ' 新的.xml ', "状态" = '在读' WHERE id = {}; UPDATE "未命名数据表" SET "状态" = '读完' WHERE id = {};"#, rows[2], rows[3])).unwrap();
+        conn.execute_batch(&format!(r#"UPDATE "Untitled table" SET "读书笔记" = ' 新的.xml ', "状态" = '在读' WHERE id = {}; UPDATE "Untitled table" SET "状态" = '读完' WHERE id = {};"#, rows[2], rows[3])).unwrap();
         drop(conn);
         let got = load(&path).unwrap();
         assert_eq!(got.tables[0].record(rows[2]).unwrap().get(note), &Value::Text("新的.xml".into()));

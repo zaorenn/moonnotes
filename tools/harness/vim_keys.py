@@ -1,15 +1,15 @@
-"""Vim 编辑模式 in the window: j / k across blocks, Visual at a table's edge, an input method
-while composing, and 阅读模式.
+"""Vim Edit mode in the window: j / k across blocks, Visual at a table's edge, an input method
+while composing, and Reading mode.
 
 Build with --release --features devtools, then run this file (FDL_BIN selects another build;
 VIM_CASES selects comma-separated cases). Libraries, scripts and logs stay in a temporary
 directory; each run quits the app. Never takes focus (no `activate`).
 
-Cases: rows (j / k into and out of a table, a code block's lines and 分栏, then back up the
+Cases: rows (j / k into and out of a table, a code block's lines and Columns, then back up the
 same way), visual (V then j at a table's edge keeps the selection out of it; d removes the
 paragraph only, the table stays whole), ime (in Insert a composition takes the keys: j is not a
 Vim motion; Esc while composing drops what was not committed and is Normal;
-after the Insert, one u takes all of it back), reading (in 阅读模式 Vim keys change nothing).
+after the Insert, one u takes all of it back), reading (in Reading mode Vim keys change nothing).
 """
 import json
 import os
@@ -76,7 +76,7 @@ def rows():
     assert units[2] == 6, units
     assert seen[3] == (7, 0) and seen[4][0] == 7 and seen[4][1] > 0, seen
     assert units[5] in (8, 9), units
-    assert 10 in units, f"j never reached the line below 分栏: {units}"
+    assert 10 in units, f"j never reached the line below Columns: {units}"
     # And back up to the start, never stuck.
     assert back[-1][0] == 1, back
     assert "panicked" not in log
@@ -94,7 +94,7 @@ def visual():
 
 def ime():
     steps = ("key escape\n" + keys(["G", "A"], "ins")
-             + "mark ni\nwait 150\nkey j\nwait 150\nsel composing\ncommit 你\nwait 200\n"
+             + "mark ni\nwait 150\nkey j\nwait 150\nsel composing\ncommit You\nwait 200\n"
              + "mark hao\nwait 150\nkey escape\nwait 200\nsel esc\n"
              + keys(["x"], "x"))
     sels, log, folder = run("ime", steps)
@@ -105,9 +105,9 @@ def ime():
     # input method, so it reached the text as typing does; a real input method takes it itself.
     assert "<p>last linej" in xml, xml
     # Esc while composing dropped what was not committed (hao) and left Insert: the caret stepped
-    # back onto 你 and `x` deleted it as a Normal command.
-    assert sels["esc"][2] == "你", sels
-    assert "hao" not in xml and "你" not in xml and "x" not in xml.split("last line")[-1].split("</p>")[0], xml
+    # back onto You and `x` deleted it as a Normal command.
+    assert sels["esc"][2] == "You", sels
+    assert "hao" not in xml and "You" not in xml and "x" not in xml.split("last line")[-1].split("</p>")[0], xml
     assert "panicked" not in log
 
 

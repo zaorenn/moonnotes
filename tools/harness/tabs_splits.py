@@ -1,8 +1,8 @@
-"""Tabs and split panes in one window (docs/design/tabs-and-splits.md), in a scratch library.
+"""Tabs and split panes in one window, in a scratch library.
 
 First run: Alpha opens; ⌘T makes a second tab, where Bravo opens; ⌘1 / ⌘2 switch; a ⌘-click on
 Charlie's row opens it in a tab behind (Bravo stays in front) and ⌘9 brings it forward; ⌘W closes
-it and ⇧⌘T brings it back; 在右侧打开 on Bravo opens it in a pane to the right, the same page in
+it and ⇧⌘T brings it back; Open to the Side on Bravo opens it in a pane to the right, the same page in
 both panes, and what is typed in one shows in the other and is saved once. A click in the left pane
 brings it forward. Second run on what the first left: the tabs and the panes come back.
 

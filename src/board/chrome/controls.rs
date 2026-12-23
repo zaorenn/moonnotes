@@ -7,7 +7,7 @@
 //! open. Differs: no minimap toggle or zen-mode exit.
 //!
 //! Between them, while no element is on screen (`scrolledOutside`), the
-//! 滚动回到内容 button (`LayerUI.tsx`'s `.scroll-back-to-content`, a
+//! Scroll back to content button (`LayerUI.tsx`'s `.scroll-back-to-content`, a
 //! labelled ghost button on its own bar here).
 
 use super::*;
@@ -23,35 +23,35 @@ pub(crate) fn footer(me: &BoardView, cx: &mut Context<BoardView>) -> impl IntoEl
     let (zen, view) = (me.app.zen_mode_enabled, me.app.view_mode_enabled);
     // zen mode keeps only the zoom level (`.zen-mode .zoom-actions`), view mode has no undo / redo
     let zoom = bar("board-zoom")
-        .when(!zen, |d| d.child(btn("board-zoom-out").icon("minus").ex_tip_up(tr("缩小", "Zoom out"), Some(&shortcut("CtrlOrCmd+-"))).on_click(run(BoardAction::ZoomOut))))
-        .child(btn("board-zoom-reset").label(pct).w(px(56.)).ex_tip_up(tr("重置缩放", "Reset zoom"), None).on_click(run(BoardAction::ResetZoom)))
-        .when(!zen, |d| d.child(btn("board-zoom-in").icon("plus").ex_tip_up(tr("放大", "Zoom in"), Some(&shortcut("CtrlOrCmd++"))).on_click(run(BoardAction::ZoomIn))));
+        .when(!zen, |d| d.child(btn("board-zoom-out").icon("minus").ex_tip_up(tr("Zoom out"), Some(&shortcut("CtrlOrCmd+-"))).on_click(run(BoardAction::ZoomOut))))
+        .child(btn("board-zoom-reset").label(pct).w(px(56.)).ex_tip_up(tr("Reset zoom"), None).on_click(run(BoardAction::ResetZoom)))
+        .when(!zen, |d| d.child(btn("board-zoom-in").icon("plus").ex_tip_up(tr("Zoom in"), Some(&shortcut("CtrlOrCmd++"))).on_click(run(BoardAction::ZoomIn))));
     let (u, r) = (me.can_undo(), me.can_redo());
     let undo = bar("board-history")
-        .child(btn("board-undo").icon("arrow-undo").disabled(!u).when(u, |d| d.ex_tip_up(tr("撤销", "Undo"), Some(&shortcut("CtrlOrCmd+Z"))).on_click(run(BoardAction::Undo))))
-        .child(btn("board-redo").icon("arrow-redo").disabled(!r).when(r, |d| d.ex_tip_up(tr("重做", "Redo"), Some(&shortcut("CtrlOrCmd+Shift+Z"))).on_click(run(BoardAction::Redo))));
+        .child(btn("board-undo").icon("arrow-undo").disabled(!u).when(u, |d| d.ex_tip_up(tr("Undo"), Some(&shortcut("CtrlOrCmd+Z"))).on_click(run(BoardAction::Undo))))
+        .child(btn("board-redo").icon("arrow-redo").disabled(!r).when(r, |d| d.ex_tip_up(tr("Redo"), Some(&shortcut("CtrlOrCmd+Shift+Z"))).on_click(run(BoardAction::Redo))));
     let open = me.help_open();
     let help = bar("board-help-bar").child(btn("board-help").icon("circle-question").has_popup().selected(open)
         // no tooltip over the open dialog
-        .when(!open, |d| d.ex_tip_up(tr("帮助", "Help"), Some("?")))
+        .when(!open, |d| d.ex_tip_up(tr("Help"), Some("?")))
         .on_click(cx.listener(|me, _, _, cx| { let open = !me.help_open(); me.set_help_open(open, cx) })));
-    // In an agent's panel, elements selected: 问 Codex beside help (`crate::agent_panel`; the desktop has none)
+    // In an agent's panel, elements selected: Ask Codex beside help (`crate::agent_panel`; the desktop has none)
     let ask = (crate::agent_panel::available() && !zen && !me.app_state().selected_element_ids.is_empty()).then(|| bar("board-ask-bar")
         .child(crate::agent_panel::ask_button("board-ask", crate::agent_panel::host_name()).on_click(cx.listener(|me, _, _, cx| { let items = ask_items(me); if !items.is_empty() { cx.emit(crate::board::BoardEvent::Ask(items)); } }))));
     // `ExitZenModeButton`: bottom right, where help was (`Footer.tsx`)
-    let exit_zen = Button::outline("board-exit-zen").sized(ButtonSize::Sm).label(tr("退出禅模式", "Exit zen mode")).on_click(run(BoardAction::ToggleZenMode));
+    let exit_zen = Button::outline("board-exit-zen").sized(ButtonSize::Sm).label(tr("Exit zen mode")).on_click(run(BoardAction::ToggleZenMode));
     div().absolute().left(px(style::PADDING)).right(px(style::PADDING)).bottom(px(style::PADDING)).flex().items_center().gap(px(8.))
         .child(zoom).when(!zen && !view, |d| d.child(undo)).child(div().flex_1()).when_some(ask, |d, a| d.child(a)).map(|d| if zen { d.child(div().relative().children(crate::devtools::anchor_probe("board-exit-zen")).child(exit_zen)) } else { d.child(help) })
 }
 
 /// `.scroll-back-to-content`: bottom center, in line with the footer's bars.
 pub(crate) fn scroll_back(cx: &mut Context<BoardView>) -> impl IntoElement {
-    let b = bar("board-scroll-back-bar").child(Button::ghost("board-scroll-back").sized(ButtonSize::Sm).label(tr("滚动回到内容", "Scroll back to content"))
+    let b = bar("board-scroll-back-bar").child(Button::ghost("board-scroll-back").sized(ButtonSize::Sm).label(tr("Scroll back to content"))
         .on_click(cx.listener(|me, _, _, cx| me.scroll_back_to_content(cx))));
     div().absolute().left_0().right_0().bottom(px(style::PADDING)).flex().justify_center().child(b)
 }
 
-/// The selection as 问 Codex quotes it: each element's kind and id, and its words (a text's, the
+/// The selection as Ask Codex quotes it: each element's kind and id, and its words (a text's, the
 /// label bound to a shape or an arrow, a frame's name).
 pub(crate) fn ask_items(me: &BoardView) -> Vec<crate::agent_panel::BoardItem> {
     use crate::board::selection::{get_selected_elements, SelectedOpts};

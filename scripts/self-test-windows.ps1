@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Output | Out-Null
 $Output = (Resolve-Path $Output).Path
 $Installer = (Resolve-Path $Installer).Path
-# "moonnotes 自检 安装" spelt in code points: Windows PowerShell reads a
+# "moonnotes self test" spelt in code points: Windows PowerShell reads a
 # script without a BOM in the ANSI code page.
 $cjk = -join ([char]0x81EA, [char]0x68C0, ' ', [char]0x5B89, [char]0x88C5)
 $place = Join-Path ([IO.Path]::GetTempPath()) "moonnotes $cjk $([guid]::NewGuid().ToString('N').Substring(0, 8))"

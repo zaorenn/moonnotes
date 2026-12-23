@@ -1,8 +1,8 @@
-//! A 数据表's shape from the CLI: fields (add, change, delete), views (list,
+//! A database's shape from the CLI: fields (add, change, delete), views (list,
 //! add, set, rename, delete), the tables of a file (new, rename, remove), and
 //! rows imported by their column names. Each goes through the engine's own
 //! edit (`ops::Doc`), so it does what the app does: a type change converts
-//! the cells, a 双向关联's mirror follows, a removed table's links turn to text.
+//! the cells, a Two-way link's mirror follows, a removed table's links turn to text.
 //! What the engine would quietly adjust (a taken name, the primary field's
 //! type, the last view) is refused here instead, with the reason.
 
@@ -34,7 +34,7 @@ fn free(what: &str, name: &str, taken: bool) -> R<String> {
 
 /// `--format`: settings joined with commas, each one of: `plain`, `thousands`,
 /// `percent`; a digit (decimal places); `currency=$` (or the symbol alone on
-/// a 货币 field); `stars=N`; `prefix=X`; a date format (`dash`, `cn`… or its
+/// a Currency field); `stars=N`; `prefix=X`; a date format (`dash`, `cn`… or its
 /// sample, `2026-01-30`); `time` / `notime`.
 fn set_format(f: &mut Field, s: &str) -> R<()> {
     let o = &mut f.opts;
@@ -45,7 +45,7 @@ fn set_format(f: &mut Field, s: &str) -> R<()> {
         else if let Some(x) = p.strip_prefix("prefix=") { o.prefix = x.to_string(); }
         else if let Some(x) = p.strip_prefix("currency=") { o.currency = x.to_string(); }
         else if let Ok(n) = low.trim_start_matches('.').parse::<u8>() && n <= 10 { o.precision = Some(n); }
-        else if let Some(st) = [NumberStyle::Plain, NumberStyle::Thousands, NumberStyle::Percent].into_iter().find(|x| key_of(*x) == low || (low == "千分位" && *x == NumberStyle::Thousands) || (low == "百分比" && *x == NumberStyle::Percent)) { o.style = st; }
+        else if let Some(st) = [NumberStyle::Plain, NumberStyle::Thousands, NumberStyle::Percent].into_iter().find(|x| key_of(*x) == low) { o.style = st; }
         else if low == "time" { o.time = true; }
         else if low == "notime" { o.time = false; }
         else if let Some(d) = DateFmt::ALL.iter().copied().find(|d| loose(&key_of(*d)) == loose(p) || d.sample() == p) { o.date = d; }
@@ -210,7 +210,7 @@ impl Session {
         Ok(out)
     }
 
-    /// 复制字段: right after it, named `… 副本`, its cells copied where its type allows.
+    /// Copy field: right after it, named `… copy`, its cells copied where its type allows.
     pub(crate) fn table_field_duplicate(&mut self, a: &Value) -> R<Value> {
         let (k, tid) = self.open_table(a)?;
         let fid = field_of(self.tab(k, tid), need(a, "field")?)?.id;
@@ -232,7 +232,7 @@ impl Session {
             if t.fields[0].id == f.id { return Err(fail("bad_args", format!("{} is the primary field (the first column): every table keeps one", f.name)).hint("rename it or change its type instead (`moonnotes table field change`)")); }
             ids.push(f.id);
         }
-        // what reads them: formulas and lookups that will show #引用失效
+        // what reads them: formulas and lookups that will show #Quote invalid
         let mut uses = vec![];
         for f in t.fields.iter().filter(|f| !ids.contains(&f.id)) {
             let reads = match f.ty {
@@ -314,9 +314,9 @@ impl Session {
     }
 
     /// A view's settings: `clear` first (filter, sort, group, stats, hidden),
-    /// then `where` (+ `any`) replaces its 筛选, `sort` and `group` theirs,
-    /// `hide` / `show` / `order` the fields, `wrap` / `nowrap` their 自动换行, `stack` / `date` / `end` the
-    /// fields a 看板 / 日历 / 甘特 uses, `stats` {field: stat}.
+    /// then `where` (+ `any`) replaces its Filter, `sort` and `group` theirs,
+    /// `hide` / `show` / `order` the fields, `wrap` / `nowrap` their Wrap lines, `stack` / `date` / `end` the
+    /// fields a Kanban / Calendar / Gantt uses, `stats` {field: stat}.
     pub(crate) fn table_view_set(&mut self, a: &Value) -> R<Value> {
         let (k, tid) = self.open_table(a)?;
         let t = self.tab(k, tid);
@@ -346,7 +346,7 @@ impl Session {
             v.opts.hidden.insert(id);
         }
         for id in ids("show")? { v.opts.hidden.remove(&id); }
-        // 自动换行 per field: off keeps its text to one line, cut with an ellipsis
+        // Wrap lines per field: off keeps its text to one line, cut with an ellipsis
         for id in ids("nowrap")? { v.opts.nowrap.insert(id); }
         for id in ids("wrap")? { v.opts.nowrap.remove(&id); }
         let order = ids("order")?;
@@ -360,13 +360,13 @@ impl Session {
         }
         let stats: Vec<(String, String)> = match a.get("stats") {
             Some(Value::Object(o)) => o.iter().map(|(f, s)| (f.clone(), cell_text(s))).collect(),
-            _ => names_arg(a, "stats").iter().map(|p| p.split_once('=').map(|(x, y)| (x.trim().to_string(), y.trim().to_string())).ok_or_else(|| fail("bad_args", format!("--stats {p:?}: write FIELD=STAT (a view keeps one 统计 per field)")))).collect::<R<_>>()?,
+            _ => names_arg(a, "stats").iter().map(|p| p.split_once('=').map(|(x, y)| (x.trim().to_string(), y.trim().to_string())).ok_or_else(|| fail("bad_args", format!("--stats {p:?}: write FIELD=STAT (a view keeps one summary per field)")))).collect::<R<_>>()?,
         };
         for (n, s) in stats {
             let f = field_of(t, &n)?;
             if matches!(loose(&s).as_str(), "" | "none") { v.opts.stats.remove(&f.id); continue; }
             let st = stat_named(&s).ok_or_else(|| fail("bad_args", format!("stat {s:?}: use one of {}", query::stats_for(f.ty).iter().map(|s| key_of(*s)).collect::<Vec<_>>().join(", "))))?;
-            if !query::stats_for(f.ty).contains(&st) { return Err(fail("bad_args", format!("{} is not a 统计 of {} ({}); it takes: {}", key_of(st), f.name, f.ty.key(), query::stats_for(f.ty).iter().map(|s| key_of(*s)).collect::<Vec<_>>().join(", ")))); }
+            if !query::stats_for(f.ty).contains(&st) { return Err(fail("bad_args", format!("{} is not a summary of {} ({}); it takes: {}", key_of(st), f.name, f.ty.key(), query::stats_for(f.ty).iter().map(|s| key_of(*s)).collect::<Vec<_>>().join(", ")))); }
             v.opts.stats.insert(f.id, st);
         }
         let name = v.name.clone();

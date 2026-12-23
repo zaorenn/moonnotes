@@ -1,5 +1,5 @@
 //! The phone's Home Screen long press on MoonNotes's icon (iOS Quick Actions, Android App
-//! Shortcuts): 新建文档, which opens a new document where 新建 would put it, its title
+//! Shortcuts): New Document, which opens a new document where New would put it, its title
 //! taking the keyboard. The items are set from here at launch and whenever the language
 //! changes, so their words follow the app's own language (`tr`), not the system's.
 //!
@@ -10,13 +10,13 @@
 
 /// What the types start with.
 pub const PREFIX: &str = "quiet-shortcut:";
-/// 新建文档.
+/// New Document.
 pub const NEW: &str = "new";
 
 pub fn is_shortcut(s: &str) -> bool { s.starts_with(PREFIX) }
 
 /// (type, title) of each item, in the menu's order.
-fn items() -> Vec<(String, &'static str)> { vec![(format!("{PREFIX}{NEW}"), crate::settings::tr("新建文档", "New document"))] }
+fn items() -> Vec<(String, &'static str)> { vec![(format!("{PREFIX}{NEW}"), crate::settings::tr("New document"))] }
 
 /// Sets the items, in the current language (once per language; again on the next call
 /// when the app was not up yet to take them, as when the settings are first read).

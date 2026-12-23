@@ -1,6 +1,6 @@
-//! 锁定 in the window (the library's side is `store::Locked`): 锁定 / 解锁 in the 「…」 menus of a
+//! Lock in the window (the library's side is `store::Locked`): Lock / Unlock in the 「…」 menus of a
 //! page, a folder and a top-level folder; the open page read-only while locked, with a lock by
-//! its title that unlocks it in one click; and 已锁定, with a way to unlock, for a change it
+//! its title that unlocks it in one click; and Locked, with a way to unlock, for a change it
 //! refuses (editing, renaming, moving, deleting, adding to a locked folder). A page locked
 //! through its folder says so and unlocks the folder.
 
@@ -16,13 +16,13 @@ use gpui::*;
 pub(crate) fn message(e: &anyhow::Error) -> Option<String> {
     let l = e.chain().find_map(|e| e.downcast_ref::<Locked>())?;
     Some(match l.by {
-        LockedBy::Own => crate::localized_format!("「{}」已锁定，解锁后才能修改", "“{}” is locked. Unlock it to make changes.", l.title),
-        LockedBy::Folder(_) | LockedBy::Top => crate::localized_format!("「{}」所在的文件夹「{}」已锁定，解锁后才能修改", "“{}” is in the locked folder “{}”. Unlock the folder to make changes.", l.title, l.folder),
+        LockedBy::Own => crate::localized_format!("“{}” is locked. Unlock it to make changes.", l.title),
+        LockedBy::Folder(_) | LockedBy::Top => crate::localized_format!("“{}” is in the locked folder “{}”. Unlock the folder to make changes.", l.title, l.folder),
     })
 }
 
 impl Workspace {
-    /// 锁定 of `id` (a page, a folder, a top-level folder's row), by what.
+    /// Lock of `id` (a page, a folder, a top-level folder's row), by what.
     pub(crate) fn lock_of(&self, id: &str) -> Option<LockedBy> { self.store.lock_of(id) }
 
     /// The open page is locked, itself or by a folder it is in.
@@ -37,17 +37,17 @@ impl Workspace {
         }
     }
 
-    /// A 「…」 menu's row: 锁定, or 解锁. One locked through its folder shows 解锁 greyed, saying why.
+    /// A 「…」 menu's row: Lock, or Unlock. One locked through its folder shows Unlock greyed, saying why.
     pub(crate) fn lock_row(&self, key: &'static str, id: &str, cx: &Context<Self>) -> MenuItem {
         let by = self.lock_of(id);
-        let row = MenuItem::new(key).icon(if by.is_some() { "lock-open" } else { "lock" }).label(crate::settings::label(if by.is_some() { tr("解锁", "Unlock") } else { tr("锁定", "Lock") }));
+        let row = MenuItem::new(key).icon(if by.is_some() { "lock-open" } else { "lock" }).label(crate::settings::label(if by.is_some() { tr("Unlock") } else { tr("Lock") }));
         match by {
             Some(LockedBy::Own) | None => { let (id, on) = (id.to_string(), by.is_none()); row.on_click(cx.listener(move |w, _, window, cx| w.set_locked(&id, on, window, cx))) }
-            Some(_) => row.disabled(true).description(tr("随所在的文件夹锁定", "Locked with its folder")),
+            Some(_) => row.disabled(true).description(tr("Locked with its folder")),
         }
     }
 
-    /// 锁定 / 解锁 `id`. The open page's edits are written first: what is locked is what is on disk.
+    /// Lock / Unlock `id`. The open page's edits are written first: what is locked is what is on disk.
     pub(crate) fn set_locked(&mut self, id: &str, on: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
         self.doc_menu = false;
@@ -60,7 +60,7 @@ impl Workspace {
                 if let Some(e) = self.entries.edit().iter_mut().find(|e| e.id == id) { e.meta.locked = on; }
                 self.follow_lock(cx);
                 crate::phone::haptic(crate::phone::Haptic::Selection);
-                self.show_toast(if on { tr("已锁定", "Locked") } else { tr("已解锁", "Unlocked") }, cx);
+                self.show_toast(if on { tr("Locked") } else { tr("Unlocked") }, cx);
             }
             Err(e) => self.show_toast_kind(ToastKind::Error, &message(&e).unwrap_or_else(|| crate::settings::diagnostic(&e.to_string())), cx),
         }
@@ -76,16 +76,16 @@ impl Workspace {
         if let Some(ed) = &self.editor && ed.read(cx).locked != locked { ed.update(cx, |e, cx| e.set_locked(locked, reading, cx)); }
     }
 
-    /// 已锁定 for a change to `id`, with what unlocks it; true when it is locked (the change stops).
+    /// Locked for a change to `id`, with what unlocks it; true when it is locked (the change stops).
     pub(crate) fn refuse_locked(&mut self, id: &str, cx: &mut Context<Self>) -> bool {
         let Some(by) = self.lock_of(id) else { return false };
         let target = self.unlocks(id, &by);
         let (desc, label) = match by {
-            LockedBy::Own => (tr("解锁后才能编辑、重命名、移动或删除", "Unlock it to edit, rename, move or delete it"), tr("解锁", "Unlock")),
-            _ => (tr("所在的文件夹已锁定，解锁文件夹后才能修改", "Its folder is locked. Unlock the folder to change it"), tr("解锁文件夹", "Unlock Folder")),
+            LockedBy::Own => (tr("Unlock it to edit, rename, move or delete it"), tr("Unlock")),
+            _ => (tr("Its folder is locked. Unlock the folder to change it"), tr("Unlock Folder")),
         };
         let ws = cx.entity().downgrade();
-        self.show_toast_with(Toast::new(ToastKind::Info, tr("已锁定", "Locked")).description(desc)
+        self.show_toast_with(Toast::new(ToastKind::Info, tr("Locked")).description(desc)
             .action(label, move |window, cx| { let _ = ws.update(cx, |w, cx| w.set_locked(&target, false, window, cx)); }), cx);
         true
     }
@@ -113,7 +113,7 @@ impl Workspace {
         let by = self.lock_of(&id)?;
         let own = by == LockedBy::Own;
         Some(crate::design::Button::ghost("doc-lock").sized(crate::design::ButtonSize::Xs).icon("lock")
-            .tip(if own { tr("已锁定，点击解锁", "Locked — click to unlock") } else { tr("随所在的文件夹锁定", "Locked with its folder") }, None)
+            .tip(if own { tr("Locked — click to unlock") } else { tr("Locked with its folder") }, None)
             .on_click(cx.listener(move |w, _, window, cx| if own { w.set_locked(&id, false, window, cx) } else { w.refuse_locked(&id, cx); }))
             .into_any_element())
     }

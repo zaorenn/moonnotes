@@ -67,7 +67,7 @@ fn parse_as(raw: Vec<String>, table: bool) -> R<Args> {
         match name {
             // `--name=value` too.
             Some(n) if n.contains('=') => { let (k, v) = n.split_once('=').unwrap(); a.opt.entry(k.to_string()).or_default().push(v.to_string()); }
-            // `--stats` alone, or `--stats sum,average` / `--stats 页数=sum` (after DOC, any word: a wrong one is reported)
+            // `--stats` alone, or `--stats sum,average` / `--stats pages=sum` (after DOC, any word: a wrong one is reported)
             Some(n) if table && n == "stats" && it.peek().is_some_and(|v| !v.starts_with("--") && (a.pos.len() >= 2 || v.contains('=') || v.split(',').all(|x| tables::stat_named(x).is_some()))) => { let v = it.next().unwrap(); a.opt.entry(n).or_default().push(v); }
             Some(n) if FLAGS.contains(&n.as_str()) && !(table && matches!(n.as_str(), "start" | "end")) => a.flags.push(n),
             // `moonnotes sync login --email` asks for the address; `--email ADDRESS` names it.
@@ -76,7 +76,7 @@ fn parse_as(raw: Vec<String>, table: bool) -> R<Args> {
             None => a.pos.push(s),
         }
     }
-    // `--format json|text`: the output, as --json (a 数据表 field's number --format is any other word).
+    // `--format json|text`: the output, as --json (a database field's number --format is any other word).
     if let Some(f) = a.opt.get_mut("format") && let Some(i) = f.iter().rposition(|x| matches!(x.as_str(), "json" | "text")) {
         if f.remove(i) == "json" { a.flags.push("json".into()); }
         if f.is_empty() { a.opt.remove("format"); }
@@ -163,7 +163,7 @@ const WRITES: &[&str] = &["insert", "replace", "remove", "move", "set", "create"
     "trash_purge", "settings", "props", "convert", "replace_text", "tidy_spacing", "table_duplicate", "table_move", "table_field_duplicate", "board_act", "board_set", "version_save", "version_label", "version_delete", "version_copy", "assets_clean",
     "comment_add", "comment_reply", "comment_edit", "comment_react", "comment_solve", "comment_reopen", "comment_delete"];
 
-/// `--where` (repeatable), `--any`, `--view`: which rows of a 数据表.
+/// `--where` (repeatable), `--any`, `--view`: which rows of a database.
 fn rows_where(v: &mut Value, a: &Args) {
     if !a.all("where").is_empty() { v["where"] = json!(a.all("where")); }
     if a.has("any") { v["any"] = json!(true); }
@@ -268,7 +268,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         v["doc"] = json!(a.nth(0, "a document")?);
         v["split"] = json!(true);
         if need_ref { v["need_ref"] = json!(true); }
-        // `moonnotes delete 周报 风险` as `moonnotes delete 周报#风险`; `--at` wins.
+        // `moonnotes delete Weekly report Risks` as `moonnotes delete Weekly report#Risks`; `--at` wins.
         let second = (need_ref || matches!(cmd, "read" | "cat" | "blocks")) && a.pos.len() == 2;
         put(v, "at", a.get("at").map(str::to_string).or(second.then(|| a.pos[1].clone())));
         put(v, "rev", a.get("expect-rev"));
@@ -281,7 +281,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         ("ls", _) => { put(&mut v, "folder", a.pos.first().cloned()); if a.has("recursive") { v["recursive"] = json!(true); } put(&mut v, "kind", a.get("kind")); put(&mut v, "sort", a.get("sort")); "ls" }
         ("find" | "search", _) => { if a.pos.is_empty() { return Err(fail("usage", "find needs a query")); } v["query"] = json!(a.pos.join(" ")); put(&mut v, "folder", a.get("in")); put(&mut v, "limit", num("limit")); "find" }
         ("outline", _) => { with_doc(&mut v, false)?; "outline" }
-        // 评论 (comments.md 6): `comments [DOC] [--in FOLDER] [--status …]`.
+        // Comments: `comments [DOC] [--in FOLDER] [--status …]`.
         ("comments", _) => {
             if let Some(d) = a.pos.first() { v["doc"] = json!(d); v["split"] = json!(true); }
             put(&mut v, "folder", a.get("in"));
@@ -316,7 +316,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         ("links", _) => { with_doc(&mut v, false)?; "links" }
         ("path", _) => { v["doc"] = json!(a.nth(0, "a document or folder")?); if a.has("relative") { v["relative"] = json!(true); } "path" }
         ("check", _) => "check",
-        // `history save|label|delete|copy DOC …`: 版本历史's buttons (the word first, as `table add`).
+        // `history save|label|delete|copy DOC …`: Version history's buttons (the word first, as `table add`).
         ("history", _) if a.pos.len() >= 2 && matches!(a.pos[0].as_str(), "save" | "label" | "name" | "delete" | "rm" | "copy") => {
             let what = a.pos[0].clone();
             let mut v = json!({ "doc": a.pos[1], "split": true });
@@ -333,7 +333,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
         ("restore", _) => { with_doc(&mut v, false)?; v["version"] = json!(a.nth(1, "a version (from `moonnotes history DOC`)")?); "restore" }
         ("trash", _) => match a.pos.first().map(String::as_str) {
             None | Some("ls" | "list") => "trash_list",
-            // 彻底删除 / 清空回收站: for good, so --force.
+            // Delete permanently / Empty trash: for good, so --force.
             Some(w @ ("purge" | "empty" | "delete")) => {
                 let all = w == "empty" || a.has("all");
                 if !all && a.pos.len() < 2 { return Err(fail("usage", "moonnotes trash purge NAME… --force | moonnotes trash empty --force")); }
@@ -389,8 +389,8 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
             a.nth(0, "a title or id from `moonnotes trash`")?;
             return Ok((a.pos.iter().map(|n| ("untrash".to_string(), json!({ "name": n }))).collect(), true));
         }
-        // 导入最新的开始指南, as Settings › About does in the app.
-        ("guide", _) => { put(&mut v, "folder", a.get("in")); put(&mut v, "lang", a.get("lang")); "guide_import" }
+        // Import latest Getting started, as Settings › About does in the app.
+        ("guide", _) => { put(&mut v, "folder", a.get("in")); "guide_import" }
         ("import", _) => {
             if a.pos.is_empty() { return Err(fail("usage", "import needs files")); }
             let calls = a.pos.iter().map(|p| { let mut v = json!({ "path": p }); put(&mut v, "folder", a.get("in")); ("import".to_string(), v) }).collect();
@@ -553,7 +553,7 @@ fn to_calls(cmd: &str, a: &mut Args, input: &mut Input) -> R<(Vec<(String, Value
 pub fn main(mut raw: Vec<String>) -> ! {
     // `usage::count` restarts whichever binary this is with `--cli` first.
     if raw.first().map(String::as_str) == Some("--cli") { raw.remove(0); }
-    // Titles sort as the app lists them, in its interface language (拼音 in 简体中文).
+    // Titles sort as the app lists them, in its interface language (pinyin in Simplified Chinese).
     fdl_core::natural::set_language(&library::app_language());
     let json_out = wants_json(&raw);
     if raw.first().map(String::as_str) == Some("__send-usage") { std::process::exit(usage::send()); }
@@ -615,7 +615,7 @@ fn run(a: &mut Args, mut input: Input, out: &mut String) -> R<()> {
         "sync" => return sync::sync(a, out),
         // A folder's history as a Git repository: the cloud's or the local one, no library to open.
         "export" if a.get("git").is_some() => return history::export_git(a, out),
-        // A synced folder's cloud history, by block (docs/design/history-and-sync.md §4).
+        // A synced folder's cloud history, by block.
         "log" => return history::log(a, out),
         "show" => return history::show(a, out),
         "diff" => return history::diff(a, out),
@@ -664,7 +664,7 @@ fn run(a: &mut Args, mut input: Input, out: &mut String) -> R<()> {
         } else { *out += &output::report(&report, dry); }
     }
     if json_out { *out += &format!("{v}\n"); }
-    // `new … --open`: written, then shown in MoonNotes, as 新建 there opens what it made.
+    // `new … --open`: written, then shown in MoonNotes, as New there opens what it made.
     if cmd == "new" && a.has("open") && !dry && let Some(path) = v.get("path").and_then(Value::as_str) {
         let mut s = Session::open(a.get("library"))?;
         let mut how = parse(vec![path.to_string()])?;

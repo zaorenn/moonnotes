@@ -1,5 +1,4 @@
-//! The board's canvas aids in core (the P2 block of
-//! docs/design/board-parity.md): the grid's lines (`strokeGrid`), the scroll
+//! The board's canvas aids in core: the grid's lines (`strokeGrid`), the scroll
 //! bars (`getScrollBars`), a new shape's start snapped to what the hover
 //! found (`getSnapLinesAtPointer` + `originSnapOffset`) and the unlock
 //! popup. Upstream has no unit tests for these but

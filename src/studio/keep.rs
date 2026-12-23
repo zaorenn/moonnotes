@@ -83,7 +83,7 @@ impl StudioView {
                 me.saver.writing = false;
                 match done {
                     Ok(m) => { (me.saver.saved, me.saver.disk, me.saver.failed) = (at, m, false); cx.emit(StudioEvent::Saved); me.save_soon(1500, cx); }
-                    Err(e) => { if !std::mem::replace(&mut me.saver.failed, true) { me.toast(ToastTone::Error, format!("{}: {e}", tr("绘画没有保存", "The drawing wasn't saved")), cx); } me.save_soon(5000, cx); }
+                    Err(e) => { if !std::mem::replace(&mut me.saver.failed, true) { me.toast(ToastTone::Error, format!("{}: {e}", tr("The drawing wasn't saved")), cx); } me.save_soon(5000, cx); }
                 }
                 cx.notify();
             });
@@ -119,6 +119,6 @@ fn put(path: &Path, bytes: &[u8]) -> std::io::Result<()> { fdl_core::store::writ
 
 /// Over the canvas while there is none.
 pub fn status(me: &StudioView) -> Option<AnyElement> {
-    let text = match &me.state { State::Ready => return None, State::Reading => tr("正在打开绘画…", "Opening the drawing…").to_string(), State::Failed(e) => format!("{}\n{e}", tr("打不开这个绘画", "This drawing can't be opened")) };
+    let text = match &me.state { State::Ready => return None, State::Reading => tr("Opening the drawing…").to_string(), State::Failed(e) => format!("{}\n{e}", tr("This drawing can't be opened")) };
     Some(div().absolute().inset_0().bg(design::color::background()).flex().items_center().justify_center().text_color(color::muted_foreground()).text_center().child(text).into_any_element())
 }

@@ -120,7 +120,7 @@ pub fn text(op: &str, v: &Value) -> String {
         "table_field_delete" => {
             o += &format!("deleted field(s) {}\n", list(v, "deleted").filter_map(Value::as_str).collect::<Vec<_>>().join(", "));
             if let Some(m) = v.get("mirrors_deleted") { o += &format!("  with their mirror field(s) {}\n", refs(m)); }
-            if let Some(b) = v.get("broken") { o += &format!("  these now show #引用失效: {}\n", refs(b)); }
+            if let Some(b) = v.get("broken") { o += &format!("  these now show #REF: {}\n", refs(b)); }
         }
         "table_new" => o += &format!("added table {} ({} fields, {} rows)\n", s(v, "added"), list(v, "fields").count(), s(v, "rows")),
         "table_rename" => o += &format!("renamed table {} → {}\n", s(v, "table"), s(v, "renamed")),
@@ -182,7 +182,7 @@ pub fn text(op: &str, v: &Value) -> String {
         "replace_text" => o += &format!("replaced {} in {}\n", s(v, "replaced"), s(v, "path")),
         "comments" => {
             let thread = |o: &mut String, t: &Value| {
-                let on = match s(t, "anchor").as_str() { "page" => "全文".to_string(), "deleted" => format!("原文已删除「{}」", one_line(&s(t, "quote"), 40)), _ => format!("{} 「{}」", refs(&t["refs"]), one_line(&s(t, "quote"), 40)) };
+                let on = match s(t, "anchor").as_str() { "page" => "page".to_string(), "deleted" => format!("Original text deleted“{}”", one_line(&s(t, "quote"), 40)), _ => format!("{} “{}”", refs(&t["refs"]), one_line(&s(t, "quote"), 40)) };
                 *o += &format!("{}  {}  {}\n", s(t, "id"), if s(t, "status") == "solved" { "✓ solved" } else { "open" }, on);
                 for r in list(t, "replies") { *o += &format!("    {}: {}\n", s(r, "author"), one_line(&s(r, "text"), 120)); }
             };
@@ -239,7 +239,7 @@ pub fn text(op: &str, v: &Value) -> String {
     o
 }
 
-/// A table read's 统计, a line per field.
+/// A table read's Summary, a line per field.
 fn stats(v: &Value) -> String {
     let mut o = String::new();
     if v.get("stats").is_none() { return o; }

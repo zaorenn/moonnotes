@@ -28,7 +28,7 @@ pub(super) fn step(phase: &str, ws: &mut Workspace, window: &mut Window, cx: &mu
         }
         "target" => {
             let path = ws.current.as_ref().and_then(|id| ws.store.file_path(id)).unwrap();
-            assert_eq!(path.canonicalize().unwrap(), dir.join("中文/Other Note.md").canonicalize().unwrap());
+            assert_eq!(path.canonicalize().unwrap(), dir.join("Çalışma/Other Note.md").canonicalize().unwrap());
             ws.open_paths(&[dir.join("Source.md")], crate::local_files::Landing::Tab, window, cx);
         }
         "refresh" => {
@@ -51,7 +51,7 @@ pub(super) fn step(phase: &str, ws: &mut Workspace, window: &mut Window, cx: &mu
         "external" => {
             let path = dir.join("Source.md");
             let text = std::fs::read_to_string(&path).unwrap();
-            assert!(text.contains("MARK") && text.contains("[[中文/Other Note#Heading|alias]]"), "{text}");
+            assert!(text.contains("MARK") && text.contains("[[Çalışma/Other Note#Heading|alias]]"), "{text}");
             std::fs::write(path, text.replace("MARK", "DISK")).unwrap();
             // Edit before yielding back to either window's file watcher.
             ws.editor.as_ref().unwrap().update(cx, |e, cx| {

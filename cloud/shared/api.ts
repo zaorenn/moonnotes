@@ -1,4 +1,4 @@
-// The service's HTTP API (docs/design/cloud-sync.md §3): limits, bodies and
+// The service's HTTP API: limits, bodies and
 // errors, the same as crates/core/src/remote/cloud/api.rs (both checked
 // against protocol.json).
 
@@ -43,9 +43,9 @@ export interface Me { user: User; usage: Usage; limits: Limits; sign_ins: SignIn
 /** Bytes and files. */
 export interface Amount { bytes: number; files: number }
 /**
- * `GET /v1/me/space` (Settings › Sync's 管理空间): where the account's space goes, by folder.
+ * `GET /v1/me/space` (Settings › Sync's Manage Storage): where the account's space goes, by folder.
  * A folder's current files by kind (`documents`; `attachments`, what an asset folder holds;
- * `trash`, MoonNotes's 回收站 in `.moonnotes/trash/`; `other`, the rest of `.moonnotes/`), its largest,
+ * `trash`, MoonNotes's Trash in `.moonnotes/trash/`; `other`, the rest of `.moonnotes/`), its largest,
  * and what only older versions hold (each kept version counted once), the largest first. From
  * the history index, so a file in two folders counts in both; `usage` is the account's own count.
  */
@@ -55,11 +55,11 @@ export interface LibrarySpace {
   current: Amount; kinds: { documents: Amount; attachments: Amount; trash: Amount; other: Amount };
   history: Amount; largest: { path: string; size: number }[];
   largest_history: { path: string; bytes: number; versions: number; deleted: boolean }[];
-  /** Current files as people sort them (docs/design/cloud-space.md §2); `internal`: `.moonnotes/` but its 回收站. */
+  /** Current files as people sort them; `internal`: `.moonnotes/` but its Trash. */
   types: SpaceTypes;
   /** What only the history of files no longer there holds. */
   history_deleted: Amount;
-  /** What only the history of `.moonnotes/`'s own files holds (索引和设置, shown as one). */
+  /** What only the history of `.moonnotes/`'s own files holds (Index and settings, shown as one). */
   history_internal: Amount;
   /** About what clearing the history older than 7, 30 and 90 days frees (bytes). */
   history_age: { d7: number; d30: number; d90: number };
@@ -79,7 +79,7 @@ export interface SpaceFile { path: string; size: number; sha: string | null; tim
 export interface SpaceFiles { total: number; items: SpaceFile[] }
 /**
  * `POST /v1/libraries/:id/history/clear`'s body: nothing clears all of it; `before` (ms) the history older than that;
- * `paths` those files' older versions; `deleted` every file no longer there; `internal` `.moonnotes/`'s own (索引和设置).
+ * `paths` those files' older versions; `deleted` every file no longer there; `internal` `.moonnotes/`'s own (Index and settings).
  */
 export interface ClearHistory { before?: number; paths?: string[]; deleted?: boolean; internal?: boolean }
 /** One way to sign in to the account (`Me.sign_ins`): the provider and the address it gave (Apple's may be its relay). */
@@ -105,7 +105,7 @@ export interface Sessions { sessions: Session[] }
 export interface Revoked { revoked: number; current: boolean }
 export interface Library {
   id: string; name: string; format: number; head: string | null; created: number; updated: number; bytes: number; files: number;
-  /** `none`, or `x1`: end-to-end encrypted (docs/design/cloud-e2ee.md); then `name` is empty and `meta` holds it, sealed. */
+  /** `none`, or `x1`: end-to-end encrypted; then `name` is empty and `meta` holds it, sealed. */
   enc?: string; meta?: string | null;
   /** An encrypted library made from a plaintext one: when the service let go of the plaintext (§8). */
   plaintext_purged?: number | null;
@@ -115,7 +115,7 @@ export interface DeletedLibrary extends Library { deleted: number; purge_at: num
 export interface DeletedLibraries { libraries: DeletedLibrary[] }
 export interface NewLibrary { name: string; format: number; enc?: string; meta?: string; keys?: LibraryKey[] }
 
-// ---- End-to-end encryption (docs/design/cloud-e2ee.md §6, §7): what the devices keep here, sealed or signed ----
+// ---- End-to-end encryption: what the devices keep here, sealed or signed ----
 
 /** One record of the account's device list, as the device wrote it. */
 export interface KeyRecord { seq: number; body: string }
@@ -193,8 +193,8 @@ export interface Export {
 export interface Exports { exports: Export[] }
 export interface Shas { shas: string[] }
 export interface Missing { missing: string[] }
-/** `mode` and `server` only on a self-hosted server (docs/design/cloud-self-host.md). */
-export interface Status { ok: boolean; protocol: number; min_protocol: number; min_app: string | null; message: string | null; mode?: "selfhost"; server?: ServerInfo; /** End-to-end encryption here (cloud-e2ee.md §11): "default" makes new folders encrypted and moves the old ones over. */ e2ee: "off" | "opt-in" | "default" }
+/** `mode` and `server` only on a self-hosted server. */
+export interface Status { ok: boolean; protocol: number; min_protocol: number; min_app: string | null; message: string | null; mode?: "selfhost"; server?: ServerInfo; /** End-to-end encryption here: "default" makes new folders encrypted and moves the old ones over. */ e2ee: "off" | "opt-in" | "default" }
 /**
  * A self-hosted server: the code's version, where files are kept (`do`: Durable Objects, `r2`), the region its
  * data was placed in, whether a usable key is set (`weak`: MOONNOTES_KEY under 16 characters), the space allowed.

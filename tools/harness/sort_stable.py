@@ -1,12 +1,12 @@
-"""最近访问时间 keeps the lists still: what is opened moves only when its folder is shown again.
+"""Last visited keeps the lists still: what is opened moves only when its folder is shown again.
 
 Build with --release --features devtools, then run this file. Each case runs in a temporary
 library (Project/{Alpha, Beta, Gamma, Delta}, last modified in that order, newest first) where
-Project's page picks 最近访问时间 (Last visited) first:
+Project's page picks Last visited (Last visited) first:
 
   click     Delta (the last row) clicked in the sidebar stays the last row, Gamma too
   reenter   the same, then Project shown again: Delta moves to the top
-  default   a library never sorted lists by hand (手动排序): Delta clicked stays where it was
+  default   a library never sorted lists by hand (Manual order): Delta clicked stays where it was
 
 The rows are read as drawn from the `row` step's list of the rows it could see (the last step
 looks for a row that is not there, so the run ends with exit code 3). Pass case names to run

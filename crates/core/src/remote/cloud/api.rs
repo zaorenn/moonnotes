@@ -1,4 +1,4 @@
-//! The service's HTTP API (cloud-sync.md §3): its limits, its request and
+//! The service's HTTP API: its limits, its request and
 //! response bodies and its errors, mirrored in `cloud/shared/`. The numbers
 //! are checked against `cloud/shared/protocol.json` by a test, so the two
 //! sides can't drift.
@@ -262,7 +262,7 @@ pub struct Library {
     pub updated: u64,
     pub bytes: u64,
     pub files: u64,
-    /// `x1`: end-to-end encrypted (cloud-e2ee.md); then `name` is empty and `meta` holds it, sealed. Absent: `none`.
+    /// `x1`: end-to-end encrypted; then `name` is empty and `meta` holds it, sealed. Absent: `none`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enc: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -292,7 +292,7 @@ pub struct NewLibrary {
     pub keys: Vec<LibraryKey>,
 }
 
-// ---- End-to-end encryption's keys (cloud-e2ee.md §6, §7; cloud/shared/api.ts) ----
+// ---- End-to-end encryption's keys ----
 
 /// One record of the account's device list, as the device wrote it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -361,7 +361,7 @@ pub struct DeletedLibraries { pub libraries: Vec<DeletedLibrary> }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Amount { pub bytes: u64, pub files: u64 }
 
-/// `GET /v1/me/space` (Settings › Sync's 管理空间): where the account's space goes, by folder;
+/// `GET /v1/me/space` (Settings › Sync's Manage Storage): where the account's space goes, by folder;
 /// `POST /v1/libraries/:id/history/clear` and `POST /v1/libraries/:id/purge` answer with it too.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Space { pub usage: Usage, pub libraries: Vec<LibrarySpace>, #[serde(default)] pub deleted: Vec<LibrarySpace> }
@@ -381,13 +381,13 @@ pub struct LibrarySpace {
     pub largest: Vec<Sized>,
     #[serde(default)]
     pub largest_history: Vec<Kept>,
-    /// Current files as people sort them (docs/design/cloud-space.md); a service before 2026-12-09 leaves them out.
+    /// Current files as people sort them; a service before 2026-12-09 leaves them out.
     #[serde(default)]
     pub types: Types,
     /// What only the history of files no longer there holds.
     #[serde(default)]
     pub history_deleted: Amount,
-    /// What only the history of `.moonnotes/`'s own files holds (索引和设置).
+    /// What only the history of `.moonnotes/`'s own files holds (Index and settings).
     #[serde(default)]
     pub history_internal: Amount,
     /// About what clearing the history older than 7, 30, 90 days frees.
@@ -398,7 +398,7 @@ pub struct LibrarySpace {
     pub duplicates: Duplicates,
 }
 
-/// Current files by type: documents (boards too), pictures, other attachments, 数据表, `.moonnotes/`'s own, the 回收站.
+/// Current files by type: documents (boards too), pictures, other attachments, database, `.moonnotes/`'s own, the Trash.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Types {
     /// Whether the service sent them (2026-12-09 on): an older one leaves `types` out, and with it the lists,
@@ -471,7 +471,7 @@ impl ClearHistory {
     pub fn all(&self) -> bool { self.before.is_none() && self.paths.is_empty() && !self.deleted && !self.internal }
 }
 
-/// Current files by kind: documents, what asset folders hold, MoonNotes's 回收站 (`.moonnotes/trash/`), the rest of `.moonnotes/`.
+/// Current files by kind: documents, what asset folders hold, MoonNotes's Trash (`.moonnotes/trash/`), the rest of `.moonnotes/`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Kinds { pub documents: Amount, pub attachments: Amount, pub trash: Amount, pub other: Amount }
 
@@ -615,12 +615,12 @@ pub struct Status {
     pub min_app: Option<String>,
     #[serde(default)]
     pub message: Option<String>,
-    /// `selfhost` on a server someone deployed on their own Cloudflare account (cloud-self-host.md).
+    /// `selfhost` on a server someone deployed on their own Cloudflare account.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<ServerInfo>,
-    /// End-to-end encryption on this service (cloud-e2ee.md §11): `off` (older services say nothing), `opt-in`, `default`.
+    /// End-to-end encryption on this service: `off` (older services say nothing), `opt-in`, `default`.
     #[serde(default)]
     pub e2ee: Option<String>,
 }

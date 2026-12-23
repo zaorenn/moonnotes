@@ -7,11 +7,10 @@
 //! mtime}`. `mtime` is the wall-clock unix seconds at record time (not the
 //! file's own mtime).
 //!
-//! The hash is the git blob SHA-1, `sha1("blob <len>\0" + bytes)` (sync.md
-//! 3.1): a file then has the same hash as its blob sha in a GitHub tree, so
+//! The hash is the git blob SHA-1, `sha1("blob <len>\0" + bytes)`: a file then has the same hash as its blob sha in a GitHub tree, so
 //! the GitHub backend can tell whether a file changed without downloading it.
 //!
-//! Paths are NFC, and compare case-insensitively (sync.md 1.7) while the entry
+//! Paths are NFC, and compare case-insensitively while the entry
 //! keeps the case it was last recorded with.
 
 use crate::store::write_atomic;
@@ -60,7 +59,7 @@ impl Bases {
             Err(e) => Err(e.to_string()),
         };
         let state = loaded.unwrap_or_else(|e| {
-            warnings.push(format!("同步基线状态无法读取，已重置：{e}"));
+            warnings.push(format!("The state of the last sync could not be read and was reset: {e}"));
             BTreeMap::new()
         });
         let map = state.into_iter().map(|(k, e)| { let (l, n) = norm(&k); (l, (n, e)) }).collect();

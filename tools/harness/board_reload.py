@@ -1,7 +1,7 @@
-"""A 画板 written by another program while it is open (src/devtools/board_reload.rs), in a
+"""A Board written by another program while it is open (src/devtools/board_reload.rs), in a
 disposable library: a shape added outside shows within the 2 s poll with the viewport kept,
 a half-written file leaves the board as it was until it is whole, and a change outside
-while the board is edited here is not written over (保存失败, then 重新载入). FDL_BIN: a
+while the board is edited here is not written over (Save failed, then Reload). FDL_BIN: a
 devtools build."""
 from pathlib import Path
 import json

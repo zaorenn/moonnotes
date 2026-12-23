@@ -1,9 +1,9 @@
-"""The tab strip's look and its sideways scroll (docs/design/tabs-and-splits.md, 标签栏), in a
+"""The tab strip's look and its sideways scroll, in a
 scratch library, light and dark.
 
 The tab in front is one surface with the page: rounded at the top and flaring out at its foot by an
 inward arc either side (Chrome's). The script keeps a zoomed crop of each foot (`flare-<look>.png`).
-The page header's "+" opens the 新建 menu with 新标签页 first, which opens a tab. Then 30 tabs: the strip is exactly as tall as with 2 (the page under it pixel for pixel the same),
+The page header's "+" opens the New menu with new label page first, which opens a tab. Then 30 tabs: the strip is exactly as tall as with 2 (the page under it pixel for pixel the same),
 ⇧ + wheel and a sideways (trackpad) wheel scroll the tabs, and a new tab opened while they are
 scrolled away is brought fully into view.
 
@@ -46,12 +46,12 @@ def steps(look):
          "key cmd-t", "wait 400", "row Bravo", "wait 600", f"move {W - 20} {H - 20}", "wait 900", f"shot two-{look}",
          # the pointer on Alpha, the tab behind: its field lights in the strip's middle
          "move 330 20", "wait 400", f"shot hover-{look}", f"move {W - 20} {H - 20}", "wait 300",
-         # the page header's "+": the 新建 menu, 新标签页 first
+         # the page header's "+": the New menu, new label page first
          "anchor doc-new", "wait 500", f"move {W - 20} {H - 20}", "wait 300", f"shot menu-{look}"]
     if look == "dark":
         s += ["key escape", "wait 300"] + ["key cmd-t\nwait 120"] * 28 + [f"move {X} 20", "wait 600", "shot bar-dark"]
         return "\n".join(s + ["quit"]) + "\n"
-    # its 新标签页 opens a tab (closed again)
+    # its new label page opens a tab (closed again)
     s += ["row New Tab", "wait 600", "showing lib", "key cmd-w", "wait 400", "showing Bravo"]
     s += ["key cmd-1", "wait 400", "key cmd-t", "wait 400", f"move {W - 20} {H - 20}", "wait 900", "shot two-new"]
     s += ["key cmd-t\nwait 120"] * 28

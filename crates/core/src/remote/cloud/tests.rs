@@ -443,7 +443,7 @@ fn two_devices_sync_through_the_cloud() {
     a.sync().unwrap();
     let out = b.sync().unwrap();
     assert_eq!(out.downloaded, ["周报.md"]);
-    // 项目 is left empty on PC, and stays a folder (engine::FOLDER_MARK): on the Mac too.
+    // Project is left empty on PC, and stays a folder (engine::FOLDER_MARK): on the Mac too.
     assert_eq!(out.uploaded, ["新.md", "项目/.moonnotes-folder", "项目/计划.md"]);
     a.sync().unwrap();
     assert_eq!(a.files(), b.files());
@@ -888,7 +888,7 @@ fn pending_records_follow_moved_files_and_settle_gone_ones() {
     assert_eq!(left, ["新/周报.md"]);
 }
 
-// ------------------------------------------------------------ encrypted libraries (cloud-e2ee.md)
+// ------------------------------------------------------------ encrypted libraries
 
 fn setup_sealed() -> (Arc<FakeCloud>, String, String) {
     let cloud = Arc::new(FakeCloud::new());
@@ -1103,7 +1103,7 @@ fn encrypted_vectors_open_and_hold_no_plaintext() {
     for s in secrets { assert!(!all.windows(s.len()).any(|w| w == s.as_bytes()), "{s}") }
 }
 
-// ------------------------------------------------------------ the account's keys (cloud-e2ee.md §6)
+// ------------------------------------------------------------ the account's keys
 
 fn key_api(cloud: &Arc<FakeCloud>, token: &str) -> local::Api { local::Api { http: cloud.clone(), base: "https://api.test".into(), token: Some(token.into()), app: "0.0.0/test".into() } }
 
@@ -1232,7 +1232,7 @@ fn digits_that_differ_share_nothing() {
     assert_eq!(a.members.devices.len(), 1, "no one added");
 }
 
-/// The recovery password (cloud-e2ee.md §6.4, off by default): turned on from a device, it lets a
+/// The recovery password: turned on from a device, it lets a
 /// new one in with nothing else (its parameters read from the log, signed); a wrong one doesn't;
 /// the others see how it came in; turned off, it lets in nothing.
 #[test]

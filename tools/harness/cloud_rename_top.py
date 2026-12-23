@@ -1,13 +1,13 @@
 """A synced top-level folder renamed in the app syncs on from its new place (staging).
 
 Build with --release --features devtools (and the `moonnotes` CLI beside it), then run with
-MOONNOTES_CLOUD_TEST_SECRET set (the staging test sign-in, docs/testing/cloud-sync-matrix.md).
+MOONNOTES_CLOUD_TEST_SECRET set (the staging test sign-in).
 A temporary folder Notes is signed in and turned on with the CLI (a session of its own in a
-temporary MOONNOTES_CLOUD_HOME, staging), the app opened on it renames it to 工作 from its heading's
+temporary MOONNOTES_CLOUD_HOME, staging), the app opened on it renames it to Work from its heading's
 「…」 and a line is typed into its page. Its sync thread watched the old place; now:
 
 - the line reaches the cloud: a second device (another CLI home) clones the library and finds it;
-- the library is called 工作 in the cloud too (the web and a phone name their folder after it);
+- the library is called Work in the cloud too (the web and a phone name their folder after it);
 - the app's log never says the folder isn't there.
 
 Everything is in a temporary folder with a temporary HOME; the user's library and keychain are
@@ -60,7 +60,7 @@ script = "\n".join([
     "resize 1300 850", "wait 300", "move 700 500",
     # the first look at the folder (synced already by the CLI)
     "wait 4000",
-    "rrow Notes", "wait 300", "row Rename", "wait 300", "key cmd-a", "type 工作", "key enter", "wait 2500",
+    "rrow Notes", "wait 300", "row Rename", "wait 300", "key cmd-a", "type Work", "key enter", "wait 2500",
     "row Page", "wait 800", "click 700 237", "wait 200", "key cmd-down", "key enter", "type typed after the rename", "wait 1500",
     # saved, and synced (1.5 s after the last edit; the live feed and a slow link aside)
     "wait 12000", "shot after", "quit",
@@ -70,7 +70,7 @@ env = dict(base, FDL_SCRIPT=str(work / "s.txt"), FDL_SHOTS=str(work), FDL_NOBLIN
 code = subprocess.run(app, env=env, cwd=work, stdout=open(work / "log", "w"), stderr=subprocess.STDOUT, timeout=240).returncode
 log = (work / "log").read_text(errors="replace")
 assert code == 0, f"exit {code}: {log[-1500:]}"
-renamed = work / "lib" / "工作"
+renamed = work / "lib" / "Work"
 # (the run's own settings go to MOONNOTES_HOME, the old place, at quit: nothing of the folder's)
 left = [p.relative_to(lib).as_posix() for p in lib.rglob("*") if p.is_file()] if lib.exists() else []
 assert renamed.is_dir() and left in ([], [".moonnotes/settings.json"]), f"not renamed on disk: {left}"
@@ -86,8 +86,8 @@ other = dict(base, MOONNOTES_CLOUD_HOME=str(work / "cloud2"), MOONNOTES_HOME=str
 (work / "folders2.json").write_text(json.dumps({"v": 1, "folders": []}))
 moonnotes("sync", "login", env=other)
 names = {l["id"]: l["name"] for l in json.loads(moonnotes("sync", "ls", "--json", env=other))["libraries"]}
-assert names.get(library) == "工作", names
+assert names.get(library) == "Work", names
 moonnotes("sync", "clone", library, str(work / "other" / "clone"), env=other)
 got = (work / "other" / "clone" / "Page.md").read_text()
 assert "typed after the rename" in got, got
-print("ok: renamed to 工作, the edit after it reached the cloud, the library is called 工作;", work)
+print("ok: renamed to Work, the edit after it reached the cloud, the library is called Work;", work)

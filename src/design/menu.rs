@@ -3,9 +3,9 @@
 //!
 //! ```ignore
 //! Popover::new("row-menu").menu().min_w(px(180.))
-//!     .child(MenuItem::new("rename").icon("pen-line").label("重命名").on_click(…))
+//!     .child(MenuItem::new("rename").icon("pen-line").label("Rename").on_click(…))
 //!     .child(MenuSeparator::new())
-//!     .child(MenuItem::new("delete").icon("bin").label("删除").destructive(true))
+//!     .child(MenuItem::new("delete").icon("bin").label("Delete").destructive(true))
 //! ```
 //!
 //! A menu's rows sit `PAD` in from every side; code that places a submenu beside a row adds up
@@ -845,7 +845,7 @@ fn shortcut_text(s: SharedString, c: Hsla) -> Div {
 }
 
 /// A small heading over a group of rows (`DropdownMenuLabel`: px-2 py-1.5, text-xs, `muted-foreground`;
-/// font-medium wants a 500 weight, see DESIGN_SYSTEM.md).
+/// font-medium wants a 500 weight).
 #[derive(IntoElement)]
 pub struct MenuLabel { base: Stateful<Div>, text: SharedString, inset: bool }
 element!(MenuLabel);
@@ -925,7 +925,7 @@ mod tests {
 
     #[test]
     fn the_way_to_a_submenu_on_the_left() {
-        // the 页宽 case: a row 604..796 at y 50..82, left by its left edge; the submenu at 404..604, 47..171
+        // the page width case: a row 604..796 at y 50..82, left by its left edge; the submenu at 404..604, 47..171
         let (row, sub) = (b(604., 50., 192., 32.), b(404., 47., 200., 124.));
         assert!(way((604., 52.), row, sub, (604., 52.)), "the trough");
         assert!(way((610., 60.), row, sub, (605., 100.)), "down-left towards the submenu's bottom corner");

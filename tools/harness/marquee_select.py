@@ -1,8 +1,8 @@
-"""框选 (group report, 2026-12-01): a drag that starts in the page's margin selects the blocks it spans, as Feishu's does.
+"""Select on (group report, 2026-12-01): a drag that starts in the page's margin selects the blocks it spans, as Feishu's does.
 
-Five paragraphs, one to five. Pressing in the right margin by 二 and dragging down to 四 draws the box
-and selects 二–四; Backspace deletes them, leaving 一 and 五. From the left margin (between the
-sidebar and the handles' lane) dragging up from 四 to 二 selects the same three, the other way round.
+Five paragraphs, one to five. Pressing in the right margin by Tue and dragging down to Thu draws the box
+and selects Tue–Thu; Backspace deletes them, leaving Mon and Fri. From the left margin (between the
+sidebar and the handles' lane) dragging up from Thu to Tue selects the same three, the other way round.
 A press in the margin that doesn't move is a click, as before: the caret lands on the nearest line and
 typing goes into it.
 
@@ -42,13 +42,13 @@ def page(name):
 
 
 left, out = page("down")
-assert left == ["one", "five"], f"the marquee from the right margin should take 二–四: {left}; see {out}"
+assert left == ["one", "five"], f"the marquee from the right margin should take Tue–Thu: {left}; see {out}"
 shot = Image.open(out / "during.png").convert("RGB")
-# the box (the selected fill) where the pointer went, and 三's line filled as selected
+# the box (the selected fill) where the pointer went, and Wed's line filled as selected
 assert shot.getpixel((1315 * 2, 254 * 2))[0] < 250, f"no box in the margin: {out}/during.png"
-assert shot.getpixel((800 * 2, 254 * 2))[0] < 250, f"三 isn't shown selected: {out}/during.png"
+assert shot.getpixel((800 * 2, 254 * 2))[0] < 250, f"Wed isn't shown selected: {out}/during.png"
 left, out = page("up")
-assert left == ["one", "five"], f"the marquee up from the left margin should take 二–四: {left}; see {out}"
+assert left == ["one", "five"], f"the marquee up from the left margin should take Tue–Thu: {left}; see {out}"
 left, out = page("click")
 assert len(left) == 5 and any("X" in p for p in left), f"a click in the margin should put the caret on a line: {left}; see {out}"
-print(f"marquee: right margin down and left margin up select 二–四, a click is a click ({work})")
+print(f"marquee: right margin down and left margin up select Tue–Thu, a click is a click ({work})")

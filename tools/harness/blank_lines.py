@@ -50,9 +50,9 @@ type {SP}
 key enter
 type    空格开头
 key enter
-type 中间   空格{SP}
+type in between   Space{SP}
 key enter
-type 末段
+type last paragraph
 wait 4000
 {LAST}
 shot {name}-typed
@@ -79,8 +79,8 @@ def run(src, out, script, watch=False):
         while not stop.is_set() and len(done) < len(DOCS):
             for name, ext in DOCS.items():
                 f = lib / f"{name}{ext}"
-                if name not in done and (out / f"{name}-typed.png").exists() and "末段" in f.read_text():
-                    f.write_text(f.read_text().replace("第一段", "第二段"))
+                if name not in done and (out / f"{name}-typed.png").exists() and "last paragraph" in f.read_text():
+                    f.write_text(f.read_text().replace("no. Mon paragraph", "no. Tue paragraph"))
                     done.add(name)
             time.sleep(0.2)
 
@@ -104,8 +104,8 @@ def main():
     shutil.rmtree(lib, ignore_errors=True)
     shutil.copytree(here / "lib_clean", lib)
     (lib / "preferences.json").write_text(json.dumps({"english": True, "seen_version": "9.9.9"}))
-    (lib / "Notes MD.md").write_text("第一段\n")
-    (lib / "Notes XML.xml").write_text("<title>Notes XML</title>\n<p>第一段</p>\n")
+    (lib / "Notes MD.md").write_text("no. Mon paragraph\n")
+    (lib / "Notes XML.xml").write_text("<title>Notes XML</title>\n<p>no. Mon paragraph</p>\n")
     head = "move 700 700\nwait 1500\n"
     # Typed, taken in from the other program, then each opened again after the other.
     lib = run(lib, work / "first", head + "".join(typing(n) for n in DOCS) + "".join(again(n, "reopened") for n in DOCS), watch=True)

@@ -1,4 +1,4 @@
-//! 扫码 on iOS (pairing a device for end-to-end encryption, cloud-e2ee.md §6.3): a full-screen camera
+//! Scan on iOS (pairing a device for end-to-end encryption): a full-screen camera
 //! (AVCaptureSession with a QR metadata output, its preview layer filling a view controller), a
 //! close button and one line saying what to point it at. A `moonnotes://` code it reads goes to the
 //! app as a link does (UIApplication's openURL to our own scheme, back through the scene's URL
@@ -145,7 +145,7 @@ fn present() -> bool {
 
         let Some(label) = Retained::<AnyObject>::from_raw(msg_send![label_cls, new]) else { return false };
         let label = &*label;
-        let words = crate::settings::tr("扫描另一台设备上的二维码", "Scan the QR code on your other device");
+        let words = crate::settings::tr("Scan the QR code on your other device");
         let _: () = msg_send![label, setText: &*NSString::from_str(words)];
         let white: *mut AnyObject = msg_send![color, whiteColor];
         let _: () = msg_send![label, setTextColor: white];

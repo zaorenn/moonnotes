@@ -1,5 +1,4 @@
-//! A folder's history as a real Git repository (docs/design/history-and-sync.md
-//! §6.1): `moonnotes export --git`, and the mirror (`sync mirror`) built on it.
+//! A folder's history as a real Git repository: `moonnotes export --git`, and the mirror (`sync mirror`) built on it.
 //!
 //! Each commit of the source becomes one Git commit, oldest first. Blobs need
 //! no converting (cloud blobs are named by Git's blob SHA-1 already); trees are
@@ -25,7 +24,7 @@ pub struct Commit {
     pub id: String,
     /// Milliseconds since 1970.
     pub time_ms: u64,
-    /// Who wrote it (你, Claude Code …), or empty: the device then.
+    /// Who wrote it (You, Claude Code …), or empty: the device then.
     pub author: String,
     pub device: String,
     pub device_name: String,
@@ -33,7 +32,7 @@ pub struct Commit {
 }
 
 /// Where a history comes from: the cloud's log (`remote::cloud`), and later
-/// the local history (history-and-sync.md §5).
+/// the local history.
 pub trait Source {
     /// Every commit, oldest first.
     fn commits(&self) -> Result<Vec<Commit>>;
@@ -75,7 +74,7 @@ pub const TRAILER: &str = "MoonNotes-Commit: ";
 #[derive(Debug)]
 pub struct OtherHistory { pub last: String }
 impl std::fmt::Display for OtherHistory {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "目标是另一段历史导出的（这段历史里没有 {}）", &self.last[..12.min(self.last.len())]) }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "The target was exported from another history (this one has no {})", &self.last[..12.min(self.last.len())]) }
 }
 impl std::error::Error for OtherHistory {}
 
@@ -88,7 +87,7 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
     let mut repo = open_or_init(dest, o.checkout, &branch)?;
     // The reflog names a committer; without git's user.name/email (a machine that never ran git) the
     // branch couldn't move. The commits carry their own author and committer either way.
-    repo.committer_or_set_fallback("MoonNotes", "export@MoonNotes").context("Git 仓库没有提交者")?;
+    repo.committer_or_set_fallback("MoonNotes", "export@MoonNotes").context("The Git repository has no committer")?;
     let tip = repo.find_reference(branch.as_str()).ok().and_then(|r| r.into_fully_peeled_id().ok()).map(|i| i.detach());
     let commits = src.commits()?;
     // Where the earlier export stopped.
@@ -97,7 +96,7 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
         Some(t) => {
             let c = repo.find_commit(t)?;
             let msg = c.message_raw_sloppy().to_string();
-            let Some(last) = source_of(&msg) else { bail!("{} 的 {} 分支不是 MoonNotes 导出的", dest.display(), o.branch) };
+            let Some(last) = source_of(&msg) else { bail!("The {1} branch of {0} was not exported by MoonNotes", dest.display(), o.branch) };
             match commits.iter().position(|c| c.id == last) {
                 Some(i) => i + 1,
                 None => return Err(OtherHistory { last: last.to_string() }.into()),
@@ -115,7 +114,7 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
         let mut want = vec![];
         for (p, sha) in &files {
             if let Some(d) = p.strip_suffix('/') { dirs.insert(d.to_string()); continue }
-            let id = ObjectId::from_hex(sha.as_bytes()).with_context(|| format!("{p}: 坏的 blob id {sha}"))?;
+            let id = ObjectId::from_hex(sha.as_bytes()).with_context(|| format!("{p}: bad blob id {sha}"))?;
             if !repo.has_object(id) { want.push(sha.clone()) }
             blobs.insert(p.clone(), id);
         }
@@ -125,7 +124,7 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
         if want.iter().any(|s| !got.contains_key(s)) { out.incomplete.push(c.id.clone()); continue }
         for s in &want {
             let id = repo.write_blob(&got[s])?.detach();
-            if id.to_hex() != s.as_str() { bail!("blob {s} 的内容对不上（算出 {id}）") }
+            if id.to_hex() != s.as_str() { bail!("The content of blob {s} doesn't match (it is {id})") }
         }
         if let Some(max) = o.max_file {
             out.too_big.clear();
@@ -171,13 +170,13 @@ pub fn export(src: &dyn Source, dest: &Path, o: &Options) -> Result<Outcome> {
 
 fn open_or_init(dest: &Path, worktree: bool, branch: &str) -> Result<gix::Repository> {
     let dot = if worktree { dest.join(".git") } else { dest.to_path_buf() };
-    if dot.join("HEAD").exists() { return gix::open(&dot).with_context(|| format!("打开 {} 失败", dot.display())) }
-    if let Ok(mut rd) = std::fs::read_dir(dest) && rd.next().is_some() { bail!("{} 不是空文件夹", dest.display()) }
+    if dot.join("HEAD").exists() { return gix::open(&dot).with_context(|| format!("Could not open {}", dot.display())) }
+    if let Ok(mut rd) = std::fs::read_dir(dest) && rd.next().is_some() { bail!("{} is not an empty folder", dest.display()) }
     std::fs::create_dir_all(dest)?;
-    let repo = if worktree { gix::init(dest) } else { gix::init_bare(dest) }.with_context(|| format!("建 Git 仓库 {} 失败", dest.display()))?;
+    let repo = if worktree { gix::init(dest) } else { gix::init_bare(dest) }.with_context(|| format!("Could not make the Git repository {}", dest.display()))?;
     // HEAD names our branch, whatever the defaults would have picked.
     std::fs::write(repo.path().join("HEAD"), format!("ref: {branch}\n"))?;
-    gix::open(repo.path()).context("重新打开 Git 仓库失败")
+    gix::open(repo.path()).context("Could not reopen the Git repository")
 }
 
 /// Build nested trees from path → blob, writing each.

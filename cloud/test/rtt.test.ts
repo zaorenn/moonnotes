@@ -1,4 +1,4 @@
-// A push and a pull in one request each (docs/design/cloud-sync.md §3):
+// A push and a pull in one request each:
 // `/commit` stores the objects and moves the head; `/changes` lists what
 // changed between two commits with the small new contents inline.
 import { SELF } from "cloudflare:test";

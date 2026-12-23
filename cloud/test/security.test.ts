@@ -1,4 +1,4 @@
-// The pre-launch security review (docs/design/cloud-security-review.md): what it found,
+// The pre-launch security review: what it found,
 // kept from coming back.
 import { SELF, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { P } from "../shared/api";

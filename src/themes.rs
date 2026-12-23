@@ -68,7 +68,7 @@ pub struct Prop {
 }
 
 /// The system families generic CSS names resolve to (the platform's own, not
-/// the reader's 界面字体: the note's default must not follow the chrome's).
+/// the reader's Interface font: the note's default must not follow the chrome's).
 pub const SYSTEM: &str = crate::theme::SYSTEM_FONT;
 #[cfg(not(any(target_os = "linux", target_family = "wasm")))]
 pub const SYSTEM_MONO: &str = ".AppleSystemUIFontMonospaced";
@@ -369,7 +369,7 @@ pub fn color(i: usize) -> Option<Hsla> {
     Some(if TOKENS[i].starts_with("link") { crate::theme::lift(c, 4.5) } else { c })
 }
 
-/// 设置 › 文档字体: a family every piece of body text and every heading is
+/// Settings › document font: a family every piece of body text and every heading is
 /// drawn in, overriding the theme's `font-family` for them. `None` follows
 /// the theme. (Code keeps `pre.font`: a family that reads well as prose is
 /// rarely the one to read code in.)
@@ -377,7 +377,7 @@ static DOC_FONT: RwLock<Option<&'static str>> = RwLock::new(None);
 
 pub fn set_doc_font(family: &str) { crate::fonts::store(&DOC_FONT, family) }
 
-/// 外观 › 代码字体 (#495): code's family when the reader picked one.
+/// Look › Code font (#495): code's family when the reader picked one.
 static CODE_FONT: RwLock<Option<&'static str>> = RwLock::new(None);
 pub fn set_code_font(family: &str) { crate::fonts::store(&CODE_FONT, family) }
 
@@ -385,7 +385,7 @@ pub fn set_code_font(family: &str) { crate::fonts::store(&CODE_FONT, family) }
 /// reader's choice for the document's text, else the theme's.
 pub fn doc_font(key: &str) -> &'static str { doc_font_in(active(), key) }
 
-/// `doc_font` for a theme that need not be the active one (外观's sample).
+/// `doc_font` for a theme that need not be the active one (Look's sample).
 pub fn doc_font_in(st: &Style, key: &str) -> &'static str {
     if key == "pre.font" { return CODE_FONT.read().unwrap().unwrap_or_else(|| st.font(key)) }
     pick_font(*DOC_FONT.read().unwrap(), st, key)
@@ -399,22 +399,22 @@ fn pick_font(chosen: Option<&'static str>, st: &Style, key: &str) -> &'static st
     }
 }
 
-/// 设置 › 正文字号: how many px the body text moves from the theme's
+/// Settings › Text size: how many px the body text moves from the theme's
 /// `page.size` (0 follows the theme). Headings, the title, tables and code go
 /// by the same ratio, so a theme keeps its proportions. Callers scale through
 /// `doc_len`; `Style::num` stays the theme's own value (it is also what a
 /// duplicated theme writes out).
 static DOC_STEP: AtomicI32 = AtomicI32::new(0);
 
-/// The `Preferences::doc_size` choices and their step: 小 / 标准 / 大 / 特大,
-/// like 界面字号's −1 / +2 with one more step up.
+/// The `Preferences::doc_size` choices and their step: Small / Standard / Large / Extra large,
+/// like Interface size's −1 / +2 with one more step up.
 pub fn doc_step(pref: &str) -> i32 { match pref { "small" => -1, "large" => 2, "xlarge" => 4, _ => 0 } }
-/// The presets in 外观's order (小 / 标准 / 大 / 特大) as `doc_size` stores them.
+/// The presets in Look's order (Small / Standard / Large / Extra large) as `doc_size` stores them.
 pub const DOC_PRESETS: [&str; 4] = ["small", "", "large", "xlarge"];
-/// A custom 正文字号's range, in pt.
+/// A custom Text size's range, in pt.
 pub const DOC_MIN: f32 = 12.;
 pub const DOC_MAX: f32 = 28.;
-/// 放大 / 缩小 (⌘+ / ⌘−): the 正文字号 a step up or down from `pt`, 1pt at a time up to
+/// Zoom In / Zoom Out (⌘+ / ⌘−): the Text size a step up or down from `pt`, 1pt at a time up to
 /// 18pt and 2pt above, the theme's own `body` a stop too, within `DOC_MIN..=DOC_MAX`.
 pub fn doc_zoom_step(pt: f32, body: f32, up: bool) -> f32 {
     let mut stops: Vec<f32> = (12..=18).map(|n| n as f32).chain([20., 22., 24., 26., 28.]).collect();
@@ -424,15 +424,15 @@ pub fn doc_zoom_step(pt: f32, body: f32, up: bool) -> f32 {
         false => stops.iter().rev().copied().find(|&s| s < pt - 0.01).unwrap_or(pt.min(DOC_MIN)),
     }
 }
-/// How `doc_size` stores the body size `pt`: a preset's name when one gives it (外观 lights
+/// How `doc_size` stores the body size `pt`: a preset's name when one gives it (Look lights
 /// that preset), else the size.
 pub fn doc_pref_for(pt: f32, body: f32) -> String {
     DOC_PRESETS.iter().find(|n| doc_size_pt(n, body) == pt).map_or_else(|| format!("{pt}"), |n| n.to_string())
 }
-/// A custom 正文字号 (自定义): `doc_size` holds the size in pt ("17") where a preset holds its name.
-/// An older version reads the number as no preset, 标准, and carries on.
+/// A custom Text size (Custom): `doc_size` holds the size in pt ("17") where a preset holds its name.
+/// An older version reads the number as no preset, Standard, and carries on.
 pub fn custom_size(pref: &str) -> Option<f32> { pref.trim().parse::<f32>().ok().filter(|n| (DOC_MIN..=DOC_MAX).contains(n)).map(f32::round) }
-/// A custom 正文字号 in force, in pt (0: a preset, `DOC_STEP`).
+/// A custom Text size in force, in pt (0: a preset, `DOC_STEP`).
 static DOC_ABS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 pub fn set_doc_size(pref: &str) {
     let abs = custom_size(pref).unwrap_or(0.).to_bits();
@@ -443,14 +443,14 @@ pub fn set_doc_size(pref: &str) {
 pub fn doc_size_pt(pref: &str, body: f32) -> f32 { custom_size(pref).unwrap_or(body + doc_step(pref) as f32) }
 
 /// A type metric of the note (font size or line height) at the reader's
-/// 正文字号, for the active theme.
+/// Text size, for the active theme.
 pub fn doc_len(n: f32) -> f32 {
-    // 放大 / 缩小 on its way: the size this frame draws at, still in whole pixels
+    // Zoom In / Zoom Out on its way: the size this frame draws at, still in whole pixels
     let (live, body) = (f32::from_bits(DOC_LIVE.load(Ordering::Relaxed)), active().num("page.size"));
     if live > 0. && body > 0. && live_ms() < DOC_LIVE_UNTIL.load(Ordering::Relaxed) { return (n * live / body).round() }
     doc_len_in(active(), n)
 }
-/// The body size in pt 放大 / 缩小 is passing through (`Editor::zoom_anim`), 0 when none: the
+/// The body size in pt Zoom In / Zoom Out is passing through (`Editor::zoom_anim`), 0 when none: the
 /// note glides there over a few frames, and `doc_size` already holds where it ends.
 /// A note that stops drawing mid-glide (another page opened) can't leave it behind: it lapses
 /// half a second after the frame that set it.
@@ -465,24 +465,24 @@ pub fn set_doc_live(pt: f32) {
     if DOC_LIVE.swap(pt.to_bits(), Ordering::Relaxed) != pt.to_bits() { touch(); }
 }
 
-/// 外观 › 行高 / 段间距 (#591, every note alike): the body's line height as a multiple of its
-/// size (bits of an f32, 0 = the theme's `page.line`), and the gap between text blocks — 1 紧凑,
-/// 2 宽松, 3 `GAP_ABS` pt, 0 the theme's `p.gap`. Headings, code and tables keep the theme's.
+/// Look › Line height / Paragraph spacing (#591, every note alike): the body's line height as a multiple of its
+/// size (bits of an f32, 0 = the theme's `page.line`), and the gap between text blocks — 1 Compact,
+/// 2 Relaxed, 3 `GAP_ABS` pt, 0 the theme's `p.gap`. Headings, code and tables keep the theme's.
 static LINE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static GAP_MODE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static GAP_ABS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-/// 行高's presets in 外观's order (紧凑 / 标准 / 宽松) as `Preferences::line_height` stores them,
-/// and a custom one's range and step (自定义 stores the multiple, "1.7").
+/// Line height's presets in Look's order (Compact / Standard / Relaxed) as `Preferences::line_height` stores them,
+/// and a custom one's range and step (Custom stores the multiple, "1.7").
 pub const LINE_PRESETS: [&str; 3] = ["compact", "", "loose"];
 pub const LINE_MIN: f32 = 1.2;
 pub const LINE_MAX: f32 = 2.5;
-/// 段间距's presets (紧凑 / 标准 / 宽松) as `Preferences::para_gap` stores them, and a custom
-/// gap's range in pt (自定义 stores it, "12").
+/// Paragraph spacing's presets (Compact / Standard / Relaxed) as `Preferences::para_gap` stores them, and a custom
+/// gap's range in pt (Custom stores it, "12").
 pub const GAP_PRESETS: [&str; 3] = ["compact", "", "loose"];
 pub const GAP_MIN: f32 = 0.;
 pub const GAP_MAX: f32 = 40.;
-/// The line-height multiple `pref` sets, `None` for the theme's: 紧凑 1.4 (the issue's low end),
-/// 宽松 1.85, or a custom one within `LINE_MIN..=LINE_MAX` to a tenth.
+/// The line-height multiple `pref` sets, `None` for the theme's: Compact 1.4 (the issue's low end),
+/// Relaxed 1.85, or a custom one within `LINE_MIN..=LINE_MAX` to a tenth.
 pub fn line_factor(pref: &str) -> Option<f32> {
     match pref.trim() {
         "compact" => Some(1.4),
@@ -490,8 +490,8 @@ pub fn line_factor(pref: &str) -> Option<f32> {
         p => p.parse::<f32>().ok().filter(|n| (LINE_MIN..=LINE_MAX).contains(n)).map(|n| (n * 10.).round() / 10.),
     }
 }
-/// The block gap `pref` gives where the theme's is `gap` and the body is `body` pt: 紧凑 two fifths
-/// of it, 宽松 a little over half a line more, a custom gap as it is.
+/// The block gap `pref` gives where the theme's is `gap` and the body is `body` pt: Compact two fifths
+/// of it, Relaxed a little over half a line more, a custom gap as it is.
 pub fn gap_for(pref: &str, gap: f32, body: f32) -> f32 {
     match pref.trim() {
         "compact" => (gap * 0.4).round(),
@@ -520,7 +520,7 @@ pub fn block_gap_for(gap: f32, body: f32) -> f32 {
     }
 }
 
-/// `doc_len` for a theme that need not be the active one (外观's sample).
+/// `doc_len` for a theme that need not be the active one (Look's sample).
 // iOS: the reader's Dynamic Type size on top of it.
 pub fn doc_len_in(st: &Style, n: f32) -> f32 {
     let body = st.num("page.size");
@@ -752,7 +752,7 @@ fn parse_with_fonts<'a>(css: &str, fonts: &mut dyn FnMut() -> &'a [String]) -> R
     // At-rules are skipped whole; a `@media (prefers-color-scheme: dark)` block is the one people
     // write, and it never applies: the dark look is worked out from the light colours. Say so.
     if css.contains("@media") {
-        warn.push(format!("@media … — {}", crate::settings::tr("深色效果由浅色配色推算，主题不能单独写深色值", "the dark look is worked out from the light colours; a theme can't set its own")));
+        warn.push(format!("@media … — {}", crate::settings::tr("the dark look is worked out from the light colours; a theme can't set its own")));
     }
     for (n, v) in &vars {
         let v = subst(v, &vars, 0);
@@ -846,7 +846,7 @@ fn parse_with_fonts<'a>(css: &str, fonts: &mut dyn FnMut() -> &'a [String]) -> R
         // A full copy of the older feishu.css carries these values, which that base never drew.
         if feishu && FEISHU_UNDRAWN.iter().any(|(k, old)| *k == p.key && v.trim().eq_ignore_ascii_case(old)) { continue }
         if matches!(def, Def::Unused) {
-            warn.push(format!("{} {{ {} }} — {}", p.sel, p.prop, crate::settings::tr("飞书基础样式不使用", "unused by the feishu base")));
+            warn.push(format!("{} {{ {} }} — {}", p.sel, p.prop, crate::settings::tr("unused by the feishu base")));
             continue;
         }
         // A colour property backed by a token sets the token too.
@@ -969,7 +969,7 @@ pub fn duplicate(id: &str) -> std::io::Result<(String, PathBuf)> {
     fdl_core::vfs::create_dir_all(&d)?;
     let (new_id, p) = (1..).map(|n| { let s = if n == 1 { format!("{id}-copy") } else { format!("{id}-copy-{n}") }; let p = d.join(format!("{s}.css")); (s, p) })
         .find(|(s, p)| !p.fs_exists() && !BUNDLED.iter().any(|(b, _)| b == s)).unwrap();
-    let name = format!("{} {}", t.name, crate::settings::tr("副本", "copy"));
+    let name = format!("{} {}", t.name, crate::settings::tr("copy"));
     let mut out = String::with_capacity(src.len());
     for line in src.lines() {
         let l = line.trim_start();
@@ -1070,9 +1070,9 @@ fn base_css(feishu: bool, name: &str, name_en: &str, description: &str) -> Strin
 }
 
 #[cfg(test)]
-const CRAFT_DESCRIPTION: &str = "Craft for macOS 的文档样式：SF Pro 15 / 22，虚点分隔线，蓝色强调。";
+const CRAFT_DESCRIPTION: &str = "Craft-style typography: SF Pro 15 / 22, dotted dividers and blue accents.";
 #[cfg(test)]
-const FEISHU_DESCRIPTION: &str = "飞书文档的正文样式：16 / 26，标题 Medium，蓝色链接。";
+const FEISHU_DESCRIPTION: &str = "Feishu-style typography: 16 / 26 body text, medium headings and blue links.";
 
 #[cfg(test)]
 mod tests {
@@ -1145,7 +1145,7 @@ mod tests {
 
     #[test]
     fn base_files_match_the_code() {
-        for (i, feishu, name, name_en, description) in [(0, false, "Craft", "Craft", CRAFT_DESCRIPTION), (1, true, "飞书", "Feishu", FEISHU_DESCRIPTION)] {
+        for (i, feishu, name, name_en, description) in [(0, false, "Craft", "Craft", CRAFT_DESCRIPTION), (1, true, "Feishu", "Feishu", FEISHU_DESCRIPTION)] {
             let expected = base_css(feishu, name, name_en, description);
             let actual: Vec<_> = BUNDLED[i].1.lines().collect();
             let generated: Vec<_> = expected.lines().collect();
@@ -1161,7 +1161,7 @@ mod tests {
     fn write_base_css() {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/themes");
         fdl_core::vfs::write(format!("{dir}/craft.css"), base_css(false, "Craft", "Craft", CRAFT_DESCRIPTION)).unwrap();
-        fdl_core::vfs::write(format!("{dir}/feishu.css"), base_css(true, "飞书", "Feishu", FEISHU_DESCRIPTION)).unwrap();
+        fdl_core::vfs::write(format!("{dir}/feishu.css"), base_css(true, "Feishu", "Feishu", FEISHU_DESCRIPTION)).unwrap();
     }
 
     /// #255: text colours work on the feishu base too; left out, nothing changes.

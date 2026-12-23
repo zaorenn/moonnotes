@@ -1,7 +1,7 @@
 // Worker "api": api.quiet.md (staging: staging.api.quiet.md). Three
 // environments; dev runs only on this machine (`npm run dev`). The ids of
 // the staging and prod D1 databases are filled in when they are created
-// (with the maintainer's OK, docs/design/cloud-sync.md §15 Day 0).
+// (with the maintainer's OK).
 // The hourly Cron hands due work (libraries past their 30 days, accounts
 // being deleted, expired exports, missed collections) to the accounts'
 // Durable Objects; the free plan allows five Cron Triggers per account.

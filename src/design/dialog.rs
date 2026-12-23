@@ -2,8 +2,8 @@
 //! a dimmed window.
 //!
 //! ```ignore
-//! scrim().child(Dialog::new("confirm").w(px(420.)).title("删除文档？").description("…")
-//!     .footer(div().flex().justify_end().gap(px(8.)).child(Button::outline("no").label("取消")).child(Button::destructive("yes").label("删除"))))
+//! scrim().child(Dialog::new("confirm").w(px(420.)).title("Delete documents?").description("…")
+//!     .footer(div().flex().justify_end().gap(px(8.)).child(Button::outline("no").label("Cancel")).child(Button::destructive("yes").label("Delete"))))
 //! ```
 
 use super::base::{element, under};
@@ -14,9 +14,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 /// The veil over the window under a dialog (`black/10`; shadcn blurs what is under it as well,
 /// which GPUI cannot), filling its parent, the dialog centred. It takes the pointer: nothing under it
-/// lights up or answers a click (#472: the header's 搜索 under the search dialog opened it again).
+/// lights up or answers a click (#472: the header's Search under the search dialog opened it again).
 /// A phone's keyboard up, the dialog is centred in what is left above it: its buttons stay in sight
-/// (用恢复码找回's 找回 sat under the keyboard). The black fades in over 100ms (`.cn-dialog-overlay`
+/// (Use a Recovery Code's Recover sat under the keyboard). The black fades in over 100ms (`.cn-dialog-overlay`
 /// `fade-in-0 duration-100`): it is its first child, under the dialog.
 pub fn scrim() -> Div {
     let veil = super::motion::Enter::new("scrim-veil", div().absolute().inset_0().bg(color::overlay()), super::motion::MENU).side(None);
@@ -75,7 +75,7 @@ impl Dialog {
 /// Where the keyboard goes while a dialog is open (shadcn's focus trap): `focus::Scope`, `sync`ed with
 /// whether one is open each time the window draws. Opening, it takes the focus from whoever had it and
 /// gives it to the control marked `focus::autofocus` (the primary button), else the first one;
-/// closing, gives it back (unless something else took it meanwhile, as a page opened by 确定). The
+/// closing, gives it back (unless something else took it meanwhile, as a page opened by OK). The
 /// dialog takes it with `Dialog::keys`, which keeps Tab inside.
 pub type DialogFocus = super::focus::Scope;
 
@@ -114,7 +114,7 @@ impl RenderOnce for Dialog {
         let centred = small || f32::from(window.viewport_size().width) < NARROW;
         let close = close.filter(|_| !alert);
         // DialogTitle text-sm `leading-none`; AlertDialogTitle text-lg (its line, 28); a long one (a
-        // document's name in 是否删除) wraps, as shadcn's does (#521)
+        // document's name in Yes No Delete) wraps, as shadcn's does (#521)
         let (title_size, title_line) = if alert { (18., 28.) } else { (g.text, g.text) };
         let header = (title.is_some() || description.is_some()).then(|| div().flex().flex_col().gap(px(if alert { 6. } else { 8. }))
             .when(alert && centred, |d| d.items_center().text_center())

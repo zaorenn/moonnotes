@@ -65,7 +65,7 @@ function loading() {
   const zh = /^zh/i.test(navigator.language || "");
   const note = document.createElement("div"); note.id = "loading";
   let pct = 0, started = false;
-  const show = () => { note.textContent = started ? (zh ? "正在启动…" : "Starting…") : `${zh ? "正在加载 MoonNotes" : "Loading MoonNotes"} · ${pct}%`; };
+  const show = () => { note.textContent = started ? (zh ? "now start…" : "Starting…") : `${zh ? "now Load MoonNotes" : "Loading MoonNotes"} · ${pct}%`; };
   const shown = setTimeout(() => { if (window.quietDrawn) { show(); document.body.append(note); } }, 1500);
   const drawn = window.quietDrawn;
   window.quietDrawn = () => { clearTimeout(shown); note.remove(); drawn?.(); };
@@ -187,7 +187,7 @@ function skeleton() {
     const folders = (shell.folders || []).slice(0, 30);
     if (folders.length) for (const f of folders) { const r = el("div", "folder"); r.append(el("span", "name", String(f)), el("i")); side.append(r); }
     else for (const w of [62, 48, 70, 55, 40]) { const g = el("div", "row"); g.append(el("span")); g.lastChild.style.width = `${w}%`; side.append(g); }
-    // The account row as src/sidebar.rs draws it: the avatar, the name over the email; 登录 signed out.
+    // The account row as src/sidebar.rs draws it: the avatar, the name over the email; Sign In signed out.
     const u = shell.user, who = u?.name || u?.email;
     const foot = el("div", "foot");
     if (who) {
@@ -198,7 +198,7 @@ function skeleton() {
       foot.append(av, text, el("span", "ud"));
     } else if (shell.signin) {
       // Tappable before the editor is up (it can take many seconds to load): where the editor's
-      // 登录 goes (src/sidebar.rs), the ways to sign in.
+      // Sign In goes (src/sidebar.rs), the ways to sign in.
       foot.append(el("span", "person"), el("span", "name", String(shell.signin)));
       foot.classList.add("go"); foot.onclick = () => { location.href = "/?settings=sync"; };
     }

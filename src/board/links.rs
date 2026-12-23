@@ -13,28 +13,28 @@
 //!   the scene, so they always show. Thumbnails and exports leave them out, as
 //!   upstream's exports do.
 //! - Hovering it: the pointer, and after a moment a tooltip with the link
-//!   (`前往目标元素` for a link to an element). Clicking it (press and release
+//!   (`Go to target element` for a link to an element). Clicking it (press and release
 //!   on it, not dragged): the link opens. A link to an element of this board
 //!   goes there (fits it in view, no closer than 100%, and selects it); one to
 //!   another board or document, or another `moonnotes://` link, goes to the
 //!   window (`BoardEvent::OpenLink`); a relative one too (the document's file
 //!   is what it is relative to); anything else opens in the browser picked in
-//!   设置 (web pages and mail only, as the editor's links).
+//!   Settings (web pages and mail only, as the editor's links).
 //! - The popup (`showHyperlinkPopup`): over a lone selected element with a
 //!   link, when it gets selected or hovered; it hides 500 ms after the pointer
 //!   leaves the element and the room up to the popup. Viewing: the link (a
-//!   link button opening it), 编辑, 链接到对象, 删除; editing (⌘K, 编辑): a
+//!   link button opening it), Edit, Link to object, Delete; editing (⌘K, Edit): a
 //!   field, ↩ or Esc saves (normalized, empty removes it), as does the popup
 //!   going away. Looks: a `design::Toolbar` 380 wide, a `Field`, ghost buttons.
-//! - 链接到对象 (`ElementLinkDialog`): a panel over the top of the canvas;
-//!   clicking an element (or a group) puts its link in the field, 确定 sets
-//!   it on the element the dialog was opened for, 取消 / Esc leaves it.
-//! - 复制此对象的链接: the selection's link (an element, or the group it
+//! - Link to object (`ElementLinkDialog`): a panel over the top of the canvas;
+//!   clicking an element (or a group) puts its link in the field, OK sets
+//!   it on the element the dialog was opened for, Cancel / Esc leaves it.
+//! - Copy link to object: the selection's link (an element, or the group it
 //!   all is in) on the clipboard.
 //!
 //! - An embed's link (`handleSubmit`'s embeddable branch, core
 //!   `embeddable::action_set_embed_link`): one that can't embed is set with a
-//!   toast, one that can sizes a video to its aspect ratio; no 删除.
+//!   toast, one that can sizes a video to its aspect ratio; no Delete.
 //!
 //! Not here: view mode (we have none: `view_mode` is false throughout), touch.
 
@@ -269,7 +269,7 @@ pub(crate) fn open(me: &mut BoardView, raw: &str, _: &mut Window, cx: &mut Conte
 pub(crate) fn go_to(me: &mut BoardView, id: &str, cx: &mut Context<BoardView>) -> bool {
     let targets: Vec<Element> = get_elements_from_id(me.scene.elements_including_deleted(), id).into_iter().cloned().collect();
     if targets.is_empty() {
-        super::run::toast(crate::design::ToastTone::Info, tr("在画布上找不到链接的对象。", "Linked object wasn't found on canvas."), cx);
+        super::run::toast(crate::design::ToastTone::Info, tr("Linked object wasn't found on canvas."), cx);
         return false;
     }
     let b = get_common_bounds(targets.iter(), &me.scene);
@@ -329,7 +329,7 @@ fn submit(me: &mut BoardView, cx: &mut Context<BoardView>) {
     me.apply(r, cx);
 }
 
-/// `actionLink` (⌘K, the panel's and the menu's 链接, the popup's 编辑): the
+/// `actionLink` (⌘K, the panel's and the menu's Link, the popup's Edit): the
 /// popup's editor for the one selected element, its field focused, the link selected.
 pub(crate) fn edit(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     if matches!(me.links.popup, Some((_, LinkPopup::Editor))) { return; }
@@ -340,7 +340,7 @@ pub(crate) fn edit(me: &mut BoardView, window: &mut Window, cx: &mut Context<Boa
     super::chrome::set_pop(None, cx);
     set_popup(me, Some((id.clone(), LinkPopup::Editor)), cx);
     let field = cx.new(|cx| {
-        let mut t = TextField::new(tr("在此处输入或粘贴您的链接", "Type or paste your link here"), cx);
+        let mut t = TextField::new(tr("Type or paste your link here"), cx);
         t.size = 14.;
         t.line_height = 16.;
         t.placeholder_color = design::color::placeholder();
@@ -365,8 +365,8 @@ pub(crate) fn edit(me: &mut BoardView, window: &mut Window, cx: &mut Context<Boa
 pub(crate) fn embed_toast(t: super::embeddable::EmbedToast, cx: &mut Context<BoardView>) {
     use super::embeddable::EmbedToast;
     let msg = match t {
-        EmbedToast::UnableToEmbed => tr("目前不允许嵌入此网址。", "Embedding this url is currently not allowed."),
-        EmbedToast::UnrecognizedLinkFormat => tr("您嵌入的链接不符合格式要求。请尝试粘贴源网站提供的“嵌入 (embed)”字符串", "The link you embedded does not match the expected format. Please try to paste the 'embed' string provided by the source site"),
+        EmbedToast::UnableToEmbed => tr("Embedding this url is currently not allowed."),
+        EmbedToast::UnrecognizedLinkFormat => tr("The link you embedded does not match the expected format. Please try to paste the 'embed' string provided by the source site"),
     };
     super::run::toast(crate::design::ToastTone::Info, msg, cx);
 }
@@ -410,20 +410,20 @@ pub(crate) fn popup(me: &BoardView, window: &mut Window, cx: &mut Context<BoardV
                 bar = bar.child(div().flex_1().min_w_0().flex().items_center().overflow_hidden().child(Button::link("board-link-open").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-link-open")).label(shown(&l))
                     .on_click(cx.listener(move |me, _, window, cx| open(me, &url, window, cx)))));
             }
-            None => bar = bar.child(div().flex_1().min_w_0().px(px(8.)).text_size(px(design::geo().text)).text_color(muted).child(tr("未设定链接", "No link is set"))),
+            None => bar = bar.child(div().flex_1().min_w_0().px(px(8.)).text_size(px(design::geo().text)).text_color(muted).child(tr("No link is set"))),
         },
     }
     use super::chrome::tip::ExTip;
     if mode != LinkPopup::Editor {
-        bar = bar.child(Button::ghost("board-link-edit").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-link-edit")).child(design::icon("pen-line", 16., fg)).ex_tip(tr("编辑", "Edit"), None)
+        bar = bar.child(Button::ghost("board-link-edit").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-link-edit")).child(design::icon("pen-line", 16., fg)).ex_tip(tr("Edit"), None)
             .on_click(cx.listener(|me, _, window, cx| edit(me, window, cx))));
     }
-    bar = bar.child(Button::ghost("board-link-to-element").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-link-to-element")).child(super::chrome::picture("element-link", 16., fg)).ex_tip(tr("链接到对象", "Link to object"), None)
+    bar = bar.child(Button::ghost("board-link-to-element").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-link-to-element")).child(super::chrome::picture("element-link", 16., fg)).ex_tip(tr("Link to object"), None)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(cx.listener(|me, _, window, cx| me.run(super::action::BoardAction::LinkToElement, window, cx))));
     if has_link(&e) && !e.is_embeddable() {
         let rid = id.clone();
-        bar = bar.child(Button::ghost("board-link-remove").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-link-remove")).child(design::icon("bin", 16., fg)).ex_tip(tr("删除", "Remove"), None)
+        bar = bar.child(Button::ghost("board-link-remove").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-link-remove")).child(design::icon("bin", 16., fg)).ex_tip(tr("Remove"), None)
             .on_click(cx.listener(move |me, _, _, cx| remove(me, &rid, cx))));
     }
     let bar = bar.on_hover(cx.listener(|me, h: &bool, _, _| if *h { me.links.hide = None; }));
@@ -431,7 +431,7 @@ pub(crate) fn popup(me: &BoardView, window: &mut Window, cx: &mut Context<BoardV
 }
 
 /// The icon's tooltip: a spot over the hovered icon carrying the app's tooltip
-/// (the link, or `前往目标元素`); presses go through to the canvas.
+/// (the link, or `Go to target element`); presses go through to the canvas.
 pub(crate) fn hotspot(me: &BoardView) -> Option<Div> {
     use crate::ui::{TipExt, TipSide};
     let id = me.links.hover.as_ref()?;
@@ -440,7 +440,7 @@ pub(crate) fn hotspot(me: &BoardView) -> Option<Div> {
     let [x1, y1, x2, y2, ..] = get_element_absolute_coords(e, &me.scene, false);
     let [x, y, w, h] = get_link_handle_from_coords([x1, y1, x2, y2], e.angle, me.app.zoom);
     let (r, o) = (me.view().rect([x, y, x + w, y + h]), me.bounds.get().origin);
-    let label = if element_target(me, &link).is_some() { tr("前往目标元素", "Go to target element").to_string() } else { shown(&link) };
+    let label = if element_target(me, &link).is_some() { tr("Go to target element").to_string() } else { shown(&link) };
     Some(div().absolute().left(r.origin.x - o.x).top(r.origin.y - o.y).w(r.size.width).h(r.size.height).child(div().id("board-link-tip").size_full().tip_label(label, TipSide::Above)))
 }
 
@@ -451,10 +451,10 @@ pub(crate) fn copy_element_link(me: &mut BoardView, cx: &mut Context<BoardView>)
     let sel = me.selected_elements();
     let Some(id) = get_link_id_and_type_from_selection(&sel, &me.app) else { return };
     let Some(place) = me.links.place.as_ref().and_then(|f| f(cx)) else {
-        return super::run::toast(crate::design::ToastTone::Error, tr("这个画板不在文档库里，无法生成链接", "This board isn't in the library, so it has no link"), cx);
+        return super::run::toast(crate::design::ToastTone::Error, tr("This board isn't in the library, so it has no link"), cx);
     };
     super::run::write_clipboard(normalize_link(&element_link(&place, id.id())), cx);
-    super::run::toast(crate::design::ToastTone::Info, tr("链接已复制到剪贴板", "Link copied to clipboard"), cx);
+    super::run::toast(crate::design::ToastTone::Info, tr("Link copied to clipboard"), cx);
 }
 
 /// `actionLinkToElement`'s predicate: one element, the dialog not open.
@@ -527,17 +527,17 @@ pub(crate) fn dialog(me: &BoardView, window: &mut Window, cx: &mut Context<Board
     let mut row = div().flex().items_center().gap(px(8.)).child(field);
     if d.original.is_some() && !next.is_empty() {
         use super::chrome::tip::ExTip;
-        // clears the field; 确定 then removes the link
-        row = row.child(Button::ghost("board-element-link-remove").sized(ButtonSize::Sm).child(design::icon("bin", 16., design::color::foreground())).ex_tip(tr("删除", "Remove"), None)
+        // clears the field; OK then removes the link
+        row = row.child(Button::ghost("board-element-link-remove").sized(ButtonSize::Sm).child(design::icon("bin", 16., design::color::foreground())).ex_tip(tr("Remove"), None)
             .on_click(cx.listener(|me, _, _, cx| if let Some(d) = &mut me.links.dialog { d.edited = true; d.field.update(cx, |f, cx| f.set_text("", cx)); cx.notify(); })));
     }
     let actions = div().flex().justify_end().gap(px(8.))
-        .child(Button::outline("board-element-link-cancel").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-element-link-cancel")).label(tr("取消", "Cancel")).on_click(cx.listener(|me, _, window, cx| close_dialog(me, window, cx))))
-        .child(Button::primary("board-element-link-confirm").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-element-link-confirm")).label(tr("确定", "Confirm")).on_click(cx.listener(|me, _, window, cx| confirm(me, window, cx))));
+        .child(Button::outline("board-element-link-cancel").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-element-link-cancel")).label(tr("Cancel")).on_click(cx.listener(|me, _, window, cx| close_dialog(me, window, cx))))
+        .child(Button::primary("board-element-link-confirm").sized(ButtonSize::Sm).relative().children(crate::devtools::anchor_probe("board-element-link-confirm")).label(tr("Confirm")).on_click(cx.listener(|me, _, window, cx| confirm(me, window, cx))));
     let panel = super::chrome::panel("board-element-link").padded().w(px(440.)).flex().flex_col().gap(px(12.))
         .child(div().flex().flex_col().gap(px(4.))
-            .child(div().text_size(px(g.text)).font_weight(FontWeight::SEMIBOLD).text_color(design::color::foreground()).child(tr("链接到对象", "Link to object")))
-            .child(div().text_size(px(g.text_xs)).text_color(design::color::muted_foreground()).child(tr("点击画布上的形状或粘贴链接。", "Click on a shape on canvas or paste a link."))))
+            .child(div().text_size(px(g.text)).font_weight(FontWeight::SEMIBOLD).text_color(design::color::foreground()).child(tr("Link to object")))
+            .child(div().text_size(px(g.text_xs)).text_color(design::color::muted_foreground()).child(tr("Click on a shape on canvas or paste a link."))))
         .child(row)
         .child(actions);
     let top = super::chrome::style::TOP_PADDING + crate::design::toolbar::TOOLBAR_H + 12.;

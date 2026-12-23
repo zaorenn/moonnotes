@@ -1,6 +1,6 @@
 """An attachment MoonNotes edits itself opens in a tab of its own (scratch library, 2026-12-10).
 
-A Markdown file and a PDF are inserted into a page as attachments (视频或文件). Then:
+A Markdown file and a PDF are inserted into a page as attachments (Video or file). Then:
 the Markdown card, clicked, opens in a second tab, in the same window, that edits the
 attachment's own file; saving there changes that file and the size on the card back in
 the first tab; the card clicked again brings that tab forward, no third tab; its eye

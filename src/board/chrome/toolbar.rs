@@ -60,25 +60,25 @@ pub(crate) fn tool_icon_name(t: Tool) -> &'static str {
 /// `toolBar.*`.
 pub(crate) fn tool_label(t: Tool) -> &'static str {
     match t {
-        Tool::Selection => tr("选择", "Selection"),
-        Tool::Lasso => tr("套索选择", "Lasso selection"),
-        Tool::Hand => tr("抓手（平移工具）", "Hand (panning tool)"),
-        Tool::Rectangle => tr("矩形", "Rectangle"),
-        Tool::Diamond => tr("菱形", "Diamond"),
-        Tool::Ellipse => tr("椭圆", "Ellipse"),
-        Tool::Arrow => tr("箭头", "Arrow"),
-        Tool::Line => tr("线条", "Line"),
-        Tool::FreeDraw => tr("自由书写", "Draw"),
-        Tool::Text => tr("文字", "Text"),
-        Tool::Image => tr("插入图像", "Insert image"),
-        Tool::Eraser => tr("橡皮", "Eraser"),
-        Tool::Frame => tr("画框工具", "Frame tool"),
-        Tool::StickyNote => tr("便签", "Sticky note"),
-        Tool::Embeddable => tr("嵌入网页", "Web Embed"),
+        Tool::Selection => tr("Selection"),
+        Tool::Lasso => tr("Lasso selection"),
+        Tool::Hand => tr("Hand (panning tool)"),
+        Tool::Rectangle => tr("Rectangle"),
+        Tool::Diamond => tr("Diamond"),
+        Tool::Ellipse => tr("Ellipse"),
+        Tool::Arrow => tr("Arrow"),
+        Tool::Line => tr("Line"),
+        Tool::FreeDraw => tr("Draw"),
+        Tool::Text => tr("Text"),
+        Tool::Image => tr("Insert image"),
+        Tool::Eraser => tr("Eraser"),
+        Tool::Frame => tr("Frame tool"),
+        Tool::StickyNote => tr("Sticky note"),
+        Tool::Embeddable => tr("Web Embed"),
         // (`toolBar.autoshape` has no Chinese upstream)
-        Tool::Autoshape => tr("画出形状", "Draw to shape"),
-        Tool::Laser => tr("激光笔", "Laser pointer"),
-        Tool::BucketFill => tr("油漆桶", "Bucket fill"),
+        Tool::Autoshape => tr("Draw to shape"),
+        Tool::Laser => tr("Laser pointer"),
+        Tool::BucketFill => tr("Bucket fill"),
     }
 }
 
@@ -92,7 +92,7 @@ fn tool_letter(t: Tool) -> Option<String> {
 pub(crate) fn tool_shortcut(t: Tool) -> Option<String> {
     let (k, n) = t.shortcut()?;
     let letter = k.chars().all(|c| c.is_ascii_alphabetic()).then(|| k.to_uppercase());
-    Some(match (letter, n) { (Some(l), Some(n)) => format!("{l} {} {n}", tr("或", "or")), (Some(l), None) => l, (None, n) => n.map(|n| n.to_string()).unwrap_or_default() })
+    Some(match (letter, n) { (Some(l), Some(n)) => format!("{l} {} {n}", tr("or")), (Some(l), None) => l, (None, n) => n.map(|n| n.to_string()).unwrap_or_default() })
 }
 
 fn tool_button(me: &BoardView, t: Tool, cx: &mut Context<BoardView>) -> Toggle {
@@ -118,7 +118,7 @@ fn extra_tools(me: &BoardView, phone: bool, cx: &mut Context<BoardView>) -> (Tog
     let open = pop(cx) == Some(Pop::ExtraTools);
     let trigger = Toggle::tool("board-extra-tools").icon(if selected { tool_icon_name(tool) } else { "ellipsis" }).pressed(selected || open)
         .relative().children(crate::devtools::anchor_probe("board-extra-tools"))
-        .when(!open, |d| d.ex_tip(tr("更多工具", "More tools"), None))
+        .when(!open, |d| d.ex_tip(tr("More tools"), None))
         .on_click(cx.listener(|_, _, _, cx| { let open = pop(cx) == Some(Pop::ExtraTools); set_pop(if open { None } else { Some(Pop::ExtraTools) }, cx) }));
     if !open { return (trigger, None); }
     let mut menu = dropdown("board-extra-tools-menu").keyboard(close_pop(cx));
@@ -128,8 +128,8 @@ fn extra_tools(me: &BoardView, phone: bool, cx: &mut Context<BoardView>) -> (Tog
             .on_click(cx.listener(move |me, _, window, cx| { set_pop(None, cx); me.set_tool(t, window, cx) })));
     }
     // "Generate": Mermaid to Excalidraw (no text to diagram or magic frame: no AI)
-    menu = menu.child(crate::design::MenuLabel::new(tr("生成", "Generate")))
-        .child(dropdown_item("board-extra-mermaid", Some("excalidraw/mermaid"), tr("Mermaid 至 Excalidraw", "Mermaid to Excalidraw"), None, false)
+    menu = menu.child(crate::design::MenuLabel::new(tr("Generate")))
+        .child(dropdown_item("board-extra-mermaid", Some("excalidraw/mermaid"), tr("Mermaid to Excalidraw"), None, false)
             .on_click(cx.listener(|me, _, window, cx| { set_pop(None, cx); super::mermaid::open(me, window, cx) })));
     let menu = menu.on_mouse_down_out(cx.listener(|_, _, _, cx| if pop(cx) == Some(Pop::ExtraTools) { set_pop(None, cx) }));
     let at = div().absolute().top(px(TOOLBAR_H + crate::design::menu::SIDE_OFFSET)).right(px(TOOLBAR_PAD))
@@ -145,7 +145,7 @@ pub(crate) fn render(me: &BoardView, phone: bool, cx: &mut Context<BoardView>) -
     if me.app.view_mode_enabled { return None; }
     let locked = me.tool_locked();
     let lock = Toggle::tool("board-tool-lock").icon(if locked { "lock" } else { "lock-open" }).pressed(locked)
-        .ex_tip(&format!("{} — Q", tr("绘制后保持所选的工具栏状态", "Keep selected tool active after drawing")), None)
+        .ex_tip(&format!("{} — Q", tr("Keep selected tool active after drawing")), None)
         .on_click(cx.listener(|me, _, window, cx| me.run(BoardAction::ToggleToolLock, window, cx)));
     let (more, menu) = extra_tools(me, phone, cx);
     let row: &'static [Tool] = if phone { &PHONE_MAIN } else { &MAIN };

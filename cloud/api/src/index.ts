@@ -1,4 +1,4 @@
-// Worker "api" (moonnotes.invalid): the routes of docs/design/cloud-sync.md §3.
+// Worker "api" (moonnotes.invalid): its routes.
 // Every route but /v1/status, sign-in and an export's one-time link needs a
 // session; libraries and objects are always looked up under the session's
 // account, and blobs are kept under `u/<user id>/` in R2, so one account can
@@ -134,7 +134,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   if (!(protocol >= 1)) fail("upgrade_required", "update MoonNotes to keep syncing");
   // An encrypted library only with an app that seals: protocol 3, or 0.2.7 (protocol 2, and the end-to-end
   // encryption 0.2.8 ships). Older ones get upgrade_required ("update MoonNotes"), never the sealed objects to
-  // misread or a plaintext commit to try (cloud-e2ee.md §11).
+  // misread or a plaintext commit to try.
   const seals = protocol >= 3 || appAtLeast(req.headers.get(P.headers.app), [0, 2, 7]);
 
   if (is("POST", "v1", "auth", "google")) return json(await signIn(env, req));
@@ -171,7 +171,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   }
   if (is("POST", "v1", "libraries")) {
     const b = await body<NewLibrary>(req);
-    // An encrypted library (cloud-e2ee.md §7): no name, its sealed `meta` and its key boxes instead.
+    // An encrypted library: no name, its sealed `meta` and its key boxes instead.
     const sealed = b.enc === "x1";
     if (b.enc !== undefined && b.enc !== "none" && !sealed) fail("bad_request", "enc");
     if (sealed && (!e2ee(env) || !seals)) fail("upgrade_required", "end-to-end encryption isn't available here");
@@ -220,7 +220,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   return fail("not_found", `no route ${m} ${url.pathname}`);
 }
 
-/** A body some callers leave out (older apps' 清除历史版本): empty is `{}`. */
+/** A body some callers leave out (older apps' Clear History): empty is `{}`. */
 async function optionalBody<T extends object>(req: Request): Promise<T> {
   const text = await req.text();
   if (!text.trim()) return {} as T;
@@ -238,7 +238,7 @@ async function inLibrary(req: Request, env: Env, ctx: ExecutionContext, who: Who
   const account = env.ACCOUNT.get(env.ACCOUNT.idFromName(who.user));
   const row = await env.DB.prepare("SELECT * FROM libraries WHERE id = ? AND user_id = ? AND deleted_at IS NULL").bind(id, who.user).first<any>();
   if (!row) fail("not_found", "no such library");
-  // An encrypted library is only for apps that encrypt (cloud-e2ee.md §7): an older one is asked to update.
+  // An encrypted library is only for apps that encrypt: an older one is asked to update.
   const sealed = row.enc === "x1";
   if (sealed && !seals && !(req.method === "GET" && rest.length === 0)) fail("upgrade_required", "update MoonNotes to keep syncing this folder");
   const lib = env.LIBRARY.get(env.LIBRARY.idFromName(id));
@@ -350,13 +350,13 @@ async function index(env: Env, lib: string, m: Extract<Moved, { ok: true }>) {
   await env.DB.prepare("UPDATE libraries SET head = ?, seq = ?, bytes = ?, files = ?, updated_at = ? WHERE id = ? AND seq < ?").bind(head.commit, head.seq, m.bytes, m.files, now(), lib, head.seq).run();
 }
 
-/** Whether encrypted libraries are on (cloud-e2ee.md §11). */
+/** Whether encrypted libraries are on. */
 const e2ee = (env: Env) => ops.e2eeMode(env) !== "off";
 
 /**
- * Room past the quota while a folder is being encrypted (cloud-e2ee.md §8): the encrypted copy goes up beside the
+ * Room past the quota while a folder is being encrypted: the encrypted copy goes up beside the
  * plaintext, which is let go of once the head is swapped, so for a while the folder is there twice. Without this a
- * folder over half the quota could never finish (the copy hit 空间已满, and what went up of it sat as history). The
+ * folder over half the quota could never finish (the copy hit Storage full, and what went up of it sat as history). The
  * copy's size, about: the plaintext's and a tenth (sealing pads each file), and 32 KB a file (its padding, the trees
  * and commits), for each library with a key made in the last week and still plaintext. Asked only once the quota says no.
  */
@@ -367,7 +367,7 @@ async function migratingRoom(env: Env, user: string): Promise<number> {
 }
 const DAY_MS = 86_400_000;
 
-/** No room: 空间已满, and a collection soon that frees what fills it if nothing will use it (Account.refused). */
+/** No room: Storage full, and a collection soon that frees what fills it if nothing will use it (Account.refused). */
 async function full(account: AccountStub, who: Who): Promise<void> {
   await account.refused(who.user);
   fail("quota_exceeded", "the account's space is full");

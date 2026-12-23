@@ -1,4 +1,4 @@
-"""Find on canvas and the command palette, board-parity block P10a (docs/design/board-parity.md),
+"""Find on canvas and the command palette, board-parity block P10a,
 in a disposable library, read back from `board-state` log lines and screenshots:
 
 - Two texts ("apple pie", "Apple tart") and a frame; the view paged away from them. ⌘F opens the
@@ -6,7 +6,7 @@ in a disposable library, read back from `board-state` log lines and screenshots:
 - ↓ focuses the first and brings it into view (the viewport moves); ↩ the next, ⇧↩ back, ↑ around
   to the last. "fra" finds the frame's default name. Esc closes the panel, the highlights go.
 - ⌘/ opens the command palette; "rect" ↩ picks the rectangle tool. ⇧⌘P opens it again: the
-  recent command (矩形) is current; Esc closes it. The main menu's 命令面板 and 在画布上查找 open them.
+  recent command (Rectangle) is current; Esc closes it. The main menu's Command palette and Find on canvas open them.
 - Shot in light and dark (⇧⌥D with the panel and palette closed, as their fields keep the keys):
   the panel with matches highlighted, the palette.
 - A second run: the library search (⌘J) for "tart" opens the board with the panel on "tart" and

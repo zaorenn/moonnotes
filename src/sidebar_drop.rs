@@ -1,4 +1,4 @@
-//! Dropping onto the sidebar's 我的文档: files from the Finder are imported
+//! Dropping onto the sidebar's My documents: files from the Finder are imported
 //! into the folder under the pointer, or between the rows there (a document
 //! row only opens a slot beside it, #418).
 use fdl_core::vfs::PathExt as _;
@@ -7,14 +7,14 @@ use crate::settings::tr;
 use gpui::*;
 use std::path::PathBuf;
 
-/// Where a drop on the sidebar lands: in `parent` (None: the top of 我的文档),
+/// Where a drop on the sidebar lands: in `parent` (None: the top of My documents),
 /// before `before` when it opens a slot between rows (index, depth), or last
 /// in a folder row it is over.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct SidebarDropAt { pub parent: Option<String>, pub slot: Option<(usize, usize)>, pub before: Option<String> }
 
 impl SidebarDropAt {
-    /// The top of 我的文档 with no tree shown to open a slot in.
+    /// The top of My documents with no tree shown to open a slot in.
     pub(crate) fn top() -> Self { Self { parent: None, slot: None, before: None } }
 }
 
@@ -24,7 +24,7 @@ fn importable(p: &std::path::Path) -> bool {
 
 impl Workspace {
     /// Something dragged over the sidebar at `at`: where it would land
-    /// (`Some(None)`: the top of 我的文档).
+    /// (`Some(None)`: the top of My documents).
     pub(crate) fn sidebar_drop_at(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) -> bool {
         let target = if self.view == crate::app::View::Settings || self.view == crate::app::View::Trash { None } else { self.sidebar_target(at) };
         if target != self.sidebar_drop {
@@ -42,14 +42,14 @@ impl Workspace {
         let Some(target) = self.sidebar_drop.take() else { return };
         let (dirs, files): (Vec<_>, Vec<_>) = paths.into_iter().filter(|p| importable(p)).partition(|p| p.fs_is_dir());
         if dirs.is_empty() && files.is_empty() {
-            self.show_toast_kind(crate::ui::ToastKind::Error, tr("支持导入 Markdown、DocxXML 文件和文件夹", "Markdown and DocxXML files and folders can be imported"), cx);
+            self.show_toast_kind(crate::ui::ToastKind::Error, tr("Markdown and DocxXML files and folders can be imported"), cx);
             cx.notify();
             return;
         }
         self.ask_import(crate::app::DropImport::Files(dirs.into_iter().chain(files).collect()), target, cx);
     }
 
-    /// 是否导入: asked before anything from outside comes into the library.
+    /// Yes No Import: asked before anything from outside comes into the library.
     fn ask_import(&mut self, what: crate::app::DropImport, target: SidebarDropAt, cx: &mut Context<Self>) {
         self.row_menu = None;
         self.confirm = Some(crate::app::Confirm::Import { what, target });
@@ -62,7 +62,7 @@ impl Workspace {
             .unwrap_or_else(|| self.front_top_name())
     }
 
-    /// 导入 confirmed: bring it in where it was dropped.
+    /// Import confirmed: bring it in where it was dropped.
     pub(crate) fn import_dropped(&mut self, what: crate::app::DropImport, target: SidebarDropAt, window: &mut Window, cx: &mut Context<Self>) {
         let crate::app::DropImport::Files(paths) = what;
         self.import_dropped_files(paths, target, window, cx)

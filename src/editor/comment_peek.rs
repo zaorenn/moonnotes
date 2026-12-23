@@ -1,6 +1,6 @@
-//! A comment at a glance (思源's, asked for by 晚茶与夏): the pointer resting on commented words for
+//! A comment at a glance (SiYuan's, asked for by Evening tea): the pointer resting on commented words for
 //! 300ms brings up a small card under them (`design::hang`) — who wrote it and when, its first lines,
-//! how many replies, 回复 and 解决; a click on it opens the thread in the pane. The card stays while
+//! how many replies, Reply and Resolve; a click on it opens the thread in the pane. The card stays while
 //! the pointer is on it. With the pane showing, the words light their card there instead. On a phone
 //! a long press on the words brings it up, a tap elsewhere puts it away.
 
@@ -147,10 +147,10 @@ impl Editor {
             .child(div().text_size(px(13.)).line_height(px(20.)).text_color(color::foreground()).line_clamp(3).child(words))
             .child(div().flex().items_center().gap(px(4.))
                 .child(div().flex_1().text_size(px(12.)).text_color(color::muted_foreground())
-                    .when(more > 0, |d| d.child({ let n = more; crate::localized_count!(n, "{n} 条回复", "{n} reply", "{n} replies") })))
-                .child(Button::ghost("cm-peek-reply").sized(ButtonSize::Xs).label(tr("回复", "Reply"))
+                    .when(more > 0, |d| d.child({ let n = more; crate::localized_count!(n, "{n} reply", "{n} replies") })))
+                .child(Button::ghost("cm-peek-reply").sized(ButtonSize::Xs).label(tr("Reply"))
                     .on_click(cx.listener(move |e, _, window, cx| { cx.stop_propagation(); e.open_peeked(&i2, true, window, cx) })))
-                .child(Button::ghost("cm-peek-solve").sized(ButtonSize::Xs).label(tr("解决", "Resolve"))
+                .child(Button::ghost("cm-peek-solve").sized(ButtonSize::Xs).label(tr("Resolve"))
                     .on_click(cx.listener(move |e, _, window, cx| { cx.stop_propagation(); e.hide_peek(cx); e.solve_comment(&i3, true, window, cx) }))))
             .children(crate::devtools::anchor_probe("cm-peek"))
             .with_animation(("cm-peek-fade", self.cm.peek.n), Animation::new(Duration::from_millis(150)), |el, k| el.opacity(k));

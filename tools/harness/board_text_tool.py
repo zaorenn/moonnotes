@@ -1,5 +1,5 @@
-"""The 画板's text tool and the interactions around it, board-parity block P3
-(docs/design/board-parity.md), in a disposable library, read back from
+"""The Board's text tool and the interactions around it, board-parity block P3
+, in a disposable library, read back from
 `board-state` log lines and screenshots, in the light and the dark theme:
 
 - the text tool's hover: an empty rectangle's center outlines it, a label is

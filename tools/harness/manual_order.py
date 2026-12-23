@@ -1,8 +1,8 @@
-"""手动排序 by dragging: a folder page's grid and list, and the sidebar.
+"""Manual order by dragging: a folder page's grid and list, and the sidebar.
 
 Build with --release --features devtools, then run this file. Each case runs in
 a temporary library (Project/{Alpha, Beta, Gamma, Delta, Box/Inner}) under
-手动排序 and reads the order back from the library's own files
+Manual order and reads the order back from the library's own files
 (`.moonnotes/meta`, the hand order's keys):
 
   grid        a document card dropped on the gap after another card takes that place
@@ -12,7 +12,7 @@ a temporary library (Project/{Alpha, Beta, Gamma, Delta, Box/Inner}) under
   list        the list: a row dropped on the upper half of another goes before it
   sidebar     the sidebar: a row dropped between two others
   top         the top-level folder's own page (Project and Loose there): a card put first
-  auto        under 标题 (another sort) a drop beside a card changes nothing; into a folder still works
+  auto        under Title (another sort) a drop beside a card changes nothing; into a folder still works
 
 Pass case names to run only those. Screenshots are left in the printed folder.
 """
@@ -83,7 +83,7 @@ def drag(src, to, fx, fy, shot=None):
 
 
 def first(name):
-    """The order a fresh library starts with (手动排序 freezes it on first open)."""
+    """The order a fresh library starts with (Manual order freezes it on first open)."""
     lib, _ = run(f"{name}-start", OPEN)
     return order(lib)
 

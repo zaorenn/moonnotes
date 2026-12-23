@@ -5,9 +5,9 @@ Each case runs in a scratch library, a folder Project with pages in it:
   tabs     36 pages ⌘-clicked open one by one: 37 tabs; the tabs give way together down to their
            icon and close button, then scroll, and "+" stays in the window (shots `many`, without
            the sidebar (a 1500-tall window, every row in view) `bare` next to the traffic lights, `narrow` in a 760-wide window). A page
-           a tab already shows, ⌘-clicked again or opened with the row menu's 在新标签页中打开,
+           a tab already shows, ⌘-clicked again or opened with the row menu's Open in New Tab,
            brings that tab forward: still 37 tabs.
-  top      批量操作 with Gamma and Epsilon checked, the right-click menu's 移到最前 then 移到最后
+  top      Select documents with Gamma and Epsilon checked, the right-click menu's Move to Top then Move to Bottom
   drag     Alpha and Beta checked and Alpha dragged below Epsilon: both go there, in their order
 
 The rows are read as drawn from the `row` step's list (the last step looks for a row that is not
@@ -72,7 +72,7 @@ def case_tabs():
     docs = [f"Doc {i:02d}" for i in range(1, 37)]
     s = "".join(f"mods cmd\nrow {d}\nmods none\nwait 120\n" for d in docs)
     s += f"wait 800\ntabs 37\nmove {W - 20} {TALL - 20}\nwait 900\nshot many\n"
-    # a page a tab shows: ⌘-click and 在新标签页中打开 bring that tab forward
+    # a page a tab shows: ⌘-click and Open in New Tab bring that tab forward
     s += "mods cmd\nrow Doc 05\nmods none\nwait 600\ntabs 37\nshowing Doc 05\n"
     s += "rrow Doc 07\nwait 400\nrow Open in New Tab\nwait 600\ntabs 37\nshowing Doc 07\n"
     s += f"key cmd-\\\nwait 900\nmove {W - 20} {TALL - 20}\nwait 600\nshot bare\n"
@@ -99,7 +99,7 @@ def case_top():
 def case_drag():
     names = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"]
     pick = "mods shift\nrow Alpha\nmods none\nwait 300\nrow Beta\nwait 300\n"
-    # where the rows are in 批量操作 (its header pushes them down)
+    # where the rows are in Select documents (its header pushes them down)
     before, log = run("drag-before", names, pick + "".join(f"hoverrow {n}\n" for n in names))
     at = {m.group(1): (float(m.group(2)), float(m.group(3))) for m in re.finditer(r'devtools: hoverrow "(\w+)" at ([\d.]+) ([\d.]+)', log)}
     (ax, ay), (_, ey) = at["Alpha"], at["Epsilon"]

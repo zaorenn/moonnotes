@@ -29,7 +29,7 @@ Footprint in MB, the same state with one window and with two (the median of the 
 | The 100 MB Markdown file | +632 | +50 | +579 | +350 and +1,015 |
 
 - **A window costs about 50 MB of its own**: two drawables (IOSurface, 47 MB at 1280 × 800 pt on a 2× display) and a few MB of GPU buffers. The editor of an ordinary note or a board adds 3 MB. Closing the window gives all of it back.
-- **The folder page of 15,000 notes** adds 67 MB of malloc: the window's own entry lists (sidebar rows, the folder's entries, the window's `entries`; docs/MEMORY.md, 大库内存). 46 MB of it stays after the window closes: freed, but not given back to the system.
+- **The folder page of 15,000 notes** adds 67 MB of malloc: the window's own entry lists (sidebar rows, the folder's entries, the window's `entries`; docs/MEMORY.md, Large library Memory). 46 MB of it stays after the window closes: freed, but not given back to the system.
 - **The 100 MB file** adds 579 MB in the second window: the document model and its layout. In one run another 514 MB of malloc came in the 60 s after it opened, at no input. Closing the window gave back 280 MB, the window's surfaces and the large blocks. 350 MB stayed in one run and 1,015 MB in the other: malloc's small regions, freed and not returned.
 - With the first window alone, malloc's small regions also fell from 285 to 137 MB within the first 60 s in most runs. The library with `Big.md` beside the notes is read for search, and malloc returns that memory lazily.
 

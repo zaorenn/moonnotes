@@ -1,5 +1,5 @@
-//! 画板 block: a static thumbnail in the page (the scene fit into the
-//! block, painted by `board::render`); 编辑 or a double click opens the
+//! Board block: a static thumbnail in the page (the scene fit into the
+//! block, painted by `board::render`); Edit or a double click opens the
 //! board in the document's place (`crate::board::BoardView`), under the
 //! app's header, whose breadcrumb leads back to the document. Closing writes
 //! a changed scene back as one document step (`Core::set_board`). A
@@ -56,7 +56,7 @@ impl R<'_> {
             .invisible()
             .group_hover(group.clone(), |s| s.visible())
             .icon("whiteboard")
-            .label(crate::settings::label("编辑"))
+            .label(crate::settings::label("Edit"))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(move |e, _, window, cx| e.open_board(id, window, cx)));
         div()
@@ -72,9 +72,9 @@ impl R<'_> {
             .overflow_hidden()
             .child(thumb)
             .when(empty, |d| d.child(div().absolute().size_full().flex().items_center().justify_center()
-                .text_size(px(13.)).text_color(Theme::text_placeholder()).child(crate::settings::label("空画板"))))
+                .text_size(px(13.)).text_color(Theme::text_placeholder()).child(crate::settings::label("Empty board"))))
             .child(open_btn)
-            .tip_above("双击打开画板", None)
+            .tip_above("Double-click to open the board", None)
             .on_click(cx.listener(move |e, ev: &ClickEvent, window, cx| {
                 if ev.click_count() >= 2 { e.open_board(id, window, cx); }
             }))
@@ -125,7 +125,7 @@ impl Editor {
                 });
             }
         });
-        // 锁定: only looked at
+        // Lock: only looked at
         if self.locked { view.update(cx, |v, cx| crate::board::run::set_locked(v, true, cx)); }
         let place = self.link_place(id, cx.weak_entity(), window);
         let title = crate::model::display_title(&self.core.doc.title.text);
@@ -198,7 +198,7 @@ impl Editor {
         true
     }
 
-    /// 搜索 found `q` in the body: the first board (before the text block `before`) whose
+    /// Search found `q` in the body: the first board (before the text block `before`) whose
     /// texts or frame names hold it opens, finding it on its canvas (`BoardView::find_on_open`).
     /// False when none does.
     pub fn show_board_hit(&mut self, q: &str, before: Option<BlockId>, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -223,7 +223,7 @@ impl Editor {
         true
     }
 
-    /// A standalone 画板: open its board at once (the file holds just the one).
+    /// A standalone Board: open its board at once (the file holds just the one).
     pub fn open_board_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.board_file || self.boards.open.is_some() { return }
         if let Some(id) = self.core.doc.blocks.iter().find(|b| matches!(b.kind, BlockKind::Board(_))).map(|b| b.id) {
@@ -251,7 +251,7 @@ impl Editor {
     /// change from outside waits.
     pub fn board_busy(&self, cx: &App) -> bool { self.boards.open.as_ref().is_some_and(|o| o.1.read(cx).busy()) }
 
-    /// The document was replaced (a change from outside, 重新载入, a sibling
+    /// The document was replaced (a change from outside, Reload, a sibling
     /// window's edit): the open board follows its block, keeping where it
     /// looks. `at`: the open board's place among the old document's boards,
     /// for when the block's id changed with the reading.

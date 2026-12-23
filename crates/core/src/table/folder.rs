@@ -1,8 +1,8 @@
-//! 文件夹表 (DATA_TABLE_V2 2.4, front-matter.md 第三期): a folder's pages as
+//! folder table (DATA_TABLE_V2 2.4): a folder's pages as
 //! a table, as Notion's databases and Obsidian's Bases show them. A row is a
-//! page right in the folder (a Markdown file or a MoonNotes document), the 标题
+//! page right in the folder (a Markdown file or a MoonNotes document), the Title
 //! column its title, a column per property (front matter) any page has,
-//! typed as its values read: 文本 text, 列表 多选, 数字, 复选框, 日期 (with
+//! typed as its values read: Text text, List Multiple select, Number, Checkbox, Date (with
 //! the time when one has it). The engine is the same; only where the rows
 //! come from and go to differs.
 //!
@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 pub struct Folder {
     pub dir: PathBuf,
     pub table: TableId,
-    /// The 标题 column.
+    /// The Title column.
     pub title: FieldId,
     pub rows: HashMap<RecId, Row>,
     /// Each property column's key, as last written.
@@ -50,7 +50,7 @@ pub enum Change {
     /// A page's properties: set (None: remove), and renamed (old key, new key), in that order.
     Props { file: PathBuf, renames: Vec<(String, String)>, sets: Vec<(String, Option<PV>)> },
     /// A new row: a new page in the folder, titled so, with these properties (a row put back by
-    /// undo after `Trash`: its page back from the 回收站).
+    /// undo after `Trash`: its page back from the Trash).
     Create { rec: RecId, title: String, sets: Vec<(String, PV)> },
     /// A row's title changed: the page is renamed.
     Rename { file: PathBuf, title: String },
@@ -134,7 +134,7 @@ pub fn file_stamp(path: &Path) -> Option<u64> {
     Some(t ^ m.len().rotate_left(48))
 }
 
-/// `dir`'s pages as a table named `name`. `views`: the views as `views_json` wrote them (None: one 表格视图).
+/// `dir`'s pages as a table named `name`. `views`: the views as `views_json` wrote them (None: one Grid view).
 pub fn load(dir: &Path, name: &str, views: Option<&str>) -> std::io::Result<(Base, Folder)> {
     load_with(dir, name, views, &mut Cache::default(), &std::sync::atomic::AtomicUsize::new(0))
 }
@@ -176,7 +176,7 @@ pub fn load_with(dir: &Path, name: &str, views: Option<&str>, cache: &mut Cache,
     let title = take(col_id("\u{0}title", &taken), &mut taken);
     let mut t = Table { id: table, name: name.to_string(), next_auto: 1, ..Default::default() };
     // named in Chinese here; the app names it in the interface's language (views find it by "\0title", not by name)
-    t.fields.push(Field { id: title, name: "标题".into(), ty: FieldType::Text, opts: FieldOpts::default(), desc: String::new() });
+    t.fields.push(Field { id: title, name: "Title".into(), ty: FieldType::Text, opts: FieldOpts::default(), desc: String::new() });
     let mut folder = Folder { dir: dir.to_path_buf(), table, title, ..Default::default() };
     for k in &keys {
         let id = take(col_id(k, &taken), &mut taken);
@@ -219,7 +219,7 @@ pub fn load_with(dir: &Path, name: &str, views: Option<&str>, cache: &mut Cache,
     }
     let by_key: HashMap<&str, FieldId> = t.fields.iter().skip(1).map(|f| (f.name.as_str(), f.id)).collect();
     t.views = views.map(|j| views_from(j, title, &by_key)).filter(|v| !v.is_empty())
-        .unwrap_or_else(|| vec![View { id: stable_id(IdKind::View, 1, table, 0, |x| taken.contains(&x)), name: "表格视图".into(), kind: ViewKind::Grid, opts: ViewOpts::default() }]);
+        .unwrap_or_else(|| vec![View { id: stable_id(IdKind::View, 1, table, 0, |x| taken.contains(&x)), name: "Grid view".into(), kind: ViewKind::Grid, opts: ViewOpts::default() }]);
     taken.extend(t.views.iter().map(|v| v.id));
     let mut base = Base { locked, ..Default::default() };
     base.ids.take(taken);
@@ -273,7 +273,7 @@ fn written(t: &Table, locked: &HashSet<(RecId, FieldId)>, raw: &HashMap<(RecId, 
     }).collect()
 }
 
-/// The columns a property can be written from: not 标题, not computed.
+/// The columns a property can be written from: not Title, not computed.
 fn writable(f: &Field) -> bool { !matches!(f.ty, FieldType::Formula | FieldType::Lookup | FieldType::AutoNumber | FieldType::CreatedTime | FieldType::ModifiedTime | FieldType::Link | FieldType::Attachment | FieldType::Note) }
 
 /// What `dirty` (on `base`, read as `f` says) asks of the folder.
@@ -377,7 +377,7 @@ pub fn new_page(sets: &[(String, PV)]) -> String {
 }
 
 impl Folder {
-    /// Row `rec` is page `file` again (back from the 回收站), its properties as the row has them:
+    /// Row `rec` is page `file` again (back from the Trash), its properties as the row has them:
     /// nothing to write for it.
     pub fn adopt(&mut self, base: &Base, rec: RecId, file: &str, title: &str) {
         let Some(r) = base.table(self.table).and_then(|t| t.record(rec)) else { return };
@@ -475,7 +475,7 @@ mod tests {
         ]);
         let (base, f) = load(d.path(), "读书", None).unwrap();
         let t = &base.tables[0];
-        assert_eq!(t.fields.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["标题", "tags", "评分", "读完", "日期"]);
+        assert_eq!(t.fields.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["Title", "tags", "评分", "读完", "日期"]);
         assert_eq!(t.fields.iter().map(|f| f.ty).collect::<Vec<_>>(), [FieldType::Text, FieldType::MultiSelect, FieldType::Number, FieldType::Checkbox, FieldType::Date]);
         assert_eq!(t.records.len(), 3);
         let r = t.record(rec(&base, &f, "三体.md")).unwrap();
@@ -698,7 +698,7 @@ mod tests {
         let n = std::sync::atomic::AtomicUsize::new(0);
         load_with(d.path(), "库", None, &mut cache, &n).unwrap();
         assert_eq!(n.load(std::sync::atomic::Ordering::Relaxed), 2);
-        // a stale cache entry for 一.md would show here if it were used: it isn't, the file's time is different
+        // a stale cache entry for Mon.md would show here if it were used: it isn't, the file's time is different
         cache.0.get_mut("二.md").unwrap().2 = "评分: 9\n".into();
         std::fs::write(d.path().join("一.md"), "---\n评分: 6\n---\n").unwrap();
         let (base, f) = load_with(d.path(), "库", None, &mut cache, &n).unwrap();
@@ -727,7 +727,7 @@ mod tests {
         let j = views_json(&doc.base, t);
         let (again, _) = load(d.path(), "书", Some(&j)).unwrap();
         assert_eq!(again.tables[0].views[0].opts.sorts, [SortBy { field: score, desc: true }]);
-        // more pages and properties since: the view still sorts by 评分
+        // more pages and properties since: the view still sorts by Rating
         std::fs::write(d.path().join("二.md"), "---\n作者: 某\n评分: 3\n---\n").unwrap();
         let (more, _) = load(d.path(), "书", Some(&j)).unwrap();
         assert_eq!(more.tables[0].views[0].opts.sorts, [SortBy { field: col(&more, "评分"), desc: true }]);

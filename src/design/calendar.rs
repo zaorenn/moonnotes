@@ -3,7 +3,7 @@
 //! `size-(--cell-size)` 32), weekday heads in muted 12.8 px, day cells 32 px rounded as a
 //! button (DayButton: Button ghost `size="icon"`): the picked day on primary, today on
 //! `muted` under `foreground`, other months' days muted, a ghost's hover (`muted`,
-//! `muted/50` in the dark; a step up on a dark popover: DESIGN_SYSTEM.md, C). The grid is
+//! `muted/50` in the dark; a step up on a dark popover, C). The grid is
 //! one tab stop, react-day-picker's: the arrows walk the days (a day of another month
 //! turns the month), PageUp / PageDown a month, Home / End the week's ends, ↩ / space pick;
 //! the focused day wears the ring.
@@ -60,7 +60,7 @@ impl Calendar {
         Self { id: id.into(), month: (year, month), selected: None, on_pick: None, on_month: None, monday: false }
     }
     pub fn selected(mut self, d: Option<Day>) -> Self { self.selected = d; self }
-    /// Weeks start on Monday (a data table's 日期, a countdown's date).
+    /// Weeks start on Monday (a data table's Date, a countdown's date).
     pub fn monday_first(mut self) -> Self { self.monday = true; self }
     /// A day clicked (another month's too).
     pub fn on_pick(mut self, f: impl Fn(Day, &mut Window, &mut App) + 'static) -> Self { self.on_pick = Some(Rc::new(f)); self }
@@ -96,12 +96,11 @@ impl RenderOnce for Calendar {
                 .on_mouse_down(MouseButton::Left, move |_, window, cx| { cx.stop_propagation(); let (y, m) = step(vy, vm, by); if let Some(f) = &nav { f(y, m, window, cx) } })
         };
         let caption = div().relative().h(px(CELL)).flex().items_center().justify_center()
-            .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).child(if crate::settings::english() { format!("{} {vy}", month_name(vm)) } else { format!("{vy}年{vm}月") }))
+            .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).text_color(color::foreground()).child(crate::settings::localized(crate::settings::lang(), "{vm}/{vy}", || format!("{vm}/{vy}"), || format!("{} {vy}", month_name(vm)))))
             .child(div().absolute().left_0().child(arrow("prev", "chevron-left", -1)))
             .child(div().absolute().right_0().child(arrow("next", "chevron-right", 1)));
         let shift = usize::from(self.monday);
-        let heads = ["日", "一", "二", "三", "四", "五", "六"];
-        let en = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+        let heads = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         let r = geo().button_r;
         let (ghost_hover, ghost_on) = super::toolbar::ghost_fills(false);
         let keys = {
@@ -129,7 +128,7 @@ impl RenderOnce for Calendar {
         };
         let mut grid = div().id(gid).track_focus(&focus).on_key_down(keys).mt(px(16.)).flex().flex_col().gap(px(8.))
             .child(div().flex().children((0..7).map(|i| div().w(px(32.)).flex().justify_center().text_size(px(12.8)).text_color(color::muted_foreground())
-                .h(px(18.)).items_center().child(if crate::settings::english() { en[(i + shift) % 7] } else { heads[(i + shift) % 7] }))));
+                .h(px(18.)).items_center().child(crate::settings::text(heads[(i + shift) % 7])))));
         for w in 0..6 {
             let mut row = div().flex();
             for c in 0..7 {

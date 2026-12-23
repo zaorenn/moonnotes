@@ -14,9 +14,9 @@ use gpui::prelude::FluentBuilder;
 use gpui::*;
 
 /// The name a code block of no known language shows until it is named.
-pub const CODE_CAPTION: &str = "代码块";
+pub const CODE_CAPTION: &str = "Code block";
 
-/// What a code block's header shows: its name, else its language (Python), else 代码块.
+/// What a code block's header shows: its name, else its language (Python), else Code block.
 pub fn code_name(caption: Option<&str>, lang: &str) -> String {
     match caption {
         Some(c) => c.to_string(),
@@ -36,7 +36,7 @@ pub(super) enum CaptionKind {
 
 /// The placeholder of an empty table caption.
 pub(super) fn table_caption_placeholder() -> &'static str {
-    crate::settings::tr("输入表格标题", "Table caption")
+    crate::settings::tr("Table caption")
 }
 
 /// The text a caption field shows for a block, if the block has one.
@@ -113,8 +113,8 @@ pub(super) fn caption_rich(src: &str) -> RichText {
 
 fn caption_placeholder(kind: CaptionKind) -> &'static str {
     match kind {
-        CaptionKind::Code => "请输入代码块名称",
-        CaptionKind::Image => "输入图片描述",
+        CaptionKind::Code => "Enter code block name",
+        CaptionKind::Image => "Enter image caption",
         CaptionKind::Table => table_caption_placeholder(),
     }
 }
@@ -260,7 +260,7 @@ impl Editor {
                 // a plain row would measure it at its content width instead.
                 div().w(px(width)).flex().flex_col().child(caption_label(id, &text)).into_any_element()
             } else {
-                // 无效公式: the source stays visible (and editable on click).
+                // Invalid equation: the source stays visible (and editable on click).
                 div().w(px(width)).text_size(px(13.)).line_height(px(20.)).font_weight(FontWeight::LIGHT).text_color(Theme::caption())
                     .text_center().child(text.clone()).into_any_element()
             }
@@ -385,7 +385,7 @@ mod tests {
         assert_eq!(inlines, vec!["x^2".to_string()]);
         assert_eq!(rich.text, "图 1 \u{fffc} 示意");
         assert!(rich.runs.iter().map(|r| r.len).sum::<usize>() == rich.text.len());
-        // KaTeX 拒绝的公式保留源码显示，不进入公式排版。
+        // An equation KaTeX refuses keeps showing its source and isn't typeset.
         assert!(!super::math::valid("x^"));
         assert!(super::math::valid("x^2"));
     }
@@ -399,14 +399,14 @@ mod tests {
         let mut cell = TableCell::empty();
         cell.blocks = vec![image];
         let table = Block::new(
-            BlockKind::Table(Table { col_widths: vec![100.], header_rows: 0, header_col: false, caption: Some("表注".into()), rows: vec![vec![cell]], nowrap: vec![] }),
+            BlockKind::Table(Table { col_widths: vec![100.], header_rows: 0, header_col: false, caption: Some("Table captions".into()), rows: vec![vec![cell]], nowrap: vec![] }),
             RichText::default(),
         );
         let found = captions_in(&table);
         assert_eq!(found.len(), 2, "{found:?}");
-        assert_eq!((found[0].1, found[0].2.as_str()), (CaptionKind::Table, "表注"));
+        assert_eq!((found[0].1, found[0].2.as_str()), (CaptionKind::Table, "Table captions"));
         assert_eq!((found[1].1, found[1].2.as_str()), (CaptionKind::Image, "图注"));
-        // 没有表注的表格也留一个空字段，界面才有占位文案。
+        // A table without a caption keeps an empty field, so there is a placeholder to show.
         let bare = Block::new(
             BlockKind::Table(Table { col_widths: vec![100.], header_rows: 0, header_col: false, caption: None, rows: vec![vec![TableCell::empty()]], nowrap: vec![] }),
             RichText::default(),

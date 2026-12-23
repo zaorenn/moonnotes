@@ -1,5 +1,5 @@
 """W (wrap / unwrap) and Tab (switch the shape type), board-parity block P7
-(docs/design/board-parity.md), in a disposable library, read back from
+, in a disposable library, read back from
 `board-state` / `board-focus` log lines and screenshots:
 
 - W on a labeled rectangle frees its text (the rectangle goes); W again brings

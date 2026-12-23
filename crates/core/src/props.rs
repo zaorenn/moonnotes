@@ -1,4 +1,4 @@
-//! 属性: a document's front matter — the YAML between a Markdown file's
+//! Attribute: a document's front matter — the YAML between a Markdown file's
 //! opening `---` lines, a DocxXML page's `<properties>` — read the way
 //! Obsidian's Properties read it. Only what the property panel shows is
 //! understood: top-level `key: value` with a text, number, `true`/`false`,
@@ -8,7 +8,7 @@
 //! The text is the truth: `Document::props` holds it, and every edit
 //! (`set`, `remove`, `rename`) rewrites only the lines of the property it
 //! touches, so comments, blank lines, key order and what we don't understand
-//! stay byte for byte. See docs/design/front-matter.md.
+//! stay byte for byte.
 
 use std::ops::Range;
 
@@ -20,7 +20,7 @@ impl Kind {
     pub const ALL: [Kind; 6] = [Kind::Text, Kind::List, Kind::Number, Kind::Checkbox, Kind::Date, Kind::DateTime];
 
     pub fn label(self) -> &'static str {
-        match self { Kind::Text => "文本", Kind::List => "列表", Kind::Number => "数字", Kind::Checkbox => "复选框", Kind::Date => "日期", Kind::DateTime => "日期和时间" }
+        match self { Kind::Text => "Text", Kind::List => "List", Kind::Number => "Number", Kind::Checkbox => "Checkbox", Kind::Date => "Date", Kind::DateTime => "Date & time" }
     }
 
     /// The data table's glyph for the same kind of field (`assets/icons`).
@@ -227,7 +227,7 @@ pub fn merge3(base: &str, ours: &str, theirs: &str) -> (String, bool) {
 /// The page's tags: its `tags` (Obsidian also reads `tag`), without a leading `#`, each once.
 pub fn tags(src: &str) -> Vec<String> { named_items(src, &["tags", "tag"], true) }
 
-/// The other names the page answers to (`aliases`, or `alias`): `[[别名]]` finds it.
+/// The other names the page answers to (`aliases`, or `alias`): `[[alias]]` finds it.
 pub fn aliases(src: &str) -> Vec<String> { named_items(src, &["aliases", "alias"], false) }
 
 fn named_items(src: &str, keys: &[&str], tag: bool) -> Vec<String> {
@@ -246,7 +246,7 @@ fn named_items(src: &str, keys: &[&str], tag: bool) -> Vec<String> {
     out
 }
 
-/// The `#标签` written in `text` (a line of a page, code aside), as Obsidian
+/// The `#label` written in `text` (a line of a page, code aside), as Obsidian
 /// reads them: `#` after a space, the line's start or a full-width mark (`，`),
 /// then letters, digits, `_`, `-` and `/`, with at least one letter (`#2024`, `#552-1` are not tags)
 /// and not a colour (`#1b1b1b`, `#fff`: `is_colour`). Without the `#`.
@@ -577,7 +577,7 @@ mod tests {
         }
         // a list's items keep the form they were written in
         assert_eq!(set("more:\n  - 2024\n", "more", &List(vec!["2024".into(), "新".into()])), "more:\n  - 2024\n  - 新\n");
-        // a tag added to `tags: 日记` makes it a list
+        // a tag added to `tags: Sun note` makes it a list
         let t = set(src, "tags", &List([v[2].1.items(), vec!["读书".into()]].concat()));
         assert!(t.contains("tags:\n  - 日记\n  - 读书\n"), "{t}");
         // CRLF throughout

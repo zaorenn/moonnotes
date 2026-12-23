@@ -138,7 +138,7 @@ Previously `image` decoded the whole PNG before `thumbnail_exact`. A 3000×1600 
 - **Two swap-chain images instead of three.** Saves 16 MB at 2560×1600. At 120 Hz the CPU may have to wait for a drawable while encoding the next frame, potentially dropping frames. Offscreen harness timings cannot measure that effect. A physical display test would be needed.
 - **Small malloc blocks.** About 40 MB at guide library startup. Grouping by call stack found 82 MB in live allocations overall, largely one-time window, font and menu structures plus GPUI's per-frame text layout cache. No individual app-level owner stood out. The 40 MB “keyboard layout” in malloc_history was actually an mmap of ICU data (clean pages excluded from footprint).
 
-## Large libraries (大库内存)
+## Large libraries (Large library Memory)
 
 The idle-CPU work (docs/performance/idle-497.md) left two windows on a folder of 15,000 notes at about 935 MiB. Measured 2026-12-01 on the Mac mini (16 GB, 1× display, devtools builds with `runtime_shaders`) with [flat.txt](../tools/perf/mem/flat.txt): the 15,000 notes of `gen_library.py --vault 15000` in one folder `Notes/` with the vault's `attachments/`, plus a folder `Other/` of 37 of them. Each run starts from a fresh copy. Total footprint in MB; two runs each, three for v0.1.14:
 
@@ -186,7 +186,7 @@ Not changed here:
 - **The store's metadata** keeps each note's fields twice in a `BTreeMap` of its own (merged and `seen`), one node of 1.3–1.5 KB a note, mostly empty slots for its handful of fields; a sorted `Vec` would hold only those. The index is kept a second time in `synced`. This is the sync code (`meta.rs`, `store.rs`) and was left to it.
 - **Text layout and fonts** (CoreText lines, glyph rasters) and GPUI's per-window frame buffers are the bulk of what does not grow with the number of notes.
 
-### 版本对比 (0.2.0, 0.2.1, 0.2.3)
+### Versions compared (0.2.0, 0.2.1, 0.2.3)
 
 A report of about 330 MB for 0.2.1 against 266 MB for 0.2.0 on this library was a single reading of each, taken a few seconds after launch. It was remeasured on 2026-12-06 with the launch harness ([baseline-0.2.3.md](performance/baseline-0.2.3.md), `launch-flat-15k` and `launch-flat-15k-3s`). Each run was one window on the flat 15,000-note library, a fresh copy, `footprint -p` at 3 s and at 30 s after launch, and five runs of each build alternating. Shipped profile (`dist`) builds. Rule: within 10% of 0.2.0 counts as no regression.
 

@@ -16,9 +16,9 @@ uid = "aaaaaaaa-0000-0000-0000-000000000001"
 (source / "preferences.json").write_text(json.dumps({"language":"fr","quick_hotkey":False,"auto_update":False}))
 (source / "settings.json").write_text(json.dumps({"window_origin":[-4000,-4000],"window_size":[1100,750]}))
 work = root / "run"
-(work / "中文").mkdir(parents=True)
-(work / "中文/Other Note.md").write_text("# Heading\n\nTarget\n")
-(work / "Source.md").write_text("START [[中文/Other Note#Heading|alias]] and [other](中文/Other%20Note.md#Heading)\n\noutside-one\n")
+(work / "Çalışma").mkdir(parents=True)
+(work / "Çalışma/Other Note.md").write_text("# Heading\n\nTarget\n")
+(work / "Source.md").write_text("START [[Çalışma/Other Note#Heading|alias]] and [other](Çalışma/Other%20Note.md#Heading)\n\noutside-one\n")
 for i in range(600):
     dest = work / "import-me" / f"d{i % 253}" / f"import-note-{i}.md"
     dest.parent.mkdir(parents=True, exist_ok=True)

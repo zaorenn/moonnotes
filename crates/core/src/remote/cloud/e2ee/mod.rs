@@ -1,4 +1,4 @@
-//! End-to-end encryption of cloud sync (docs/design/cloud-e2ee.md): the service keeps
+//! End-to-end encryption of cloud sync: the service keeps
 //! ciphertext and the few facts listed in §4, nothing else. Only this module touches
 //! keys; the engine still compares plaintext git blob ids, [`QuietCloud`](super::QuietCloud)
 //! seals what it uploads and opens what it fetches.

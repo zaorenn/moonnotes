@@ -1,4 +1,4 @@
-//! 首次打开大文档库: the first listing reads every document's file (about
+//! first Open Large document library: the first listing reads every document's file (about
 //! 2 s for 15,000 notes without the parse cache), so it runs off the main
 //! thread and hands everything back at once. The window waits up to `WAIT`
 //! for it before its first frame, so a small or already-read library opens
@@ -7,10 +7,10 @@
 //! show with how far it got, and fade out over what was found.
 //!
 //! One hand-back, not batches: rows coming in batches would reorder the
-//! tree, 置顶 and the page under the pointer as each batch lands, and every batch
+//! tree, Pinned and the page under the pointer as each batch lands, and every batch
 //! costs the main thread the full sort and shape hash of the list again.
 //!
-//! Meanwhile search, 新建 and the imports say the library is still loading
+//! Meanwhile search, New and the imports say the library is still loading
 //! (nothing is queued to happen by surprise later); a Markdown file opened
 //! from the Finder or dropped on the window opens as always.
 
@@ -84,7 +84,7 @@ impl Load {
     /// (documents gone through, of how many; 0 until the folders are scanned).
     /// The line under the title: how far the listing got, or the web client's download.
     pub fn line(&self) -> String {
-        if self.remote { return tr("正在从云端下载…", "Downloading from the cloud…").to_string() }
+        if self.remote { return tr("Downloading from the cloud…").to_string() }
         let (done, total) = self.counts();
         progress_line(done, total)
     }
@@ -153,7 +153,7 @@ pub fn begin(store: &mut crate::shared_store::SharedStore, cx: &mut App) -> Opti
     start(store, keys, false, cx)
 }
 
-/// Top-level folder `key`, just added (添加文件夹…), listed the same way: here when
+/// Top-level folder `key`, just added (Add a folder…), listed the same way: here when
 /// quick enough, else in the background with the layer over the page once it takes a while.
 #[cfg(not(target_family = "wasm"))]
 pub fn begin_added(store: &mut crate::shared_store::SharedStore, key: &str, cx: &mut App) -> Option<crate::shared_store::Rows> {
@@ -166,7 +166,7 @@ fn start(store: &mut crate::shared_store::SharedStore, keys: Vec<String>, over: 
     let progress = Arc::new(ListProgress::default());
     let counted = progress.clone();
     let started = Instant::now();
-    // 手动排序 numbers every page the first time a folder is opened: for a
+    // Manual order numbers every page the first time a folder is opened: for a
     // big library that is a write of every entry, done here too.
     let by_hand = crate::app::Workspace::sorts_by_hand(&store.settings());
     let task = cx.background_executor().spawn(async move {
@@ -226,7 +226,7 @@ fn finish(store: &mut crate::shared_store::SharedStore, done: Vec<(String, Store
 
 /// What this module says, by its Chinese key (each language's table has them).
 #[cfg(test)]
-const TEXTS: [&str; 5] = ["马上就好…", "正在载入文档库", "正在载入 {} / {} 篇", "已读取 {} 篇", "文档库还在载入，稍后再试"];
+const TEXTS: [&str; 5] = ["Almost done…", "Loading the library", "Loading {} of {} notes", "{} notes read", "The library is still loading; try again in a moment"];
 
 /// 3,214 with the language's thousands mark.
 pub fn grouped(n: usize) -> String {
@@ -241,12 +241,12 @@ pub fn grouped(n: usize) -> String {
     out
 }
 
-/// 正在载入 3,214 / 15,000 篇; before the folders are scanned only what was read.
+/// Loading 3,214 / 15,000 pages; before the folders are scanned only what was read.
 pub fn progress_line(done: usize, total: usize) -> String {
-    if total == 0 { crate::localized_format!("已读取 {} 篇", "{} notes read", grouped(done)) }
+    if total == 0 { crate::localized_format!("{} notes read", grouped(done)) }
     // Every file read; what was found is being written down.
-    else if done >= total { tr("马上就好…", "Almost done…").to_string() }
-    else { crate::localized_format!("正在载入 {} / {} 篇", "Loading {} of {} notes", grouped(done.min(total)), grouped(total)) }
+    else if done >= total { tr("Almost done…").to_string() }
+    else { crate::localized_format!("Loading {} of {} notes", grouped(done.min(total)), grouped(total)) }
 }
 
 /// What the page shows meanwhile: a drifting light, the spinner,
@@ -263,7 +263,7 @@ pub fn note_layer(phase: Phase, cover: f32, t: f32, (done, total): (usize, usize
             .child(div().absolute().inset_0().flex().flex_col().items_center().justify_center().gap(px(14.))
                 .child(crate::ui::spinner(t, color::foreground()))
                 .child(div().text_size(px(15.)).line_height(px(22.)).font_weight(FontWeight::MEDIUM).text_color(color::foreground())
-                    .child(crate::ui::ui_text(tr("正在载入文档库", "Loading the library"))))
+                    .child(crate::ui::ui_text(tr("Loading the library"))))
                 .child(div().text_size(px(12.)).line_height(px(18.)).text_color(color::muted_foreground()).child(line))
                 .children(bar)))
 }
@@ -398,28 +398,28 @@ mod tests {
     fn listing_meanwhile_reads_nothing_and_is_noticed() {
         let dir = fdl_core::vfs::TestDir::new("qmd-loading");
         std::fs::create_dir_all(&dir).unwrap();
-        for i in 0..5 { std::fs::write(dir.join(format!("n{i}.md")), format!("# 第 {i} 篇\n\n正文")).unwrap(); }
+        for i in 0..5 { std::fs::write(dir.join(format!("n{i}.md")), format!("# Note {i}\n\nin full")).unwrap(); }
         let outside = dir.with_extension("outside");
         std::fs::create_dir_all(&outside).unwrap();
-        let ext = outside.join("外部.md");
-        std::fs::write(&ext, "# 外部\n").unwrap();
+        let ext = outside.join("outside.md");
+        std::fs::write(&ext, "# outside\n").unwrap();
         let active = Store::active_dir();
         let entry = fdl_core::top_folders::TopFolderEntry { key: "k".into(), path: dir.to_path_buf(), bookmark: None, added: 0 };
         let mut store = crate::shared_store::SharedStore::with_top_folders(fdl_core::top_folders::TopFolders::open(vec![entry], true));
         let mut writer = store.top_writer("k").unwrap();
         store.begin_loading();
         assert!(store.loading());
-        let read = |es: &[crate::store::Entry], t: &str| es.iter().any(|e| e.title == t && e.body.contains("正文"));
+        let read = |es: &[crate::store::Entry], t: &str| es.iter().any(|e| e.title == t && e.body.contains("in full"));
         // Listed by name meanwhile (no file read), the Finder's file listed too.
         store.open_local(&ext).unwrap();
         let meanwhile = store.list();
-        assert!(meanwhile.iter().any(|e| e.title == "n0") && !read(&meanwhile, "n0") && meanwhile.iter().any(|e| e.title == "外部"));
+        assert!(meanwhile.iter().any(|e| e.title == "n0") && !read(&meanwhile, "n0") && meanwhile.iter().any(|e| e.title == "outside"));
         let listed = writer.list_with(None, true);
         assert!(read(&listed, "n0"));
         assert!(store.end_loading(vec![("k".into(), writer)]), "a list is due");
         assert!(!store.loading());
         let after = store.list();
-        assert!(read(&after, "n0") && after.iter().any(|e| e.title == "外部"));
+        assert!(read(&after, "n0") && after.iter().any(|e| e.title == "outside"));
         // Nothing written meanwhile: the writer's rows stand.
         let writer = store.top_writer("k").unwrap();
         store.begin_loading();
@@ -435,7 +435,7 @@ mod tests {
         use crate::settings::Lang;
         for l in Lang::ALL.into_iter().filter(|l| !matches!(l, Lang::Zh | Lang::En)) {
             for k in TEXTS { assert!(crate::l10n::get(l, k).is_some(), "{l:?}: {k}"); }
-            let line = crate::settings::localized(l, "正在载入 {} / {} 篇", || "正在载入 3,214 / 15,000 篇".into(), || "en".into());
+            let line = crate::settings::localized(l, "Loading {} of {} notes", || "Loading 3,214 of 15,000 notes".into(), || "en".into());
             assert!(line.contains("3,214") && line.contains("15,000") && line != "en", "{l:?}: {line}");
         }
     }

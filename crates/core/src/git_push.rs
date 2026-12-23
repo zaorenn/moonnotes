@@ -1,5 +1,5 @@
 //! Pushing a local Git branch to a smart HTTP remote (GitHub, Gitea, any
-//! `https://…/repo.git`), for the mirror (docs/design/history-and-sync.md §6.2).
+//! `https://…/repo.git`), for the mirror.
 //! gix keeps the objects but has no push (gix-protocol does fetch only), so the
 //! wire is ours: the receive-pack advertisement, then one POST of the ref update
 //! and a pack of what the remote lacks. The pack is undeltified (the remote
@@ -34,7 +34,7 @@ pub enum Pushed {
 #[derive(Debug)]
 pub struct Diverged { pub remote: String }
 impl std::fmt::Display for Diverged {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "远端的分支有不是从这里推的提交（{}）", &self.remote[..12.min(self.remote.len())]) }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(f, "The remote branch has commits that were not pushed from here ({})", &self.remote[..12.min(self.remote.len())]) }
 }
 impl std::error::Error for Diverged {}
 
@@ -43,7 +43,7 @@ impl std::error::Error for Diverged {}
 pub enum Refused { Login(u16), NotFound }
 impl std::fmt::Display for Refused {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self { Refused::Login(s) => write!(f, "远端拒绝了登录（{s}）：检查令牌和它的权限（要能写这个仓库）"), Refused::NotFound => write!(f, "找不到远端仓库（404）：地址不对，或令牌看不到它") }
+        match self { Refused::Login(s) => write!(f, "The remote refused the sign-in ({s}): check the token and that it may write to this repository"), Refused::NotFound => write!(f, "The remote repository was not found (404): the address is wrong, or the token can't see it") }
     }
 }
 impl std::error::Error for Refused {}
@@ -56,7 +56,7 @@ pub fn pkt_lines(mut b: &[u8]) -> Result<Vec<Option<Vec<u8>>>> {
     while b.len() >= 4 {
         let n = usize::from_str_radix(std::str::from_utf8(&b[..4])?, 16)?;
         if n < 4 { out.push(None); b = &b[4..]; continue }
-        if n > b.len() { bail!("pkt-line 被截断") }
+        if n > b.len() { bail!("The pkt-line is cut short") }
         out.push(Some(b[4..n].to_vec()));
         b = &b[n..];
     }
@@ -78,7 +78,7 @@ impl Remote<'_> {
             200..=299 => Ok(r.body),
             401 | 403 => Err(Refused::Login(r.status).into()),
             404 => Err(Refused::NotFound.into()),
-            s => bail!("远端回答 {s}：{}", String::from_utf8_lossy(&r.body).chars().take(200).collect::<String>()),
+            s => bail!("The remote answered {s}: {}", String::from_utf8_lossy(&r.body).chars().take(200).collect::<String>()),
         }
     }
 
@@ -117,9 +117,9 @@ impl Remote<'_> {
         body.extend(pack);
         let r = self.send("POST", format!("{}/git-receive-pack", self.url.trim_end_matches('/')), Some("application/x-git-receive-pack-request"), Some(body))?;
         let lines: Vec<String> = pkt_lines(&r)?.into_iter().flatten().map(|l| String::from_utf8_lossy(&l).trim_end().to_string()).collect();
-        if let Some(bad) = lines.iter().find(|l| l.starts_with("unpack ") && *l != "unpack ok") { bail!("远端解包失败：{bad}") }
-        if let Some(ng) = lines.iter().find(|l| l.starts_with("ng ")) { bail!("远端拒绝了更新：{}", ng.trim_start_matches("ng ")) }
-        if !lines.iter().any(|l| l == &format!("ok {remote_ref}")) { bail!("远端没有确认更新：{lines:?}") }
+        if let Some(bad) = lines.iter().find(|l| l.starts_with("unpack ") && *l != "unpack ok") { bail!("The remote could not unpack it: {bad}") }
+        if let Some(ng) = lines.iter().find(|l| l.starts_with("ng ")) { bail!("The remote refused the update: {}", ng.trim_start_matches("ng ")) }
+        if !lines.iter().any(|l| l == &format!("ok {remote_ref}")) { bail!("The remote did not confirm the update: {lines:?}") }
         Ok(Pushed::Moved { old: old.map(|o| o.to_string()), objects: ids.len(), bytes })
     }
 }

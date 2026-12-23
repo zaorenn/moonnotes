@@ -82,7 +82,7 @@ Footprint in MiB at the end of each run (median of 4–5):
 | A note | 146.1 | 72.2 |
 | 100 MB Markdown | 1460 | 1431 |
 
-0.2.3 is lower or level everywhere. The large drops come from frames that are no longer drawn while idle: these windows show no change after their content, and 0.2.1 kept drawing frames, along with their buffers. The 15,000-note comparison against 0.2.0 is in [docs/MEMORY.md](../MEMORY.md) (版本对比).
+0.2.3 is lower or level everywhere. The large drops come from frames that are no longer drawn while idle: these windows show no change after their content, and 0.2.1 kept drawing frames, along with their buffers. The 15,000-note comparison against 0.2.0 is in [docs/MEMORY.md](../MEMORY.md) (Versions compared).
 
 ## Idle CPU after launch
 

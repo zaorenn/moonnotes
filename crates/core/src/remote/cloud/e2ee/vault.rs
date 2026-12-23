@@ -1,6 +1,6 @@
 //! What a device holds to sync one encrypted library: its key at every epoch the device has,
 //! the epoch new objects go in, the device's signing key, and whose commits it accepts
-//! (cloud-e2ee.md §3.3, §5.2).
+//!.
 
 use super::keys::{LibraryKey, Opened};
 use super::{Error, Result, b64, fail, hex};

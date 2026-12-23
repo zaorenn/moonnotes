@@ -1,10 +1,10 @@
 """A submenu stays open while the pointer crosses its menu's rows on the way to it (Radix's pointer grace).
 
-The document's 「…」 opens 页面设置's submenu on its left. Moving from 页面设置 down-left to the
-submenu crosses 视图 (a submenu's row too); 页面设置's submenu must still be open when the pointer
-gets there. Going straight down from 页面设置 to 视图 leaves the grace area at once and opens 视图's
-submenu instead; stopping on 视图 inside the area does once the grace runs out
-(`design::menu::GRACE_MS`). A row whose submenu is open stays lit, so 页面设置's fill tells whether
+The document's 「…」 opens Page Setup's submenu on its left. Moving from Page Setup down-left to the
+submenu crosses View (a submenu's row too); Page Setup's submenu must still be open when the pointer
+gets there. Going straight down from Page Setup to View leaves the grace area at once and opens View's
+submenu instead; stopping on View inside the area does once the grace runs out
+(`design::menu::GRACE_MS`). A row whose submenu is open stays lit, so Page Setup's fill tells whether
 its submenu is open.
 
 The harness takes about 125ms a move, so the way across is two moves after leaving the row (Radix
@@ -25,8 +25,8 @@ source = work / "source"
 (source / "Inbox" / "Start.md").write_text("# Start\n\nstart\n")
 run_dir = work / "run"
 script = work / "script.txt"
-# Window points at 1000 wide: the 「…」 at 976,24; its menu hangs right-aligned under it, 页面设置
-# at y 48–80 and 视图 at 80–112 (rows x 732–980, the menu from 728); the submenu opens 4 to its
+# Window points at 1000 wide: the 「…」 at 976,24; its menu hangs right-aligned under it, Page Setup
+# at y 48–80 and View at 80–112 (rows x 732–980, the menu from 728); the submenu opens 4 to its
 # left, its right edge at 724.
 script.write_text("""resize 1000 760
 wait 2000
@@ -70,8 +70,8 @@ def lit(name, y):
     return max(r, g, b) < 252
 
 
-assert lit("open", 64), f"hovering 页面设置 opens its submenu: {run_dir}/open.png"
-assert lit("across", 64), f"the submenu closed on the way across 视图: {run_dir}/across.png"
-assert not lit("down", 64) and lit("down", 96), f"straight down to 视图 should close it: {run_dir}/down.png"
-assert not lit("stopped", 64) and lit("stopped", 96), f"stopping on 视图 should close it after the grace: {run_dir}/stopped.png"
+assert lit("open", 64), f"hovering Page Setup opens its submenu: {run_dir}/open.png"
+assert lit("across", 64), f"the submenu closed on the way across View: {run_dir}/across.png"
+assert not lit("down", 64) and lit("down", 96), f"straight down to View should close it: {run_dir}/down.png"
+assert not lit("stopped", 64) and lit("stopped", 96), f"stopping on View should close it after the grace: {run_dir}/stopped.png"
 print(f"submenu grace: kept on the way across, closed going down and after a stop ({run_dir})")

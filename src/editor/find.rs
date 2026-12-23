@@ -1,4 +1,4 @@
-//! 查找和替换 (⌘F / ⌘⇧H): the floating box at the top right of the page,
+//! Find and replace (⌘F / ⌘⇧H): the floating box at the top right of the page,
 //! match search over every visible text line and the replace commands.
 
 use super::core::{Core, EditKind, Pos, Selection, TITLE};
@@ -14,7 +14,7 @@ use std::ops::Range;
 use crate::design::Pointer;
 
 pub struct Find {
-    /// 替换 tab selected.
+    /// Replace tab selected.
     pub replace: bool,
     /// `.*` on: the query is a regular expression (remembered in the preferences).
     pub regex: bool,
@@ -31,12 +31,12 @@ pub struct Find {
 pub use fdl_core::find::{MAX_HITS, compile, expand_all, find_in, find_re, replace_in};
 
 /// The first hit of `q` below the title, on a line the page shows: where a
-/// 搜索 result found in the body opens (#64).
+/// Search result found in the body opens (#64).
 pub fn first_body_hit(core: &Core, q: &str) -> Option<(BlockId, Range<usize>)> {
     core.units().iter().filter(|u| u.text && u.id != TITLE).find_map(|u| Some((u.id, find_in(core.text_of(u.id)?, q).into_iter().next()?)))
 }
 
-/// A 搜索 hit further down a page (#467): the `nth` hit of `q` on the lines
+/// A Search hit further down a page (#467): the `nth` hit of `q` on the lines
 /// below the title reading `line` (a line of the page's text, whole); the
 /// first body hit when there is no such (the line is folded away, or holds
 /// an inline object the search text spells out).
@@ -63,7 +63,7 @@ const BTN_W: f32 = 80.;
 
 impl Editor {
     pub fn open_find(&mut self, replace: bool, window: &mut Window, cx: &mut Context<Self>) {
-        // a 数据库 in front searches its cells (it has no 替换)
+        // a Database in front searches its cells (it has no Replace)
         if self.find_in_table(window, cx) { return }
         // Seed the query with a single-line selection, like the browser find bar.
         let (a, b) = self.core.ordered();
@@ -106,8 +106,8 @@ impl Editor {
 
     /// Select the first body hit of `q` and bring it into view (centred like
     /// a find hit), instead of the remembered reading position; false when
-    /// the page shows none. 搜索 opens a body hit this way (#64). A hit in a
-    /// 画板's text before any in the text opens the board at it (`show_board_hit`).
+    /// the page shows none. Search opens a body hit this way (#64). A hit in a
+    /// Board's text before any in the text opens the board at it (`show_board_hit`).
     /// With `on`, the hit [`body_hit_on`] that line finds (#467).
     pub fn reveal_body_hit(&mut self, q: &str, on: Option<(&str, usize)>, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.table_file || self.drawing_file.is_some() { return false; }
@@ -307,7 +307,7 @@ impl Editor {
         let n = f.matches.len();
         let more = if f.capped { "+" } else { "" };
         let counter = match f.current {
-            _ if f.invalid => crate::settings::text("正则有误").to_string(),
+            _ if f.invalid => crate::settings::text("Invalid regex").to_string(),
             Some(i) if n > 0 => format!("{} / {n}{more}", i + 1),
             _ => "0 / 0".to_string(),
         };
@@ -361,7 +361,7 @@ impl Editor {
             .w(px(24.))
             .font_weight(FontWeight::SEMIBOLD)
             .label(".*")
-            .tip_label(crate::settings::text("正则表达式").into(), TipSide::Above)
+            .tip_label(crate::settings::text("Regular expression").into(), TipSide::Above)
             .on_click(cx.listener(|e, _, window, cx| e.toggle_regex(window, cx)))
             .into_any_element();
         let label = |s: &'static str| div().text_size(px(13.)).line_height(px(20.)).text_color(Theme::text()).child(s);
@@ -370,13 +370,13 @@ impl Editor {
         let button = |id: &'static str, text: &'static str, primary: bool| {
             Button::new(id, if primary { ButtonVariant::Primary } else { ButtonVariant::Outline }).sized(ButtonSize::Sm).min_w(px(BTN_W)).disabled(!enabled).label(text)
         };
-        let prev = button("find-prev", crate::settings::text("上一处"), false)
+        let prev = button("find-prev", crate::settings::text("Previous match"), false)
             .tip_label("Shift + Enter".into(), TipSide::Above)
             .on_click(cx.listener(|e, _, window, cx| e.step_find(false, window, cx)));
-        let next = button("find-next", crate::settings::text("下一处"), false)
+        let next = button("find-next", crate::settings::text("Next match"), false)
             .tip_label("Enter".into(), TipSide::Above)
             .on_click(cx.listener(|e, _, window, cx| e.step_find(true, window, cx)));
-        // A phone or tablet (Android's 「显示不全」): under 436pt the box spans the page, its buttons share
+        // A phone or tablet (Android's “View incomplete”): under 436pt the box spans the page, its buttons share
         // each row; wider (landscape, a tablet) each field and its buttons share one row, so with the
         // keyboard up the whole box stays in the strip above it. The desktop's box is as it was.
         let vw = f32::from(window.viewport_size().width);
@@ -384,13 +384,13 @@ impl Editor {
         let inline = crate::design::touch() && !narrow;
         let pad = if crate::design::touch() { 12. } else { 20. };
         let grow = |b: Button| if narrow { b.flex_1() } else { b };
-        let replace_all = || grow(button("find-replace-all", crate::settings::text("全部替换"), true)).on_click(cx.listener(|e, _, window, cx| e.replace_all(window, cx)));
-        let replace_one = || grow(button("find-replace", crate::settings::text("替换"), false)).on_click(cx.listener(|e, _, window, cx| e.replace_one(window, cx)));
+        let replace_all = || grow(button("find-replace-all", crate::settings::text("Replace all"), true)).on_click(cx.listener(|e, _, window, cx| e.replace_all(window, cx)));
+        let replace_one = || grow(button("find-replace", crate::settings::text("Replace"), false)).on_click(cx.listener(|e, _, window, cx| e.replace_one(window, cx)));
         let body = if inline {
             let row = |d: Div| d.flex().items_center().gap(px(8.));
             div().px(px(pad)).py(px(pad)).flex().flex_col().gap(px(8.))
                 .child(row(div()).child(div().flex_1().min_w_0().child(input("find-field", &self.find_field, Some(counter), Some(regex_toggle)))).child(prev).child(next))
-                .when(replace, |d| d.child(row(div()).child(label(crate::settings::text("替换为")).flex_none())
+                .when(replace, |d| d.child(row(div()).child(label(crate::settings::text("Replace with")).flex_none())
                     .child(div().flex_1().min_w_0().child(input("replace-field", &self.replace_field, None, None))).child(replace_one()).child(replace_all())))
         } else {
         div()
@@ -403,7 +403,7 @@ impl Editor {
                     .mt(px(if narrow { 12. } else { 16. }))
                     .flex()
                     .flex_col()
-                    .when(replace, |d| d.child(label(crate::settings::text("查找"))))
+                    .when(replace, |d| d.child(label(crate::settings::text("Find"))))
                     .child(div().when(replace, |d| d.mt(px(6.))).child(input("find-field", &self.find_field, Some(counter), Some(regex_toggle)))),
             )
             .when(replace, |d| {
@@ -412,11 +412,11 @@ impl Editor {
                         .mt(px(if narrow { 10. } else { 14. }))
                         .flex()
                         .flex_col()
-                        .child(label(crate::settings::text("替换为")))
+                        .child(label(crate::settings::text("Replace with")))
                         .child(div().mt(px(6.)).child(input("replace-field", &self.replace_field, None, None))),
                 )
             })
-            // narrow: 替换 and 全部替换 on a row of their own, then 上一处 and 下一处, each half the row
+            // narrow: Replace and Replace all on a row of their own, then Previous match and Next match, each half the row
             .when(narrow && replace, |d| d.child(div().mt(px(12.)).flex().gap(px(8.)).child(replace_one()).child(replace_all())))
             .child(
                 div()
@@ -446,8 +446,8 @@ impl Editor {
                     .gap(px(24.))
                     .border_b_1()
                     .border_color(Theme::line_divider())
-                    .child(tab("find-tab", crate::settings::text("查找"), !replace, false))
-                    .child(tab("replace-tab", crate::settings::text("替换"), replace, true))
+                    .child(tab("find-tab", crate::settings::text("Find"), !replace, false))
+                    .child(tab("replace-tab", crate::settings::text("Replace"), replace, true))
                     .child(
                         Button::ghost("find-close")
                             .sized(ButtonSize::Xs)
@@ -547,7 +547,7 @@ mod tests {
         assert!(first_body_hit(&core, "").is_none());
     }
 
-    /// A further 搜索 hit opens on its own line, counted among lines reading the same (#467).
+    /// A further Search hit opens on its own line, counted among lines reading the same (#467).
     #[test]
     fn body_hit_on_finds_the_line() {
         let doc = crate::docxml::parse("<title>T</title>\n<p>one apple</p>\n<p>an apple, apple pie</p>\n<p>apple</p>\n<p>an apple, apple pie</p>\n<pre lang=\"plaintext\"><code>x\napple\ny</code></pre>\n").unwrap();

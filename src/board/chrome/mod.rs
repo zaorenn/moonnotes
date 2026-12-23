@@ -1,24 +1,24 @@
-//! 画板的界面外壳, after Excalidraw's `LayerUI.tsx` @ 3a317b5: the main menu
+//! Board 's Interface shell, after Excalidraw's `LayerUI.tsx` @ 3a317b5: the main menu
 //! (top left, `MainMenu`), the tool bar (top center, `Toolbar.tsx`; its
-//! `HintViewer` line, off unless 显示提示, is drawn by the board view:
+//! `HintViewer` line, off unless Toolbar hints, is drawn by the board view:
 //! `hints`), the styles panel (left,
 //! `SelectedShapeActions`), the footer (zoom, undo / redo, help), the stats
 //! panel (top right, `Stats`), the context menu and the help dialog; zen mode
 //! (⌥Z) leaves the tool bar, the zoom level and its way out, view mode (⌥R)
 //! the zoom and its way out (top right; upstream's desktop has none). Upstream decides what each piece contains, when
 //! it shows and in what order; the looks are the app's design system
-//! (`crate::design`, docs/design/DESIGN_SYSTEM.md): every floating piece is a
+//! (`crate::design`): every floating piece is a
 //! `Toolbar` or a `Popover` (the popover's face and edge), tools and options
 //! `Toggle`s, actions ghost or outline `Button`s, the icons Nucleo's
 //! (`assets/icons/`), but for the style options' pictures of what they draw
 //! (fill, stroke, sloppiness, arrowheads …), which stay upstream's
 //! (`assets/icons/excalidraw/`). The canvas itself keeps upstream's look
 //! (`style.rs`). Differs: no collaboration, AI, socials,
-//! minimap, compact or mobile layouts (the library's sidebar is `board::library`, beside find on canvas); the main menu adds 退出,
+//! minimap, compact or mobile layouts (the library's sidebar is `board::library`, beside find on canvas); the main menu adds Exit,
 //! and the top left keeps room for the window's traffic lights. Everything here
 //! only reads `BoardView` and dispatches `BoardAction`s / `set_tool`.
 //!
-//! The keyboard (docs/design/FOCUS.md): Tab walks the chrome's controls (the
+//! The keyboard: Tab walks the chrome's controls (the
 //! tools are one stop, the arrows move among them and pick, as upstream's
 //! radio buttons), the menus are `Popover::keyboard` menus, the help and the
 //! clear-canvas confirmation trap the focus (`Dialog::keys`), and Esc on a
@@ -57,7 +57,7 @@ use std::collections::HashMap;
 /// at a time).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Pop { Stroke, Background, StartArrowhead, EndArrowhead, Font, ExtraTools, MainMenu, CanvasBackground, ClearCanvas, Preferences,
-    /// The library's … menu and its 移除 / 重置库 confirmation (`board::library`).
+    /// The library's … menu and its Take it away / Reset library confirmation (`board::library`).
     LibraryMenu, LibraryRemove }
 
 thread_local! {
@@ -208,8 +208,8 @@ pub(crate) fn shortcut(s: &str) -> String {
     s.split('+').map(|k| match k {
         "CtrlOrCmd" => if mac { "Cmd" } else { "Ctrl" },
         "Alt" => if mac { "Option" } else { "Alt" },
-        "Enter" => tr("回车键", "Enter"),
-        "Space" => tr("空格", "Space"),
+        "Enter" => tr("Enter"),
+        "Space" => tr("Space"),
         k => k,
     }).collect::<Vec<_>>().join("+")
 }

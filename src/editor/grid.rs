@@ -1,5 +1,5 @@
-//! 分栏 (grid / column blocks): column gaps with the resize handle
-//! and the 新增分栏 circle, the drag that redistributes two neighbours, and
+//! Columns (grid / column blocks): column gaps with the resize handle
+//! and the Add column circle, the drag that redistributes two neighbours, and
 //! the width animation after a column is added.
 
 use super::core::{MAX_COLUMNS, MIN_COLUMN_RATIO};
@@ -23,7 +23,7 @@ const HORIZONTAL_MIN: f32 = 578.;
 const TOUCH_PICTURE_GAP: f32 = 8.;
 const ANIMATION: Duration = Duration::from_millis(250);
 
-/// #737: a picture at a share of the page lines up with 分栏 columns, as a CSS grid's spans do:
+/// #737: a picture at a share of the page lines up with Columns columns, as a CSS grid's spans do:
 /// 50% ends where the first of two columns' text ends, 25% / 75% where one or three of four do.
 /// The columns lose the gaps between them and their own 2px sides (the grid overhangs by 2).
 pub(super) fn column_span(share: f32, page: f32) -> f32 {
@@ -268,7 +268,7 @@ impl R<'_> {
     }
 
     /// The gap after column `i`: a 12px strip with the resize handle and,
-    /// above it, the 新增分栏 circle. The gap after the last column only adds.
+    /// above it, the Add column circle. The gap after the last column only adds.
     fn gap(&self, b: &Block, i: usize, n: usize, width: f32, cx: &mut Context<Editor>) -> Stateful<Div> {
         let ed = self.ed;
         let gid = b.id;
@@ -352,7 +352,7 @@ impl R<'_> {
                         e.add_column(gid, i + 1, window, cx);
                     }),
                 )
-                .tip_above(crate::settings::text("新增分栏"), None)
+                .tip_above(crate::settings::text("Add column"), None)
                 .when(!circle_hover, |d| d.child(div().size(px(3.)).rounded_full().bg(theme::c(craft::N400))))
                 .when(circle_hover, |d| {
                     // The pin grows from its centre (scale 0 → 1, 0.15s).

@@ -1,4 +1,4 @@
-//! Three-way merge of a whole file's bytes (docs/design/sync.md §3.2): the
+//! Three-way merge of a whole file's bytes: the
 //! layer between the sync engine, which only knows files, and `merge3`, which
 //! only knows documents. Equal bytes are decided without parsing; XML and
 //! Markdown files are parsed, merged by block and written back; anything else,
@@ -64,13 +64,13 @@ pub fn write_doc(doc: &Document, original: &str, kind: Kind) -> String { write(d
 fn write(doc: &Document, ours: &str, kind: Kind) -> String {
     if kind == Kind::Xml { return docxml::serialize(doc) }
     let ours = ours.trim_start_matches('\u{feff}');
-    // the merged 属性 (`merge::merge3` merges them property by property), framed as ours were
+    // the merged Attribute (`merge::merge3` merges them property by property), framed as ours were
     let front = markdown::front_matter(ours).0;
     let front = doc.props.as_deref().map_or_else(|| front.to_string(), |yaml| markdown::framed_front(yaml, front));
     markdown::write_file_with(doc, &front, &Options { original: Some(ours), ..Default::default() }).text
 }
 
-/// The name for the conflict copy of `stem.ext`: `周报（冲突 · iPad · 11-22 14.30）.xml`,
+/// The name for the conflict copy of `stem.ext`: `Weekly report (conflict · iPad · 11-22 14.30）.xml`,
 /// or `Weekly (conflict · iPad · 11-22 14.30).xml`. `at` is unix seconds, shown
 /// in local time. The spec's `14:30` is written `14.30`: `:` is not allowed in
 /// Windows file names and is `/` to Finder. The device name loses every
@@ -80,7 +80,7 @@ pub fn conflict_copy_name(stem: &str, ext: &str, device: &str, at: u64, english:
     let device: String = device.trim().chars().map(|c| if c.is_control() || "/\\:*?\"<>|".contains(c) { '-' } else { c }).collect();
     let (_, m, d, h, mi) = time::civil(at);
     let tag = format!("{device} · {m:02}-{d:02} {h:02}.{mi:02}");
-    let name = if english { format!("{stem} (conflict · {tag})") } else { format!("{stem}（冲突 · {tag}）") };
+    let name = if english { format!("{stem} (conflict · {tag})") } else { format!("{stem} (conflict · {tag})") };
     let ext = ext.trim_start_matches('.');
     if ext.is_empty() { name } else { format!("{name}.{ext}") }
 }
@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn conflict_copy_names() {
         let at = time::local_to_unix(2026, 11, 22, 14, 30) as u64;
-        assert_eq!(conflict_copy_name("周报", "xml", "iPad", at, false), "周报（冲突 · iPad · 11-22 14.30）.xml");
+        assert_eq!(conflict_copy_name("周报", "xml", "iPad", at, false), "周报 (conflict · iPad · 11-22 14.30).xml");
         assert_eq!(conflict_copy_name("Weekly", ".md", "iPad", at, true), "Weekly (conflict · iPad · 11-22 14.30).md");
         assert_eq!(conflict_copy_name("a", "xml", "Sida's/Mac: 1\n", at, true), "a (conflict · Sida's-Mac- 1 · 11-22 14.30).xml");
         assert_eq!(conflict_copy_name("a", "", "X", at, true), "a (conflict · X · 11-22 14.30)");

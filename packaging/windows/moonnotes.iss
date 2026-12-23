@@ -90,7 +90,7 @@ Name: "{userdesktop}\MoonNotes"; Filename: "{app}\moonnotes.exe"; WorkingDir: "{
 
 ; "Open with" for Markdown files and folders (not the default app): they are edited in place.
 [Registry]
-; 设置 › 通用's 登录时启动 MoonNotes (src/autostart.rs) writes this; uninstalling takes it away (none: never written here).
+; Settings › General's Open at login (src/autostart.rs) writes this; uninstalling takes it away (none: never written here).
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "MoonNotes"; Flags: uninsdeletevalue dontcreatekey; Check: not IsStage
 Root: HKA; Subkey: "Software\Classes\QuietMd.Markdown"; ValueType: string; ValueName: ""; ValueData: "Markdown"; Flags: uninsdeletekey; Check: not IsStage
 Root: HKA; Subkey: "Software\Classes\QuietMd.Markdown\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\moonnotes.exe,0"; Check: not IsStage
@@ -99,7 +99,7 @@ Root: HKA; Subkey: "Software\Classes\.md\OpenWithProgids"; ValueType: string; Va
 Root: HKA; Subkey: "Software\Classes\.markdown\OpenWithProgids"; ValueType: string; ValueName: "QuietMd.Markdown"; ValueData: ""; Flags: uninsdeletevalue; Check: not IsStage
 Root: HKA; Subkey: "Software\Classes\Applications\moonnotes.exe\SupportedTypes"; ValueType: string; ValueName: ".md"; ValueData: ""; Flags: uninsdeletekey; Check: not IsStage
 Root: HKA; Subkey: "Software\Classes\Applications\moonnotes.exe\SupportedTypes"; ValueType: string; ValueName: ".markdown"; ValueData: ""; Check: not IsStage
-; Folders: "Open with MoonNotes" in the Explorer's context menu, listed under 本机文件.
+; Folders: "Open with MoonNotes" in the Explorer's context menu, listed under local File.
 Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd"; ValueType: string; ValueName: ""; ValueData: "Open with MoonNotes"; Flags: uninsdeletekey; Tasks: contextmenu; Check: not IsStage
 Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\moonnotes.exe,0"; Tasks: contextmenu; Check: not IsStage
 Root: HKA; Subkey: "Software\Classes\Directory\shell\QuietMd\command"; ValueType: string; ValueName: ""; ValueData: """{app}\moonnotes.exe"" ""%1"""; Tasks: contextmenu; Check: not IsStage

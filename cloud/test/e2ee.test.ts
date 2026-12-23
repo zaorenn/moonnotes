@@ -1,4 +1,4 @@
-// End-to-end encrypted libraries (docs/design/cloud-e2ee.md §7, §12): an encrypted library as the
+// End-to-end encrypted libraries: an encrypted library as the
 // Rust client writes it (shared/e2ee-library.json, made by fdl_core's
 // `encrypted_vectors_open_and_hold_no_plaintext`) goes up through the API, moves the head, comes
 // back through `/changes`, survives garbage collection; then everything the service keeps (R2,

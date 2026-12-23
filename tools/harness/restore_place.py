@@ -1,4 +1,4 @@
-"""MoonNotes opened again is where it was left (原位恢复, src/restore.rs), after 退出 and after it was
+"""MoonNotes opened again is where it was left (in place Restore, src/restore.rs), after Exit and after it was
 killed (`die`: no quit hooks run, as a crash or a force quit).
 
 Run 1: a page scrolled down with the caret put in it and two folders opened in the sidebar, then

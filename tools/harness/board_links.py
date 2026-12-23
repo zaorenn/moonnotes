@@ -1,14 +1,14 @@
-"""The 画板's element links, board-parity block P6 (docs/design/board-parity.md), in a disposable
+"""The Board's element links, board-parity block P6, in a disposable
 library, read back from `board-state` log lines and screenshots:
 
 - ⌘K on a selected shape opens the link popup's field; a link typed and ↩ is set, and the popup
   shows it (only shown: no external link is clicked). The icon shows at the shape's top right
   once it isn't selected, and hovering it gives the pointer and the tooltip.
-- The right-click menu has 添加链接 and 复制此对象的链接; the latter puts a `moonnotes://` link
+- The right-click menu has Add link and Copy link to object; the latter puts a `moonnotes://` link
   to the shape on the clipboard (the simulated one).
-- 删除 in the popup removes the link; the panel's 链接 button opens the field too.
-- 链接到对象 in the popup: the dialog, a click on another shape puts that shape's link in its
-  field, 确定 sets it. The icon of a link to an element shows its tooltip (前往目标元素) and,
+- Delete in the popup removes the link; the panel's Link button opens the field too.
+- Link to object in the popup: the dialog, a click on another shape puts that shape's link in its
+  field, OK sets it. The icon of a link to an element shows its tooltip (Go Goals Elements) and,
   clicked, goes there: the target is selected.
 - The copied link handed to the app as `moonnotes open` does (`url`), scrolled away first: the board
   file opens again on the target, selected.
@@ -188,16 +188,16 @@ def main():
     check("⌘K opens the field on the selected shape", s["editing"]["link_popup"] == f"{a}:Editor")
     check("↩ sets the link and the popup shows it", links("ext").get(a) == "https://example.com/docs" and s["ext"]["link_popup"] == f"{a}:Info")
     check("hovering the icon: the pointer, the link hovered (not opened)", s["hover-ext"]["link_hover"] == a and s["hover-ext"]["cursor"] == "PointingHand" and s["hover-ext"]["link_opened"] == "-")
-    check("删除 removes it", a not in links("removed") and s["removed"]["link_popup"] == "-")
+    check("Delete removes it", a not in links("removed") and s["removed"]["link_popup"] == "-")
     b = ids("panel-edit")[0]
-    check("the panel's 链接 opens the field", s["panel-edit"]["link_popup"] == f"{b}:Editor")
+    check("the panel's Link opens the field", s["panel-edit"]["link_popup"] == f"{b}:Editor")
     check("Esc in the field saves it", links("panel-saved").get(b) == "notes")
     copied = CLIP.read_text().strip() if CLIP.exists() else ""
-    check(f"复制此对象的链接 copies a link to it ({copied})", copied.startswith("moonnotes://open?doc=") and copied.endswith(f"&element={b}") and "block=" not in copied)
-    check("the popup's 编辑 opens the field again", s["edit-again"]["link_popup"] == f"{a}:Editor")
-    check("链接到对象 opens the dialog, the selection cleared", s["dialog-open"]["link_dialog"] == a and s["dialog-open"]["link_sel"] == "[]")
+    check(f"Copy link to object copies a link to it ({copied})", copied.startswith("moonnotes://open?doc=") and copied.endswith(f"&element={b}") and "block=" not in copied)
+    check("the popup's Edit opens the field again", s["edit-again"]["link_popup"] == f"{a}:Editor")
+    check("Link to object opens the dialog, the selection cleared", s["dialog-open"]["link_dialog"] == a and s["dialog-open"]["link_sel"] == "[]")
     check("a click on B puts B's link in the field", s["dialog-picked"]["link_field"] == copied)
-    check("确定 sets it on A", links("linked").get(a) == copied and s["linked"]["link_dialog"] == "-")
+    check("OK sets it on A", links("linked").get(a) == copied and s["linked"]["link_dialog"] == "-")
     check("the icon's hover", s["hover-el"]["link_hover"] == a)
     check("clicking the icon goes to B, selected", ids("jumped") == [b] and s["jumped"]["link_opened"] == copied)
     check("the link handed over after leaving the board opens it on B", ids("via-url") == [b])

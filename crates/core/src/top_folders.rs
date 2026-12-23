@@ -1,7 +1,7 @@
 //! `TopFolders`: the top-level folders the sidebar lists, all alike. Each is a library
-//! of its own (`Store`, its `.moonnotes/` holding its index, settings, 回收站 and
+//! of its own (`Store`, its `.moonnotes/` holding its index, settings, Trash and
 //! history); which folders are open is this computer's, in `folders.json`.
-//! See docs/design/workspaces.md.
+//!
 
 use crate::store::{Entry, Store};
 use crate::vfs::PathExt as _;
@@ -63,7 +63,7 @@ pub enum AddError {
 
 impl std::fmt::Display for AddError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self { AddError::Open(_) => write!(f, "这个文件夹已经打开"), AddError::TooBroad => write!(f, "请分别添加文稿、桌面等文件夹"), AddError::System => write!(f, "请添加存放笔记的文件夹"), AddError::Other(e) => write!(f, "{e}") }
+        match self { AddError::Open(_) => write!(f, "This folder is open already"), AddError::TooBroad => write!(f, "Add Documents, Desktop and other folders one at a time"), AddError::System => write!(f, "Add the folder your notes are in"), AddError::Other(e) => write!(f, "{e}") }
     }
 }
 
@@ -91,8 +91,7 @@ pub struct TopFolders {
     fixed: bool,
     /// Each library's paths by id and its `Store::writes` when last looked at (`follow_moves`).
     seen: HashMap<String, (u64, HashMap<String, String>)>,
-    /// What keeps the Markdown files opened on their own while no top-level folder is open (#520,
-    /// workspaces.md 2.8): a library of the app's own in its data folder (`loose_dir`), never one
+    /// What keeps the Markdown files opened on their own while no top-level folder is open (#520): a library of the app's own in its data folder (`loose_dir`), never one
     /// in a folder of the user's, listed in no sidebar and never where new pages go. It is not
     /// among `folders`: only `owner`, `store_of`, `store`, `list` and `local_owner` see it.
     loose: Option<TopFolder>,
@@ -309,7 +308,7 @@ impl TopFolders {
 
     /// What a library moved on disk since this was last asked (a rename or move through the
     /// app, or one it found by inode), carried into the top-level folders nested with it
-    /// (workspaces.md 2.6): what they keep about the same files (pins, order …) goes to the new
+    ///: what they keep about the same files (pins, order …) goes to the new
     /// paths (`Store::follow_paths`), and a top-level folder whose own folder moved (renamed
     /// through the one holding it) follows to its new path. Nothing when none nest. The keys of
     /// the top-level folders that moved.
@@ -359,7 +358,7 @@ impl TopFolders {
         out
     }
 
-    /// `take_within`'s top-level folders back on the sidebar (their folders are back: 撤销), under their keys.
+    /// `take_within`'s top-level folders back on the sidebar (their folders are back: Undo), under their keys.
     pub fn put_back(&mut self, entries: Vec<TopFolderEntry>) {
         for e in entries { self.adopt(e); }
         let _ = self.save();
@@ -386,7 +385,7 @@ impl TopFolders {
         match Store::open_top_folder_as(&r.path, &r.key) { Ok(s) => { r.store = Some(s); r.error = None; } Err(e) => r.error = Some(e.to_string()) }
     }
 
-    /// 重命名 (2.11): top-level folder `key`'s folder takes `name` on disk, in the same
+    /// Rename (2.11): top-level folder `key`'s folder takes `name` on disk, in the same
     /// folder as before. The key stays, so the ids the windows hold and what
     /// this computer keeps about the top-level folder stay valid. The new path.
     pub fn rename(&mut self, key: &str, name: &str) -> std::result::Result<PathBuf, RenameError> {
@@ -468,7 +467,7 @@ impl TopFolders {
     /// The first top-level folder that opened: where things go when nothing says otherwise.
     pub fn first(&self) -> Option<&TopFolder> { self.folders.iter().find(|r| r.store.is_some()) }
 
-    /// Where a 快速笔记 goes (2.8): top-level folder `chosen` (Settings › 文档库) while it
+    /// Where a Quick notes goes (2.8): top-level folder `chosen` (Settings › document library) while it
     /// is open, else the first that is; `None` with no top-level folder open.
     pub fn quick_note_folder(&self, chosen: &str) -> Option<&TopFolder> {
         self.folders.iter().find(|r| r.key == chosen && r.store.is_some()).or_else(|| self.first())
@@ -503,7 +502,7 @@ impl TopFolders {
             let store = Store::open_at_as(dir.clone(), LOOSE_KEY)?;
             self.loose = Some(TopFolder { key: LOOSE_KEY.into(), path: dir, store: Some(store), error: None });
         }
-        self.loose.as_mut().and_then(|r| r.store.as_mut()).ok_or_else(|| anyhow::anyhow!("还没有打开任何文件夹"))
+        self.loose.as_mut().and_then(|r| r.store.as_mut()).ok_or_else(|| anyhow::anyhow!("No folder is open yet"))
     }
 
     /// The library already keeping file `path` opened on its own, if one does: it opens there again.
@@ -965,7 +964,7 @@ mod tests {
 
     /// A inside B, B inside A: both open, each a library of its own; the outer one
     /// lists the inner one's pages and never its `.moonnotes/`, and what each keeps
-    /// about a page (pins, 最近打开) is its own.
+    /// about a page (pins, Recent Open) is its own.
     #[test]
     fn nested_folders_open_side_by_side() {
         let outer = dir("outer");
@@ -1040,19 +1039,19 @@ mod tests {
         let note = id_at(&mut tops, &ko, "inner/note.md").unwrap();
         let (a, b) = tops.pair(&ko, &ki).unwrap();
         let e = a.move_across(b, &note, None, crate::store::Place::Before(None)).unwrap_err();
-        assert_eq!(e.to_string(), "已在这个文件夹里");
+        assert_eq!(e.to_string(), "Already in this folder");
         assert_eq!(crate::vfs::read_to_string(under(&o, "inner/note.md")).unwrap(), "# note\n");
         assert!(!under(&o, "inner/note 2.md").fs_exists());
         let folder = id_at(&mut tops, &ko, "inner").unwrap();
         let (a, b) = tops.pair(&ko, &ki).unwrap();
-        assert_eq!(a.move_across(b, &folder, None, crate::store::Place::Before(None)).unwrap_err().to_string(), "不能移动到自身或后代文件夹中");
+        assert_eq!(a.move_across(b, &folder, None, crate::store::Place::Before(None)).unwrap_err().to_string(), "A folder can't move into itself or a folder inside it");
         assert!(under(&o, "inner/.moonnotes/format.json").fs_is_file() && !under(&o, "inner/inner").fs_exists());
         assert_eq!((rels(&mut tops, &ko), rels(&mut tops, &ki)), (before_o, before_i.clone()), "both as they were");
         // The other way: I's page to its own folder in O's view of it.
         let ni = id_at(&mut tops, &ki, "note.md").unwrap();
         let fo = id_at(&mut tops, &ko, "inner").unwrap();
         let (b, a) = tops.pair(&ki, &ko).unwrap();
-        assert_eq!(b.move_across(a, &ni, Some(&fo), crate::store::Place::Before(None)).unwrap_err().to_string(), "已在这个文件夹里");
+        assert_eq!(b.move_across(a, &ni, Some(&fo), crate::store::Place::Before(None)).unwrap_err().to_string(), "Already in this folder");
         assert_eq!(rels(&mut tops, &ki), before_i);
         // O's own page into I: on disk now in I's folder; each lists it once.
         let top = id_at(&mut tops, &ko, "top.md").unwrap();
@@ -1112,7 +1111,7 @@ mod tests {
         let d = tops.store(&ki).unwrap().load(&via_i).unwrap();
         tops.store(&ki).unwrap().save(&via_i, &d).unwrap();
         assert_eq!(crate::vfs::read_to_string(under(&o, "inner/by o.xml")).unwrap(), text);
-        // The sweep: what a page deleted through the other one still names (in that one's 回收站) stays.
+        // The sweep: what a page deleted through the other one still names (in that one's Trash) stays.
         tops.store(&ko).unwrap().delete(&via_o, None).unwrap();
         tops.store(&ki).unwrap().delete(&via_i, None).unwrap();
         tops.list();
@@ -1354,7 +1353,7 @@ mod tests {
         assert!(tops.list().is_empty());
     }
     /// What the guides and a copied folder are: folder `name` holding page `one` (pinned, in folder
-    /// `夹`) and `README.md` (no device has written about it: its id is its path's hash), and a
+    /// `folder`) and `README.md` (no device has written about it: its id is its path's hash), and a
     /// second folder with the same files, the same `.moonnotes/meta/` and so the same ids, under
     /// library id `lib`; the first's library id is `first`.
     fn same_ids(name: &str, first: &str, lib: &str) -> (crate::vfs::TestDir, crate::vfs::TestDir) {
@@ -1392,7 +1391,7 @@ mod tests {
     /// Each top-level folder's ids by path: what to compare across launches and devices.
     fn ids_by_path(list: &[Entry], key: &str) -> std::collections::BTreeMap<String, String> { list.iter().filter(|e| e.top == key).map(|e| (e.meta.rel.clone(), e.id.clone())).collect() }
 
-    /// Two top-level folders handing out the same ids (the 开始指南 in two languages, a folder
+    /// Two top-level folders handing out the same ids (the Getting started in two languages, a folder
     /// copied with its `.moonnotes/`, two `README.md` no device wrote about): each id is in one of
     /// them, an id finds the folder it is in, and a write through one never reaches the other.
     #[test]

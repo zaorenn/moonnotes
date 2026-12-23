@@ -4,7 +4,7 @@ A wheel without precise deltas sends lines a notch at a time, and GPUI scrolled 
 user found scrolling with a mouse jerky. Now each notch eases out over 140 ms, as Safari and Chrome
 scroll one, and notches turned during a glide add to where it is heading.
 
-On a document (lib_clean's) and on 设置 › 更新日志 at 1280×800, `trace` sends notches of 3 lines and
+On a document (lib_clean's) and on Settings › Changelog at 1280×800, `trace` sends notches of 3 lines and
 logs the scroll after every 8 ms frame, first with the glide off (`wheelglide off`, GPUI's old
 behaviour), then on. Off, a notch's whole distance is there at the first frame; on, the first frame
 has less than half of it, the scroll never moves back, and it comes to the same place within 250 ms;

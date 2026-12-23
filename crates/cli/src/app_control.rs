@@ -1,6 +1,6 @@
 //! What the CLI asks of the app rather than of the library: which folders the
 //! sidebar lists (`moonnotes folders`, the same `folders.json` and the same
-//! `TopFolders` code as 添加文件夹 / 从侧栏移除; a running app follows the file), and
+//! `TopFolders` code as Add a folder / Remove from sidebar; a running app follows the file), and
 //! showing a document or folder there (`moonnotes open`, a `moonnotes://` link the
 //! system hands to the app, launching it if need be).
 
@@ -62,11 +62,11 @@ pub fn folders(a: &Args, out: &mut String) -> R<()> {
                 Ok(_) => {}
                 Err(AddError::Open(k)) => return Err(fail("already_open", format!("{} is already open", name(&tops, &k))).hint("`moonnotes folders` lists what is open")),
                 Err(AddError::TooBroad) => return Err(fail("too_broad", format!("{} is a disk's top or the home folder", dir.display())).hint("add Documents, Desktop and other folders one at a time")),
-                // The same check as 添加文件夹 in the app.
+                // The same check as Add a folder in the app.
                 Err(AddError::System) => return Err(fail("too_broad", format!("{} is a system folder", dir.display())).hint("add the folder your notes are in, e.g. ~/Documents/Notes")),
                 Err(AddError::Other(e)) => return Err(fail("io", e)),
             }
-            // As 添加文件夹 asks first about a very big folder: here --force says yes.
+            // As Add a folder asks first about a very big folder: here --force says yes.
             if !dir.join(INTERNAL).exists() && !a.has("force") {
                 let why = match fdl_core::shown::survey(&dir) { Survey::Plain => None, Survey::Big => Some("holds a great many files") };
                 if let Some(why) = why {
@@ -96,7 +96,7 @@ pub fn folders(a: &Args, out: &mut String) -> R<()> {
             *out += &if json_out { format!("{}\n", json!({ "removed": { "name": r.1, "path": r.2, "key": r.0 } })) } else { format!("removed {} from the sidebar; its files stay in {}\n", r.1, r.2.display()) };
             Ok(())
         }
-        // 重命名 in the sidebar: the folder itself takes the name on disk, in the same place.
+        // Rename in the sidebar: the folder itself takes the name on disk, in the same place.
         Some("rename") => {
             let (spec, name) = (pos.next(), pos.next());
             let (Some(spec), Some(name)) = (spec, name) else { return Err(fail("usage", "moonnotes folders rename NAME|PATH|KEY NEW")) };
@@ -193,7 +193,7 @@ fn doc_target(s: &mut Session, spec: &str) -> R<(Target, String)> {
 }
 
 fn folder_target(s: &Session, spec: &str) -> R<(Target, String)> {
-    let (key, folder) = s.locate(Some(spec))?.ok_or_else(|| fail("usage", "主页 itself has no page to open: name a folder"))?;
+    let (key, folder) = s.locate(Some(spec))?.ok_or_else(|| fail("usage", "Home itself has no page to open: name a folder"))?;
     let shown = match &folder { Some(id) => s.entry_by_id(id).map(|e| s.label(e)).unwrap_or_default(), None => s.top_name(&key) };
     Ok((Target::Folder { top: app_key(s, &key)?, folder }, shown))
 }

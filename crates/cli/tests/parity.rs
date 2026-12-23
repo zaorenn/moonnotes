@@ -1,4 +1,4 @@
-//! What the app's menus do, from the command line (docs/design/CLI.md, "GUI 操作 → CLI 命令"):
+//! What the app's menus do, from the command line:
 //! each test drives the `moonnotes` binary against libraries in temporary folders.
 
 use std::path::{Path, PathBuf};
@@ -77,8 +77,8 @@ fn tops_ok(file: &Path, args: &[&str]) -> String {
 
 /// A folder is renamed, copied, pinned, moved and trashed as a document is; a trailing `/`
 /// says it is the folder; several at once are one commit.
-/// A folder pins as a page does (置顶, its row opening the folder's page), and the pin is the
-/// folder's, not its path's: renamed and moved, it stays pinned (用户群「晚茶与夏」, 2026-12-12).
+/// A folder pins as a page does (Pinned, its row opening the folder's page), and the pin is the
+/// folder's, not its path's: renamed and moved, it stays pinned (user group“Evening tea”, 2026-12-12).
 #[test]
 fn a_pinned_folder_stays_pinned_through_rename_and_move() {
     let lib = library(&[("Plan", "Ship it.")]);
@@ -92,15 +92,15 @@ fn a_pinned_folder_stays_pinned_through_rename_and_move() {
     assert_eq!(pinned(&lib), ["Projects"]);
     ok(&lib, &["mv", "Projects/", "Archive"]);
     assert_eq!(pinned(&lib), ["Archive/Projects"]);
-    // and 置顶 as the app reads it (`fdl_core::pins`) has the folder
+    // and Pinned as the app reads it (`fdl_core::pins`) has the folder
     let mut store = Store::open_at(lib.to_path_buf()).unwrap();
     let list = store.list();
     let pins = fdl_core::pins::sorted(list.iter());
     assert_eq!(pins.iter().map(|e| (e.title.as_str(), e.meta.folder.is_some())).collect::<Vec<_>>(), [("Projects", true)]);
 }
 
-/// `ls --sort title` lists as a folder page sorted by 标题 does: folders first (文件夹优先), then
-/// names as the Finder orders them in MoonNotes's language, 拼音 in 简体中文 (X 用户反馈 2026-12-12).
+/// `ls --sort title` lists as a folder page sorted by Title does: folders first (Folders first), then
+/// names as the Finder orders them in MoonNotes's language, pinyin in Simplified Chinese (X user feedback 2026-12-12).
 #[test]
 fn ls_by_title_lists_as_the_folder_page() {
     let lib = library(&[("北京", ""), ("笔记", ""), ("apple", ""), ("周报 10", ""), ("周报 2", ""), ("啊", "")]);
@@ -124,17 +124,17 @@ fn folders_take_what_documents_take() {
     ok(&lib, &["rename", "Work/", "Projects"]);
     assert!(lib.join("Projects/Plan.xml").is_file() && !lib.join("Work").exists());
     let v = json(&lib, &["duplicate", "Projects/"]);
-    assert_eq!((v["kind"].as_str(), v["duplicate"].as_str()), (Some("folder"), Some("Projects 副本")));
-    assert!(lib.join("Projects 副本/Plan.xml").is_file(), "the copy holds what the folder holds");
+    assert_eq!((v["kind"].as_str(), v["duplicate"].as_str()), (Some("folder"), Some("Projects copy")));
+    assert!(lib.join("Projects copy/Plan.xml").is_file(), "the copy holds what the folder holds");
     ok(&lib, &["pin", "Projects/"]);
     let ls = json(&lib, &["ls"]);
     assert_eq!(ls.as_array().unwrap().iter().find(|e| e["path"] == "Projects").unwrap()["pinned"], true);
     // Several in one go: one commit, a line each.
-    let out = ok(&lib, &["rm", "Projects/Old/", "Projects 副本/"]);
+    let out = ok(&lib, &["rm", "Projects/Old/", "Projects copy/"]);
     assert_eq!(out.lines().filter(|l| l.starts_with("moved to trash")).count(), 2, "{out}");
     assert_eq!(json(&lib, &["trash"])["items"].as_array().unwrap().len(), 2);
-    ok(&lib, &["untrash", "Old", "Projects 副本"]);
-    assert!(lib.join("Projects/Old").is_dir() && lib.join("Projects 副本").is_dir());
+    ok(&lib, &["untrash", "Old", "Projects copy"]);
+    assert!(lib.join("Projects/Old").is_dir() && lib.join("Projects copy").is_dir());
     // A top-level folder is `moonnotes folders`' to change.
     assert_eq!(fails(&lib, &["rm", "/"]).0, "bad_args");
     let _ = std::fs::remove_dir_all(&lib);
@@ -182,7 +182,7 @@ fn moving_across_top_level_folders() {
     assert!(dirs[0].join("Box/Target.xml").is_file());
 }
 
-/// 新建子文档: under a document, which becomes a folder holding it as its 正文.
+/// New child page: under a document, which becomes a folder holding it as its body text.
 #[test]
 fn child_pages() {
     let lib = library(&[("Plan", "Ship it.")]);
@@ -212,7 +212,7 @@ fn top_level_folders_rename_and_order() {
     assert!(String::from_utf8_lossy(&o.stderr).contains("\"exists\""), "{}", String::from_utf8_lossy(&o.stderr));
 }
 
-/// 彻底删除 and 清空回收站 need --force; 自动删除 days and versions kept are settings.
+/// Delete permanently and Empty trash need --force; Auto-delete days and versions kept are settings.
 #[test]
 fn trash_for_good_and_settings() {
     let lib = library(&[("A", "a"), ("B", "b"), ("C", "c")]);
@@ -233,7 +233,7 @@ fn trash_for_good_and_settings() {
     let _ = std::fs::remove_dir_all(&lib);
 }
 
-/// 版本历史's buttons: 保存当前版本 (named), 重命名, 删除, 另存副本.
+/// Version history's buttons: Save a version (named), Rename, Delete, Save as copy.
 #[test]
 fn versions_are_saved_named_deleted_and_copied() {
     let lib = library(&[("Plan", "one")]);
@@ -245,15 +245,15 @@ fn versions_are_saved_named_deleted_and_copied() {
     ok(&lib, &["history", "label", "Plan", "milestone", "first cut"]);
     assert_eq!(json(&lib, &["history", "Plan"])["versions"][0]["label"], "first cut");
     let out = ok(&lib, &["history", "copy", "Plan", "first cut"]);
-    assert!(out.contains("created from version") && out.contains("Plan（first cut）"), "{out}");
-    assert!(ok(&lib, &["read", "Plan（first cut）"]).contains("two"));
+    assert!(out.contains("created from version") && out.contains("Plan (first cut)"), "{out}");
+    assert!(ok(&lib, &["read", "Plan (first cut)"]).contains("two"));
     ok(&lib, &["history", "delete", "Plan", "1"]);
     assert_eq!(json(&lib, &["history", "Plan"])["versions"].as_array().unwrap().len(), n - 1);
     assert_eq!(fails(&lib, &["history", "delete", "Plan", "99"]), ("not_found".to_string(), 3));
     let _ = std::fs::remove_dir_all(&lib);
 }
 
-/// 文档信息, a document's own settings (图标, 封面, 页宽, 阅读模式 …) and 转换为 Markdown.
+/// Document information, a document's own settings (icon, cover, page width, Reading mode …) and Turn into Markdown.
 #[test]
 fn info_props_and_convert() {
     let lib = library(&[("Plan", "你好 world 2025")]);
@@ -293,7 +293,7 @@ fn format_json_is_json() {
     let _ = std::fs::remove_dir_all(&lib);
 }
 
-/// 下载为 → Markdown (仅文本 / 所有内容), a 画板 as SVG; never over a file without --force.
+/// Download as → Markdown (only Text / All content), a Board as SVG; never over a file without --force.
 #[test]
 fn export_markdown_and_svg() {
     let lib = library(&[("Plan", "Ship it.")]);
@@ -325,7 +325,7 @@ fn export_markdown_and_svg() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
-/// 导入: a folder of notes keeps its folders and its files' times; 思源笔记 reports what changed form.
+/// Import: a folder of notes keeps its folders and its files' times; SiYuan reports what changed form.
 #[test]
 fn imports_folders_and_siyuan() {
     let lib = library(&[]);
@@ -346,7 +346,7 @@ fn imports_folders_and_siyuan() {
     let r = &v["changes"][0]["siyuan"];
     assert_eq!((v["import"].as_str(), r["notebooks"].as_u64(), r["documents"].as_u64()), (Some("siyuan"), Some(2), Some(4)), "{v}");
     assert!(r["databases"].as_array().unwrap().is_empty() && r["failed"].as_array().unwrap().is_empty(), "{r}");
-    // Each database a 数据表: 书单 alone, 项目 and 成员 together as they relate.
+    // Each database a database: Books alone, Project and Members together as they relate.
     let tables: Vec<String> = r["tables"].as_array().unwrap().iter().map(|t| t["tables"].to_string()).collect();
     assert_eq!(tables, [r#"["书单"]"#, r#"["项目","成员"]"#], "{r}");
     assert!(r["table_losses"]["view:gallery"].as_u64() == Some(1), "{r}");
@@ -355,7 +355,7 @@ fn imports_folders_and_siyuan() {
     let _ = std::fs::remove_dir_all(&src);
 }
 
-/// 查找和替换 › 全部替换, 整理本文空格, and the block menu's 对齐 and 颜色.
+/// Find and replace › Replace all, Add Spaces Between Chinese and English, and the block menu's Align and Colour.
 #[test]
 fn replace_text_spacing_and_block_looks() {
     let lib = library(&[("Plan", "Ship the CLI in 2025.\n\n用Rust写")]);
@@ -375,7 +375,7 @@ fn replace_text_spacing_and_block_looks() {
     let _ = std::fs::remove_dir_all(&lib);
 }
 
-/// A 数据表's 创建副本 on rows, rows dragged into place, 复制字段.
+/// A database's Duplicate on rows, rows dragged into place, Copy field.
 #[test]
 fn table_rows_copied_moved_and_fields_copied() {
     let lib = library(&[]);
@@ -393,11 +393,11 @@ fn table_rows_copied_moved_and_fields_copied() {
     assert_eq!(rows(&lib).iter().map(|x| x.1.as_str()).collect::<Vec<_>>(), ["b", "c", "a", "a"]);
     ok(&lib, &["table", "field", "duplicate", &name, "N"]);
     let t = json(&lib, &["table", &name]);
-    assert_eq!(t["rows"][0]["N 副本"], t["rows"][0]["N"], "{t}");
+    assert_eq!(t["rows"][0]["N copy"], t["rows"][0]["N"], "{t}");
     let _ = std::fs::remove_dir_all(&lib);
 }
 
-/// The 画板 selection menu: 对齐, 分布, 组合, 复制, 锁定 and an element's place and colors.
+/// The Board selection menu: Align, min cloth, Group join, Copy, Lock and an element's place and colors.
 #[test]
 fn board_elements_arranged() {
     let lib = library(&[]);

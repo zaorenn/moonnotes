@@ -1,6 +1,6 @@
 # MoonNotes sync server on your own Cloudflare account
 
-Sync your MoonNotes folders through a server that runs on your own Cloudflare account. You don't need a MoonNotes account or a Google sign-in, and your files only pass through your account. The free Workers plan is enough. The design is in [docs/design/cloud-self-host.md](../../docs/design/cloud-self-host.md).
+Sync your MoonNotes folders through a server that runs on your own Cloudflare account. You don't need a MoonNotes account or a Google sign-in, and your files only pass through your account. The free Workers plan is enough.
 
 ## The Deploy button (no command line)
 

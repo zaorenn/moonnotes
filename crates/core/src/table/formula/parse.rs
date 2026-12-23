@@ -31,13 +31,13 @@ pub(super) fn parse(src: &str, table: &Table) -> Result<Node, Bad> {
     let mut p = Parser { toks: &toks, i: 0, table, len: src.len(), depth: 0 };
     // a leading `=`, the way a spreadsheet formula starts
     if p.peek() == Some(&Tok::Op("=")) { p.i += 1; }
-    if p.peek().is_none() { return Err(Bad { start: 0, end: src.len(), msg: "公式为空".into() }); }
+    if p.peek().is_none() { return Err(Bad { start: 0, end: src.len(), msg: "The formula is empty".into() }); }
     let n = p.expr()?;
     match p.peek() {
         None => Ok(n),
-        Some(Tok::RParen) => Err(p.bad(p.i, "多余的右括号")),
-        Some(Tok::Comma) => Err(p.bad(p.i, "逗号只能用在函数的参数之间")),
-        Some(_) => Err(p.bad(p.i, "缺少运算符")),
+        Some(Tok::RParen) => Err(p.bad(p.i, "A closing bracket too many")),
+        Some(Tok::Comma) => Err(p.bad(p.i, "A comma goes only between a function's arguments")),
+        Some(_) => Err(p.bad(p.i, "An operator is missing")),
     }
 }
 
@@ -52,7 +52,7 @@ impl Parser<'_> {
 
     fn deeper(&mut self, f: fn(&mut Self) -> Result<Node, Bad>) -> Result<Node, Bad> {
         self.depth += 1;
-        if self.depth > MAX_DEPTH { return Err(self.bad(self.i, "公式嵌套太深")); }
+        if self.depth > MAX_DEPTH { return Err(self.bad(self.i, "The formula is nested too deep")); }
         let n = f(self);
         self.depth -= 1;
         n
@@ -92,52 +92,52 @@ impl Parser<'_> {
 
     fn primary(&mut self) -> Result<Node, Bad> {
         let at = self.i;
-        let Some(t) = self.toks.get(at) else { return Err(self.bad(at, "公式不完整：缺少运算数")) };
+        let Some(t) = self.toks.get(at) else { return Err(self.bad(at, "The formula is not complete: a value is missing")) };
         self.i += 1;
         match &t.tok {
             Tok::Num(n) => Ok(Node::Lit(Value::Number(*n))),
             Tok::Str(s) => Ok(Node::Lit(Value::Text(s.clone()))),
             Tok::Ref(name) => match self.table.field_named(name).or_else(|| self.table.field_named(name.trim())) {
                 Some(f) => Ok(Node::Field(f.id)),
-                None => Err(self.bad(at, format!("未知字段：{name}"))),
+                None => Err(self.bad(at, format!("Unknown field: {name}"))),
             },
             Tok::Ident(name) if self.peek() == Some(&Tok::LParen) => self.call(name, at),
             Tok::Ident(name) => match self.table.field_named(name) {
                 Some(f) => Ok(Node::Field(f.id)),
                 None if name.eq_ignore_ascii_case("true") => Ok(Node::Lit(Value::Bool(true))),
                 None if name.eq_ignore_ascii_case("false") => Ok(Node::Lit(Value::Bool(false))),
-                None if funcs::lookup(name).is_some() => Err(self.bad(at, format!("函数 {} 后面缺少括号", name.to_ascii_uppercase()))),
-                None => Err(self.bad(at, format!("未知字段：{name}"))),
+                None if funcs::lookup(name).is_some() => Err(self.bad(at, format!("The function {} needs brackets after it", name.to_ascii_uppercase()))),
+                None => Err(self.bad(at, format!("Unknown field: {name}"))),
             },
             Tok::LParen => {
                 let n = self.deeper(Self::expr)?;
-                if self.peek() != Some(&Tok::RParen) { return Err(self.bad(if self.i < self.toks.len() { self.i } else { at }, "缺少右括号")); }
+                if self.peek() != Some(&Tok::RParen) { return Err(self.bad(if self.i < self.toks.len() { self.i } else { at }, "A closing bracket is missing")); }
                 self.i += 1;
                 Ok(n)
             }
-            Tok::RParen if at > 0 && self.toks[at - 1].tok == Tok::LParen => Err(self.bad(at, "括号里是空的")),
-            Tok::RParen | Tok::Comma | Tok::Op(_) => Err(self.bad(at, "缺少运算数")),
+            Tok::RParen if at > 0 && self.toks[at - 1].tok == Tok::LParen => Err(self.bad(at, "The brackets are empty")),
+            Tok::RParen | Tok::Comma | Tok::Op(_) => Err(self.bad(at, "A value is missing")),
         }
     }
 
     /// `name(…)`: the cursor is on the `(`.
     fn call(&mut self, name: &str, at: usize) -> Result<Node, Bad> {
-        let Some((f, min, max)) = funcs::lookup(name) else { return Err(self.bad(at, format!("未知函数：{}", name.to_uppercase()))) };
+        let Some((f, min, max)) = funcs::lookup(name) else { return Err(self.bad(at, format!("Unknown function: {}", name.to_uppercase()))) };
         self.i += 1;
         let mut args = vec![];
         if self.peek() == Some(&Tok::RParen) {
             self.i += 1;
         } else {
             loop {
-                if self.peek().is_none() { return Err(self.bad(at + 1, "缺少右括号")); }
+                if self.peek().is_none() { return Err(self.bad(at + 1, "A closing bracket is missing")); }
                 // an argument left out (`IF(a,,b)`) is empty
                 args.push(if matches!(self.peek(), Some(Tok::Comma | Tok::RParen)) { Node::Lit(Value::Empty) } else { self.deeper(Self::expr)? });
                 self.i += 1;
                 match self.toks.get(self.i - 1).map(|t| &t.tok) {
                     Some(Tok::Comma) => {}
                     Some(Tok::RParen) => break,
-                    None => return Err(self.bad(at + 1, "缺少右括号")),
-                    Some(_) => return Err(self.bad(self.i - 1, "缺少逗号或右括号")),
+                    None => return Err(self.bad(at + 1, "A closing bracket is missing")),
+                    Some(_) => return Err(self.bad(self.i - 1, "A comma or a closing bracket is missing")),
                 }
             }
         }

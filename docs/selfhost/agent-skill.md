@@ -1,6 +1,6 @@
 # Deploy your own MoonNotes sync server (prompt for an AI agent)
 
-把下面整段（从「You are helping」到最后）发给你的 Agent（Claude Code、Codex 等）。它会把 MoonNotes 的同步服务部署到你自己的 Cloudflare 账号上，并让这台电脑连上。你只需要：在弹出的网页里登录或注册 Cloudflare，点一次「Allow」；在中国大陆还要提供一个托管在 Cloudflare 上的域名。
+Send everything below (from “You are helping” to the end) to your agent. It sets MoonNotes's sync service up on your own Cloudflare account and connects this computer to it. All you do is sign in to Cloudflare (or sign up) on the page that opens and click “Allow” once.
 
 ---
 

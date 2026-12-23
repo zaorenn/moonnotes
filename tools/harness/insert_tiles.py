@@ -1,12 +1,12 @@
-"""The insert menus as a list or tiled (编辑 › 插入菜单样式, 2026-12-11), in a scratch library.
+"""The insert menus as a list or tiled (Edit › Insert menu style, 2026-12-11), in a scratch library.
 
-With 平铺, "/" on an empty line and the "+" left of a block lay every block out in columns by family
-(`menus::TILES`), each with its Markdown or shortcut in grey; with 列表 (the default) they are the lists
+With Tiles, "/" on an empty line and the "+" left of a block lay every block out in columns by family
+(`menus::TILES`), each with its Markdown or shortcut in grey; with List (the default) they are the lists
 they always were. Shots of both menus both ways, light and dark (`<slash|plus>-<tiles|list>-<look>.png`),
 and of the tiles' fallbacks: a letter typed after "/" gives the filtered list (`filtered.png`), a window
 too narrow for three columns the list (`narrow.png`).
-Keys: in "/" ↓ ↓ in the first column (一级 to 三级标题), → to the next column's same row (任务), Enter
-inserts it; in the "+" opened by a click ↓ takes the first tile (一级标题), → the next column's (无序列表),
+Keys: in "/" ↓ ↓ in the first column (Mon level to Heading 3), → to the next column's same row (Task), Enter
+inserts it; in the "+" opened by a click ↓ takes the first tile (Heading 1), → the next column's (Bulleted list),
 Enter inserts it.
 
 Build with --features devtools (FDL_BIN selects the build). SHOTS_DIR keeps the screenshots.
@@ -22,7 +22,7 @@ from hlib import scratch_dir
 here = Path(__file__).resolve().parent
 work = scratch_dir("quiet-insert-tiles-")
 W, H = 1300, 850
-PREFS = {"english": False, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}
+PREFS = {"english": True, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}
 # At 1300 wide: "first line" at y 186, the empty line under it at 220, its "+" at 360,220.
 SLASH = "type /\nwait 400\n"
 PLUS = "move 650 220\nwait 300\nmove 360 220\nwait 200\nclick 360 220\nwait 500\n"
@@ -54,13 +54,13 @@ shots.append(run("filtered", SLASH, "type ta\nwait 300\nshot filtered\nkey escap
 shots.append(run("narrow", SLASH, "shot narrow\nkey escape\n", w=760) / "narrow.png")
 keys = run("keys", SLASH, "key down\nkey down\nkey right\nwait 200\nshot keys\nkey enter\nwait 1500\n")
 xml = (keys / "lib" / "Start.xml").read_text()
-assert "<checkbox" in xml and "<p>/" not in xml, f"↓ ↓ → Enter should insert 任务: {xml!r}; see {keys}"
+assert "<checkbox" in xml and "<p>/" not in xml, f"↓ ↓ → Enter should insert Task: {xml!r}; see {keys}"
 plus = run("plus-keys", PLUS, "key down\nkey right\nwait 200\nshot plus-keys\nkey enter\nwait 1500\n")
 xml = (plus / "lib" / "Start.xml").read_text()
-assert "<ul" in xml, f"in the \"+\" ↓ → Enter should insert 无序列表: {xml!r}; see {plus}"
+assert "<ul" in xml, f"in the \"+\" ↓ → Enter should insert Bulleted list: {xml!r}; see {plus}"
 if os.environ.get("SHOTS_DIR"):
     d = Path(os.environ["SHOTS_DIR"])
     d.mkdir(parents=True, exist_ok=True)
     for s in shots + [keys / "keys.png", plus / "plus-keys.png"]:
         shutil.copy(s, d / s.name)
-print(f"insert tiles: shots taken, keys insert 任务 and 无序列表 ({work})")
+print(f"insert tiles: shots taken, keys insert Task and Bulleted list ({work})")

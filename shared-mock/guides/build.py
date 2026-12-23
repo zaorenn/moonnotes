@@ -1,26 +1,21 @@
 #!/usr/bin/env python3
-"""Build the 开始指南 sample library from shared-mock/guides/src.
+"""Build the Getting started sample library from shared-mock/guides/src.
 
-usage: python3 shared-mock/guides/build.py [--lang zh] <out_library_dir>
+usage: python3 shared-mock/guides/build.py <out_library_dir>
 
 Each file in src/ is one document (file name order = reading order): a
-DocxXML .xml, or a Markdown file, 画板 or 数据表 copied as it is (NAMED titles
+DocxXML .xml, or a Markdown file, board or database copied as it is (NAMED titles
 those). Placeholders in the .xml ones:
-  {{doc:key}}                       @文档 link to the guide whose KEYS entry is key
+  {{doc:key}}                       document link to the guide whose KEYS entry is key
   {{folder:key}}                    the name of the FOLDERS entry key (titles too)
   {{reminder:YYYY-MM-DD HH:MM}}     timed date reminder, notified when it is due
   {{reminder-day:YYYY-MM-DD}}       whole-day reminder, notified 09:00 that day
   {{countdown:YYYY-MM-DD HH:MM}}    countdown block to that moment (blue)
   {{button:Action|url|text|color}}  inline button (OpenLink / DuplicatePage)
   {{literal:date}}                  the text {{date}}, as a template's placeholder is written
-A 数据表's 笔记 cell may hold {{doc:key}} too: it becomes the guide's path,
-relative to the table's folder, as a 笔记 cell holds it.
+A database's note cell may hold {{doc:key}} too: it becomes the guide's path,
+relative to the table's folder, as a note cell holds it.
 Assets under guides/assets are copied to <out>/.assets/guides.
-
-`--lang zh` builds the Simplified Chinese guides from src/zh/*.xml (same file
-names, same keys) into shared-mock/library-zh, without .assets: the app
-seeds it with the English library's (`guides.rs`), so its images and covers
-must be ones the English guides bring along too.
 
 The output is a library in the current format (store::FORMAT, read from
 crates/core/src/store.rs; FORMAT 6, docs/FORMAT.md): folders on disk, each
@@ -34,8 +29,6 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 args = sys.argv[1:]
-zh = args[:2] == ["--lang", "zh"]
-if zh: args = args[2:]
 assert len(args) == 1, __doc__
 out = Path(args[0]).resolve()
 NS = uuid.UUID("6f7c1e9a-9d0b-4a51-8c7e-2a1d3b4c5e6f")
@@ -46,8 +39,7 @@ assert FORMAT == 6, f"store::FORMAT is {FORMAT}: teach build.py that layout (doc
 DEVICE = "guides"
 # Folders in the guide library: key -> title, a folder on disk. The guides
 # name a folder with {{folder:key}}, so renaming one is done here.
-FOLDERS = ({"documents": "文档", "markdown-files": "Markdown 文件", "boards-folder": "画板", "data-tables-folder": "数据库", "everyday": "日常使用"} if zh else
-           {"documents": "Documents", "markdown-files": "Markdown files", "boards-folder": "Boards", "data-tables-folder": "Databases", "everyday": "Everyday use"})
+FOLDERS = {"documents": "Documents", "markdown-files": "Markdown files", "boards-folder": "Boards", "data-tables-folder": "Databases", "everyday": "Everyday use"}
 # The top level, in order; every entry gets its place, so the sidebar and
 # Home's manual order (the default) read the same. Only Welcome is not in a folder.
 TOP = ["welcome", "documents", "markdown-files", "boards-folder", "data-tables-folder", "everyday"]
@@ -68,18 +60,14 @@ KEYS = {
     "09-data": ("data", "everyday", False),
     "10-personalize": ("personalize", "everyday", False),
 }
-# What is not a DocxXML document (a Markdown file, a 画板, a 数据表) is titled
+# What is not a DocxXML document (a Markdown file, a board, a database) is titled
 # by its file name: key -> title. Its source is copied as it is.
-NAMED = ({"md-example": "Markdown 示例", "board-trip": "规划一次旅行", "reading-list": "阅读清单", "guide-index": "指南目录"} if zh else
-         {"md-example": "Markdown example", "board-trip": "Plan a trip", "reading-list": "Reading list", "guide-index": "Guide index"})
-# Each language's ids its own: the two sets open side by side as two top-level folders, and no
-# two top-level folders hand out one id (top_folders.rs, settle_ids). The English keep the ids
-# they always had; libraries seeded with the Chinese ones before 2026-12-03 have the English
-# ids, and the app gives one of two such folders new ids when both are open.
-def guide_id(k): return str(uuid.uuid5(NS, f"zh/{k}" if zh else k))
+NAMED = {"md-example": "Markdown example", "board-trip": "Plan a trip", "reading-list": "Reading list", "guide-index": "Guide index"}
+# Every guide keeps its id from one build to the next.
+def guide_id(k): return str(uuid.uuid5(NS, k))
 ids = {k: guide_id(k) for k, _, _ in KEYS.values()}
 ids.update({k: guide_id(k) for k in FOLDERS})
-files = [p for p in sorted((here / "src" / ("zh" if zh else "")).iterdir()) if p.is_file() and not p.name.startswith(".")]
+files = [p for p in sorted((here / "src").iterdir()) if p.is_file() and not p.name.startswith(".")]
 ext = {KEYS[p.stem][0]: p.suffix for p in files}
 srcs = {KEYS[p.stem][0]: p.read_bytes() if p.suffix == ".sqlite" else p.read_text() for p in files}
 def folder(m):
@@ -103,7 +91,7 @@ ILLEGAL = dict(zip('/\\:*?"<>|', '／＼：＊？＂＜＞｜'))
 def file_name(title):
     # Same rules as store::file_name_for (asserted for these titles by guides.rs).
     s = " ".join("".join(ILLEGAL.get(c, " " if ord(c) < 32 else c) for c in title).split())
-    s = s.lstrip(". ").rstrip(". ") or "未命名文档"
+    s = s.lstrip(". ").rstrip(". ") or "Untitled"
     assert len(s.encode()) <= 120 and s.split(".")[0].upper() not in ("CON", "PRN", "AUX", "NUL"), title
     return s
 def rel_path(frm, to):
@@ -160,7 +148,7 @@ def fill(x):
 covers = set()
 
 def fill_notes(path):
-    """The 笔记 cells of the 数据表 at `path` that say {{doc:key}}: that guide's path from here_dir."""
+    """The note cells of the database at `path` that say {{doc:key}}: that guide's path from here_dir."""
     db = sqlite3.connect(path)
     for table, field in db.execute("SELECT table_name, name FROM _fields WHERE type = 'note'").fetchall():
         for rid, v in db.execute(f'SELECT id, "{field}" FROM "{table}" WHERE "{field}" LIKE ?', ("{{%",)).fetchall():
@@ -224,13 +212,6 @@ for n, its in sorted(shards.items()):
     (dev / f"{n:02x}.json").write_text(pretty({"v": 1, "items": {id: dict(sorted(f.items())) for id, f in sorted(its.items())}}))
 # No id: the app gives each library its own when it seeds it.
 (out / ".moonnotes" / "format.json").write_text(pretty({"format": FORMAT}))
-if zh:
-    # Images and covers come from the English library (see above).
-    used = {m for x in srcs.values() if isinstance(x, str) for m in re.findall(r'(?:src|path)="assets/guides/([^"]+)"', x)}
-    missing = {m for m in used if not (here / "assets" / m).is_file()} | (covers - {c for p in (here / "src").glob("*.xml") for c in re.findall(r'cover="covers/([^"]+)"', p.read_text())})
-    assert not missing, f"not in the English guides' assets: {missing}"
-    print(out)
-    sys.exit()
 shutil.copytree(here / "assets", out / ".assets" / "guides")
 (out / ".assets" / "guides" / "covers").mkdir()
 for name in sorted(covers):

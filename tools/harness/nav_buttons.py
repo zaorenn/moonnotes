@@ -1,11 +1,11 @@
-"""The mouse's back / forward side buttons drive 后退 / 前进 (scratch library).
+"""The mouse's back / forward side buttons drive Back / Forward (scratch library).
 
 Opens Alpha, then Bravo: the side button "back" shows Alpha again and "forward"
 Bravo. Going back and opening a new page (Charlie) drops what was ahead, as in a
-browser: "forward" then changes nothing. With the search or 移动到 dialog open,
+browser: "forward" then changes nothing. With the search or Move to dialog open,
 neither the buttons nor ⌘[ change the page behind it; with a row's menu open,
 the press closes the menu and only the next one goes back. A board opened after Alpha still lets
-the buttons walk back to it — they act on the document history the way the 前往
+the buttons walk back to it — they act on the document history the way the Go
 menu and Alt+←/→ do, leaving the board's own ⌘[ / ⌘] to their block moves.
 
 The buttons are fed as `MouseButton::Navigate(..)` mouse-down events, as GPUI

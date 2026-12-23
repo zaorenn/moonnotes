@@ -6,8 +6,8 @@ compilation that the benchmark opens, types into and scrolls.
     python3 tools/perf/gen_library.py /tmp/quiet-perf/library
     python3 tools/perf/gen_library.py --tall-start /tmp/quiet-perf/tall
     python3 tools/perf/gen_library.py --vault 15000 /tmp/quiet-big/vault   # 15,000 Markdown notes
-    python3 tools/perf/gen_library.py --tables 60 /tmp/quiet-perf/tables    # a folder of 60 数据库 (and 20 pages with one)
-    python3 tools/perf/gen_library.py --gallery 3000 /tmp/quiet-perf/gallery  # a folder of 3,000 pictures (the 瀑布流)
+    python3 tools/perf/gen_library.py --tables 60 /tmp/quiet-perf/tables    # a folder of 60 Database (and 20 pages with one)
+    python3 tools/perf/gen_library.py --gallery 3000 /tmp/quiet-perf/gallery  # a folder of 3,000 pictures (the masonry)
 
 `--tall-start` opens the compilation with three images, a 60-row table
 and two 120-line code blocks: rows far taller than the rest, which the
@@ -23,7 +23,7 @@ def vault(out, n):
     matter, plus a `.obsidian/` folder: the big-library test."""
     R = random.Random(20261125)
     TOP = ["Projects", "Areas", "Resources", "Archive", "Journal", "Reading", "Meetings", "Inbox", "Zettel", "工作", "学习", "生活"]
-    SUB = ["2021", "2022", "2023", "2024", "Clients", "Ideas", "Drafts", "Notes", "读书", "周报", "会议", "草稿", "Research", "People"]
+    SUB = ["2021", "2022", "2023", "2024", "Clients", "Ideas", "Drafts", "Notes", "Reading", "Weekly", "Meetings", "Draft", "Research", "People"]
     WORDS = ("editor latency render layout cache index search folder sidebar library sync merge outline table image link "
              "note draft review plan budget week month quarter design system token theme preview export import").split()
     CJK = "我们团队产品设计研发用户编辑器数据层搜索结果排序规则离线状态保存逻辑块级菜单交互评论提及通知节奏权限模型边界模板中心分类方式图片上传压缩参数"
@@ -93,15 +93,15 @@ def vault(out, n):
 
 
 def tables(out, n):
-    """A folder 数据库 of n 数据库 files (the guides' Reading list: 20 rows of
+    """A folder Database of n Database files (the guides' Reading list: 20 rows of
     tags, people and stars) and n/3 pages, each with one of them as a block in it:
     a folder page of database cards, the thumbnail test (docs/PERFORMANCE.md)."""
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../shared-mock/guides/src/07a-reading-list.sqlite")
-    d = os.path.join(out, "数据库")
+    d = os.path.join(out, "Database")
     os.makedirs(d, exist_ok=True)
     data = open(src, "rb").read()
     for i in range(n):
-        open(os.path.join(d, f"表 {i + 1:03d}.sqlite"), "wb").write(data)
+        open(os.path.join(d, f"table {i + 1:03d}.sqlite"), "wb").write(data)
     for i in range(n // 3):
         with open(os.path.join(d, f"页面 {i + 1:03d}.xml"), "w") as f:
             f.write(f'<title>页面 {i + 1:03d}</title>\n<p>这一页里放着一张数据库。</p>\n<datatable src="数据库/表 {i + 1:03d}.sqlite" height="420"/>\n<p>表格下面的一段文字。</p>\n')
@@ -111,7 +111,7 @@ def tables(out, n):
 def gallery(out, n):
     """A folder of n pictures of mixed shapes and sizes (portrait, landscape, square,
     panoramas and long screenshots, 300–2400 px), a few subfolders of more and three
-    pages among them: the 瀑布流's scrolling and memory test. Plain PNGs written here,
+    pages among them: the masonry's scrolling and memory test. Plain PNGs written here,
     no imaging library needed: soft gradients with a band or two, so they compress."""
     import struct, zlib
     R = random.Random(20261128)
@@ -297,9 +297,9 @@ def doc(title, body):
 
 doc("2026 Q4 产品规划", "".join([
     f'<callout emoji="🎯" background-color="light-blue" border-color="blue"><p><b>本季度目标</b>：把长文档编辑体验做到行业第一梯队，七日留存提升到 45%。</p></callout>',
-    "<h1>一、背景</h1>", p(), p(),
+    "<h1>Mon, Background</h1>", p(), p(),
     '<img href="assets/weekly-active.png" width="680" caption="图 1 · 近 12 周活跃用户"/>',
-    "<h1>二、重点项目</h1>", table(5),
+    "<h1>Tue, key point Project</h1>", table(5),
     "<h2>2.1 长文档性能</h2>", p(), ul(4),
     "<h2>2.2 表格与数据</h2>", p(), grid(),
     "<h1>三、里程碑</h1>", todos(5), quote(), p(),
@@ -336,7 +336,7 @@ def tall_start():
     img = '<img href="assets/weekly-active.png" width="680" caption="图 1 · 近 12 周活跃用户"/>'
     rows = "".join(f"<tr><td><p>模块 {i}</p></td><td><p>负责人 {i}</p></td><td><p>{i}%</p></td><td><p>备注 {i}：这一行写得比较长，让表格单元格换行，从而让整张表很高。</p></td></tr>" for i in range(60))
     tab = ('<table><colgroup><col width="180"/><col width="120"/><col width="120"/><col width="200"/></colgroup><thead><tr><th><p>模块</p></th><th><p>负责人</p></th>'
-           '<th><p>进度</p></th><th><p>备注</p></th></tr></thead><tbody>' + rows + "</tbody></table>")
+           '<th><p>Progress</p></th><th><p>notes</p></th></tr></thead><tbody>' + rows + "</tbody></table>")
     src = '<pre lang="rust"><code>' + "\n".join(f"let line_{i} = compute({i});" for i in range(120)) + "</code></pre>"
     return img + img + tab + src + img + src
 

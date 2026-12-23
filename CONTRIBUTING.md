@@ -1,6 +1,6 @@
 # Contributing
 
-Code style and commit conventions are in [AGENTS.md](AGENTS.md) (the same as CLAUDE.md). Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before you start.
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before you start.
 
 ## What to work on
 
@@ -63,7 +63,6 @@ CI runs the full checks (tests, packages and self-tests on macOS, Windows and Li
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, the editing flow, invariants, undo, rendering, the module map |
 | [docs/FORMAT.md](docs/FORMAT.md) | Library layout, index recovery, DocxXML read/write rules and local extensions |
 | [docs/THEMES.md](docs/THEMES.md) | Writing document themes in CSS: selectors, properties, named colors |
-| [AGENTS.md](AGENTS.md) | Code style, pre-commit checks, testing conventions |
 
 ## Building release packages
 

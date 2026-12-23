@@ -1,10 +1,10 @@
-//! One test per 思源 block type and inline mark: a node as Lute writes it
-//! (shapes from lute's ast/node.go and 思源's 用户指南) → the DocxXML it becomes.
+//! One test per SiYuan block type and inline mark: a node as Lute writes it
+//! (shapes from lute's ast/node.go and SiYuan's User guide) → the DocxXML it becomes.
 
 use super::*;
 use serde_json::json;
 
-/// Pages made from 思源 document trees, in `/lib/<title>.xml`, with what the import noted.
+/// Pages made from SiYuan document trees, in `/lib/<title>.xml`, with what the import noted.
 fn convert(trees: Vec<Value>, assets: Option<&Path>) -> (Vec<Document>, Report) {
     let docs: Vec<Doc> = trees.into_iter().map(|tree| {
         let sy = st(&tree, "ID").to_string();
@@ -110,7 +110,7 @@ fn inline_marks() {
         mark("strong em", "粗斜"), mark("u", "下"), mark("s", "删"), mark("mark", "亮"), mark("code", "c"), mark("kbd", "⌘K"),
         mark("sup", "上"), mark("sub", "下标"), mark("tag", "读书"), color, math, link, memo,
     ])]);
-    assert_eq!(xml, "<p><b><em>粗斜</em></b><u>下</u><del>删</del><span background-color=\"light-yellow\">亮</span><code>c⌘K</code>上下标#读书<span text-color=\"red\" background-color=\"light-yellow\"><b>红</b></span><latex>x^2</latex><a href=\"https://b3log.org\"><code>站</code></a>词<span text-color=\"gray\">（解释）</span></p>\n");
+    assert_eq!(xml, "<p><b><em>粗斜</em></b><u>下</u><del>删</del><span background-color=\"light-yellow\">亮</span><code>c⌘K</code>上下标#读书<span text-color=\"red\" background-color=\"light-yellow\"><b>红</b></span><latex>x^2</latex><a href=\"https://b3log.org\"><code>站</code></a>词<span text-color=\"gray\"> (解释)</span></p>\n");
     assert_eq!((report.degraded["kbd"], report.degraded["sup / sub"], report.degraded["inline-memo"]), (1, 2, 1));
 }
 
@@ -185,7 +185,7 @@ fn embeds_copy_their_blocks_or_keep_their_query() {
         embed("SELECT * FROM blocks WHERE content LIKE '%x%'"),
     ]);
     let (docs, report) = convert(vec![target, from], None);
-    assert_eq!(body(&docs[1]), "<h2>节</h2>\n<p>节里</p>\n<p>思源笔记嵌入块（查询结果没有导入）：</p>\n<pre lang=\"sql\"><code>SELECT * FROM blocks WHERE content LIKE '%x%'</code></pre>\n");
+    assert_eq!(body(&docs[1]), "<h2>节</h2>\n<p>节里</p>\n<p>SiYuan embed (its query results were not imported):</p>\n<pre lang=\"sql\"><code>SELECT * FROM blocks WHERE content LIKE '%x%'</code></pre>\n");
     assert_eq!((report.embeds, report.queries), (1, 1));
 }
 
@@ -199,13 +199,13 @@ fn attributes_icon_and_times() {
     let (docs, report) = convert(vec![doc], None);
     assert_eq!(docs[0].icon.as_deref(), Some("📖"));
     let xml = body(&docs[0]);
-    assert!(xml.starts_with("<p>一段</p>\n<h2 folded=\"true\">思源笔记属性</h2>\n<table>"), "{xml}");
-    for row in ["<td><p>一段</p></td><td><p>name</p></td><td><p>要点</p></td>", "<td><p>一段</p></td><td><p>评分</p></td><td><p>5</p></td>", "<td><p>文档</p></td><td><p>alias</p></td><td><p>别名</p></td>", "<td><p>文档</p></td><td><p>project</p></td><td><p>A</p></td>"] {
+    assert!(xml.starts_with("<p>一段</p>\n<h2 folded=\"true\">SiYuan attributes</h2>\n<table>"), "{xml}");
+    for row in ["<td><p>一段</p></td><td><p>name</p></td><td><p>要点</p></td>", "<td><p>一段</p></td><td><p>评分</p></td><td><p>5</p></td>", "<td><p>Document</p></td><td><p>alias</p></td><td><p>别名</p></td>", "<td><p>Document</p></td><td><p>project</p></td><td><p>A</p></td>"] {
         assert!(xml.contains(row), "{row}\n{xml}");
     }
     assert!(!xml.contains("sy-hidden"));
     assert_eq!(report.attributes, 4);
-    // Only a page with attributes of its writer's gets the section: none for 思源's own.
+    // Only a page with attributes of its writer's gets the section: none for SiYuan's own.
     let mut daily = page("20240101000000-bbbbbbb", "2024-01-01", vec![json!({"ID": "20240101000001-qqqqqqq", "Type": "NodeParagraph",
         "Properties": {"custom-avs": "20240101000700-avbooks", "custom-sy-av-view": "v1", "custom-riff-decks": "d"}, "Children": [text("一段")]})]);
     daily["Properties"]["custom-dailynote-20240101"] = json!("20240101");
@@ -237,7 +237,7 @@ fn images_and_attachments_are_copied() {
     assert!(src.ends_with("-图.png"), "{src}");
     assert_eq!((*width, caption.as_deref()), (Some(240.), Some("说明文字")));
     let f = b[3].text.runs[0].marks.inline.as_ref().and_then(|i| i.file()).unwrap();
-    // `.assets/files/<uuid>/说明.pdf`, with the platform's separator.
+    // `.assets/files/<uuid>/description.pdf`, with the platform's separator.
     let src = Path::new(&f.src);
     let dirs: Vec<String> = src.ancestors().skip(1).take(2).filter_map(|d| d.file_name()).map(|n| n.to_string_lossy().into_owned()).collect();
     assert!(src.file_name().is_some_and(|n| n == "说明.pdf") && dirs.len() == 2 && dirs[0].len() == 36 && dirs[1] == "files" && f.name == "说明.pdf", "{f:?}");
@@ -318,9 +318,9 @@ fn snapshot(store: &Store, report: &Report) -> String {
     out
 }
 
-/// A 数据表 file as text: each table's fields (with their settings, other
+/// A database file as text: each table's fields (with their settings, other
 /// fields and tables by name), its records as the cells show them, its views.
-/// Dates as the UTC time 思源 wrote (what a 数据表 holds is local wall-clock
+/// Dates as the UTC time SiYuan wrote (what a database holds is local wall-clock
 /// time), and a time stamped at import as `now`, so the text is the same anywhere.
 fn describe(base: &crate::table::Base) -> String {
     use crate::table::{field, FieldType, Value as V};
@@ -407,7 +407,7 @@ fn the_fixture_workspace_imports_exactly_as_expected() {
 
 #[test]
 fn a_sy_zip_export_imports_like_its_notebook() {
-    // As 导出 › SiYuan .sy.zip lays one out: `<name>/` with the notebook's
+    // As Export › SiYuan .sy.zip lays one out: `<name>/` with the notebook's
     // `.siyuan`, its documents, `assets/` and `storage/av/`.
     let data = fixtures().join("data");
     let nb = data.join("20240101000000-nbnotes");
@@ -436,7 +436,7 @@ fn a_sy_zip_export_imports_like_its_notebook() {
     let (workspace_lib, workspace_store, _) = import_into_new_library(&data);
     let all = snapshot(&workspace_store, &Report::default());
     let _ = crate::vfs::remove_dir_all(&workspace_lib);
-    // The same pages as the workspace's 读书笔记, and nothing of 收件箱.
+    // The same pages as the workspace's Reading Note, and nothing of Inbox.
     let pages = |s: &str| s.split("==== ").filter(|p| p.starts_with("读书笔记/")).map(str::to_string).collect::<Vec<_>>();
     assert_eq!(pages(&got), pages(&all));
     assert!(!got.contains("收件箱") && report.notebooks == 1 && report.docs == 3);

@@ -100,13 +100,13 @@ fn separator(text: &str) -> char {
 
 /// CSV (or TSV) text as a new table, not yet in `base` (which hands out its
 /// ids). The first row names the columns; each column's type is guessed
-/// from its cells, and 单选 columns get their options.
+/// from its cells, and Single select columns get their options.
 pub fn import(base: &mut Base, name: &str, text: &str) -> Table {
     let mut rows = parse(text, separator(text));
     rows.retain(|r| r.iter().any(|c| !c.trim().is_empty()));
     let header = if rows.is_empty() { vec![] } else { rows.remove(0) };
     let cols = rows.iter().map(Vec::len).max().unwrap_or(0).max(header.len()).max(1);
-    let name = safe_name(name, "数据表", |n| base.tables.iter().any(|t| t.name.eq_ignore_ascii_case(n)));
+    let name = safe_name(name, "Data table", |n| base.tables.iter().any(|t| t.name.eq_ignore_ascii_case(n)));
     let mut t = Table { id: base.new_id(), name, next_auto: 1, ..Default::default() };
     for c in 0..cols {
         let cells = || rows.iter().filter_map(move |r| r.get(c)).map(String::as_str);
@@ -120,7 +120,7 @@ pub fn import(base: &mut Base, name: &str, text: &str) -> Table {
             _ => {}
         }
         let want = header.get(c).map(String::as_str).unwrap_or("");
-        let name = safe_name(want, &format!("字段{}", c + 1), |n| t.fields.iter().any(|f| f.name.eq_ignore_ascii_case(n)));
+        let name = safe_name(want, &format!("Field {}", c + 1), |n| t.fields.iter().any(|f| f.name.eq_ignore_ascii_case(n)));
         t.fields.push(Field { id: base.new_id(), name, ty, opts, desc: String::new() });
     }
     let now = field::now();
@@ -133,7 +133,7 @@ pub fn import(base: &mut Base, name: &str, text: &str) -> Table {
         t.next_auto += 1;
     }
     base.ids = ids;
-    t.views.push(View { id: base.new_id(), name: "表格视图".into(), kind: ViewKind::Grid, opts: ViewOpts::default() });
+    t.views.push(View { id: base.new_id(), name: "Grid view".into(), kind: ViewKind::Grid, opts: ViewOpts::default() });
     t
 }
 
@@ -232,13 +232,13 @@ mod tests {
                 ["想读", "在读", "读完"][i % 3], 100 + i * 10, i + 1, if i == 2 { " 09:30" } else { "" }, i % 2 == 0, i * 10));
         }
         text.push_str(",,,,,,,,,,\n");
-        let t = import(&mut base, "未命名数据表", &text);
+        let t = import(&mut base, "Untitled table", &text);
         // the name is free in the base, ids are fresh
-        assert_eq!(t.name, "未命名数据表 2");
+        assert_eq!(t.name, "Untitled table 2");
         let ids: Vec<u64> = [t.id].into_iter().chain(t.fields.iter().flat_map(|f| [f.id].into_iter().chain(f.opts.options.iter().map(|o| o.id)))).chain([t.views[0].id]).collect();
         assert!(ids.iter().all(|i| !before.contains(i) && (1..ID_LIMIT).contains(i)) && ids.len() == ids.iter().collect::<std::collections::HashSet<_>>().len());
         let names: Vec<&str> = t.fields.iter().map(|f| f.name.as_str()).collect();
-        assert_eq!(names, ["书名", "状态", "页数", "开始", "读完", "链接", "状态 2", "字段8", "内部", "id 2", "占比"]);
+        assert_eq!(names, ["书名", "状态", "页数", "开始", "读完", "链接", "状态 2", "Field 8", "内部", "id 2", "占比"]);
         assert!(names.iter().all(|n| crate::table::sqlite_name_ok(n)));
         let types: Vec<FieldType> = t.fields.iter().map(|f| f.ty).collect();
         use FieldType::*;
@@ -264,9 +264,9 @@ mod tests {
         let t = import(&mut base, "_x", "a\tb\nx,y\t2\n");
         assert_eq!((t.name.as_str(), t.fields.len(), t.records[0].get(t.fields[0].id)), ("x", 2, &Value::Text("x,y".into())));
         let t = import(&mut base, "", "a;b\n1;2\n");
-        assert_eq!((t.name.as_str(), t.fields.len()), ("数据表", 2));
+        assert_eq!((t.name.as_str(), t.fields.len()), ("Data table", 2));
         let t = import(&mut base, "空", "");
-        assert_eq!((t.fields.len(), t.fields[0].name.as_str(), t.fields[0].ty, t.records.len(), t.views.len()), (1, "字段1", Text, 0, 1));
+        assert_eq!((t.fields.len(), t.fields[0].name.as_str(), t.fields[0].ty, t.records.len(), t.views.len()), (1, "Field 1", Text, 0, 1));
         // a first column of few distinct values is still text
         let t = import(&mut base, "t", "kind\na\nb\na\nb\na\nb\na\nb\n");
         assert_eq!(t.fields[0].ty, Text);
@@ -290,7 +290,7 @@ mod tests {
         b.tables[0].views[0].opts.order = vec![note, price];
         let t = &b.tables[0];
         let rows = export(&b, t, &t.views[0], &[2, 0, 9]);
-        assert_eq!(rows, grid(&[&["书名", "备注", "价格"], &["C", "plain", "¥8.00"], &["A|B", "第一行\n第二行", "¥1,234.50"]]));
+        assert_eq!(rows, grid(&[&["书名", "备注", "价格"], &["C", "plain", "$8.00"], &["A|B", "第一行\n第二行", "$1,234.50"]]));
         assert_eq!(parse(&write(&rows, ','), ','), rows);
     }
 
@@ -299,13 +299,13 @@ mod tests {
         let b = shelf();
         let t = &b.tables[0];
         assert_eq!(to_markdown(&b, t, &t.views[0], &[0, 1]),
-            "| 书名 | 价格 | 备注 | 读完 |\n| --- | --- | --- | --- |\n| A\\|B | ¥1,234.50 | 第一行<br>第二行 | ✓ |\n| | | | |\n");
+            "| 书名 | 价格 | 备注 | 读完 |\n| --- | --- | --- | --- |\n| A\\|B | $1,234.50 | 第一行<br>第二行 | ✓ |\n| | | | |\n");
         assert_eq!(to_markdown(&b, t, &t.views[0], &[]), "| 书名 | 价格 | 备注 | 读完 |\n| --- | --- | --- | --- |\n");
     }
 
     #[test]
     fn plain_text_is_a_line_per_record() {
         let b = shelf();
-        assert_eq!(plain_text(&b, &b.tables[0]), "A|B ¥1,234.50 第一行 第二行 ✓\nC ¥8.00 plain ✓\n");
+        assert_eq!(plain_text(&b, &b.tables[0]), "A|B $1,234.50 第一行 第二行 ✓\nC $8.00 plain ✓\n");
     }
 }

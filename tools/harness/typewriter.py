@@ -1,4 +1,4 @@
-"""打字机模式: the caret's line stays in the middle of the page while one writes.
+"""Typewriter Mode: the caret's line stays in the middle of the page while one writes.
 
 Build with --release --features devtools, then run this file. FDL_BIN selects
 another build; TYPEWRITER_CASES selects comma-separated cases. Every library,
@@ -7,11 +7,11 @@ script and log stays in a temporary directory; each run quits the app.
 Cases: typing, enter, arrows, start, end, wheel (a manual scroll stays until
 the next keystroke), click (a click doesn't scroll), select (a selection
 reveals as usual), off (the switch off: no centring), shortcut (⌃⌘T turns it
-on), low (克制 motion jumps), perf (typing in a long document stays fast),
-focus (段落聚焦 fades the other paragraphs, light and dark, and keeps a selection clear),
+on), low (Low motion jumps), perf (typing in a long document stays fast),
+focus (Paragraph Focus fades the other paragraphs, light and dark, and keeps a selection clear),
 find (a hit comes to the middle), resize (a resize keeps a centred line there, not a
 scrolled page), paste (a big paste is there at once), ime (composing keeps the page
-still), focus_key (⌘⇧F toggles 段落聚焦, remembered).
+still), focus_key (⌘⇧F toggles Paragraph Focus, remembered).
 """
 import json
 import os
@@ -156,7 +156,7 @@ def case_shortcut():
 
 
 def case_low():
-    # 克制: no glide, the page is in place on the next frame.
+    # Low: no glide, the page is in place on the next frame.
     carets, _, f = run("low", to_middle + "type x\nwait 50\ncaret\nkey enter\nwait 50\ncaret\n", motion="")
     for c in carets: centred(c, "low motion", f)
 
@@ -173,11 +173,11 @@ def case_perf():
     on = bench_mean(run("perf-on", steps, paragraphs=2000, long=True)[1])
     off = bench_mean(run("perf-off", steps, paragraphs=2000, long=True, typewriter=False)[1])
     print(f"perf: frame mean {on:.2f}ms on, {off:.2f}ms off")
-    assert on < max(off * 1.5, off + 4), f"typing is slower with 打字机模式: {on:.2f} vs {off:.2f} ms"
+    assert on < max(off * 1.5, off + 4), f"typing is slower with Typewriter Mode: {on:.2f} vs {off:.2f} ms"
 
 
 def case_focus():
-    # 段落聚焦: the caret's paragraph keeps its ink, the others fade (both looks);
+    # Paragraph Focus: the caret's paragraph keeps its ink, the others fade (both looks);
     # a selection over three paragraphs keeps all three clear; the title alone at the start.
     for look in ("light", "dark"):
         steps = to_middle + "type x\n" + settle + "shot mid\nkey shift-down\nkey shift-down\nwait 600\nshot sel\n"
@@ -224,7 +224,7 @@ def case_ime():
 
 
 def case_focus_key():
-    # ⌘⇧F turns 段落聚焦 on and off, remembered.
+    # ⌘⇧F turns Paragraph Focus on and off, remembered.
     carets, log, f = run("focus-key", to_middle + "type x\n" + settle + "key cmd-shift-f\nwait 600\nshot on\nkey cmd-shift-f\nwait 600\nshot off\n")
     y = page_top(log) + carets[0][0]
     assert ink(f, "on", y) > 1.8 * ink(f, "on", y + 3 * 35), f"⌘⇧F didn't fade the others; see {f}"

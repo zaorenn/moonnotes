@@ -1,10 +1,10 @@
-"""Paste as chart and Mermaid on the 画板, board-parity block P12 (docs/design/board-parity.md),
+"""Paste as chart and Mermaid on the Board, board-parity block P12,
 in a disposable library, read back from `board-state` log lines and screenshots:
 
-- TSV on the (simulated) clipboard and ⌘V opens 粘贴图表 with bar, line, radar and plain text; 条形图 puts the chart in, not grouped (as upstream), one ⌘Z taking it all
+- TSV on the (simulated) clipboard and ⌘V opens Paste charts with bar, line, radar and plain text; Bar chart puts the chart in, not grouped (as upstream), one ⌘Z taking it all
   away again.
-- 粘贴为纯文本 (⇧⌘V) of the same text pastes text, no dialog.
-- The command palette's Mermaid 至 Excalidraw... opens the dialog; `flowchart LR; A-->B;
+- Paste as plaintext (⇧⌘V) of the same text pastes text, no dialog.
+- The command palette's Mermaid to Excalidraw... opens the dialog; `flowchart LR; A-->B;
   B-->C{ok?}` typed in previews, ⌘↩ inserts two rectangles and a diamond with two arrows bound
   to them, one undo step.
 - A Mermaid flowchart pasted with ⌘V is converted at once (as upstream).
@@ -183,8 +183,8 @@ def main():
 
     n = lambda k: int(s[k]["elements"])
     shapes = lambda k: [x.split("/")[0] for x in s[k]["shapes"].strip("[]").split()]
-    check(f"⌘V of TSV opens 粘贴图表 ({s['charts'].get('charts')})", s["charts"].get("charts") == "[bar,line,radar,plaintext]" and n("charts") == 0)
-    check(f"条形图 puts the chart in ({n('bar')} elements), the dialog closed", n("bar") > 10 and s["bar"]["charts"] == "-")
+    check(f"⌘V of TSV opens Paste charts ({s['charts'].get('charts')})", s["charts"].get("charts") == "[bar,line,radar,plaintext]" and n("charts") == 0)
+    check(f"Bar chart puts the chart in ({n('bar')} elements), the dialog closed", n("bar") > 10 and s["bar"]["charts"] == "-")
     check("the chart isn't grouped (as upstream)", s["bar"]["groups"] == "0")
     check("one ⌘Z takes it all away", n("undone") == 0)
     check("⇧⌘V pastes the TSV as text, no dialog", s["plain"]["charts"] == "-" and shapes("plain") == [] and n("plain") == 1)

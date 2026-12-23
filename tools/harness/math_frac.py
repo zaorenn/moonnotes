@@ -38,7 +38,7 @@ def library(name, look):
     (lib / "docs").mkdir(parents=True)
     doc_id = "aaaaaaaa-0000-0000-0000-000000000002"
     (lib / "index.json").write_text(json.dumps({doc_id: {"created": 1, "modified": 1, "opened": 1}}))
-    (lib / "preferences.json").write_text(json.dumps({"appearance": look, "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+    (lib / "preferences.json").write_text(json.dumps({"appearance": look, "english": True, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
     body = "".join("<p>" + "　".join(f"<latex>{f}</latex>" for f in row) + "</p>\n" for row in ROWS)
     (lib / "docs" / f"{doc_id}.xml").write_text(f"<title>分数线</title>\n{body}")
     return lib

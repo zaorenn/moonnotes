@@ -54,7 +54,7 @@ pub fn spinner(t: f32, color: Hsla) -> Div {
 
 
 
-/// A list row's corners under the pointer (a folder's page, 回收站).
+/// A list row's corners under the pointer (a folder's page, Trash).
 pub const ROW_RADIUS: f32 = 6.;
 
 
@@ -229,7 +229,7 @@ impl Render for Tooltip {
 
 /// Tooltip anchored on the element rather than the mouse.
 pub trait TipExt: Sized {
-    /// Window chrome: below, the shortcut's keys as key caps after the text ("展开面板 ⌘ ⌥ B",
+    /// Window chrome: below, the shortcut's keys as key caps after the text ("Expand panel ⌘ ⌥ B",
     /// shadcn's tooltip with a `Kbd`).
     fn tip(self, text: &str, keys: Option<&str>) -> Self {
         let text = crate::settings::label(text);
@@ -237,7 +237,7 @@ pub trait TipExt: Sized {
         self.tip_label(label, TipSide::Below)
     }
     /// Document controls: above, in the editor's shortcut format
-    /// ("粗体 (⌘ + B)"), optionally with a "Markdown: …" second line.
+    /// ("Bold (⌘ + B)"), optionally with a "Markdown: …" second line.
     fn tip_above(self, text: &str, keys: Option<&str>) -> Self {
         self.tip_label(doc_tip(text, keys, None), TipSide::Above)
     }
@@ -296,10 +296,10 @@ pub(crate) fn window_controls(window: &Window) -> Option<Div> {
     // Native hit-test areas preserve Snap Layouts and the normal WM_CLOSE save guard.
     Some(div().absolute().top_0().right_0().h(px(crate::app::HEADER_H)).flex().items_center().title_bar()
         .child(div().mx(px(12.)).w(px(1.)).h(px(18.)).bg(Theme::line_divider()))
-        .child(button("window-minimize", WindowControlArea::Min, crate::settings::tr("最小化", "Minimize"))
+        .child(button("window-minimize", WindowControlArea::Min, crate::settings::tr("Minimize"))
             .child(icon("minus", 18., ink)))
-        .child(button("window-maximize", WindowControlArea::Max, if maximized { crate::settings::tr("还原", "Restore") } else { crate::settings::tr("最大化", "Maximize") }).child(icon(if maximized { "copy" } else { "expand" }, 18., ink)))
-        .child(button("window-close", WindowControlArea::Close, crate::settings::tr("关闭", "Close"))
+        .child(button("window-maximize", WindowControlArea::Max, if maximized { crate::settings::tr("Restore") } else { crate::settings::tr("Maximize") }).child(icon(if maximized { "copy" } else { "expand" }, 18., ink)))
+        .child(button("window-close", WindowControlArea::Close, crate::settings::tr("Close"))
             .child(icon("x", 18., ink))))
 }
 
@@ -347,7 +347,7 @@ fn resize_zones(s: Size<Pixels>, held: Tiling) -> Vec<(ResizeEdge, Bounds<Pixels
     v
 }
 
-/// "名称" with its keys as key caps (`TIP_KEYS`), plus an optional "Markdown: …" line.
+/// "Name" with its keys as key caps (`TIP_KEYS`), plus an optional "Markdown: …" line.
 pub fn doc_tip(text: &str, keys: Option<&str>, md: Option<&str>) -> String {
     let text = crate::settings::text(text);
     let mut s = match keys {
@@ -427,63 +427,63 @@ fn tip_with(el: Stateful<Div>, side: TipSide, label: impl Fn(&mut Window) -> Opt
     }
 }
 
-/// Human-friendly modification time ("今天 14:03", "昨天", "10月3日").
+/// Human-friendly modification time ("Today 14:03", "Yesterday", "10 month 3 Sun").
 pub fn format_time(secs: u64) -> String {
     let now = crate::time::now();
     let (y, mo, d, h, mi) = civil(secs);
     let (ny, nmo, nd, _, _) = civil(now);
     let (yy, ymo, yd, _, _) = civil(now.saturating_sub(86_400));
     if (y, mo, d) == (ny, nmo, nd) {
-        crate::localized_format!("今天 {h:02}:{mi:02}", "Today {h:02}:{mi:02}")
+        crate::localized_format!("Today {h:02}:{mi:02}")
     } else if (y, mo, d) == (yy, ymo, yd) {
-        crate::localized_format!("昨天 {h:02}:{mi:02}", "Yesterday {h:02}:{mi:02}")
+        crate::localized_format!("Yesterday {h:02}:{mi:02}")
     } else if y == ny {
-        crate::localized_format!("{mo}月{d}日", "{mo:02}-{d:02}")
+        crate::localized_format!("{mo:02}-{d:02}")
     } else {
-        crate::localized_format!("{y}年{mo}月{d}日", "{y}-{mo:02}-{d:02}")
+        crate::localized_format!("{y}-{mo:02}-{d:02}")
     }
 }
 
-/// Full date ("2025年12月2日"), as in 文档信息.
+/// Full date ("2025 year 12 month 2 Sun"), as in Document information.
 pub fn format_date(secs: u64) -> String {
     let (y, mo, d, _, _) = civil(secs);
-    crate::localized_format!("{y}年{mo}月{d}日", "{y}-{mo:02}-{d:02}")
+    crate::localized_format!("{y}-{mo:02}-{d:02}")
 }
 
-/// Relative time for 文档信息 ("几秒前", "3 分钟前", "2 小时前", then the date).
+/// Relative time for Document information ("a few seconds ago", "3 minutes ago", "2 Small h before", then the date).
 pub fn format_relative(secs: u64) -> String {
     let ago = crate::time::now().saturating_sub(secs);
     match ago {
-        0..60 => crate::settings::text("几秒前").into(),
-        60..3600 => crate::localized_format!("{} 分钟前", "{} min ago", ago / 60),
-        3600..86_400 => crate::localized_count!(ago / 3600, "{} 小时前", "{} hour ago", "{} hours ago", ago / 3600),
+        0..60 => crate::settings::text("a few seconds ago").into(),
+        60..3600 => crate::localized_format!("{} min ago", ago / 60),
+        3600..86_400 => crate::localized_count!(ago / 3600, "{} hour ago", "{} hours ago", ago / 3600),
         _ => format_date(secs),
     }
 }
 
-/// Search result times (`space.date_format.*`): "刚刚", "N 分钟前",
-/// "今天 / 昨天 / 前天 HH:mm", "M月D日 HH:mm", across years "YYYY年M月D日".
+/// Search result times (`space.date_format.*`): "just now", "N minutes ago",
+/// "Today / Yesterday / Two days ago HH:mm", "M month D Sun HH:mm", across years "YYYY year M month D Sun".
 pub fn format_visit(secs: u64) -> String {
     let now = crate::time::now();
     let ago = now.saturating_sub(secs);
     if ago < 60 {
-        return crate::settings::tr("刚刚", "just now").into();
+        return crate::settings::tr("just now").into();
     }
     if ago < 3600 {
-        return crate::localized_format!("{} 分钟前", "{} min ago", ago / 60);
+        return crate::localized_format!("{} min ago", ago / 60);
     }
     let (y, mo, d, h, mi) = civil(secs);
     let day = |back: u64| {
         let (y, mo, d, _, _) = civil(now.saturating_sub(back * 86_400));
         (y, mo, d)
     };
-    let names = [crate::settings::tr("今天", "Today"), crate::settings::tr("昨天", "Yesterday"), crate::settings::tr("前天", "Two days ago")];
+    let names = [crate::settings::tr("Today"), crate::settings::tr("Yesterday"), crate::settings::tr("Two days ago")];
     if let Some(name) = (0..3).find(|&b| day(b) == (y, mo, d)).map(|b| names[b as usize]) {
         format!("{name} {h:02}:{mi:02}")
     } else if y == civil(now).0 {
-        crate::localized_format!("{mo}月{d}日 {h:02}:{mi:02}", "{mo:02}-{d:02} {h:02}:{mi:02}")
+        crate::localized_format!("{mo:02}-{d:02} {h:02}:{mi:02}")
     } else {
-        crate::localized_format!("{y}年{mo}月{d}日", "{y}-{mo:02}-{d:02}")
+        crate::localized_format!("{y}-{mo:02}-{d:02}")
     }
 }
 
@@ -558,7 +558,7 @@ impl UiText {
     /// same text being edited.
     pub fn strut(mut self) -> Self { self.strut = true; self }
 
-    /// `ranges` in `color` (搜索's hits; each term's, #467).
+    /// `ranges` in `color` (Search's hits; each term's, #467).
     pub fn hits(mut self, ranges: Vec<std::ops::Range<usize>>, color: Hsla) -> Self {
         self.hit = (!ranges.is_empty()).then_some((ranges, color));
         self
@@ -930,8 +930,8 @@ pub fn header_icon(id: &'static str, name: &'static str) -> crate::design::Butto
     crate::design::Button::ghost(id).icon(name).h(px(crate::app::HEADER_ACTIONS_H)).min_w(px(crate::app::HEADER_ACTIONS_H)).no_drag()
 }
 
-/// 展开侧栏 in a page's header, with the sidebar hidden. Without traffic lights it takes the place
-/// of the sidebar's 收起侧栏 (`sidebar_header`) at its size, so the icon stays put as the sidebar opens
+/// Show sidebar in a page's header, with the sidebar hidden. Without traffic lights it takes the place
+/// of the sidebar's Hide sidebar (`sidebar_header`) at its size, so the icon stays put as the sidebar opens
 /// and closes; by the traffic lights, the plain button.
 pub fn sidebar_opener(id: &'static str) -> crate::design::Button {
     if theme::traffic_lights() { crate::design::Button::ghost(id).icon("sidebar").no_drag() } else { header_icon(id, "sidebar") }

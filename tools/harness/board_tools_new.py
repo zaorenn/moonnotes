@@ -1,4 +1,4 @@
-"""The 画板's new tools, board-parity block P8a (docs/design/board-parity.md), in a disposable
+"""The Board's new tools, board-parity block P8a, in a disposable
 library, read back from `board-state` log lines (`<label>+p8`) and screenshots:
 
 - K picks the laser; a drag draws its trail (the overlay only): the scene, its backgrounds and

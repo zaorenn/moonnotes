@@ -9,11 +9,11 @@ fn path() -> std::path::PathBuf { crate::store::Store::settings_dir().join("shor
 /// The system-wide quick note hotkey unless the user picked another.
 pub const GLOBAL_DEFAULT: &str = "alt-space";
 pub fn global_key() -> String { saved("global").unwrap_or_else(|| GLOBAL_DEFAULT.into()) }
-/// 打开上次使用的文档 from anywhere: its id in the shortcuts file, and its default. Empty: off.
+/// Open last used document from anywhere: its id in the shortcuts file, and its default. Empty: off.
 pub const LAST_ID: &str = "global-last";
 pub const LAST_DEFAULT: &str = "cmd-alt-space";
 pub fn last_key() -> String { saved(LAST_ID).unwrap_or_else(|| LAST_DEFAULT.into()) }
-/// 显示 / 隐藏 MoonNotes from anywhere (#408): its id in the shortcuts file; no key until one is set.
+/// View / Hidden MoonNotes from anywhere (#408): its id in the shortcuts file; no key until one is set.
 pub const TOGGLE_ID: &str = "global-toggle";
 pub const TOGGLE_DEFAULT: &str = "";
 pub fn toggle_key() -> String { saved(TOGGLE_ID).unwrap_or_else(|| TOGGLE_DEFAULT.into()) }
@@ -42,14 +42,14 @@ pub fn secondary(m: &gpui::Modifiers) -> bool { if mac() { m.platform } else { m
 pub fn init(cx: &mut App) {
     // First launch runs this twice (its pages, then `main::start`): by then the
     // bound keys are PC-mapped and customized, and mapping ctrl-a again would
-    // drop 全选 as Cocoa's line start. Keep the built-in keys read the first time.
+    // drop Select All as Cocoa's line start. Keep the built-in keys read the first time.
     #[cfg(not(target_os = "macos"))]
     let again = cx.has_global::<Shortcuts>();
     let base = match cx.try_global::<Shortcuts>() { Some(s) => s.base.clone(), None => cx.key_bindings().borrow().bindings().cloned().collect::<Vec<_>>() };
     #[cfg(not(target_os = "macos"))]
     let base = if mac() || again { base } else { base.into_iter().filter_map(pc_binding).collect() };
     let mut custom = fdl_core::vfs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    // Older builds' 快速新建笔记 switch, left off: its key cleared instead, once.
+    // Older builds' Quick note switch, left off: its key cleared instead, once.
     let mut p = crate::settings::prefs();
     if migrate_quick_switch(&mut custom, p.quick_hotkey) && write(&custom).is_ok() { p.quick_hotkey = true; let _ = crate::settings::save(&p); }
     let custom = yield_to_custom(&base, custom);
@@ -59,8 +59,8 @@ pub fn init(cx: &mut App) {
 
 /// The user's keys are kept by action name, so a new default never replaces
 /// them; but a default that now lands on one of them (⌘⌥B taken for
-/// 展开 / 收起侧栏 after the user gave it to another action) goes unset, as
-/// 设置 does when it records a taken key. Only in memory: shortcuts.json is
+/// Expand / Hide sidebar after the user gave it to another action) goes unset, as
+/// Settings does when it records a taken key. Only in memory: shortcuts.json is
 /// left as the user wrote it.
 fn yield_to_custom(base: &[KeyBinding], mut custom: BTreeMap<String, String>) -> BTreeMap<String, String> {
     let taken: Vec<(String, Vec<Keystroke>)> = custom.iter().filter(|(_, k)| !k.is_empty()).filter_map(|(id, k)| Some((id.clone(), sequence(k).ok()?))).collect();
@@ -75,26 +75,26 @@ fn yield_to_custom(base: &[KeyBinding], mut custom: BTreeMap<String, String>) ->
 
 #[cfg(any(test, not(target_os = "macos")))]
 fn pc_binding(binding: KeyBinding) -> Option<KeyBinding> {
-    // Vim's Ctrl keys (and its Ctrl+[ Esc) are Vim's on every platform; 我的配色's are the editor's, moved below.
+    // Vim's Ctrl keys (and its Ctrl+[ Esc) are Vim's on every platform; My colors's are the editor's, moved below.
     if !binding.action().name().contains("::ApplyColorPreset") && binding.predicate().is_some_and(|p| p.to_string().contains("EditorVim")) && !binding.keystrokes().iter().any(|k| k.modifiers().platform) { return Some(binding) }
     let keys = binding.keystrokes().iter().map(|k| unparse(k).replace("win-", "cmd-").replace("super-", "cmd-")).collect::<Vec<_>>().join(" ");
     // Cocoa's control-key navigation conflicts with PC editing shortcuts.
     if matches!(keys.as_str(), "ctrl-a" | "ctrl-b" | "ctrl-d" | "ctrl-e" | "ctrl-f" | "ctrl-h" | "ctrl-n" | "ctrl-p" | "ctrl-backspace") { return None; }
     // Ctrl+Backspace deletes a word on PC platforms; do not override it with macOS line deletion.
     if keys == "cmd-backspace" { return None; }
-    // Ctrl+Shift+C is 行内代码 there, so 复制为 Markdown takes M. Not Ctrl+Alt:
+    // Ctrl+Shift+C is Inline code there, so Copy as Markdown takes M. Not Ctrl+Alt:
     // Windows reads Ctrl+Alt as AltGr, which types a letter on many layouts (#290).
-    // 后退 / 前进 also take Alt+← / Alt+→ there, as in browsers and Explorer, and 上层文件夹 Alt+↑:
+    // Back / Forward also take Alt+← / Alt+→ there, as in browsers and Explorer, and Enclosing Folder Alt+↑:
     // kept as written (Alt with an arrow is otherwise Ctrl, the word moves).
     if binding.action().name().contains("nav_history::") && matches!(keys.as_str(), "alt-left" | "alt-right" | "alt-up") { return load(&keys, &binding); }
     // The board's keys are Excalidraw's, whose Windows keys are its Mac ones with Ctrl for ⌘:
     // Ctrl+arrows add flowchart nodes, Ctrl+Shift+arrows align, Alt+arrows walk the nodes. The
     // editor's caret mapping below (⌘← as Home, ⌥← as Ctrl+←) left them dead on Windows.
     if binding.action().name().starts_with("board::") { return load(&keys.replace("cmd-", "ctrl-"), &binding); }
-    // 我的配色's ⌃⌥ with a number: Alt+Shift there (Ctrl+Alt is AltGr, Ctrl+Shift+7 / 8 are lists).
+    // My colors's ⌃⌥ with a number: Alt+Shift there (Ctrl+Alt is AltGr, Ctrl+Shift+7 / 8 are lists).
     if binding.action().name().contains("::ApplyColorPreset") && keys.starts_with("ctrl-alt-") { return load(&keys.replacen("ctrl-alt-", "alt-shift-", 1), &binding); }
     let keys = if binding.action().name().ends_with("::InlineCode") { "ctrl-shift-c".to_string() } else if binding.action().name().ends_with("::CopyMarkdown") { "ctrl-shift-m".to_string() }
-        // 复制路径 / 复制相对路径: Shift+Alt+C / R, VS Code's Windows Copy Path, not Ctrl+Alt (AltGr)
+        // Copy Path / Copy Relative Path: Shift+Alt+C / R, VS Code's Windows Copy Path, not Ctrl+Alt (AltGr)
         else if binding.action().name().ends_with("::CopyPath") { "shift-alt-c".to_string() } else if binding.action().name().ends_with("::CopyRelativePath") { "shift-alt-r".to_string() } else { keys.split(' ').map(|key| match key {
         "cmd-left" => "home".into(), "cmd-right" => "end".into(),
         "cmd-shift-left" => "shift-home".into(), "cmd-shift-right" => "shift-end".into(),
@@ -116,7 +116,7 @@ fn load(keys: &str, like: &KeyBinding) -> Option<KeyBinding> {
 mod tests {
     use super::{migrate_quick_switch, pc_binding, store, stored, unparse};
     use std::collections::BTreeMap;
-    /// #408: 显示 / 隐藏 MoonNotes is a global key of one stroke with none by default; a key set is kept.
+    /// #408: View / Hidden MoonNotes is a global key of one stroke with none by default; a key set is kept.
     #[test]
     fn show_hide_quiet_has_no_key_until_set() {
         use super::{is_global, TOGGLE_DEFAULT, TOGGLE_ID};
@@ -132,10 +132,10 @@ mod tests {
     fn a_cleared_key_is_off_until_reset() {
         let mut custom = BTreeMap::new();
         assert_eq!(stored(&custom, "global", "alt-space"), "alt-space");
-        // 移除: kept as empty, which reads as no key at all (not the default)
+        // Take it away: kept as empty, which reads as no key at all (not the default)
         store(&mut custom, "global", "", "alt-space");
         assert_eq!(stored(&custom, "global", "alt-space"), "");
-        // 恢复默认: back to the default, nothing kept
+        // Reset to default: back to the default, nothing kept
         store(&mut custom, "global", "alt-space", "alt-space");
         assert!(custom.is_empty());
         assert_eq!(stored(&custom, "global", "alt-space"), "alt-space");
@@ -194,8 +194,8 @@ mod tests {
         let md = pc_binding(KeyBinding::new("cmd-shift-c", crate::editor::keymap::CopyMarkdown, Some("Editor"))).unwrap();
         assert_eq!(md.keystrokes().iter().map(unparse).collect::<Vec<_>>(), ["ctrl-shift-m"]);
     }
-    /// 复制路径 / 复制相对路径 (#549): ⌥⇧⌘C / ⌥⇧⌘R, free of 代码块's and 复制样式's ⌥⌘C; Shift+Alt+C / R
-    /// on PCs, never Ctrl+Alt (AltGr), nor Ctrl+Shift+C (行内代码 there).
+    /// Copy Path / Copy Relative Path (#549): ⌥⇧⌘C / ⌥⇧⌘R, free of Code block's and Copy style's ⌥⌘C; Shift+Alt+C / R
+    /// on PCs, never Ctrl+Alt (AltGr), nor Ctrl+Shift+C (Inline code there).
     #[test]
     fn copy_path_keys() {
         use crate::copy_path::{CopyPath, CopyRelativePath, KEYS};
@@ -204,7 +204,7 @@ mod tests {
         assert_eq!(keys(KeyBinding::new(KEYS[1], CopyRelativePath, None)), [(false, true, true, false, "r".to_string())]);
         assert!(!["cmd-alt-c", "cmd-shift-c", "cmd-ctrl-c"].contains(&KEYS[0]));
     }
-    /// Vim 编辑模式's switch: ⌘⇧J, Ctrl+Shift+J on PCs, apart from 复制为 Markdown's Ctrl+Shift+M.
+    /// Vim Edit mode's switch: ⌘⇧J, Ctrl+Shift+J on PCs, apart from Copy as Markdown's Ctrl+Shift+M.
     #[test]
     fn vim_toggle_is_shift_j_on_every_platform() {
         let vim = KeyBinding::new("cmd-shift-j", crate::editor::vim::ToggleVim, None);
@@ -214,7 +214,7 @@ mod tests {
         assert_eq!(super::keys("⌘ + Shift + J"), if cfg!(target_os = "macos") { "⌘ + Shift + J" } else { "Ctrl + Shift + J" });
         assert_eq!(super::info("workspace::ToggleVim").map(|i| i.0), Some(2));
     }
-    /// 后退 / 前进: Alt+← / Alt+→ on PCs, which no PC-mapped key takes (word
+    /// Back / Forward: Alt+← / Alt+→ on PCs, which no PC-mapped key takes (word
     /// moves become Ctrl+←/→ there).
     #[test]
     fn pc_back_and_forward_are_alt_arrows() {
@@ -231,7 +231,7 @@ mod tests {
         }
     }
     /// Vim's Ctrl keys stay Ctrl everywhere (Ctrl+D is not dropped as Cocoa's delete, Ctrl+[ is
-    /// not 后退); its ⌘Z becomes the platform's undo key as the editor's does.
+    /// not Back); its ⌘Z becomes the platform's undo key as the editor's does.
     #[test]
     fn vim_ctrl_keys_stay_as_written_on_pcs() {
         use crate::editor::keymap::{Escape, Undo, VimCtrlD, VimCtrlO};
@@ -251,8 +251,8 @@ mod tests {
         // The Editor's own Ctrl+D (Cocoa's delete) still goes off the Mac.
         assert!(pc_binding(KeyBinding::new("ctrl-d", crate::editor::keymap::Delete, Some("Editor"))).is_none());
     }
-    /// Keys the user set are kept by action name: moving 展开 / 收起侧栏 to
-    /// ⌘⌥B and giving ⌘[ / ⌘] to 后退 / 前进 leaves them as they were, and a
+    /// Keys the user set are kept by action name: moving Expand / Hide sidebar to
+    /// ⌘⌥B and giving ⌘[ / ⌘] to Back / Forward leaves them as they were, and a
     /// new default landing on one of them yields.
     #[test]
     fn new_defaults_keep_custom_keys() {
@@ -260,7 +260,7 @@ mod tests {
         use crate::{app::{ToggleSidebar, FocusSearch}, nav_history::{GoBack, GoForward}};
         let base = vec![KeyBinding::new("cmd-alt-b", ToggleSidebar, None), KeyBinding::new("cmd-\\", ToggleSidebar, None), KeyBinding::new("cmd-[", GoBack, None), KeyBinding::new("cmd-]", GoForward, None), KeyBinding::new("cmd-j", FocusSearch, None)];
         let custom = |pairs: &[(&str, &str)]| pairs.iter().map(|(a, k)| (a.to_string(), k.to_string())).collect::<std::collections::BTreeMap<_, _>>();
-        // A sidebar key of the user's own, and 搜索文档 unset: both kept.
+        // A sidebar key of the user's own, and Search documents unset: both kept.
         let mine = custom(&[("workspace::ToggleSidebar", "cmd-shift-s"), ("workspace::FocusSearch", "")]);
         let s = Shortcuts { custom: yield_to_custom(&base, mine.clone()), base: base.clone() };
         assert_eq!(s.custom, mine);
@@ -269,7 +269,7 @@ mod tests {
         let host = |mac_key: &str| if cfg!(target_os = "macos") { mac_key.to_string() } else if cfg!(target_os = "windows") { mac_key.replace("cmd", "win") } else { mac_key.replace("cmd", "super") };
         assert_eq!(default_key(&s, "workspace::ToggleSidebar"), host("alt-cmd-b"));
         assert_eq!(default_key(&s, "nav_history::GoBack"), host("cmd-["));
-        // 搜索文档 moved by the user to ⌘[: 后退 gives it up, 前进 keeps ⌘].
+        // Search documents moved by the user to ⌘[: Back gives it up, Forward keeps ⌘].
         let mine = custom(&[("workspace::FocusSearch", "cmd-[")]);
         let s = Shortcuts { custom: yield_to_custom(&base, mine), base };
         assert_eq!(s.custom, custom(&[("workspace::FocusSearch", "cmd-["), ("nav_history::GoBack", "")]));
@@ -341,7 +341,7 @@ pub fn windows_keys(s: &str) -> String {
 }
 
 fn first_group_hint() -> &'static str {
-    if cfg!(not(target_os = "macos")) { tr("第一组请包含 Ctrl 或 Alt", "Start with Ctrl or Alt") } else { tr("第一组请包含 ⌘、⌃ 或 ⌥", "Start with ⌘, ⌃ or ⌥") }
+    if cfg!(not(target_os = "macos")) { tr("Start with Ctrl or Alt") } else { tr("Start with ⌘, ⌃ or ⌥") }
 }
 
 /// A UI label's keys for this platform: `windows_keys` on non-macOS platforms (cached,
@@ -353,7 +353,7 @@ pub fn keys(s: &'static str) -> &'static str {
     cache.entry(s).or_insert_with(|| Box::leak(windows_keys(s).into_boxed_str()))
 }
 
-/// 新建文档's key: ⌘N, but ⌥⌘N on the web, where the browser keeps ⌘N (a new window) for itself.
+/// New Document's key: ⌘N, but ⌥⌘N on the web, where the browser keeps ⌘N (a new window) for itself.
 pub const NEW_DOC: &str = if cfg!(target_family = "wasm") { "alt-cmd-n" } else { "cmd-n" };
 
 /// The user's keys, for `hint` (which runs where no `App` is at hand).
@@ -361,9 +361,9 @@ static CUSTOM: std::sync::RwLock<BTreeMap<String, String>> = std::sync::RwLock::
 static HINTS: std::sync::Mutex<BTreeMap<String, &'static str>> = std::sync::Mutex::new(BTreeMap::new());
 
 /// The key hint the UI shows for `action`: `default` (its built-in key,
-/// written as the UI writes it) unless the user changed it in 设置.
+/// written as the UI writes it) unless the user changed it in Settings.
 pub fn hint(action: &str, default: &'static str) -> &'static str {
-    // the web's 新建文档 is ⌥⌘N (`NEW_DOC`)
+    // the web's New Document is ⌥⌘N (`NEW_DOC`)
     let default = if !cfg!(target_family = "wasm") || action != "workspace::NewDoc" { default } else { match default { "⌘N" => "⌥⌘N", "⌘ N" => "⌥⌘ N", "⌘ + N" => "⌘ + ⌥ + N", d => d } };
     let Some(key) = CUSTOM.read().unwrap().get(action).cloned() else { return keys(default) };
     let mut cache = HINTS.lock().unwrap();
@@ -391,114 +391,114 @@ pub fn rebuild(cx: &mut App) {
 }
 
 /// Settings groups, in order.
-const GROUPS: [(&str, &str); 5] = [("应用与窗口", "App & windows"), ("文档", "Documents"), ("编辑", "Editing"), ("文字样式", "Text styles"), ("段落与块", "Paragraphs & blocks")];
+const GROUPS: [&str; 5] = ["App & windows", "Document", "Edit", "Text styles", "Paragraphs & blocks"];
 
-/// (group, 中文, English) of the actions shown in Settings.
-fn info(name: &str) -> Option<(usize, &'static str, &'static str)> {
+/// (group, what it does) of the actions shown in Settings.
+fn info(name: &str) -> Option<(usize, &'static str)> {
     Some(match name.rsplit("::").next().unwrap_or(name) {
-        "NewDoc" => (0, "新建文档", "New document"),
-        "QuickNew" => (0, "新建笔记窗口", "New note window"),
-        "CloseWindow" => (0, "关闭窗口", "Close window"),
-        "NewTab" => (0, "新建标签页", "New tab"),
-        "CloseTab" => (0, "关闭标签页", "Close tab"),
-        "ReopenClosedTab" => (0, "重新打开关闭的标签页", "Reopen closed tab"),
-        "NextTab" => (0, "显示下一个标签页", "Show next tab"),
-        "PreviousTab" => (0, "显示上一个标签页", "Show previous tab"),
-        "SelectTab1" => (0, "第 1 个标签页", "Tab 1"),
-        "SelectTab2" => (0, "第 2 个标签页", "Tab 2"),
-        "SelectTab3" => (0, "第 3 个标签页", "Tab 3"),
-        "SelectTab4" => (0, "第 4 个标签页", "Tab 4"),
-        "SelectTab5" => (0, "第 5 个标签页", "Tab 5"),
-        "SelectTab6" => (0, "第 6 个标签页", "Tab 6"),
-        "SelectTab7" => (0, "第 7 个标签页", "Tab 7"),
-        "SelectTab8" => (0, "第 8 个标签页", "Tab 8"),
-        "SelectLastTab" => (0, "最后一个标签页", "Last tab"),
-        "HideApp" => (0, "隐藏 MoonNotes", "Hide MoonNotes"),
-        "Minimize" => (0, "最小化窗口", "Minimize window"),
-        "ToggleFullScreen" => (0, "进入 / 退出全屏", "Enter / exit full screen"),
-        "OpenSettings" => (0, "打开设置", "Open Settings"),
-        "ToggleSidebar" => (0, "展开 / 收起侧栏", "Show / hide sidebar"),
-        "RevealInSidebar" => (0, "在侧栏中显示", "Reveal in sidebar"),
-        "CopyPath" => (1, "复制路径", "Copy path"),
-        "CopyRelativePath" => (1, "复制相对路径", "Copy relative path"),
-        "ToggleFocus" => (1, "进入 / 退出专注模式", "Enter / exit Focus Mode"),
-        "ToggleDarkMode" => (0, "切换深色 / 浅色", "Toggle dark mode"),
-        "GoBack" => (0, "后退", "Back"),
-        "GoForward" => (0, "前进", "Forward"),
-        "GoUp" => (0, "上层文件夹", "Enclosing folder"),
-        "FocusSearch" => (0, "搜索文档", "Search documents"),
-        "ToggleShortcuts" => (0, "查看快捷键", "Show shortcuts"),
-        "FocusNextPart" => (0, "焦点移到下一个区域", "Focus next part"),
-        "FocusPrevPart" => (0, "焦点移到上一个区域", "Focus previous part"),
-        "OpenFile" => (1, "打开 Markdown 文件", "Open Markdown file"),
-        "OpenFolder" => (1, "添加文件夹", "Add folder"),
-        "ImportDoc" => (1, "导入文档", "Import documents"),
-        "Save" => (1, "保存文档", "Save document"),
-        "EditMode" => (1, "编辑模式", "Edit mode"),
-        "ReadMode" => (1, "阅读模式", "Reading mode"),
-        "ToggleTypewriter" => (1, "打字机模式", "Typewriter mode"),
-        "ZoomInText" => (1, "放大正文", "Zoom in"),
-        "ZoomOutText" => (1, "缩小正文", "Zoom out"),
-        "ResetTextZoom" => (1, "正文实际大小", "Actual size"),
-        "ToggleParagraphFocus" => (1, "段落聚焦", "Paragraph focus"),
-        "FindInDoc" => (1, "文档内查找", "Find in document"),
-        "ReplaceInDoc" => (1, "查找和替换", "Find and replace"),
-        "Undo" => (2, "撤销", "Undo"),
-        "Redo" => (2, "重做", "Redo"),
-        "Copy" => (2, "复制", "Copy"),
-        "CopyMarkdown" => (2, "复制为 Markdown", "Copy as Markdown"),
-        "ToggleVim" => (2, "Vim 编辑模式", "Vim mode"),
-        "Cut" => (2, "剪切", "Cut"),
-        "Paste" => (2, "粘贴", "Paste"),
-        "SelectAll" => (2, "全选", "Select all"),
-        "PastePlain" => (2, "粘贴为纯文本", "Paste as plain text"),
-        "FormatJson" => (2, "格式化 JSON", "Format JSON"),
-        "CompactJson" => (2, "压缩 JSON", "Compact JSON"),
-        "Link" => (2, "插入链接", "Insert link"),
-        "InsertReminder" => (2, "插入提醒", "Insert reminder"),
-        "MoveBlockUp" => (2, "上移当前块", "Move block up"),
-        "MoveBlockDown" => (2, "下移当前块", "Move block down"),
-        "ToggleTodo" => (2, "切换任务完成状态", "Check / uncheck to-do"),
-        "AddComment" => (2, "评论", "Comment"),
-        "Bold" => (3, "加粗", "Bold"),
-        "Italic" => (3, "斜体", "Italic"),
-        "Underline" => (3, "下划线", "Underline"),
-        "Strike" => (3, "删除线", "Strikethrough"),
-        "InlineCode" => (3, "行内代码", "Inline code"),
-        "ApplyLastColor" => (3, "应用上次的文字色和背景色", "Apply last colors"),
-        "ApplyColorPreset1" => (3, "我的配色 1", "My colors 1"),
-        "ApplyColorPreset2" => (3, "我的配色 2", "My colors 2"),
-        "ApplyColorPreset3" => (3, "我的配色 3", "My colors 3"),
-        "ApplyColorPreset4" => (3, "我的配色 4", "My colors 4"),
-        "ApplyColorPreset5" => (3, "我的配色 5", "My colors 5"),
-        "ApplyColorPreset6" => (3, "我的配色 6", "My colors 6"),
-        "ApplyColorPreset7" => (3, "我的配色 7", "My colors 7"),
-        "ApplyColorPreset8" => (3, "我的配色 8", "My colors 8"),
-        "TurnText" => (4, "正文", "Text"),
-        "TurnH1" => (4, "1 级标题", "Heading 1"),
-        "TurnH2" => (4, "2 级标题", "Heading 2"),
-        "TurnH3" => (4, "3 级标题", "Heading 3"),
-        "TurnH4" => (4, "4 级标题", "Heading 4"),
-        "TurnH5" => (4, "5 级标题", "Heading 5"),
-        "TurnH6" => (4, "6 级标题", "Heading 6"),
-        "TurnH7" => (4, "7 级标题", "Heading 7"),
-        "TurnH8" => (4, "8 级标题", "Heading 8"),
-        "TurnH9" => (4, "9 级标题", "Heading 9"),
-        "TurnOrdered" => (4, "有序列表", "Numbered list"),
-        "TurnBullet" => (4, "无序列表", "Bulleted list"),
-        "TurnTodo" => (4, "任务列表", "To-do list"),
-        "TurnCode" => (4, "代码块", "Code block"),
-        "TurnQuote" => (4, "引用", "Quote"),
-        "InsertDivider" => (4, "分隔线", "Divider"),
-        "InsertTable" => (4, "插入表格", "Insert table"),
-        "AlignLeft" => (4, "左对齐", "Align left"),
-        "AlignCenter" => (4, "居中对齐", "Align center"),
-        "AlignRight" => (4, "右对齐", "Align right"),
-        "AlignJustify" => (4, "两端对齐", "Justify"),
+        "NewDoc" => (0, "New document"),
+        "QuickNew" => (0, "New Note Window"),
+        "CloseWindow" => (0, "Close Window"),
+        "NewTab" => (0, "New Tab"),
+        "CloseTab" => (0, "Close Tab"),
+        "ReopenClosedTab" => (0, "Reopen Closed Tab"),
+        "NextTab" => (0, "Show Next Tab"),
+        "PreviousTab" => (0, "Show Previous Tab"),
+        "SelectTab1" => (0, "Tab 1"),
+        "SelectTab2" => (0, "Tab 2"),
+        "SelectTab3" => (0, "Tab 3"),
+        "SelectTab4" => (0, "Tab 4"),
+        "SelectTab5" => (0, "Tab 5"),
+        "SelectTab6" => (0, "Tab 6"),
+        "SelectTab7" => (0, "Tab 7"),
+        "SelectTab8" => (0, "Tab 8"),
+        "SelectLastTab" => (0, "Last tab"),
+        "HideApp" => (0, "Hide MoonNotes"),
+        "Minimize" => (0, "Minimize window"),
+        "ToggleFullScreen" => (0, "Enter / exit full screen"),
+        "OpenSettings" => (0, "Open Settings"),
+        "ToggleSidebar" => (0, "Show / hide sidebar"),
+        "RevealInSidebar" => (0, "Reveal in Sidebar"),
+        "CopyPath" => (1, "Copy Path"),
+        "CopyRelativePath" => (1, "Copy Relative Path"),
+        "ToggleFocus" => (1, "Enter / exit Focus Mode"),
+        "ToggleDarkMode" => (0, "Toggle Dark Mode"),
+        "GoBack" => (0, "Back"),
+        "GoForward" => (0, "Forward"),
+        "GoUp" => (0, "Enclosing Folder"),
+        "FocusSearch" => (0, "Search documents"),
+        "ToggleShortcuts" => (0, "Show shortcuts"),
+        "FocusNextPart" => (0, "Focus next part"),
+        "FocusPrevPart" => (0, "Focus previous part"),
+        "OpenFile" => (1, "Open Markdown file"),
+        "OpenFolder" => (1, "Add a folder"),
+        "ImportDoc" => (1, "Import documents"),
+        "Save" => (1, "Save document"),
+        "EditMode" => (1, "Edit mode"),
+        "ReadMode" => (1, "Reading mode"),
+        "ToggleTypewriter" => (1, "Typewriter mode"),
+        "ZoomInText" => (1, "Zoom in@@text"),
+        "ZoomOutText" => (1, "Zoom out@@text"),
+        "ResetTextZoom" => (1, "Actual size@@text"),
+        "ToggleParagraphFocus" => (1, "Paragraph focus"),
+        "FindInDoc" => (1, "Find in document"),
+        "ReplaceInDoc" => (1, "Find and replace"),
+        "Undo" => (2, "Undo"),
+        "Redo" => (2, "Redo"),
+        "Copy" => (2, "Copy"),
+        "CopyMarkdown" => (2, "Copy as Markdown"),
+        "ToggleVim" => (2, "Vim mode"),
+        "Cut" => (2, "Cut"),
+        "Paste" => (2, "Paste"),
+        "SelectAll" => (2, "Select all"),
+        "PastePlain" => (2, "Paste as plain text"),
+        "FormatJson" => (2, "Format JSON"),
+        "CompactJson" => (2, "Compact JSON"),
+        "Link" => (2, "Insert link"),
+        "InsertReminder" => (2, "Insert reminder"),
+        "MoveBlockUp" => (2, "Move block up"),
+        "MoveBlockDown" => (2, "Move block down"),
+        "ToggleTodo" => (2, "Check / uncheck to-do"),
+        "AddComment" => (2, "Comment"),
+        "Bold" => (3, "Bold"),
+        "Italic" => (3, "Italic"),
+        "Underline" => (3, "Underline"),
+        "Strike" => (3, "Strikethrough"),
+        "InlineCode" => (3, "Inline code"),
+        "ApplyLastColor" => (3, "Apply last colors"),
+        "ApplyColorPreset1" => (3, "My colors 1"),
+        "ApplyColorPreset2" => (3, "My colors 2"),
+        "ApplyColorPreset3" => (3, "My colors 3"),
+        "ApplyColorPreset4" => (3, "My colors 4"),
+        "ApplyColorPreset5" => (3, "My colors 5"),
+        "ApplyColorPreset6" => (3, "My colors 6"),
+        "ApplyColorPreset7" => (3, "My colors 7"),
+        "ApplyColorPreset8" => (3, "My colors 8"),
+        "TurnText" => (4, "Text"),
+        "TurnH1" => (4, "Heading 1"),
+        "TurnH2" => (4, "Heading 2"),
+        "TurnH3" => (4, "Heading 3"),
+        "TurnH4" => (4, "Heading 4"),
+        "TurnH5" => (4, "Heading 5"),
+        "TurnH6" => (4, "Heading 6"),
+        "TurnH7" => (4, "Heading 7"),
+        "TurnH8" => (4, "Heading 8"),
+        "TurnH9" => (4, "Heading 9"),
+        "TurnOrdered" => (4, "Numbered list"),
+        "TurnBullet" => (4, "Bulleted list"),
+        "TurnTodo" => (4, "To-do list"),
+        "TurnCode" => (4, "Code block"),
+        "TurnQuote" => (4, "Quote"),
+        "InsertDivider" => (4, "Divider"),
+        "InsertTable" => (4, "Insert table"),
+        "AlignLeft" => (4, "Align left"),
+        "AlignCenter" => (4, "Align center"),
+        "AlignRight" => (4, "Align right"),
+        "AlignJustify" => (4, "Justify"),
         _ => return None,
     })
 }
-pub fn label(name: &str) -> Option<&'static str> { info(name).map(|(_, zh, en)| tr(zh, en)) }
+pub fn label(name: &str) -> Option<&'static str> { info(name).map(|(_, what)| tr(what)) }
 /// Keeps `id` on `key` in the shortcuts file: nothing at its default, else the key; an empty
 /// key is cleared, which turns the shortcut off (a global one isn't registered).
 fn store(custom: &mut BTreeMap<String, String>, id: &str, key: &str, default: &str) {
@@ -506,7 +506,7 @@ fn store(custom: &mut BTreeMap<String, String>, id: &str, key: &str, default: &s
 }
 /// The key `id` runs on: its own ("" when cleared), else `default`.
 fn stored(custom: &BTreeMap<String, String>, id: &str, default: &str) -> String { custom.get(id).cloned().unwrap_or_else(|| default.into()) }
-/// Older builds turned 快速新建笔记 off with a switch (`Preferences::quick_hotkey`); now a
+/// Older builds turned Quick note off with a switch (`Preferences::quick_hotkey`); now a
 /// cleared key is off. Whether `custom` changed.
 fn migrate_quick_switch(custom: &mut BTreeMap<String, String>, quick_hotkey: bool) -> bool {
     if quick_hotkey || custom.get("global").is_some_and(String::is_empty) { return false }
@@ -528,7 +528,7 @@ pub fn key_of(cx: &App, id: &str) -> String {
 pub fn rows(cx: &App) -> Vec<(String, String, String)> {
     let Some(s) = cx.try_global::<Shortcuts>() else { return vec![] };
     let mut rows: Vec<(usize, String, String, String)> = vec![];
-    // One row per action: the text fields (`input::`) and the board bind their own 复制, 全选…
+    // One row per action: the text fields (`input::`) and the board bind their own Copy, Select All…
     // under the same names, so a title already listed by the editor or the app is skipped
     // (theirs first, whatever order the keymap holds them in).
     let mine = |n: &str| n.starts_with("editor::") || n.starts_with("workspace::");
@@ -541,18 +541,18 @@ pub fn rows(cx: &App) -> Vec<(String, String, String)> {
         }
     }
     rows.sort_by_key(|r| r.0);
-    [("global".to_string(), tr("全局快速新建笔记窗口", "Quick note from anywhere").to_string(), global_key()), (LAST_ID.to_string(), tr("打开上次使用的文档", "Open last used document").to_string(), key_of(cx, LAST_ID)), (TOGGLE_ID.to_string(), tr("显示 / 隐藏 MoonNotes", "Show / hide MoonNotes").to_string(), key_of(cx, TOGGLE_ID))]
+    [("global".to_string(), tr("Quick note from anywhere").to_string(), global_key()), (LAST_ID.to_string(), tr("Open last used document").to_string(), key_of(cx, LAST_ID)), (TOGGLE_ID.to_string(), tr("Show / hide MoonNotes").to_string(), key_of(cx, TOGGLE_ID))]
         .into_iter().filter(|_| cfg!(target_os = "macos"))
         .chain(rows.into_iter().map(|(_, id, t, k)| (id, t, k))).collect()
 }
-/// 移除 on a shortcut's row: a bin before its keys while the row is hovered; cleared, the
-/// shortcut is off and its keys read 未设置.
+/// Take it away on a shortcut's row: a bin before its keys while the row is hovered; cleared, the
+/// shortcut is off and its keys read Not set.
 fn clear_button(id: SharedString) -> crate::design::Button {
     use crate::ui::TipExt;
-    crate::design::Button::ghost(id).icon("bin").invisible().group_hover("shortcut-row", |s| s.visible()).tip(tr("移除", "Remove"), None)
+    crate::design::Button::ghost(id).icon("bin").invisible().group_hover("shortcut-row", |s| s.visible()).tip(tr("Remove"), None)
 }
 pub fn pretty(key: &str) -> String {
-    if key.is_empty() { return tr("未设置", "Not set").into(); }
+    if key.is_empty() { return tr("Not set").into(); }
     strokes(key).into_iter().map(|parts| parts.join(if mac() { " " } else { "+" })).collect::<Vec<_>>().join("  →  ")
 }
 /// Each stroke of `key` as the names of its keys (⌘, ⇧, K …), one key cap each.
@@ -602,20 +602,20 @@ fn change(id: &str, key: Option<String>, cx: &mut App) -> anyhow::Result<()> {
     let key = key.unwrap_or_else(|| default_key(s, id));
     let parsed = sequence(&key)?;
     if !parsed.is_empty() {
-        anyhow::ensure!(parsed.len() <= if is_global(id) { 1 } else { 4 }, tr("应用快捷键最多四组，全局快捷键只支持一组", "Use up to four strokes, or one for a global shortcut"));
+        anyhow::ensure!(parsed.len() <= if is_global(id) { 1 } else { 4 }, tr("Use up to four strokes, or one for a global shortcut"));
         let m = parsed[0].modifiers;
         anyhow::ensure!(m.platform || m.control || m.alt, first_group_hint());
         let global = s.custom.get("global").map(String::as_str).unwrap_or(GLOBAL_DEFAULT);
         if id != "global" {
-            anyhow::ensure!(!overlaps(&parsed, &sequence(global)?), tr("与全局快速新建快捷键冲突，请先修改全局快捷键", "Change the global quick note shortcut first"));
+            anyhow::ensure!(!overlaps(&parsed, &sequence(global)?), tr("Change the global quick note shortcut first"));
         }
         let last = s.custom.get(LAST_ID).map(String::as_str).unwrap_or(LAST_DEFAULT);
         if id != LAST_ID {
-            anyhow::ensure!(!overlaps(&parsed, &sequence(last)?), tr("与全局打开上次文档的快捷键冲突，请先修改那一项", "Change the shortcut for opening the last document first"));
+            anyhow::ensure!(!overlaps(&parsed, &sequence(last)?), tr("Change the shortcut for opening the last document first"));
         }
         let toggle = s.custom.get(TOGGLE_ID).map(String::as_str).unwrap_or(TOGGLE_DEFAULT);
         if id != TOGGLE_ID {
-            anyhow::ensure!(!overlaps(&parsed, &sequence(toggle)?), tr("与全局显示 / 隐藏 MoonNotes 的快捷键冲突，请先修改那一项", "Change the shortcut for showing and hiding MoonNotes first"));
+            anyhow::ensure!(!overlaps(&parsed, &sequence(toggle)?), tr("Change the shortcut for showing and hiding MoonNotes first"));
         }
     }
     for other in conflicts(s, id, &key) { custom.insert(other, String::new()); }
@@ -714,7 +714,7 @@ impl Workspace {
         if self.shortcut_strokes.is_empty() && !(m.platform || m.control || m.alt) {
             self.shortcut_error = Some((id, first_group_hint().into()));
         } else if self.shortcut_strokes.len() >= if is_global(&id) { 1 } else { 4 } {
-            self.shortcut_error = Some((id, tr("已达到组合键上限，请保存或按退格修改", "Save or press Backspace to edit the sequence").into()));
+            self.shortcut_error = Some((id, tr("Save or press Backspace to edit the sequence").into()));
         } else { self.shortcut_strokes.push(unparse(&ev.keystroke)); }
         cx.notify(); true
     }
@@ -725,21 +725,21 @@ impl Workspace {
         let replaced = conflicts(cx.global::<Shortcuts>(), id, &key).iter().map(|n| label(n).unwrap_or(n).to_string()).collect::<Vec<_>>();
         div().flex().flex_col().gap(px(6.)).py(px(6.))
             .child(div().text_size(px(12.)).text_color(Theme::text_caption()).child(if is_global(id) {
-                tr("按下组合键，回车保存 · Esc 取消 · 退格重录", "Press a shortcut, Enter to save · Esc to cancel · Backspace to edit")
-            } else { tr("连续输入最多四组，回车保存 · Esc 取消 · 退格修改", "Record up to four strokes, Enter to save · Esc to cancel · Backspace to edit") }))
-            .when(!replaced.is_empty(), |d| d.child(div().text_size(px(12.)).text_color(Theme::text_caption()).child(format!("{}{}", tr("保存后将取消以下快捷键绑定：", "Saving will unbind: "), replaced.join("、")))))
+                tr("Press a shortcut, Enter to save · Esc to cancel · Backspace to edit")
+            } else { tr("Record up to four strokes, Enter to save · Esc to cancel · Backspace to edit") }))
+            .when(!replaced.is_empty(), |d| d.child(div().text_size(px(12.)).text_color(Theme::text_caption()).child(format!("{}{}", tr("Saving will unbind: "), replaced.join(", ")))))
             .child(div().flex().gap(px(8.))
-                .when(!key.is_empty(), |d| d.child(crate::settings::link_button("shortcut-save", tr("保存", "Save")).on_click(cx.listener(|w, _, _, cx| w.save_recorded_shortcut(cx)))))
-                .child(crate::settings::link_button("shortcut-cancel", tr("取消", "Cancel")).on_click(cx.listener(|w, _, _, cx| { w.cancel_shortcut_recording(cx); cx.notify(); }))))
+                .when(!key.is_empty(), |d| d.child(crate::settings::link_button("shortcut-save", tr("Save")).on_click(cx.listener(|w, _, _, cx| w.save_recorded_shortcut(cx)))))
+                .child(crate::settings::link_button("shortcut-cancel", tr("Cancel")).on_click(cx.listener(|w, _, _, cx| { w.cancel_shortcut_recording(cx); cx.notify(); }))))
             .into_any_element()
     }
 
-    /// 快捷键's controls on the page title's line: 全部恢复默认 (once something
+    /// Shortcuts's controls on the page title's line: Reset all (once something
     /// is changed) and a compact search field, like a toolbar search.
     pub(crate) fn shortcut_actions(&self, cx: &mut Context<Self>) -> AnyElement {
         let customized = cx.try_global::<Shortcuts>().is_some_and(|s| s.custom.keys().any(|k| !is_global(k)));
         div().flex_none().flex().items_center().gap(px(8.))
-            .when(customized, |d| d.child(crate::settings::link_button("shortcuts-reset-all", tr("全部恢复默认", "Reset all")).on_click(cx.listener(|w, _, _, cx| w.reset_all_shortcuts(cx)))))
+            .when(customized, |d| d.child(crate::settings::link_button("shortcuts-reset-all", tr("Reset all")).on_click(cx.listener(|w, _, _, cx| w.reset_all_shortcuts(cx)))))
             .child(crate::design::Field::new("shortcuts-search").sized(crate::design::FieldSize::Sm).w(px(200.))
                 .child(crate::design::icon("search", 14., crate::design::color::muted_foreground()))
                 .child(div().flex_1().min_w_0().child(self.settings_filter.clone())))
@@ -751,8 +751,8 @@ impl Workspace {
         let customized = cx.try_global::<Shortcuts>().map(|s| s.custom.keys().filter(|k| !is_global(k)).cloned().collect::<Vec<_>>()).unwrap_or_default();
         let mut groups: Vec<Vec<AnyElement>> = (0..GROUPS.len()).map(|_| vec![]).collect();
         for (id, title, key) in rows(cx).into_iter().filter(|(id, _, _)| !is_global(id)) {
-            let Some((g, zh, en)) = info(&id) else { continue };
-            if !q.is_empty() && ![zh.to_lowercase(), en.to_lowercase(), pretty(&key).to_lowercase(), key.to_lowercase()].iter().any(|s| s.contains(&q)) && !fdl_core::spell::matches(zh, &q) { continue; }
+            let Some((g, what)) = info(&id) else { continue };
+            if !q.is_empty() && ![title.to_lowercase(), crate::l10n::bare(what).to_lowercase(), pretty(&key).to_lowercase(), key.to_lowercase()].iter().any(|s| s.contains(&q)) && !fdl_core::spell::matches(&title, &q) { continue; }
             let recording = self.shortcut_recording.as_ref() == Some(&id);
             let error = self.shortcut_error.as_ref().filter(|(e, _)| *e == id).map(|(_, m)| m.clone());
             let is_custom = customized.contains(&id);
@@ -761,7 +761,7 @@ impl Workspace {
             groups[g].push(div().group("shortcut-row").w_full().px(px(16.)).py(px(7.)).flex().flex_col().gap(px(2.))
                 .child(div().w_full().min_h(px(28.)).flex().items_center().gap(px(12.))
                     .child(div().flex_1().min_w_0().text_size(px(13.)).line_height(px(20.)).child(title))
-                    .when(is_custom && !recording, |d| d.child(crate::settings::link_button(SharedString::from(format!("reset-{reset}")), tr("恢复默认", "Reset"))
+                    .when(is_custom && !recording, |d| d.child(crate::settings::link_button(SharedString::from(format!("reset-{reset}")), tr("Reset"))
                         .on_click(cx.listener(move |w, _, _, cx| w.reset_shortcut(&reset, cx)))))
                     .when(!recording && !key.is_empty(), |d| d.child(clear_button(SharedString::from(format!("clear-{clear}"))).on_click(cx.listener(move |w, _, _, cx| w.clear_shortcut(&clear, cx)))))
                     .child(crate::settings::keycap(SharedString::from(id.clone()), &shown_key, recording)
@@ -777,7 +777,7 @@ impl Workspace {
         let last = key_of(cx, LAST_ID);
         let toggle = key_of(cx, TOGGLE_ID);
         let matches = |zh: &str, en: &str, key: &str| q.is_empty() || [zh.to_lowercase(), en.to_lowercase(), key.to_lowercase()].iter().any(|s| s.contains(&q)) || fdl_core::spell::matches(zh, &q);
-        let show_global = cfg!(target_os = "macos") && (matches("快速新建笔记", "Quick note", &pretty(&global)) || matches("打开上次使用的文档", "Open last used document", &pretty(&last)) || matches("显示 / 隐藏 MoonNotes", "Show / hide MoonNotes", &pretty(&toggle)));
+        let show_global = cfg!(target_os = "macos") && (matches("Quick note", "Quick note", &pretty(&global)) || matches("Open last used document", "Open last used document", &pretty(&last)) || matches("Show / hide MoonNotes", "Show / hide MoonNotes", &pretty(&toggle)));
         let empty = empty && !show_global;
         let global_row = |id: &'static str, n: u32, title: &'static str, key: String, default: &'static str, cx: &mut Context<Self>| {
             let recording = self.shortcut_recording.as_deref() == Some(id);
@@ -787,24 +787,24 @@ impl Workspace {
             div().group("shortcut-row").w_full().px(px(16.)).py(px(7.)).flex().flex_col().gap(px(2.))
                 .child(div().w_full().min_h(px(28.)).flex().items_center().gap(px(12.))
                     .child(div().flex_1().min_w_0().text_size(px(13.)).line_height(px(20.)).child(title))
-                    .when(key != default && !recording, |d| d.child(crate::settings::link_button(SharedString::from(format!("{id}-reset")), tr("恢复默认", "Reset")).on_click(cx.listener(move |w, _, _, cx| w.reset_shortcut(id, cx)))))
+                    .when(key != default && !recording, |d| d.child(crate::settings::link_button(SharedString::from(format!("{id}-reset")), tr("Reset")).on_click(cx.listener(move |w, _, _, cx| w.reset_shortcut(id, cx)))))
                     .when(!recording && !key.is_empty(), |d| d.child(clear_button(SharedString::from(format!("{id}-clear"))).on_click(cx.listener(move |w, _, _, cx| w.clear_shortcut(id, cx)))))
                     .child(crate::settings::keycap(SharedString::from(format!("{id}-key")), &if recording { self.shortcut_strokes.join(" ") } else { key }, recording).on_click(cx.listener(move |w, _, window, cx| w.start_recording(id, window, cx)))))
                 .when(recording, |d| d.child(self.shortcut_recorder(cx)))
                 .children(error.map(|e| div().text_size(px(12.)).line_height(px(17.)).text_color(Theme::danger()).child(e)))
                 .into_any_element()
         };
-        let global_group = crate::settings::group("shortcuts-global", Some(tr("全局", "Global")), vec![
-            global_row("global", 1, tr("快速新建笔记", "Quick note"), global, GLOBAL_DEFAULT, cx),
-            global_row(LAST_ID, 2, tr("打开上次使用的文档", "Open last used document"), last, LAST_DEFAULT, cx),
+        let global_group = crate::settings::group("shortcuts-global", Some(tr("Global")), vec![
+            global_row("global", 1, tr("Quick note"), global, GLOBAL_DEFAULT, cx),
+            global_row(LAST_ID, 2, tr("Open last used document"), last, LAST_DEFAULT, cx),
             // #408: brings MoonNotes to the front, or hides it when it is in front; no key by default.
-            global_row(TOGGLE_ID, 3, tr("显示 / 隐藏 MoonNotes", "Show / hide MoonNotes"), toggle, TOGGLE_DEFAULT, cx),
+            global_row(TOGGLE_ID, 3, tr("Show / hide MoonNotes"), toggle, TOGGLE_DEFAULT, cx),
         ]);
         div().w_full().flex().flex_col().gap(px(crate::design::geo().section_gap))
             .children(general_error.map(|e| div().px(px(4.)).text_size(px(12.)).line_height(px(18.)).text_color(Theme::danger()).child(e)))
             .when(show_global, |d| d.child(global_group))
-            .when(empty, |d| d.child(div().py(px(40.)).flex().justify_center().text_size(px(13.)).text_color(Theme::text_caption()).child(tr("没有匹配的快捷键", "No matching shortcuts"))))
-            .children(groups.into_iter().enumerate().filter(|(_, rows)| !rows.is_empty()).map(|(g, rows)| crate::settings::group(("shortcuts-group", g), Some(tr(GROUPS[g].0, GROUPS[g].1)), rows)))
+            .when(empty, |d| d.child(div().py(px(40.)).flex().justify_center().text_size(px(13.)).text_color(Theme::text_caption()).child(tr("No matching shortcuts"))))
+            .children(groups.into_iter().enumerate().filter(|(_, rows)| !rows.is_empty()).map(|(g, rows)| crate::settings::group(("shortcuts-group", g), Some(tr(GROUPS[g])), rows)))
             .into_any_element()
     }
 }
@@ -821,13 +821,12 @@ mod key_text_tests {
         assert_eq!(w("⌘ + Shift + 7"), "Ctrl + Shift + 7");
         assert_eq!(w("⌘ + Control + C"), "Ctrl + Shift + C");
         assert_eq!(w("⌘ ⌃ C"), "Ctrl+Shift+C");
-        assert_eq!(w("搜索(⌘ + J)"), "搜索(Ctrl + J)");
+        assert_eq!(w("Search (⌘ + J)"), "Search (Ctrl + J)");
         assert_eq!(w("⌘ + click"), "Ctrl + click");
-        assert_eq!(w("⌘ + 点击"), "Ctrl + 点击");
         assert_eq!(w("⌘ + ⌥ + Home"), "Ctrl + Alt + Home");
         assert_eq!(w("⌘C / ⌘X / ⌘V"), "Ctrl+C / Ctrl+X / Ctrl+V");
         assert_eq!(w("⌘⇧← / ⌘⇧↓"), "Shift+Home / Ctrl+Shift+End");
-        assert_eq!(w("按 ⌘ N 新建，⌘ ,"), "按 Ctrl+N 新建，Ctrl+,");
+        assert_eq!(w("Yeni not için ⌘ N, ⌘ ,"), "Yeni not için Ctrl+N, Ctrl+,");
         assert_eq!(w("Quick new (⌘N)"), "Quick new (Ctrl+N)");
         assert_eq!(w("On macOS, <code>⌘ ⌃ ⇧ 4</code>"), "On macOS, <code>⌘ ⌃ ⇧ 4</code>");
         assert_eq!(w("Shift + Tab and Control"), "Shift + Tab and Control");

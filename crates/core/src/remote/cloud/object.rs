@@ -1,4 +1,4 @@
-//! The objects a library is made of (cloud-sync.md §2): the contract between
+//! The objects a library is made of: the contract between
 //! this engine and the service, mirrored in `cloud/shared/objects.ts`.
 //!
 //! Every object is named by a git-style SHA-1 over `"<kind> <length>\0"` and
@@ -65,7 +65,7 @@ pub struct Item {
     /// A chunked file: its [`Chunks`] object.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chunks: Option<Sha>,
-    /// An encrypted library (cloud-e2ee.md §3.3): a file's sealed blob (when not chunked; `sha`
+    /// An encrypted library: a file's sealed blob (when not chunked; `sha`
     /// stays the plaintext's blob id, what sync compares). Never in a plain tree.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<Sha>,
@@ -162,7 +162,7 @@ impl Chunks {
 }
 
 /// How objects are stored: as themselves (a plain library, ids SHA-1 of the bytes), or sealed
-/// under the library's keys (an encrypted one, cloud-e2ee.md §3; ids keyed, bytes envelopes).
+/// under the library's keys (an encrypted one; ids keyed, bytes envelopes).
 #[derive(Clone, Default)]
 pub enum Codec {
     #[default]

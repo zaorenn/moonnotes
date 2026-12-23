@@ -1,12 +1,12 @@
-"""数据表's 笔记 column, end to end, in a scratch library.
+"""database's Note column, end to end, in a scratch library.
 
-A table file of its own gets a 笔记 column; an empty cell opened shows the
-picker and makes nothing until its 新建笔记 is picked (Esc or a click away
-leave no file; F2 then Enter makes one); 新建笔记 makes a note (titled as its record, in 「书单 · 笔记」 beside the table, which stays where it is) and opens it in 记录详情, where it is written in and
-saved; undo and redo take the note to the 回收站 and back; deleting the
+A table file of its own gets a Note column; an empty cell opened shows the
+picker and makes nothing until its New note is picked (Esc or a click away
+leave no file; F2 then Enter makes one); New note makes a note (titled as its record, in 「Books · Note” beside the table, which stays where it is) and opens it in Record details, where it is written in and
+saved; undo and redo take the note to the Trash and back; deleting the
 record asks about its note and undo restores both; a cell is pointed at a
 note there already is; a new title renames the note's file and the cell
-follows; 整页打开 opens the note as a page; a search finds what was written;
+follows; Open as a page opens the note as a page; a search finds what was written;
 a note renamed in the sidebar stays through the undo of other edits.
 
 Build with --release --features devtools, then run this file.
@@ -27,11 +27,11 @@ source = work / "source"
 (source / "docs").mkdir(parents=True)
 doc_id = "aaaaaaaa-0000-0000-0000-000000000001"
 (source / "index.json").write_text(json.dumps({doc_id: {"created": 1, "modified": 1, "opened": 1}}))
-(source / "preferences.json").write_text(json.dumps({"appearance": "light", "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+(source / "preferences.json").write_text(json.dumps({"appearance": "light", "english": True, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
 (source / "docs" / f"{doc_id}.xml").write_text("<title>已有的笔记</title>\n<p>一段正文</p>\n")
-db = sqlite3.connect(source / "书单.sqlite")
+db = sqlite3.connect(source / "Books.sqlite")
 db.executescript("""CREATE TABLE "书单" ("书名" TEXT, "作者" TEXT); INSERT INTO "书单" VALUES ('三体','刘慈欣'),('球状闪电','刘慈欣'),('',NULL);""")
-# a 数据表 file of ours (a library lists no other SQLite file): its bookkeeping tables, empty; the
+# a database file of ours (a library lists no other SQLite file): its bookkeeping tables, empty; the
 # table it holds is taken in as one written by another program
 db.executescript("""CREATE TABLE _tables (id INTEGER PRIMARY KEY, name TEXT, position INTEGER, next_auto INTEGER);
 CREATE TABLE _fields (id INTEGER PRIMARY KEY, table_id INTEGER, table_name TEXT, name TEXT, position INTEGER, type TEXT, options TEXT, description TEXT);
@@ -41,20 +41,20 @@ db.commit()
 db.close()
 
 # where things are in a 1300×850 window (light theme, Chinese); the sheet starts at the header's foot (48)
-NOTE_1, NOTE_2 = "845 141", "845 177"   # the 笔记 cells of rows 1 and 2
+NOTE_1, NOTE_2 = "845 141", "845 177"   # the Note cells of rows 1 and 2
 PANEL_CLOSE = "1265 116"
 NOTE_BODY, NOTE_TITLE = "885 573", "830 215"
 NOTE_FULL = "1229 116"
 UNDO = "720 69"                 # the table's own ↶ (⌘Z after a rename in the sidebar undoes the rename)
 
-OPEN = f"""row 书单
+OPEN = f"""row Books
 wait 1200
 """
 WRITE = f"""dclick {NOTE_1}
 wait 600
 move 1200 800
 shot pick-new
-row 新建笔记
+row New note
 wait 1200
 move 1200 800
 shot note-new
@@ -62,7 +62,7 @@ click {NOTE_BODY}
 wait 300
 type 黑暗森林法则
 key enter
-type 第二段 /
+type no. Tue paragraph /
 wait 400
 shot note-slash
 key escape
@@ -84,8 +84,8 @@ def run(name, commands, library):
 
 
 def cells(lib):
-    with sqlite3.connect(lib / "书单.sqlite") as c:
-        return c.execute('select "书名", "读书笔记" from "书单" order by _order').fetchall()
+    with sqlite3.connect(lib / "Books.sqlite") as c:
+        return c.execute('select "Title", "Reading Note" from "Books" order by _order').fetchall()
 
 
 def notes(lib):
@@ -94,15 +94,15 @@ def notes(lib):
 
 
 def trashed(lib):
-    """The titles of the documents in the 回收站 (kept there under their ids)."""
+    """The titles of the documents in the Trash (kept there under their ids)."""
     return sorted(p.read_text().split("</title>")[0].removeprefix("<title>") for p in (lib / ".moonnotes" / "trash").rglob("*.xml"))
 
 
-# the 笔记 column, added with the CLI (`moonnotes table field add`) in the library as the app first
-# writes it (the field settings' type list doesn't scroll to 笔记 under a scripted wheel)
+# the Note column, added with the CLI (`moonnotes table field add`) in the library as the app first
+# writes it (the field settings' type list doesn't scroll to Note under a scripted wheel)
 source = run("column", OPEN, source)
 cli = Path(os.environ.get("FDL_BIN") or here.parent.parent / "target" / "release" / "moonnotes").with_name("moonnotes")
-subprocess.run([str(cli), "table", "field", "add", "书单", "读书笔记", "--type", "note", "--after", "作者"], env=dict(os.environ, MOONNOTES_HOME=str(source)), check=True, capture_output=True)
+subprocess.run([str(cli), "table", "field", "add", "Books", "Reading Note", "--type", "note", "--after", "Author"], env=dict(os.environ, MOONNOTES_HOME=str(source)), check=True, capture_output=True)
 
 # 0. an empty cell opened: the picker, and nothing made by Esc or a click away; F2 then Enter makes one
 stray = run("stray", OPEN + f"""dclick {NOTE_1}
@@ -128,16 +128,16 @@ wait 1500
 assert cells(entered) == [("三体", None), ("球状闪电", "书单 · 笔记/球状闪电.xml"), (None, None)], cells(entered)
 assert notes(entered) == ["书单 · 笔记/球状闪电.xml", "已有的笔记.xml"], notes(entered)
 
-# 1. a column, a note made for an empty cell in 「书单 · 笔记」 beside the table, written in, saved
+# 1. a column, a note made for an empty cell in 「Books · Note” beside the table, written in, saved
 lib = run("write", OPEN + WRITE, source)
 assert cells(lib) == [("三体", "书单 · 笔记/三体.xml"), ("球状闪电", None), (None, None)], cells(lib)
 assert notes(lib) == ["书单 · 笔记/三体.xml", "已有的笔记.xml"], notes(lib)
 assert (lib / "书单 · 笔记" / "三体.xml").read_text() == "<title>三体</title>\n<p>黑暗森林法则</p>\n<p>第二段 </p>\n", (lib / "书单 · 笔记" / "三体.xml").read_text()
-with sqlite3.connect(lib / "书单.sqlite") as c:
-    assert c.execute("select type from _fields where name = '读书笔记'").fetchall() == [("note",)]
+with sqlite3.connect(lib / "Books.sqlite") as c:
+    assert c.execute("select type from _fields where name = 'Reading Note'").fetchall() == [("note",)]
 
 # 2. reopened: the cell shows the note, the search finds its words
-again = run("reopen", "row 书单\nwait 300\nmove 1200 800\nshot reopened-at-once\n" + "row 书单\nwait 1200\n" + """move 1200 800
+again = run("reopen", "row Books\nwait 300\nmove 1200 800\nshot reopened-at-once\n" + "row Books\nwait 1200\n" + """move 1200 800
 shot reopened
 click 1240 24
 wait 600
@@ -148,12 +148,12 @@ key escape
 """, lib)
 assert cells(again) == cells(lib) and notes(again) == notes(lib)
 
-# 3. undo empties the cell and the note goes to the 回收站; redo brings both back
+# 3. undo empties the cell and the note goes to the Trash; redo brings both back
 undone = run("undo", OPEN + WRITE + """click 400 500
 key cmd-z
 wait 900
 """, source)
-assert cells(undone)[0] == ("三体", None), cells(undone)
+assert cells(undone)[0] == ("Dune", None), cells(undone)
 assert notes(undone) == ["已有的笔记.xml"] and trashed(undone) == ["三体"], (notes(undone), trashed(undone))
 redone = run("redo", OPEN + WRITE + """click 400 500
 key cmd-z
@@ -183,7 +183,7 @@ wait 1200
 """, source)
 assert cells(back)[0] == ("三体", "书单 · 笔记/三体.xml") and notes(back) == ["书单 · 笔记/三体.xml", "已有的笔记.xml"] and trashed(back) == [], (cells(back), notes(back), trashed(back))
 
-# 5. a cell pointed at a note there already is; a new title renames the file and the cell follows; 整页打开
+# 5. a cell pointed at a note there already is; a new title renames the file and the cell follows; Open as a page
 more = run("point", OPEN + WRITE + f"""click {NOTE_2}
 wait 200
 rclick {NOTE_2}
@@ -216,14 +216,14 @@ assert (more / "已有的笔记.xml").read_text() == "<title>已有的笔记</ti
 
 # 6. the note renamed in the sidebar while the table is open: the cell follows, and the undo of another
 #    edit (the table's own ↶), then of the cell following, leaves the note where it is
-# 「书单 · 笔记」's icon (its fold on hover) is the first row under 「lib」; its 三体 and the menu's 重命名 found by name
-kept = run("rename", OPEN + WRITE + f"""hoverrow 书单 · 笔记
+# 「Books · Note”'s icon (its fold on hover) is the first row under 「lib」; its Dune and the menu's Rename found by name
+kept = run("rename", OPEN + WRITE + f"""hoverrow Books · Note
 wait 700
 click 30 90
 wait 1000
-rrow 三体
+rrow Dune
 wait 700
-row 重命名
+row Rename
 wait 500
 key cmd-a
 type 黑暗森林
@@ -245,7 +245,7 @@ wait 2800
 """, source)
 assert notes(kept) == ["书单 · 笔记/黑暗森林.xml", "已有的笔记.xml"] and trashed(kept) == [], (notes(kept), trashed(kept))
 assert cells(kept)[0] == ("三体", "书单 · 笔记/黑暗森林.xml"), cells(kept)
-with sqlite3.connect(kept / "书单.sqlite") as c:
+with sqlite3.connect(kept / "Books.sqlite") as c:
     assert c.execute('select "作者" from "书单" order by _order').fetchall()[1] == ("刘慈欣",)
 
 shots = os.environ.get("TABLE_NOTE_SHOTS")

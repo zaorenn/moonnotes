@@ -4,7 +4,7 @@ Where every interface icon comes from, for the licence summary in [THIRD_PARTY.m
 
 ## Drawing to match Nucleo UI Outline 18
 
-Project-drawn icons that sit beside Nucleo ones (the shell, the block handle, the slash and 转换为 menus) follow the measurements of the Nucleo files in `assets/icons/`:
+Project-drawn icons that sit beside Nucleo ones (the shell, the block handle, the slash and Turn into menus) follow the measurements of the Nucleo files in `assets/icons/`:
 
 - An 18 × 18 `viewBox`, no fill, `stroke="currentColor"`, `stroke-width="1.5"`, `stroke-linecap="round"`, `stroke-linejoin="round"`.
 - Coordinates on the quarter grid, edges of horizontal and vertical strokes on .75 or .25 (`2.75`, `15.25`) so a 1.5 stroke lands on whole pixels at 18 px.
@@ -14,7 +14,7 @@ Project-drawn icons that sit beside Nucleo ones (the shell, the block handle, th
 - Letters and digits are built from the same 1.5 strokes with round ends, at the size Nucleo's Heading1–6 draw them (a cap height of 8.5), not set in a typeface.
 - Shown at 12 px (the block handle) the stroke is 1 px and at 16 px (menus) 1.33 px; check a new icon at both, in the handle's blue and grey and in the dark look.
 
-Each project-drawn file opens with a comment beginning 本项目绘制 that says what it shows.
+Each project-drawn file opens with a comment beginning Drawn for this project that says what it shows.
 
 ## `assets/icons/`: 86 Nucleo icons
 
@@ -38,9 +38,9 @@ Checked 2026-11-24 against the official packages `nucleo-ui-outline-18` 1.5.0 an
 | `chevron-right.svg` | UI Outline 18 | ChevronRight | identical to the package |
 | `circle-filled.svg` | UI Outline 18 | ShapeCircle | identical to the package |
 | `circle-question.svg` | UI Outline 18 | CircleQuestion | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-27, for the board's chrome) |
-| `cloud.svg` | UI Outline 18 | Cloud | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-12-02); Settings › Sync, 同步到云端 |
-| `cloud-download.svg` | UI Outline 18 | CloudDownload | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-12-02); 下载到这台电脑… |
-| `cloud-slash.svg` | UI Outline 18 | CloudSlash | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-12-02); a folder offline, 停止同步 |
+| `cloud.svg` | UI Outline 18 | Cloud | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-12-02); Settings › Sync, Sync to the cloud |
+| `cloud-download.svg` | UI Outline 18 | CloudDownload | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-12-02); Downloads to This computer… |
+| `cloud-slash.svg` | UI Outline 18 | CloudSlash | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-12-02); a folder offline, Stop syncing |
 | `code.svg` | UI Outline 18 | Code | identical to the package |
 | `copy.svg` | UI Outline 18 | Copy | identical to the package |
 | `divider.svg` | UI Outline 18 | Minus | identical to the package |
@@ -93,34 +93,34 @@ Checked 2026-11-24 against the official packages `nucleo-ui-outline-18` 1.5.0 an
 | `shape-circle.svg` | UI Outline 18 | ShapeCircle | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-27, for the board's chrome) |
 | `shape-line.svg` | UI Outline 18 | ShapeLine | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-27, for the board's chrome) |
 | `shape-square.svg` | UI Outline 18 | ShapeSquare | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-27, for the board's chrome) |
-| `share.svg` | UI Outline 18 | Upload | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-12-05, for iOS 分享…) |
+| `share.svg` | UI Outline 18 | Upload | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-12-05, for iOS min share…) |
 | `sidebar.svg` | UI Outline 18 | LayoutLeft | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-26); shows and hides the sidebar alike |
 | `sigma.svg` | UI Outline 18 | MathFunction | identical to the package |
 | `sort-down.svg` | UI Outline 18 | SortNumDescending | identical to the package |
 | `star.svg` | UI Outline 18 | Star | identical to the package |
 | `sticky-note.svg` | UI Outline 18 | Note3 | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-27, for the board's chrome) |
 | `strikethrough.svg` | UI Outline 18 | TextStrikethrough | identical to the package |
-| `table-import.svg` | UI Outline 18 | TableDownload | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-26); 从 CSV 新建数据库 |
+| `table-import.svg` | UI Outline 18 | TableDownload | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-26); from CSV New database |
 | `text-search.svg` | UI Outline 18 | TextASparkle | identical to the package |
 | `todo-check.svg` | UI Outline 18 | Check | identical to the package |
 | `tree-triangle.svg` | UI Fill 18 | CaretRight | Fill 18 CaretRight; not checked against a package (no UI Fill 18 package was available); the header and the comma path style match the other Nucleo 1.5.1 files. |
 | `underline.svg` | UI Outline 18 | TextUnderline | identical to the package |
-| `view-grid.svg` | UI Outline 18 | Grid | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-26); four squares, as Finder draws its icon view, also on the folder header's 显示 while the folder is a grid |
+| `view-grid.svg` | UI Outline 18 | Grid | identical to the package (taken from `nucleo-ui-outline-18` 1.5.0, 2026-11-26); four squares, as Finder draws its icon view, also on the folder header's View while the folder is a grid |
 | `view-list.svg` | UI Outline 18 | BulletList | identical to the package |
 | `view-settings.svg` | UI Outline 18 | Sliders | identical to the package |
 | `whiteboard.svg` | UI Essential Outline 18 | Shapes | identical to the package |
 | `x.svg` | UI Outline 18 | Xmark | identical to the package |
 
-The 28 project-drawn icons in this folder (MIT; `chevrons-down-up`, a top-level folder menu's 全部折叠, `chevrons-up-down` turned inward; `move-top` and `move-bottom`, 批量操作's 移到最前 / 移到最后, arrows to a bar drawn to keep the allowance; `mail`, 用邮箱登录's envelope, drawn to the rules above; `chevrons-up-down`, the web account row's opener, drawn rather than taken from Nucleo to keep the license's 100-icon allowance; `diamond`, the board's diamond tool, as Nucleo has no diamond outline; `sync-ring`, the spinner of a syncing folder, as Nucleo's circular arrows read as "refresh", not as "in progress"; `update-arrow`, the bold block arrow on the header's green Restart to update button, as Nucleo's outline arrows are single strokes and its filled one would count against the allowance; `view-masonry`, the folder page's 瀑布流, two columns of cards of uneven heights drawn to the rules above; `template`, 新建's 从模板新建, a page laid out in parts, drawn to keep the allowance) are listed in THIRD_PARTY.md; each opens with a comment saying so.
+The 28 project-drawn icons in this folder (MIT; `chevrons-down-up`, a top-level folder menu's Collapse all, `chevrons-up-down` turned inward; `move-top` and `move-bottom`, Select documents's Move to Top / Move to Bottom, arrows to a bar drawn to keep the allowance; `mail`, Sign in with Email's envelope, drawn to the rules above; `chevrons-up-down`, the web account row's opener, drawn rather than taken from Nucleo to keep the license's 100-icon allowance; `diamond`, the board's diamond tool, as Nucleo has no diamond outline; `sync-ring`, the spinner of a syncing folder, as Nucleo's circular arrows read as "refresh", not as "in progress"; `update-arrow`, the bold block arrow on the header's green Restart to update button, as Nucleo's outline arrows are single strokes and its filled one would count against the allowance; `view-masonry`, the folder page's masonry, two columns of cards of uneven heights drawn to the rules above; `template`, New's From Template, a page laid out in parts, drawn to keep the allowance) are listed in THIRD_PARTY.md; each opens with a comment saying so.
 
 ## `assets/editor-icons/`: 177 icons
 
-30 are Nucleo UI Outline 18 icons, the block types (the block handle, the slash menu and 转换为), the colour pickers' `palette`, 评论's `comment` (taken 2026-12-06), the agent panel's 问 Codex (`ask-agent`) and the table right-click menu's 上方/下方插入行 and 左侧/右侧插入列 (taken 2026-12-07; a table's own insert points show a round "+" drawn in code, and the blue `column-add` pin stays on 分栏's edges), taken unchanged from `nucleo-ui-outline-18` 1.5.0 on 2026-11-25 and counted against the same licence as `assets/icons/`; with them go the project-drawn `callout`, `divider`, `board` and `doc-table`, drawn to the rules above. 58 come from [Lucide](https://lucide.dev) (ISC, see `assets/editor-icons/LICENSE-lucide`): 52 unchanged and 6 adapted or taken from an earlier Lucide version. The other 89 were drawn by the project and are distributed under MIT; most of the older ones keep Lucide's 24 px grid and 2 px stroke. Lucide checked 2026-11-24 against the shapes in `lucide-react` (several versions up to 1.70).
+30 are Nucleo UI Outline 18 icons, the block types (the block handle, the slash menu and Turn into), the colour pickers' `palette`, Comments's `comment` (taken 2026-12-06), the agent panel's Ask Codex (`ask-agent`) and the table right-click menu's Insert row above/below and Insert column left/right (taken 2026-12-07; a table's own insert points show a round "+" drawn in code, and the blue `column-add` pin stays on Columns's edges), taken unchanged from `nucleo-ui-outline-18` 1.5.0 on 2026-11-25 and counted against the same licence as `assets/icons/`; with them go the project-drawn `callout`, `divider`, `board` and `doc-table`, drawn to the rules above. 58 come from [Lucide](https://lucide.dev) (ISC, see `assets/editor-icons/LICENSE-lucide`): 52 unchanged and 6 adapted or taken from an earlier Lucide version. The other 89 were drawn by the project and are distributed under MIT; most of the older ones keep Lucide's 24 px grid and 2 px stroke. Lucide checked 2026-11-24 against the shapes in `lucide-react` (several versions up to 1.70).
 
 | File | Nucleo UI Outline 18 icon |
 |---|---|
 | `alarm-clock.svg` | AlarmClock |
-| `ask-agent.svg` | PaperPlane (the agent panel's 问 Codex: sent to the conversation) |
+| `ask-agent.svg` | PaperPlane (the agent panel's Ask Codex: sent to the conversation) |
 | `braces.svg` | BracketsCurly |
 | `button.svg` | Button |
 | `col-insert-left.svg` | TableColNewLeft |

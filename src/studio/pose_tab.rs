@@ -29,7 +29,7 @@ const CARD: (usize, usize) = (57, 74);
 const FINE: usize = 2;
 
 pub fn dolls() -> [(Build, &'static str); 7] {
-    [(Build::man(), tr("男性", "Man")), (Build::woman(), tr("女性", "Woman")), (Build::hero(), tr("英雄", "Hero")), (Build::slim(), tr("纤细", "Slim")), (Build::child(), tr("儿童", "Child")), (Build::chibi(), tr("Q版", "Chibi")), (Build::heavy(), tr("壮硕", "Heavy"))]
+    [(Build::man(), tr("Man")), (Build::woman(), tr("Woman")), (Build::hero(), tr("Hero")), (Build::slim(), tr("Slim")), (Build::child(), tr("Child")), (Build::chibi(), tr("Chibi")), (Build::heavy(), tr("Heavy"))]
 }
 
 fn draw_shot(k: &Shot, man: &Arc<Kept>, mine: &[prefs::OwnPose]) -> Option<Scene> {
@@ -92,7 +92,7 @@ impl StudioView {
     pub(super) fn pose_tab(&mut self, cx: &mut Context<Self>) -> Div {
         let Some((_, s)) = self.scene() else { return div() };
         let d = div().flex().flex_col().gap(px(7.)).child(self.who(&s, cx));
-        let parts = [(Part::Pose, tr("姿势", "Pose")), (Part::Hands, tr("手", "Hands")), (Part::Body, tr("身体", "Body")), (Part::Scene, tr("场景", "Scene"))];
+        let parts = [(Part::Pose, tr("Pose")), (Part::Hands, tr("Hands")), (Part::Body, tr("Body")), (Part::Scene, tr("Scene"))];
         let at = parts.iter().position(|p| p.0 == self.posing.ui.part).unwrap_or(0);
         let names: Vec<(&str, &str)> = parts.iter().map(|p| ("", p.1)).collect();
         let d = d.child(self.choose("pose-parts", &names, at, cx, move |me, i, _| me.posing.ui.part = parts[i].0));
@@ -100,12 +100,12 @@ impl StudioView {
         let say = |t: &str| div().py(px(10.)).px(px(4.)).text_size(px(12.)).text_color(color::muted_foreground()).child(t.to_string());
         match (self.posing.ui.part, figure) {
             (Part::Scene, _) => d.child(self.scene_part(&s, cx)),
-            (_, None) => d.child(say(tr("点击画布上的人物，或在上面选择。", "Click a figure on the canvas, or choose one above."))),
+            (_, None) => d.child(say(tr("Click a figure on the canvas, or choose one above."))),
             (Part::Pose, Some(f)) if f.is_figure() => d.child(self.poses_part(cx)),
             (Part::Hands, Some(f)) if f.is_figure() && f.kept.model.rig.as_ref().is_some_and(|r| r.get(Role::finger(1, 0)).is_some()) => d.child(self.hands_part(&f, cx)),
             (Part::Body, Some(f)) => d.child(self.body_part(&f, cx)),
-            (Part::Hands, Some(f)) if f.is_figure() => d.child(say(tr("这个模型没有手指骨骼。", "This model has no finger bones."))),
-            _ => d.child(say(tr("这是物体，没有可以摆的关节：在画布上拖动它，用圆环旋转。", "A thing without joints: drag it on the canvas, turn it by its rings."))),
+            (Part::Hands, Some(f)) if f.is_figure() => d.child(say(tr("This model has no finger bones."))),
+            _ => d.child(say(tr("A thing without joints: drag it on the canvas, turn it by its rings."))),
         }
     }
 
@@ -117,22 +117,22 @@ impl StudioView {
             d = d.child(div().id(("pose-who", id as usize)).h(px(26.)).max_w(px(168.)).pl(px(9.)).pr(px(3.)).rounded(px(8.)).flex().items_center().gap(px(4.)).text_size(px(12.)).cursor_control()
                 .when(on, |d| d.bg(design::alpha(color::primary(), 0.2)).font_weight(FontWeight::MEDIUM)).when(!on, |d| d.bg(design::alpha(color::foreground(), 0.06)).hover(|s| s.bg(design::alpha(color::foreground(), 0.1))))
                 .child(div().min_w_0().truncate().when(hidden, |d| d.opacity(0.5)).child(f.name.clone()))
-                .child(self.mini(("pose-who-eye", id as usize), if hidden { "studio/eye-off" } else { "eye-open" }, tr("显示或隐藏", "Show or hide"), false).size(px(20.)).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.scene_pull(true, cx, |s| if let Some(f) = s.get_mut(id) { f.hidden ^= true; }); })))
+                .child(self.mini(("pose-who-eye", id as usize), if hidden { "studio/eye-off" } else { "eye-open" }, tr("Show or hide"), false).size(px(20.)).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.scene_pull(true, cx, |s| if let Some(f) = s.get_mut(id) { f.hidden ^= true; }); })))
                 .on_click(cx.listener(move |me, _, _, cx| { (me.posing.figure, me.posing.bone) = (Some(id), None); me.show(cx); })));
         }
-        d.child(self.mini("pose-add", "plus", tr("添加人偶、物体或模型", "Add a mannequin, a thing or a model"), false).relative().child(self.mark("pose-add")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "pose-add".into(); me.pop = Some(Pop::PoseAdd); me.show(cx); })))
+        d.child(self.mini("pose-add", "plus", tr("Add a mannequin, a thing or a model"), false).relative().child(self.mark("pose-add")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "pose-add".into(); me.pop = Some(Pop::PoseAdd); me.show(cx); })))
     }
 
     fn poses_part(&mut self, cx: &mut Context<Self>) -> Div {
         let b = |me: &Self, id: &'static str, icon: &str, tip: &str, f: fn(&mut StudioView, &mut Context<StudioView>)| me.mini(id, icon, tip, false).size(px(28.)).on_click(cx.listener(move |me, _, _, cx| f(me, cx)));
         let row = div().flex().items_center().justify_between()
-            .child(b(self, "pose-mirror", "studio/flip-h", tr("镜像整个姿势", "Mirror the whole pose"), |me, cx| me.pose_pull(true, cx, |f, p| *p = f.body().mirror(p, None))))
-            .child(b(self, "pose-to-right", "studio/to-right", tr("把左侧的姿势给右侧", "The left side's pose on the right"), |me, cx| me.pose_pull(true, cx, |f, p| *p = f.body().mirror(p, Some(false)))))
-            .child(b(self, "pose-to-left", "studio/to-left", tr("把右侧的姿势给左侧", "The right side's pose on the left"), |me, cx| me.pose_pull(true, cx, |f, p| *p = f.body().mirror(p, Some(true)))))
-            .child(b(self, "pose-ground", "studio/ground", tr("放到地面上", "Down on the ground"), |me, cx| me.figure_pull(true, cx, |f| { f.at.y = 0.; let mut p = f.pose.clone(); f.body().ground(&mut p); f.pose = p; })))
-            .child(b(self, "pose-copy", "copy", tr("复制姿势 (Ctrl+C)", "Copy the pose (Ctrl+C)"), |me, cx| me.pose_copy(cx)))
-            .child(b(self, "pose-paste", "import", tr("粘贴姿势 (Ctrl+V)", "Paste the pose (Ctrl+V)"), |me, cx| me.pose_paste(cx)))
-            .child(b(self, "pose-keep", "star", tr("保存为我的姿势", "Keep as a pose of mine"), |me, cx| me.keep_pose(cx)));
+            .child(b(self, "pose-mirror", "studio/flip-h", tr("Mirror the whole pose"), |me, cx| me.pose_pull(true, cx, |f, p| *p = f.body().mirror(p, None))))
+            .child(b(self, "pose-to-right", "studio/to-right", tr("The left side's pose on the right"), |me, cx| me.pose_pull(true, cx, |f, p| *p = f.body().mirror(p, Some(false)))))
+            .child(b(self, "pose-to-left", "studio/to-left", tr("The right side's pose on the left"), |me, cx| me.pose_pull(true, cx, |f, p| *p = f.body().mirror(p, Some(true)))))
+            .child(b(self, "pose-ground", "studio/ground", tr("Down on the ground"), |me, cx| me.figure_pull(true, cx, |f| { f.at.y = 0.; let mut p = f.pose.clone(); f.body().ground(&mut p); f.pose = p; })))
+            .child(b(self, "pose-copy", "copy", tr("Copy the pose (Ctrl+C)"), |me, cx| me.pose_copy(cx)))
+            .child(b(self, "pose-paste", "import", tr("Paste the pose (Ctrl+V)"), |me, cx| me.pose_paste(cx)))
+            .child(b(self, "pose-keep", "star", tr("Keep as a pose of mine"), |me, cx| me.keep_pose(cx)));
         let mut d = div().flex().flex_col().gap(px(6.)).child(row);
         let mine: Vec<String> = self.prefs.poses.iter().map(|p| p.name.clone()).collect();
         if !mine.is_empty() {
@@ -140,11 +140,11 @@ impl StudioView {
             for n in mine {
                 let (a, c) = (n.clone(), n.clone());
                 let card = self.card(Shot::Mine(n.clone()), &n, 62., cx).relative().group("own-pose")
-                    .child(div().absolute().top(px(1.)).right(px(1.)).invisible().group_hover("own-pose", |s| s.visible()).child(self.mini(SharedString::from(format!("pose-bin-{n}")), "x", tr("删除这个姿势", "Delete this pose"), false).size(px(18.)).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.prefs.poses.retain(|p| p.name != c); me.keep_prefs(); me.show(cx); }))))
+                    .child(div().absolute().top(px(1.)).right(px(1.)).invisible().group_hover("own-pose", |s| s.visible()).child(self.mini(SharedString::from(format!("pose-bin-{n}")), "x", tr("Delete this pose"), false).size(px(18.)).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.prefs.poses.retain(|p| p.name != c); me.keep_prefs(); me.show(cx); }))))
                     .on_click(cx.listener(move |me, _, _, cx| if let Some(p) = me.prefs.poses.iter().find(|p| p.name == a).cloned() { me.pose_wear(&p.roles(), p.shift, cx); }));
                 g = g.child(card);
             }
-            d = d.child(heading(tr("我的姿势", "Poses of mine"))).child(g).child(heading(tr("现成姿势", "Ready poses")));
+            d = d.child(heading(tr("Poses of mine"))).child(g).child(heading(tr("Ready poses")));
         }
         let mut g = div().flex().flex_wrap();
         for (i, r) in READY.iter().enumerate() { let card = self.card(Shot::Ready(i), names::ready(*r), 62., cx).on_click(cx.listener(move |me, _, _, cx| me.pose_pull(true, cx, |f, p| *p = ready::pose(&f.body(), *r)))); g = g.child(card); }
@@ -152,7 +152,7 @@ impl StudioView {
     }
     fn keep_pose(&mut self, cx: &mut Context<Self>) {
         let Some((parts, shift)) = self.scene().and_then(|(_, s)| self.figure(&s).filter(|f| f.is_figure()).map(|f| f.body().named(&f.pose))) else { return };
-        let base = tr("我的姿势", "Poses of mine");
+        let base = tr("Poses of mine");
         let Some(name) = (1..).map(|i| format!("{base} {i}")).find(|n| !self.prefs.poses.iter().any(|p| p.name == *n)) else { return };
         self.prefs.poses.insert(0, prefs::OwnPose { name, parts: parts.into_iter().map(|(r, q)| (r.name(), q)).collect(), shift });
         self.prefs.poses.truncate(60);
@@ -166,20 +166,20 @@ impl StudioView {
         let (curl, spread) = f.body().curls(&f.pose, side == 2);
         let mut g = div().flex().flex_wrap();
         for (i, h) in HANDS.iter().enumerate() { let card = self.card(Shot::Hand(i), names::hand(*h), 62., cx).on_click(cx.listener(move |me, _, _, cx| me.pose_pull(true, cx, |f, p| { let (c, s) = ready::hand(*h); for r in sides() { f.body().fingers(p, *r, c, s); } }))); g = g.child(card); }
-        let fingers = [tr("拇指", "Thumb"), tr("食指", "Index"), tr("中指", "Middle"), tr("无名指", "Ring"), tr("小指", "Little")];
+        let fingers = [tr("Thumb"), tr("Index"), tr("Middle"), tr("Ring"), tr("Little")];
         let bars: Vec<Stateful<Div>> = fingers.iter().enumerate().map(|(i, n)| self.bar(format!("pose-finger-{i}"), *n, curl[i].clamp(0., 1.), Span::PERCENT, cx, move |me, v, done, cx| me.pose_pull(done, cx, |f, p| for r in sides() { let (mut c, s) = f.body().curls(p, *r); c[i] = v; f.body().fingers(p, *r, c, s); }))).collect();
         let all = curl.iter().sum::<f32>() / 5.;
         div().flex().flex_col().gap(px(5.))
-            .child(self.choose("pose-hand", &[("", tr("双手", "Both")), ("", tr("左手", "Left")), ("", tr("右手", "Right"))], side, cx, |me, i, _| me.posing.ui.hand = i))
+            .child(self.choose("pose-hand", &[("", tr("Both")), ("", tr("Left@@hand")), ("", tr("Right@@hand"))], side, cx, |me, i, _| me.posing.ui.hand = i))
             .child(g)
-            .child(self.bar("pose-fist", tr("握拳", "Fist"), all.clamp(0., 1.), Span::PERCENT, cx, move |me, v, done, cx| me.pose_pull(done, cx, |f, p| for r in sides() { let (_, s) = f.body().curls(p, *r); f.body().fingers(p, *r, [v * 0.9, v, v, v, v], s); })))
+            .child(self.bar("pose-fist", tr("Fist@@make"), all.clamp(0., 1.), Span::PERCENT, cx, move |me, v, done, cx| me.pose_pull(done, cx, |f, p| for r in sides() { let (_, s) = f.body().curls(p, *r); f.body().fingers(p, *r, [v * 0.9, v, v, v, v], s); })))
             .children(bars)
-            .child(self.bar("pose-spread", tr("张开", "Spread"), spread, Span { max: 1.6, ..Span::PERCENT }, cx, move |me, v, done, cx| me.pose_pull(done, cx, |f, p| for r in sides() { let (c, _) = f.body().curls(p, *r); f.body().fingers(p, *r, c, v); })))
+            .child(self.bar("pose-spread", tr("Spread@@fingers"), spread, Span { max: 1.6, ..Span::PERCENT }, cx, move |me, v, done, cx| me.pose_pull(done, cx, |f, p| for r in sides() { let (c, _) = f.body().curls(p, *r); f.body().fingers(p, *r, c, v); })))
     }
 
     fn body_part(&mut self, f: &moon_draw::three::Figure, cx: &mut Context<Self>) -> Div {
         let mut d = div().flex().flex_col().gap(px(5.));
-        let size = |me: &Self, cx: &mut Context<Self>| me.bar("pose-size", tr("大小", "Size"), f.size.y, Span { min: 0.05, max: 8., ..Span::PERCENT }.fine(2.6), cx, |me, v, done, cx| me.figure_pull(done, cx, |f| f.size = f.size * (v / f.size.y.max(1e-3))));
+        let size = |me: &Self, cx: &mut Context<Self>| me.bar("pose-size", tr("Size"), f.size.y, Span { min: 0.05, max: 8., ..Span::PERCENT }.fine(2.6), cx, |me, v, done, cx| me.figure_pull(done, cx, |f| f.size = f.size * (v / f.size.y.max(1e-3))));
         match &f.source {
             Source::Doll(b) => {
                 let b = *b;
@@ -190,33 +190,33 @@ impl StudioView {
                 macro_rules! m { ($($k:literal, $n:expr, $f:ident, $s:expr;)*) => { $( d = d.child(self.bar(concat!("pose-b-", $k), $n, b.$f, $s, cx, move |me, v, done, cx| me.scene_pull(done, cx, |s| { let Some(Source::Doll(mut to)) = s.get(id).map(|f| f.source.clone()) else { return }; to.$f = v; s.rebuild(id, to.held()); }))); )* } }
                 let times = Span { min: 0.6, max: 1.5, ..Span::PERCENT };
                 m! {
-                    "woman", tr("女性化", "Feminine"), woman, Span::PERCENT; "height", tr("身高", "Height"), height, Span { min: 0.6, max: 2.4, curve: 1., unit: " cm", digits: 0, shown: 100. };
-                    "head", tr("头部", "Head"), head, Span { max: 2.6, ..times }; "legs", tr("腿长", "Leg length"), legs, times; "arms", tr("臂长", "Arm length"), arms, times; "shoulders", tr("肩宽", "Shoulders"), shoulders, times;
-                    "chest", tr("胸部", "Chest"), chest, times; "waist", tr("腰部", "Waist"), waist, times; "hips", tr("臀部", "Hips"), hips, times; "muscle", tr("肌肉", "Muscle"), muscle, Span::PERCENT;
-                    "weight", tr("体重", "Weight"), weight, Span { min: -1., ..Span::PERCENT }; "hands", tr("手的大小", "Hand size"), hands, times; "feet", tr("脚的大小", "Foot size"), feet, times;
+                    "woman", tr("Feminine"), woman, Span::PERCENT; "height", tr("Height@@body"), height, Span { min: 0.6, max: 2.4, curve: 1., unit: " cm", digits: 0, shown: 100. };
+                    "head", tr("Head@@size"), head, Span { max: 2.6, ..times }; "legs", tr("Leg length"), legs, times; "arms", tr("Arm length"), arms, times; "shoulders", tr("Shoulders"), shoulders, times;
+                    "chest", tr("Chest@@size"), chest, times; "waist", tr("Waist@@size"), waist, times; "hips", tr("Hips@@size"), hips, times; "muscle", tr("Muscle"), muscle, Span::PERCENT;
+                    "weight", tr("Weight"), weight, Span { min: -1., ..Span::PERCENT }; "hands", tr("Hand size"), hands, times; "feet", tr("Foot size"), feet, times;
                 }
-                let mut row = div().flex().items_center().gap(px(6.)).pt(px(3.)).child(div().flex_1().text_size(px(12.)).child(tr("颜色", "Colour")));
+                let mut row = div().flex().items_center().gap(px(6.)).pt(px(3.)).child(div().flex_1().text_size(px(12.)).child(tr("Colour")));
                 for c in moon_draw::three::COLORS { let on = f.color == c; row = row.child(div().id(SharedString::from(format!("pose-colour-{c:?}"))).size(px(20.)).rounded_full().bg(hue_color(c)).border_2().border_color(if on { color::primary() } else { design::alpha(color::foreground(), 0.15) }).cursor_control().on_click(cx.listener(move |me, _, _, cx| me.figure_pull(true, cx, |f| f.color = c)))); }
                 d.child(row)
             }
             Source::Prop(_) => {
-                let axes = [("pose-w", tr("宽", "Width"), 0usize), ("pose-h", tr("物体高度", "Height"), 1), ("pose-d", tr("深", "Depth"), 2)];
+                let axes = [("pose-w", tr("Width"), 0usize), ("pose-h", tr("Height"), 1), ("pose-d", tr("Depth"), 2)];
                 d = d.child(size(self, cx));
                 for (id, n, i) in axes { let v = [f.size.x, f.size.y, f.size.z][i]; d = d.child(self.bar(id, n, v, Span { min: 0.05, max: 8., ..Span::PERCENT }.fine(2.6), cx, move |me, v, done, cx| me.figure_pull(done, cx, |f| match i { 0 => f.size.x = v, 1 => f.size.y = v, _ => f.size.z = v }))); }
                 d
             }
             Source::File(_) => {
                 let m = f.kept.model.clone_face();
-                if !f.kept.model.about.trim().is_empty() { d = d.child(div().id("pose-about").h(px(28.)).px(px(8.)).rounded(px(7.)).bg(design::alpha(color::foreground(), 0.06)).hover(|s| s.bg(design::alpha(color::foreground(), 0.1))).flex().items_center().gap(px(7.)).text_size(px(12.)).cursor_control().relative().child(design::icon("info", 14., color::muted_foreground())).child(tr("模型作者的说明和使用条款", "The maker's note and terms")).child(self.mark("pose-about"))
+                if !f.kept.model.about.trim().is_empty() { d = d.child(div().id("pose-about").h(px(28.)).px(px(8.)).rounded(px(7.)).bg(design::alpha(color::foreground(), 0.06)).hover(|s| s.bg(design::alpha(color::foreground(), 0.1))).flex().items_center().gap(px(7.)).text_size(px(12.)).cursor_control().relative().child(design::icon("info", 14., color::muted_foreground())).child(tr("The maker's note and terms")).child(self.mark("pose-about"))
                     .on_click(cx.listener(|me, _, _, cx| { me.pop_from = "pose-about".into(); me.pop = Some(Pop::PoseAbout); me.show(cx); }))); }
                 d = d.child(size(self, cx));
-                if !f.kept.drape.is_empty() { d = d.child(self.bar("pose-hang", tr("头发和衣物自然下垂", "Hair and cloth hang by themselves"), f.hang, Span::PERCENT, cx, |me, v, done, cx| me.figure_pull(done, cx, |f| f.hang = v))); }
+                if !f.kept.drape.is_empty() { d = d.child(self.bar("pose-hang", tr("Hair and cloth hang by themselves"), f.hang, Span::PERCENT, cx, |me, v, done, cx| me.figure_pull(done, cx, |f| f.hang = v))); }
                 if m.is_empty() { return d }
-                let kinds = [(Feel::Eye, tr("眼睛", "Eyes")), (Feel::Brow, tr("眉毛", "Brows")), (Feel::Mouth, tr("嘴", "Mouth")), (Feel::Other, tr("其他", "Other"))];
+                let kinds = [(Feel::Eye, tr("Eyes")), (Feel::Brow, tr("Brows")), (Feel::Mouth, tr("Mouth")), (Feel::Other, tr("Other"))];
                 let there: Vec<(Feel, &str)> = kinds.into_iter().filter(|k| m.iter().any(|x| x.1 == k.0)).collect();
                 let at = self.posing.ui.face.min(there.len() - 1);
                 let tabs: Vec<(&str, &str)> = there.iter().map(|k| ("", k.1)).collect();
-                d = d.child(div().pt(px(4.)).flex().items_center().justify_between().child(heading(tr("表情", "Expression"))).when(!f.face.is_empty(), |d| d.child(self.mini("pose-face-reset", "restore", tr("清除表情", "No expression"), false).on_click(cx.listener(|me, _, _, cx| me.figure_pull(true, cx, |f| f.face.clear()))))));
+                d = d.child(div().pt(px(4.)).flex().items_center().justify_between().child(heading(tr("Expression"))).when(!f.face.is_empty(), |d| d.child(self.mini("pose-face-reset", "restore", tr("No expression"), false).on_click(cx.listener(|me, _, _, cx| me.figure_pull(true, cx, |f| f.face.clear()))))));
                 d = d.child(self.choose("pose-face", &tabs, at, cx, |me, i, _| me.posing.ui.face = i));
                 for (i, kind, name) in m { if kind == there[at].0 { let v = f.feels(i); d = d.child(self.bar(format!("pose-feel-{i}"), names::feel(&name), v, Span::PERCENT, cx, move |me, v, done, cx| me.figure_pull(done, cx, |f| f.feel(i, v)))); } }
                 d
@@ -225,32 +225,32 @@ impl StudioView {
     }
 
     fn scene_part(&mut self, s: &Arc<Scene>, cx: &mut Context<Self>) -> Div {
-        let looks = [("pose-front", tr("正面", "Front"), 0., 2.), ("pose-half", tr("斜侧", "Three-quarter"), 35., 8.), ("pose-side", tr("侧面", "Side"), 90., 2.), ("pose-back", tr("背面", "Back"), 180., 2.), ("pose-high", tr("俯视", "From above"), 30., 48.), ("pose-low", tr("仰视", "From below"), 25., -28.)];
+        let looks = [("pose-front", tr("Front"), 0., 2.), ("pose-half", tr("Three-quarter"), 35., 8.), ("pose-side", tr("Side"), 90., 2.), ("pose-back", tr("Back@@figure"), 180., 2.), ("pose-high", tr("From above"), 30., 48.), ("pose-low", tr("From below"), 25., -28.)];
         let w = cx.weak_entity();
         let views = div().flex().flex_wrap().gap(px(4.)).children(looks.into_iter().map(|(id, n, yaw, pitch)| div().id(id).h(px(26.)).w(px(80.)).rounded(px(7.)).bg(design::alpha(color::foreground(), 0.06)).hover(|s| s.bg(design::alpha(color::foreground(), 0.11))).flex().items_center().justify_center().text_size(px(12.)).cursor_control().child(n).on_click(on(&w, move |me, _: &ClickEvent, _, cx| me.pose_look(yaw, pitch, cx)))));
         let (c, l, st) = (s.camera, s.light, s.style);
-        let shades = [(Shade::Color, tr("原色", "Painted")), (Shade::Clay, tr("素模", "Clay")), (Shade::Toon, tr("动画风", "Toon")), (Shade::Flat, tr("平涂", "Flat")), (Shade::Lines, tr("线条", "Lines"))];
+        let shades = [(Shade::Color, tr("Painted")), (Shade::Clay, tr("Clay")), (Shade::Toon, tr("Toon")), (Shade::Flat, tr("Flat@@shading")), (Shade::Lines, tr("Lines"))];
         let names: Vec<(&str, &str)> = shades.iter().map(|x| ("", x.1)).collect();
         let at = shades.iter().position(|x| x.0 == st.shade).unwrap_or(0);
         let deg = Span::new(-180., 180., "°");
         div().flex().flex_col().gap(px(5.))
-            .child(heading(tr("镜头", "Camera"))).child(views)
-            .child(self.bar("pose-lens", tr("镜头焦距", "Lens"), c.millimetres(), Span::new(12., 300., " mm").fine(2.2), cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.camera.lens(Camera::of_millimetres(v)))))
-            .child(self.bar("pose-yaw", tr("水平环绕", "Round"), c.yaw, deg, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.camera.yaw = v)))
-            .child(self.bar("pose-pitch", tr("高低", "Height of view"), c.pitch, Span::new(-89., 89., "°"), cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.camera.pitch = v)))
-            .child(self.bar("pose-roll", tr("倾斜镜头", "Tilted"), c.roll, deg, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.camera.roll = v)))
-            .child(heading(tr("外观", "Look")).pt(px(5.))).child(self.choose("pose-shade", &names, at, cx, move |me, i, cx| me.scene_pull(true, cx, |s| { s.style.shade = shades[i].0; if s.style.shade == Shade::Lines && s.style.lines < 0.5 { s.style.lines = 2.; } })))
-            .child(self.bar("pose-lines", tr("轮廓线", "Contours"), st.lines, Span::new(0., 12., " px").fine(1.6).digits(1), cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.style.lines = v)))
-            .child(self.switch("pose-guides", tr("人偶的辅助线", "The mannequin's guide lines"), st.guides, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.style.guides = on)))
-            .child(self.switch("pose-grid", tr("地面网格", "Grid on the ground"), st.grid, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.style.grid = on)))
-            .child(self.switch("pose-floor", tr("地面阴影", "Shadow on the ground"), st.floor, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.style.floor = on)))
-            .child(heading(tr("光线", "Light")).pt(px(5.)))
-            .child(self.bar("pose-l-yaw", tr("光的方向", "From the side"), l.yaw, deg, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.light.yaw = v)))
-            .child(self.bar("pose-l-pitch", tr("光的高度", "From how high"), l.pitch, Span::new(-85., 89., "°"), cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.light.pitch = v)))
-            .child(self.bar("pose-l-power", tr("强度", "Strength"), l.power, Span { max: 2., ..Span::PERCENT }, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.light.power = v)))
-            .child(self.bar("pose-l-fill", tr("环境光", "Light all round"), l.fill, Span { max: 2., ..Span::PERCENT }, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.light.fill = v)))
-            .child(self.switch("pose-shadow", tr("投下阴影", "Casts shadows"), l.shadow, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.light.shadow = on)))
-            .child(self.switch("pose-l-with", tr("光跟随镜头", "Light goes with the camera"), l.with_camera, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.light.with_camera = on)))
+            .child(heading(tr("Camera"))).child(views)
+            .child(self.bar("pose-lens", tr("Lens"), c.millimetres(), Span::new(12., 300., " mm").fine(2.2), cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.camera.lens(Camera::of_millimetres(v)))))
+            .child(self.bar("pose-yaw", tr("Round@@camera"), c.yaw, deg, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.camera.yaw = v)))
+            .child(self.bar("pose-pitch", tr("Height of view"), c.pitch, Span::new(-89., 89., "°"), cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.camera.pitch = v)))
+            .child(self.bar("pose-roll", tr("Tilted"), c.roll, deg, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.camera.roll = v)))
+            .child(heading(tr("Look")).pt(px(5.))).child(self.choose("pose-shade", &names, at, cx, move |me, i, cx| me.scene_pull(true, cx, |s| { s.style.shade = shades[i].0; if s.style.shade == Shade::Lines && s.style.lines < 0.5 { s.style.lines = 2.; } })))
+            .child(self.bar("pose-lines", tr("Contours"), st.lines, Span::new(0., 12., " px").fine(1.6).digits(1), cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.style.lines = v)))
+            .child(self.switch("pose-guides", tr("The mannequin's guide lines"), st.guides, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.style.guides = on)))
+            .child(self.switch("pose-grid", tr("Grid on the ground"), st.grid, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.style.grid = on)))
+            .child(self.switch("pose-floor", tr("Shadow on the ground"), st.floor, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.style.floor = on)))
+            .child(heading(tr("Light@@scene")).pt(px(5.)))
+            .child(self.bar("pose-l-yaw", tr("From the side"), l.yaw, deg, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.light.yaw = v)))
+            .child(self.bar("pose-l-pitch", tr("From how high"), l.pitch, Span::new(-85., 89., "°"), cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.light.pitch = v)))
+            .child(self.bar("pose-l-power", tr("Strength"), l.power, Span { max: 2., ..Span::PERCENT }, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.light.power = v)))
+            .child(self.bar("pose-l-fill", tr("Light all round"), l.fill, Span { max: 2., ..Span::PERCENT }, cx, |me, v, done, cx| me.scene_pull(done, cx, |s| s.light.fill = v)))
+            .child(self.switch("pose-shadow", tr("Casts shadows"), l.shadow, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.light.shadow = on)))
+            .child(self.switch("pose-l-with", tr("Light goes with the camera"), l.with_camera, cx, |me, on, cx| me.scene_pull(true, cx, |s| s.light.with_camera = on)))
     }
 
     // ------------------------------------------------------------ popups
@@ -258,20 +258,20 @@ impl StudioView {
     /// What can be put beside those in the scene.
     pub(super) fn pose_add_popup(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut d = div().flex().flex_col().gap(px(8.));
-        let file = design::Button::primary("pose-add-file").sized(design::ButtonSize::Sm).icon("studio/cube").label(tr("从文件打开模型…", "A model from a file…")).on_click(cx.listener(|me, _, window, cx| me.ask_model(true, window, cx)));
+        let file = design::Button::primary("pose-add-file").sized(design::ButtonSize::Sm).icon("studio/cube").label(tr("A model from a file…")).on_click(cx.listener(|me, _, window, cx| me.ask_model(true, window, cx)));
         d = d.child(file).child(div().text_size(px(11.)).text_color(color::muted_foreground()).child("PMX · PMD · VRM · GLB · GLTF · FBX · OBJ · ZIP"));
         let mut g = div().flex().flex_wrap();
-        for (i, (b, name)) in dolls().into_iter().enumerate() { let card = self.card(Shot::Doll(i), name, 66., cx).on_click(cx.listener(move |me, _, _, cx| { me.pop = None; me.add_figure(Source::Doll(b), Arc::new(Kept::new(doll::make(&b))), tr("人偶", "Mannequin").into(), true, cx); })); g = g.child(card); }
-        d = d.child(heading(tr("人偶", "Mannequin"))).child(g);
+        for (i, (b, name)) in dolls().into_iter().enumerate() { let card = self.card(Shot::Doll(i), name, 66., cx).on_click(cx.listener(move |me, _, _, cx| { me.pop = None; me.add_figure(Source::Doll(b), Arc::new(Kept::new(doll::make(&b))), tr("Mannequin").into(), true, cx); })); g = g.child(card); }
+        d = d.child(heading(tr("Mannequin"))).child(g);
         let mut g = div().flex().flex_wrap();
         for (i, p) in PROPS.iter().enumerate() { let name = names::prop(*p); let p: Prop = *p; let card = self.card(Shot::Prop(i), name, 66., cx).on_click(cx.listener(move |me, _, _, cx| { me.pop = None; me.add_figure(Source::Prop(p), Arc::new(Kept::new(props::make(p))), name.into(), true, cx); })); g = g.child(card); }
-        d = d.child(heading(tr("物体", "Things"))).child(g);
+        d = d.child(heading(tr("Things"))).child(g);
         self.popup("pose-add-popup", 296., cx).padded().fit(560.).child(d).into_any_element()
     }
     /// Which of a zip's models.
     pub(super) fn pose_pack_popup(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let Some((pack, here)) = self.posing.pack.clone() else { return div().into_any_element() };
-        let mut m = self.popup("pose-pack", 380., cx).menu().fit(440.).child(design::MenuLabel::new(tr("这个压缩包里有几个模型", "There are several models in this zip")));
+        let mut m = self.popup("pose-pack", 380., cx).menu().fit(440.).child(design::MenuLabel::new(tr("There are several models in this zip")));
         for (i, path) in pack.models().into_iter().enumerate() {
             let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
             let (pack, path) = (pack.clone(), path.to_string());
@@ -284,9 +284,9 @@ impl StudioView {
         let Some((name, about)) = self.scene().and_then(|(_, s)| { let f = self.figure(&s).or(s.figures.last())?; Some((f.name.clone(), f.kept.model.about.clone())) }) else { return div().into_any_element() };
         self.popup("pose-about-popup", 400., cx).padded().child(div().flex().flex_col().gap(px(8.))
             .child(div().flex().items_center().gap(px(8.)).child(design::icon("info", 16., color::primary())).child(div().flex_1().truncate().font_weight(FontWeight::SEMIBOLD).child(name)))
-            .child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(tr("这是模型作者写的说明。模型归作者所有：使用前请看清允许什么。", "This is what its maker wrote. The model is theirs: see what they allow before you use it.")))
+            .child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(tr("This is what its maker wrote. The model is theirs: see what they allow before you use it.")))
             .child(div().id("pose-about-text").max_h(px(300.)).overflow_y_scroll().p(px(10.)).rounded(px(9.)).bg(design::alpha(color::foreground(), 0.05)).text_size(px(12.)).child(about))
-            .child(div().flex().justify_end().child(design::Button::primary("pose-about-ok").sized(design::ButtonSize::Sm).label(tr("知道了", "Understood")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; me.show(cx); }))))).into_any_element()
+            .child(div().flex().justify_end().child(design::Button::primary("pose-about-ok").sized(design::ButtonSize::Sm).label(tr("Understood")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; me.show(cx); }))))).into_any_element()
     }
     /// The right button on a figure.
     pub(super) fn pose_menu(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -295,17 +295,17 @@ impl StudioView {
         let f = self.scene().and_then(|(_, s)| self.figure(&s).cloned());
         let figure = f.as_ref().is_some_and(|f| f.is_figure());
         self.popup("pose-menu", 250., cx).menu()
-            .child(item("pm-frame", "studio/fit", tr("全部放进画面", "All of it in the picture"), Some("F"), |me, cx| me.pose_frame(cx)))
+            .child(item("pm-frame", "studio/fit", tr("All of it in the picture"), Some("F"), |me, cx| me.pose_frame(cx)))
             .when(figure, |m| m.child(design::MenuSeparator::new())
-                .child(item("pm-copy", "copy", tr("复制姿势", "Copy the pose"), Some("Ctrl+C"), |me, cx| me.pose_copy(cx)))
-                .when(self.posing.copied.is_some(), |m| m.child(item("pm-paste", "import", tr("粘贴姿势", "Paste the pose"), Some("Ctrl+V"), |me, cx| me.pose_paste(cx))))
-                .child(item("pm-mirror", "studio/flip-h", tr("镜像姿势", "Mirror the pose"), None, |me, cx| me.pose_pull(true, cx, |f, p| *p = f.body().mirror(p, None))))
-                .child(item("pm-reset", "restore", if self.posing.bone.is_some() { tr("恢复这个部位", "This part as it was") } else { tr("恢复站姿", "Standing again") }, None, |me, cx| me.pose_reset(cx))))
+                .child(item("pm-copy", "copy", tr("Copy the pose"), Some("Ctrl+C"), |me, cx| me.pose_copy(cx)))
+                .when(self.posing.copied.is_some(), |m| m.child(item("pm-paste", "import", tr("Paste the pose"), Some("Ctrl+V"), |me, cx| me.pose_paste(cx))))
+                .child(item("pm-mirror", "studio/flip-h", tr("Mirror the pose"), None, |me, cx| me.pose_pull(true, cx, |f, p| *p = f.body().mirror(p, None))))
+                .child(item("pm-reset", "restore", if self.posing.bone.is_some() { tr("This part as it was") } else { tr("Standing again") }, None, |me, cx| me.pose_reset(cx))))
             .when(f.is_some(), |m| m.child(design::MenuSeparator::new())
-                .child(item("pm-twin", "studio/layer-add", tr("再放一个", "Another one like it"), Some("Ctrl+J"), |me, cx| me.pose_twin(cx)))
-                .child(item("pm-bin", "bin", tr("移除", "Take it away"), Some("Delete"), |me, cx| me.pose_remove(cx)).destructive(true)))
+                .child(item("pm-twin", "studio/layer-add", tr("Another one like it"), Some("Ctrl+J"), |me, cx| me.pose_twin(cx)))
+                .child(item("pm-bin", "bin", tr("Take it away"), Some("Delete"), |me, cx| me.pose_remove(cx)).destructive(true)))
             .child(design::MenuSeparator::new())
-            .child(item("pm-draw", "studio/brush", tr("在上面画", "Draw over it"), None, |me, cx| me.draw_over(cx)))
+            .child(item("pm-draw", "studio/brush", tr("Draw over it"), None, |me, cx| me.draw_over(cx)))
             .into_any_element()
     }
 
@@ -320,29 +320,29 @@ impl StudioView {
         let role = f.and_then(|f| self.role(f));
         let end = f.and_then(|f| self.pose_end(f));
         let bar = eat(div().id("pose-hud")).relative().occlude().h(px(38.)).px(px(5.)).flex().items_center().gap(px(1.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).child(self.hole())
-            .child(cam("pose-cam-orbit", "studio/orbit", tr("按住拖动：环绕（或在人物旁边拖动）", "Hold and pull: walk round (or drag beside the figure)"), Cam::Orbit))
-            .child(cam("pose-cam-slide", "studio/move", tr("按住拖动：平移镜头（或右键拖动）", "Hold and pull: slide the view (or drag with the right button)"), Cam::Slide))
-            .child(cam("pose-cam-near", "search", tr("按住拖动：远近（或滚轮）", "Hold and pull: nearer or further (or the wheel)"), Cam::Near))
-            .child(b("pose-hud-frame", "studio/fit", tr("全部放进画面 (F)", "All of it in the picture (F)"), false, |me, cx| me.pose_frame(cx)))
+            .child(cam("pose-cam-orbit", "studio/orbit", tr("Hold and pull: walk round (or drag beside the figure)"), Cam::Orbit))
+            .child(cam("pose-cam-slide", "studio/move", tr("Hold and pull: slide the view (or drag with the right button)"), Cam::Slide))
+            .child(cam("pose-cam-near", "search", tr("Hold and pull: nearer or further (or the wheel)"), Cam::Near))
+            .child(b("pose-hud-frame", "studio/fit", tr("All of it in the picture (F)"), false, |me, cx| me.pose_frame(cx)))
             .when_some(f, |d, f| d.child(line())
                 .child(div().max_w(px(130.)).px(px(5.)).truncate().text_size(px(12.5)).font_weight(FontWeight::MEDIUM).child(role.map_or(f.name.clone(), |r| names::part(r))))
-                .when_some(end, |d, e| d.child(b("pose-hud-pin", if f.held.contains(&e) { "pin-filled" } else { "pin" }, tr("固定这只手或脚的位置", "This hand or foot stays where it is"), f.held.contains(&e), |me, cx| { let e = me.scene().and_then(|(_, s)| me.figure(&s).and_then(|f| me.pose_end(f))); if let Some(e) = e { me.pose_hold(e, cx); } })))
-                .when(f.is_figure(), |d| d.child(b("pose-hud-reset", "restore", if role.is_some() { tr("恢复这个部位", "This part as it was") } else { tr("恢复站姿", "Standing again") }, false, |me, cx| me.pose_reset(cx))))
-                .child(b("pose-hud-twin", "copy", tr("再放一个 (Ctrl+J)", "Another one like it (Ctrl+J)"), false, |me, cx| me.pose_twin(cx)))
-                .child(b("pose-hud-bin", "bin", tr("移除 (Delete)", "Take it away (Delete)"), false, |me, cx| me.pose_remove(cx))))
+                .when_some(end, |d, e| d.child(b("pose-hud-pin", if f.held.contains(&e) { "pin-filled" } else { "pin" }, tr("This hand or foot stays where it is"), f.held.contains(&e), |me, cx| { let e = me.scene().and_then(|(_, s)| me.figure(&s).and_then(|f| me.pose_end(f))); if let Some(e) = e { me.pose_hold(e, cx); } })))
+                .when(f.is_figure(), |d| d.child(b("pose-hud-reset", "restore", if role.is_some() { tr("This part as it was") } else { tr("Standing again") }, false, |me, cx| me.pose_reset(cx))))
+                .child(b("pose-hud-twin", "copy", tr("Another one like it (Ctrl+J)"), false, |me, cx| me.pose_twin(cx)))
+                .child(b("pose-hud-bin", "bin", tr("Take it away (Delete)"), false, |me, cx| me.pose_remove(cx))))
             .child(line())
-            .child(design::Button::primary("pose-hud-draw").sized(design::ButtonSize::Sm).icon("studio/brush").label(tr("在上面画", "Draw over it")).on_click(cx.listener(|me, _, _, cx| me.draw_over(cx))));
+            .child(design::Button::primary("pose-hud-draw").sized(design::ButtonSize::Sm).icon("studio/brush").label(tr("Draw over it")).on_click(cx.listener(|me, _, _, cx| me.draw_over(cx))));
         Some(div().absolute().top(px(12.)).left_0().right_0().flex().justify_center().child(bar).into_any_element())
     }
     pub(super) fn pose_loading(&self) -> Option<AnyElement> {
-        (self.posing.loading > 0).then(|| div().absolute().bottom(px(60.)).left_0().right_0().flex().justify_center().child(div().h(px(32.)).px(px(14.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).flex().items_center().gap(px(8.)).text_size(px(12.5)).child(design::icon("studio/cube", 15., color::primary())).child(tr("正在打开 3D 模型…", "Opening the 3D model…"))).into_any_element())
+        (self.posing.loading > 0).then(|| div().absolute().bottom(px(60.)).left_0().right_0().flex().justify_center().child(div().h(px(32.)).px(px(14.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).flex().items_center().gap(px(8.)).text_size(px(12.5)).child(design::icon("studio/cube", 15., color::primary())).child(tr("Opening the 3D model…"))).into_any_element())
     }
     /// Beside the tools, for the pose tool.
     pub(super) fn pose_options(&self, d: Div, cx: &mut Context<Self>) -> Div {
-        d.child(div().flex_none().child(self.switch("pose-feet", tr("双脚不动", "Feet stay"), self.prefs.pose_feet, cx, |me, on, _| me.prefs.pose_feet = on)))
-            .child(div().flex_none().child(self.switch("pose-limits", tr("关节限制", "Joint limits"), self.prefs.pose_limits, cx, |me, on, _| me.prefs.pose_limits = on)))
-            .child(div().min_w_0().truncate().text_size(px(12.)).text_color(color::muted_foreground()).child(tr("拖动身体摆姿势；在旁边拖动环绕；Shift 只转这一处", "Pull the body to pose it; drag beside it to walk round; Shift turns this part alone")))
-            .child(self.tool_button("pose-opt-add", "plus", tr("添加人偶、物体或模型", "Add a mannequin, a thing or a model"), None, self.pop == Some(Pop::PoseAdd), TipSide::Below).relative().child(self.mark("pose-opt-add")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "pose-opt-add".into(); me.pop = Some(Pop::PoseAdd); me.show(cx); })))
+        d.child(div().flex_none().child(self.switch("pose-feet", tr("Feet stay"), self.prefs.pose_feet, cx, |me, on, _| me.prefs.pose_feet = on)))
+            .child(div().flex_none().child(self.switch("pose-limits", tr("Joint limits"), self.prefs.pose_limits, cx, |me, on, _| me.prefs.pose_limits = on)))
+            .child(div().min_w_0().truncate().text_size(px(12.)).text_color(color::muted_foreground()).child(tr("Pull the body to pose it; drag beside it to walk round; Shift turns this part alone")))
+            .child(self.tool_button("pose-opt-add", "plus", tr("Add a mannequin, a thing or a model"), None, self.pop == Some(Pop::PoseAdd), TipSide::Below).relative().child(self.mark("pose-opt-add")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "pose-opt-add".into(); me.pop = Some(Pop::PoseAdd); me.show(cx); })))
     }
 }
 

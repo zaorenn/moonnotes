@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Retake the 开始指南 screenshots (toolbar, slash) from the guides' own library and, given
+# Retake the Getting started screenshots (toolbar, slash) from the guides' own library and, given
 # Han Meimei's notes as a folder (HM=), the README's (home, write, board) and the guides'
 # home.jpg (the README's folder page). Every shot is offscreen (the window stays parked
 # and never takes focus); compose.py puts it on the site's meadow with the glass rebuilt.
@@ -13,7 +13,7 @@ work=$(mktemp -d /tmp/quiet-shots.XXXXXX)
 compose() { /usr/bin/python3 $here/compose.py "$@"; }
 ver=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
 # Under MOONNOTES_HOME the settings live in the library's .moonnotes (Store::settings_dir);
-# seen_version: no 已更新到 card over the sidebar; light whatever this Mac's appearance is.
+# seen_version: no Updated to card over the sidebar; light whatever this Mac's appearance is.
 # spell_check off: no red wavy lines under names; start_folder: a run opens on the folder page, not a note.
 prefs() { mkdir -p "$1/.moonnotes"; printf '{"english":true%s,"appearance":"light","spell_check":false,"seen_version":"%s"}\n' "$2" "$ver" > "$1/.moonnotes/preferences.json"; printf '{"sidebar_width":240}\n' > "$1/.moonnotes/settings.json"; }
 python3 shared-mock/guides/build.py "$work/lib" >/dev/null

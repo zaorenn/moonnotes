@@ -231,7 +231,7 @@ fn pinned(slot: &str) -> Option<Vec<String>> { crate::settings::prefs().board_to
 fn pin(slot: &'static str, picks: Option<Vec<String>>, cx: &mut Context<BoardView>) {
     let mut p = crate::settings::prefs();
     match picks { Some(v) => { p.board_top_picks.insert(slot.into(), v); } None => { p.board_top_picks.remove(slot); } }
-    if let Err(e) = crate::settings::save(&p) { cx.emit(crate::board::BoardEvent::Toast(design::ToastTone::Error, format!("{}: {e}", tr("设置保存失败", "Saving settings failed")))); }
+    if let Err(e) = crate::settings::save(&p) { cx.emit(crate::board::BoardEvent::Toast(design::ToastTone::Error, format!("{}: {e}", tr("Saving settings failed")))); }
     cx.notify();
 }
 
@@ -286,7 +286,7 @@ fn same(a: &str, b: &str) -> bool { a.eq_ignore_ascii_case(b) }
 
 /// Upstream's `colors.*` name of a palette entry.
 fn palette_name(i: usize) -> &'static str {
-    match i { 0 => tr("透明", "Transparent"), 1 => tr("白", "White"), 3 => tr("黑", "Black"), _ => colors::name(colors::grid(0)[i]) }
+    match i { 0 => tr("Transparent"), 1 => tr("White"), 3 => tr("Black"), _ => colors::name(colors::grid(0)[i]) }
 }
 
 /// One color control: the heading, the top picks and the trigger with its
@@ -345,12 +345,12 @@ pub(crate) fn color_picker(id: &'static str, title: Option<&'static str>, p: Pop
         let menu = eat(design::Popover::new((id, 801usize)).menu().w(px(design::menu_w::SM)))
             .keyboard(shut)
             .on_mouse_down_out(cx.listener(|_, _, _, cx| { PICKS_MENU.with(|m| { m.borrow_mut().remove(&cx.entity_id()); }); cx.notify(); }))
-            .child(design::MenuItem::new((id, 802usize)).label(tr("恢复默认常用颜色", "Reset to default top picks")).disabled(mine.is_none())
+            .child(design::MenuItem::new((id, 802usize)).label(tr("Reset to default top picks")).disabled(mine.is_none())
                 .on_click(cx.listener(move |_, _, _, cx| { PICKS_MENU.with(|m| { m.borrow_mut().remove(&cx.entity_id()); }); pin(slot, None, cx); })));
         deferred(anchored().position(at).snap_to_window_with_margin(crate::design::menu::margin()).child(menu)).with_priority(4)
     });
     let at = TRIGGER.with(|t| t.borrow().get(&(eid, p)).copied());
-    let label = if p == Pop::Stroke { tr("显示描边颜色选择器", "Show stroke color picker") } else { tr("显示背景颜色选择器", "Show background color picker") };
+    let label = if p == Pop::Stroke { tr("Show stroke color picker") } else { tr("Show background color picker") };
     let trig = draggable(trigger(id, current.as_deref(), open), eid, slot, current.as_deref().unwrap_or(colors::TRANSPARENT), None)
         .child(canvas(move |b, _, _| TRIGGER.with(|t| { t.borrow_mut().insert((eid, p), b); }), |_, _, _, _| {}).absolute().size_full())
         .when(!open, |d| d.ex_tip(label, None))
@@ -380,7 +380,7 @@ fn hex_value(t: &str) -> Result<Option<String>, &'static str> {
     let hexy = !bare.is_empty() && bare.chars().all(|c| c.is_ascii_hexdigit());
     let c = if hexy { format!("#{bare}") } else { v.clone() };
     if crate::board::color::parse_color(&c).is_some() { return Ok(Some(c)); }
-    Err(if hexy { tr("十六进制值必须为 3、4、6 或 8 个字符", "Hex code must be 3, 4, 6, or 8 characters") } else { tr("不是有效的颜色", "Not a valid color") })
+    Err(if hexy { tr("Hex code must be 3, 4, 6, or 8 characters") } else { tr("Not a valid color") })
 }
 
 /// `Picker` in a `PropertiesPopover` beside the trigger `b`.
@@ -436,7 +436,7 @@ fn picker(id: &'static str, p: Pop, current: Option<&str>, action: fn(String) ->
             }
             r.into_any_element()
         }
-        None => div().h(px(28.)).flex().items_center().text_size(px(design::geo().text_xs)).text_color(design::color::muted_foreground()).child(tr("此颜色没有可用的明暗变化", "No shades available for this color")).into_any_element(),
+        None => div().h(px(28.)).flex().items_center().text_size(px(design::geo().text_xs)).text_color(design::color::muted_foreground()).child(tr("No shades available for this color")).into_any_element(),
     };
     // the hex input (`ColorInput`), made with the picker
     let field = HEX.with(|h| h.borrow().get(&eid).filter(|(q, _, _)| *q == p).map(|(_, f, _)| f.clone()));
@@ -472,7 +472,7 @@ fn picker(id: &'static str, p: Pop, current: Option<&str>, action: fn(String) ->
     // `ColorInput`'s eye dropper trigger: pressed while it is open
     let dropping = me_dropping(cx);
     let eye = design::Button::ghost((id, 970usize)).sized(design::ButtonSize::Sm).icon("excalidraw/eyedropper").selected(dropping)
-        .ex_tip(tr("从画布上取色", "Pick color from canvas"), Some("I"))
+        .ex_tip(tr("Pick color from canvas"), Some("I"))
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_click(cx.listener(move |me, _, window, cx| crate::board::eye_dropper::toggle(me, None, action, eye_kind(p), window, cx)));
     let hex = div().flex().items_center().gap(px(4.)).child(div().flex_1().child(hex)).child(eye);
@@ -486,15 +486,15 @@ fn picker(id: &'static str, p: Pop, current: Option<&str>, action: fn(String) ->
             let s = swatch((id, 300 + i), c, 28., on).focus(&hc[i], false).child(hotkey_label(c, (i + 1).to_string())).ex_tip(c, None).on_click(set(c.clone(), Section::Custom, action, cx));
             r = r.child(draggable(s, eid, slot, c, None));
         }
-        div().flex().flex_col().child(heading(tr("常用自定义颜色", "Most used custom colors"))).child(r)
+        div().flex().flex_col().child(heading(tr("Most used custom colors"))).child(r)
     });
     // the canvas background has no palette (`palette={null}`): just the hex
     let palette = p != Pop::CanvasBackground;
     // `TopPicksTip`: how to pin, and the way back while pinned
     // (the tip in a box of its own, so it wraps within the picker's width)
     let tip = pins.map(|(slot, pinned)| div().w_full().flex().flex_wrap().items_center().gap_x(px(4.)).text_size(px(design::geo().text_xs)).text_color(design::color::muted_foreground())
-        .child(div().min_w_0().max_w_full().child(tr("提示：把任意颜色拖到常用颜色上即可固定", "Tip: drag any color onto your top picks to pin it")))
-        .when(pinned, |d| d.child("·").child(design::Button::link((id, 960usize)).sized(design::ButtonSize::Xs).label(tr("重置", "Reset")).ex_tip(tr("恢复默认常用颜色", "Reset to default top picks"), None)
+        .child(div().min_w_0().max_w_full().child(tr("Tip: drag any color onto your top picks to pin it")))
+        .when(pinned, |d| d.child("·").child(design::Button::link((id, 960usize)).sized(design::ButtonSize::Xs).label(tr("Reset")).ex_tip(tr("Reset to default top picks"), None)
             .on_click(cx.listener(move |_, _, _, cx| pin(slot, None, cx))))));
     let content = super::panel((id, 999usize)).padded().gap(px(12.)).w(px(5. * 28. + 4. * 4. + 2. * design::geo().popover_pad))
         .track_focus(&root).key_context("ColorPicker")
@@ -508,9 +508,9 @@ fn picker(id: &'static str, p: Pop, current: Option<&str>, action: fn(String) ->
         // (the main menu stays open under the canvas background's)
         .on_mouse_down_out(cx.listener(move |_, _, _, cx| close(p, cx)))
         .when(palette, |d| d.children(custom)
-        .child(div().flex().flex_col().child(heading(tr("颜色", "Colors"))).child(grid))
-        .child(div().flex().flex_col().child(heading(tr("色调明暗", "Shades"))).child(shades)))
-        .child(div().flex().flex_col().child(heading(tr("十六进制值", "Hex code"))).child(hex))
+        .child(div().flex().flex_col().child(heading(tr("Colors"))).child(grid))
+        .child(div().flex().flex_col().child(heading(tr("Shades"))).child(shades)))
+        .child(div().flex().flex_col().child(heading(tr("Hex code"))).child(hex))
         .children(tip);
     // beside the panel (or the main menu), its top level with the trigger
     super::properties::beside(b, content)
@@ -540,8 +540,8 @@ mod tests {
         assert_eq!(hex_value(" #ABC "), Ok(Some("#abc".into())));
         assert_eq!(hex_value("red"), Ok(Some("red".into())));
         assert_eq!(hex_value(""), Ok(None));
-        assert_eq!(hex_value("12345"), Err(tr("十六进制值必须为 3、4、6 或 8 个字符", "Hex code must be 3, 4, 6, or 8 characters")));
-        assert_eq!(hex_value("zz"), Err(tr("不是有效的颜色", "Not a valid color")));
+        assert_eq!(hex_value("12345"), Err(tr("Hex code must be 3, 4, 6, or 8 characters")));
+        assert_eq!(hex_value("zz"), Err(tr("Not a valid color")));
         assert_eq!(base_index(colors::BLACK), Some(3));
         assert_eq!(base_index("#846358"), Some(4));
         assert_eq!(base_index("#e03131"), Some(14));

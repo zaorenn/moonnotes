@@ -1,4 +1,4 @@
-//! Embed the 开始指南 (shared-mock/library, built by shared-mock/guides/build.py)
+//! Embed the Getting started (shared-mock/library, built by shared-mock/guides/build.py)
 //! into `guides` (src/guides.rs): the app and `moonnotes` both bring them along.
 
 use std::fmt::Write;
@@ -11,7 +11,6 @@ fn main() {
     // The web build gets them after its first screen, in the app's assets-late.bin (its build.rs).
     let web = std::env::var("CARGO_CFG_TARGET_FAMILY").is_ok_and(|f| f.split(',').any(|f| f == "wasm"));
     embed("../../shared-mock/library", "guides.rs", web);
-    embed("../../shared-mock/library-zh", "guides_zh.rs", web);
 }
 
 fn embed(source: &str, output: &str, web: bool) {

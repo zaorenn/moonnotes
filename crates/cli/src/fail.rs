@@ -40,7 +40,7 @@ impl From<anyhow::Error> for Fail {
 }
 
 impl Fail {
-    /// A library write's error, `at` (a path, a title) before it: something 锁定 refusing it is
+    /// A library write's error, `at` (a path, a title) before it: something Lock refusing it is
     /// `locked`, with what to unlock.
     pub fn at(e: anyhow::Error, at: &str) -> Fail {
         if let Some(l) = e.downcast_ref::<fdl_core::store::Locked>() {

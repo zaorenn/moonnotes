@@ -71,7 +71,7 @@ impl RenderOnce for Progress {
 /// A person (`Avatar`: `size-8 rounded-full`, an `after:border-border` ring; `AvatarFallback`:
 /// `bg-muted text-muted-foreground`, the initial in text-sm, text-xs from `size="sm"` 24 down): the
 /// initial, and over it the picture when there is one (a picture that fails leaves the initial). GPUI
-/// has no `mix-blend-darken` / `lighten` for the ring (docs/design/DESIGN_SYSTEM.md, C): see `render`.
+/// has no `mix-blend-darken` / `lighten` for the ring: see `render`.
 #[derive(IntoElement)]
 pub struct Avatar { base: Div, initial: SharedString, picture: Option<SharedString>, size: f32, tint: Option<usize> }
 impl Styled for Avatar { fn style(&mut self) -> &mut StyleRefinement { self.base.style() } }
@@ -82,7 +82,7 @@ impl Avatar {
         Avatar { base: div(), initial: initial.into(), picture: None, size: 32., tint: None }
     }
     /// A solid circle in one of the option colours (`chip`), picked by the name so one person keeps
-    /// one colour: where several people talk (评论), as 飞书 tells them apart.
+    /// one colour: where several people talk (Comments), as Feishu tells them apart.
     pub fn tinted(mut self, name: &str) -> Self {
         let h = name.trim().chars().fold(0u32, |h, c| h.wrapping_mul(31).wrapping_add(c as u32));
         self.tint = Some(h as usize % super::chip::ALL.len()); self
@@ -120,7 +120,7 @@ impl RenderOnce for Avatar {
 
 /// Something under way (`Spinner`: a ring turning, `size-4 animate-spin`): a thin open ring, one
 /// turn a second. shadcn's takes the text's colour (`currentColor`); a GPUI svg paints only with a
-/// colour of its own (docs/design/DESIGN_SYSTEM.md, C), so it is `muted-foreground`, the captions
+/// colour of its own, so it is `muted-foreground`, the captions
 /// spinners stand beside, unless given one.
 #[derive(IntoElement)]
 pub struct Spinner { size: f32, color: Option<Hsla>, id: ElementId }

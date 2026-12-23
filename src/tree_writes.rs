@@ -1,5 +1,5 @@
 //! Writes to the tree the window shows before they are on disk: a drop in
-//! the sidebar, 重命名, a file name following its document's title. The rows
+//! the sidebar, Rename, a file name following its document's title. The rows
 //! change at once; the write is queued and made off the window's thread by a
 //! copy of the library (`Store::tree_writer`), one at a time. Renaming a
 //! folder rewrites every link into and out of it, each file synced to disk:
@@ -21,15 +21,15 @@ use std::{collections::VecDeque, time::Duration};
 
 #[derive(Clone)]
 pub(crate) struct PendingMove { pub id: String, pub parent: Option<String>, pub before: Option<String>, pub history: u64,
-    /// One of several pages moved together (移动到), under one record of the file history.
+    /// One of several pages moved together (Move to), under one record of the file history.
     pub joined: bool }
 
 #[derive(Clone)]
 pub(crate) struct PendingRename {
-    /// The document or folder as its library knows it (a folder with a 正文: the 正文).
+    /// The document or folder as its library knows it (a folder with a body text: the body text).
     pub id: String,
     pub title: String,
-    /// 重命名 in the sidebar: what to go back to when it fails. `None`: a
+    /// Rename in the sidebar: what to go back to when it fails. `None`: a
     /// title typed in the editor and saved already, whose file name follows.
     pub gesture: Option<RenameGesture>,
 }
@@ -65,9 +65,9 @@ struct Written { result: anyhow::Result<()>, entries: Option<Vec<Entry>>, change
 /// What a move into another top-level folder brings back: each library's writer and what it listed.
 struct Crossed { result: anyhow::Result<()>, lists: Vec<(String, u64, Store, Vec<Entry>)>, changes: Vec<FileDelta>, warnings: Vec<String> }
 
-fn move_failed(e: &anyhow::Error) -> String { crate::lock_ui::message(e).unwrap_or_else(|| crate::localized_format!("移动失败：{}", "Moving the document failed: {}", crate::settings::diagnostic(&e.to_string()))) }
-fn rename_failed(e: &anyhow::Error) -> String { crate::lock_ui::message(e).unwrap_or_else(|| crate::localized_format!("重命名失败：{}", "Renaming failed: {}", crate::settings::diagnostic(&e.to_string()))) }
-fn name_not_followed(e: &anyhow::Error) -> String { crate::localized_format!("按标题重命名文件失败：{}", "Renaming the file after its title failed: {}", crate::settings::diagnostic(&e.to_string())) }
+fn move_failed(e: &anyhow::Error) -> String { crate::lock_ui::message(e).unwrap_or_else(|| crate::localized_format!("Moving the document failed: {}", crate::settings::diagnostic(&e.to_string()))) }
+fn rename_failed(e: &anyhow::Error) -> String { crate::lock_ui::message(e).unwrap_or_else(|| crate::localized_format!("Renaming failed: {}", crate::settings::diagnostic(&e.to_string()))) }
+fn name_not_followed(e: &anyhow::Error) -> String { crate::localized_format!("Renaming the file after its title failed: {}", crate::settings::diagnostic(&e.to_string())) }
 
 impl Workspace {
     pub(crate) fn tree_writes_pending(&self) -> bool { self.tree_writes.saving || !self.tree_writes.pending.is_empty() }
@@ -76,7 +76,7 @@ impl Workspace {
     /// it. Where it is on disk is not known here until that write has landed.
     pub(crate) fn awaits_tree_write(&self, id: &str) -> bool {
         if self.tree_writes.pending.is_empty() { return false; }
-        // A 正文 moves with its folder, and everything in it.
+        // A body text moves with its folder, and everything in it.
         let moved: Vec<String> = self.tree_writes.pending.iter().map(|w| self.row_of(w.id())).collect();
         let mut at = Some(self.row_of(id));
         while let Some(row) = at {
@@ -119,11 +119,11 @@ impl Workspace {
         }
         self.tree_writes.pending.push_back(write);
         self.save_next_tree_write(cx);
-        // A 数据库 writes its file as it is edited, by path: the open one's move lands before the next cell does.
+        // A Database writes its file as it is edited, by path: the open one's move lands before the next cell does.
         if self.editor.as_ref().is_some_and(|e| { let e = e.read(cx); e.table_file || e.drawing_file.is_some() }) && self.current.clone().is_some_and(|c| self.awaits_tree_write(&c)) { self.settle_tree_writes(cx); }
     }
 
-    /// 重命名 from the sidebar: the row, the pages showing it and the open
+    /// Rename from the sidebar: the row, the pages showing it and the open
     /// document take `title` now, the library when the write lands. `row` is
     /// the row that was edited, `id` what it names in the library.
     pub(crate) fn rename_ahead(&mut self, row: &str, id: &str, title: &str, cx: &mut Context<Self>) {
@@ -131,7 +131,7 @@ impl Workspace {
         let mut rename = PendingRename { id: id.to_string(), title: title.to_string(), gesture: None };
         self.apply_tree_rename(&rename);
         let new = self.entries.iter().find(|e| e.id == id).cloned();
-        let history = self.remember_title(old.clone(), new, crate::settings::tr("重命名", "Rename"));
+        let history = self.remember_title(old.clone(), new, crate::settings::tr("Rename"));
         rename.gesture = Some(RenameGesture { row: row.to_string(), was: old.title.trim().to_string(), history });
         if self.current.as_deref() == Some(id) && let Some(ed) = &self.editor { ed.update(cx, |e, cx| e.receive_file_title(title, cx)); }
         self.queue_tree_write(TreeWrite::Rename(rename), cx);
@@ -356,7 +356,7 @@ impl Workspace {
         if m.joined { self.join_tree_history(m.history, changes) } else { self.confirm_tree_history(m.history, changes) }
     }
 
-    /// A 重命名 that failed: the open document shows its old title again (the rows are the library's already).
+    /// A Rename that failed: the open document shows its old title again (the rows are the library's already).
     fn rename_undone(&mut self, r: &PendingRename, g: &RenameGesture, cx: &mut Context<Self>) {
         if self.current.as_deref() == Some(r.id.as_str()) && let Some(ed) = &self.editor { ed.update(cx, |e, cx| e.receive_file_title(&g.was, cx)); }
     }

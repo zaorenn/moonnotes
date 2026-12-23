@@ -1,5 +1,5 @@
 //! A library's cloud history as a [`git_export::Source`](crate::git_export::Source)
-//! (history-and-sync.md §6): the commits the service still keeps (its log,
+//!: the commits the service still keeps (its log,
 //! oldest first), their trees, and contents from the folder on disk when it
 //! has them, else from the service. A content the service no longer has
 //! (thinned history) is left out of the answer, so the export skips that commit.

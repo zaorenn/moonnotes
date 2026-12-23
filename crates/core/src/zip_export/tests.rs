@@ -110,7 +110,7 @@ fn a_top_level_folder_shows_its_pictures() {
     assert_eq!(crate::docxml::parse(&text(&z, "Notes/y.xml")).unwrap().asset_sources(), ["assets/a (2).png"]);
 }
 
-/// A 数据表's attachments, and a page's 数据表 kept in `.assets/`: both come along, pointing at the copies.
+/// A database's attachments, and a page's database kept in `.assets/`: both come along, pointing at the copies.
 #[test]
 fn tables_bring_their_attachments() {
     if !crate::table::sqlite::available() { return }

@@ -74,7 +74,7 @@ def case(name, dev):
     # The first computer's 「MoonNotes Notes」, in the cloud.
     first = work / "first" / "MoonNotes Notes"
     (first / ".assets").mkdir(parents=True)
-    (first / "周报.md").write_text("# 周报\n\n本周\n")
+    (first / "Weekly.md").write_text("# Weekly\n\n This week\n")
     (first / ".assets" / "p.png").write_bytes(PNG)
     (work / "first-folders.json").write_text(json.dumps({"v": 1, "folders": [{"key": "k-first", "path": str(first), "added": 1}]}))
     (work / "first-home").mkdir()
@@ -89,7 +89,7 @@ def case(name, dev):
     docs = box / "Documents"
     mine = docs / "MoonNotes Notes"
     mine.mkdir(parents=True, exist_ok=True)
-    (mine / "周报.md").write_text("# 周报\n\n本周\n")
+    (mine / "Weekly.md").write_text("# Weekly\n\n This week\n")
     if name == "differs": (mine / "只在这里.md").write_text("# 只在这里\n")
     cloud, removed = box / "tmp" / "cloud", box / "tmp" / "removed"
     moonnotes(dict(common, HOME=str(work / "first-home"), MOONNOTES_CLOUD_HOME=str(cloud), MOONNOTES_HOME=str(work / "unused")), "sync", "login")
@@ -108,7 +108,7 @@ def case(name, dev):
             assert "holds nothing" in text, [l for l in text.splitlines() if "cloud" in l][-10:]
             assert tops == ["MoonNotes Notes"], tops
             gone = list(removed.iterdir())
-            assert len(gone) == 1 and (gone[0] / "周报.md").read_text() == "# 周报\n\n本周\n", gone
+            assert len(gone) == 1 and (gone[0] / "Weekly.md").read_text() == "# Weekly\n\n This week\n", gone
             assert (mine / ".assets" / "p.png").read_bytes() == PNG
             links = json.loads(next(cloud.rglob("config.json")).read_text())["folders"]
             assert [(Path(l["path"]).resolve(), l.get("paused", False)) for l in links if l["library"] == library] == [(mine.resolve(), False)], links

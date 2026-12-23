@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Times 重启以更新 on macOS, from the click to the new version's first frame, in phases.
+"""Times Restart to Update on macOS, from the click to the new version's first frame, in phases.
 
     python3 tools/perf/update_restart.py <work dir> [runs] [--pubkey-dir <dir>] [--library <template>] [--bump]
 
@@ -13,7 +13,7 @@ skeleton bundle, /Applications/MoonNotes.app by default, only read), zips the sa
 9.9.9, signs the zip with the test key and serves it on 127.0.0.1 as an update. Each run copies
 the app into <work>/run-N/apps, starts it with its own library, HOME, cloud home, log folder and
 update folder (nothing of the user's is read or written), and plays the devtools step `update`:
-检查更新, wait for the package to be staged, then the 重启 button's path (`update::install`).
+Check Now, wait for the package to be staged, then the restart button's path (`update::install`).
 The old copy's window is parked as scripted windows are; the new one is opened with `open -g`
 (no focus taken) and parked too (`update::relaunch_args`).
 

@@ -1,4 +1,4 @@
-//! The drawing engine behind MoonNotes' 绘画 (`.ora`) documents, free of any window:
+//! The drawing engine behind MoonNotes' Drawing (`.ora`) documents, free of any window:
 //! a document is a tree of layers whose pixels are sparse tiles shared between
 //! undo steps ([`doc`], [`tile`]); brushes lay dabs into a stroke ([`brush`],
 //! [`stroke`]); [`compose`] puts the layers together with their blend modes

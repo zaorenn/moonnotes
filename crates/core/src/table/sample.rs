@@ -20,29 +20,29 @@ fn pick(f: &Field, names: &[&str]) -> Value { Value::Select(names.iter().filter_
 
 fn text(s: &str) -> Value { Value::Text(s.to_string()) }
 
-const PEOPLE: &[(&str, u8)] = &[("王磊", 0), ("李娜", 2), ("张伟", 4), ("刘洋", 6), ("陈静", 8)];
-const TAGS: &[(&str, u8)] = &[("设计", 1), ("开发", 3), ("测试", 5), ("文档", 7), ("运营", 9), ("紧急", 0)];
+const PEOPLE: &[(&str, u8)] = &[("Alex", 0), ("Mia", 2), ("Sam", 4), ("Noah", 6), ("Ella", 8)];
+const TAGS: &[(&str, u8)] = &[("Design", 1), ("Development", 3), ("Testing", 5), ("Docs", 7), ("Operations", 9), ("Urgent", 0)];
 
-/// (项目名称, 阶段, 项目负责人, 启动日期 in days from today)
+/// (Project Name, stage, project owner, start Date in days from today)
 const PROJECTS: &[(&str, &str, &str, i64)] = &[
-    ("官网改版", "进行中", "李娜", -60), ("移动端 2.0", "进行中", "王磊", -45), ("数据平台迁移", "规划中", "张伟", 10),
-    ("客户成功体系", "已上线", "陈静", -120), ("年度品牌活动", "进行中", "刘洋", -20), ("内部工具整合", "已暂停", "张伟", -90),
+    ("Website redesign", "In progress", "Mia", -60), ("Mobile app 2.0", "In progress", "Alex", -45), ("Data platform migration", "Planning", "Sam", 10),
+    ("Customer success program", "Live", "Ella", -120), ("Annual brand event", "In progress", "Noah", -20), ("Internal tools merge", "Paused", "Sam", -90),
 ];
 
-/// (任务名称, its project's row)
+/// (Task Name, its project's row)
 const TASKS: &[(&str, usize)] = &[
-    ("梳理现有页面结构", 0), ("首页视觉方案", 0), ("产品页文案重写", 0), ("响应式布局开发", 0), ("SEO 检查与修复", 0), ("上线前走查", 0), ("旧链接重定向", 0),
-    ("需求评审", 1), ("登录流程重做", 1), ("消息推送接入", 1), ("离线缓存方案", 1), ("深色模式适配", 1), ("应用商店素材", 1), ("灰度发布计划", 1), ("崩溃率监控", 1),
-    ("现状盘点与容量评估", 2), ("迁移方案设计", 2), ("历史数据清洗脚本", 2), ("双写验证", 2), ("切换演练", 2), ("回滚预案", 2),
-    ("客户分层模型", 3), ("入门培训课程", 3), ("健康度看板", 3), ("续约提醒流程", 3), ("满意度回访", 3), ("帮助中心改版", 3),
-    ("活动主题与预算", 4), ("场地与供应商确认", 4), ("嘉宾邀请", 4), ("宣传物料设计", 4), ("社交媒体排期", 4), ("现场流程彩排", 4), ("活动复盘报告", 4),
-    ("工具使用情况调研", 5), ("账号体系打通", 5), ("审批流程合并", 5), ("知识库迁移", 5), ("旧系统下线通知", 5), ("权限梳理", 5),
+    ("Map the current pages", 0), ("Home page visuals", 0), ("Rewrite product copy", 0), ("Responsive layout", 0), ("SEO check and fixes", 0), ("Pre-launch review", 0), ("Redirect old links", 0),
+    ("Requirements review", 1), ("New sign-in flow", 1), ("Push notifications", 1), ("Offline cache plan", 1), ("Dark mode", 1), ("App store assets", 1), ("Staged release plan", 1), ("Crash rate monitoring", 1),
+    ("Inventory and capacity review", 2), ("Migration design", 2), ("Clean-up script for old data", 2), ("Double-write check", 2), ("Switch-over rehearsal", 2), ("Rollback plan", 2),
+    ("Customer tiers", 3), ("Onboarding course", 3), ("Health dashboard", 3), ("Renewal reminders", 3), ("Satisfaction calls", 3), ("Help center redesign", 3),
+    ("Event theme and budget", 4), ("Confirm venue and vendors", 4), ("Guest invitations", 4), ("Promotional design", 4), ("Social media schedule", 4), ("On-site rehearsal", 4), ("Event wrap-up report", 4),
+    ("Tool usage survey", 5), ("Single sign-on", 5), ("Merge approval flows", 5), ("Move the knowledge base", 5), ("Old system shutdown notice", 5), ("Permissions review", 5),
 ];
 
-/// A project tracker around `now` (wall-clock milliseconds): 「项目任务」,
-/// 40 records over every field type but 附件, in four views (表格, grouped
-/// by 状态 with a filter and a sort, 看板), linked both ways to
-/// 「项目」, which counts and sums its tasks. The same `now` gives the same base.
+/// A project tracker around `now` (wall-clock milliseconds): “Project Task”,
+/// 40 records over every field type but Attachment, in four views (Table, grouped
+/// by Status with a filter and a sort, Kanban), linked both ways to
+/// “Project”, which counts and sums its tasks. The same `now` gives the same base.
 pub fn demo(now: i64) -> Base {
     use FieldType::*;
     let today = now.div_euclid(DAY) * DAY;
@@ -50,37 +50,37 @@ pub fn demo(now: i64) -> Base {
     let mut b = Base { ids: IdGen::seeded(now as u64), ..Default::default() };
     let (tasks, projects) = (b.new_id(), b.new_id());
 
-    let name = fld(&mut b, "任务名称", Text);
-    let status = { let f = fld(&mut b, "状态", SingleSelect); choices(&mut b, f, &[("未开始", 9), ("进行中", 4), ("已完成", 2), ("已搁置", 0)]) };
-    let tags = { let f = fld(&mut b, "标签", MultiSelect); choices(&mut b, f, TAGS) };
-    let owner = { let f = fld(&mut b, "负责人", Person); choices(&mut b, f, PEOPLE) };
-    let start = fld(&mut b, "开始日期", Date);
-    let due = fld(&mut b, "截止日期", Date);
-    let mut hours = fld(&mut b, "工时", Number);
+    let name = fld(&mut b, "Task", Text);
+    let status = { let f = fld(&mut b, "Status", SingleSelect); choices(&mut b, f, &[("Not started", 9), ("In progress", 4), ("Done", 2), ("Shelved", 0)]) };
+    let tags = { let f = fld(&mut b, "Tags", MultiSelect); choices(&mut b, f, TAGS) };
+    let owner = { let f = fld(&mut b, "Owner", Person); choices(&mut b, f, PEOPLE) };
+    let start = fld(&mut b, "Start", Date);
+    let due = fld(&mut b, "Due", Date);
+    let mut hours = fld(&mut b, "Hours", Number);
     hours.opts.precision = Some(1);
-    let budget = fld(&mut b, "预算", Currency);
-    let progress = fld(&mut b, "进度", Progress);
-    let priority = fld(&mut b, "优先级", Rating);
-    let late = fld(&mut b, "是否延期", Checkbox);
-    let url = fld(&mut b, "参考链接", Url);
-    let mut project = fld(&mut b, "所属项目", Link);
-    let mut lead = fld(&mut b, "项目负责人", Lookup);
-    let mut left = fld(&mut b, "剩余天数", Formula);
-    left.opts.formula = "DATEDIF(TODAY(), {截止日期}, \"D\")".into();
-    let mut spent = fld(&mut b, "已用预算", Formula);
-    spent.opts.formula = "{预算} * {进度}".into();
+    let budget = fld(&mut b, "Budget", Currency);
+    let progress = fld(&mut b, "Progress", Progress);
+    let priority = fld(&mut b, "Priority", Rating);
+    let late = fld(&mut b, "Late", Checkbox);
+    let url = fld(&mut b, "Reference", Url);
+    let mut project = fld(&mut b, "Project", Link);
+    let mut lead = fld(&mut b, "Project owner", Lookup);
+    let mut left = fld(&mut b, "Days left", Formula);
+    left.opts.formula = "DATEDIF(TODAY(), {Due}, \"D\")".into();
+    let mut spent = fld(&mut b, "Budget spent", Formula);
+    spent.opts.formula = "{Budget} * {Progress}".into();
     spent.opts.precision = Some(2);
-    let mut no = fld(&mut b, "编号", AutoNumber);
+    let mut no = fld(&mut b, "No.", AutoNumber);
     no.opts.prefix = "T-".into();
-    let created = fld(&mut b, "创建时间", CreatedTime);
+    let created = fld(&mut b, "Created", CreatedTime);
 
-    let pname = fld(&mut b, "项目名称", Text);
-    let stage = { let f = fld(&mut b, "阶段", SingleSelect); choices(&mut b, f, &[("规划中", 9), ("进行中", 4), ("已上线", 2), ("已暂停", 0)]) };
-    let plead = { let f = fld(&mut b, "项目负责人", Person); choices(&mut b, f, PEOPLE) };
-    let kickoff = fld(&mut b, "启动日期", Date);
-    let mut ptasks = fld(&mut b, "任务", Link);
-    let mut count = fld(&mut b, "任务数", Lookup);
-    let mut total = fld(&mut b, "预算合计", Lookup);
+    let pname = fld(&mut b, "Name", Text);
+    let stage = { let f = fld(&mut b, "Stage", SingleSelect); choices(&mut b, f, &[("Planning", 9), ("In progress", 4), ("Live", 2), ("Paused", 0)]) };
+    let plead = { let f = fld(&mut b, "Project owner", Person); choices(&mut b, f, PEOPLE) };
+    let kickoff = fld(&mut b, "Kickoff", Date);
+    let mut ptasks = fld(&mut b, "Tasks", Link);
+    let mut count = fld(&mut b, "Task count", Lookup);
+    let mut total = fld(&mut b, "Total budget", Lookup);
     project.opts = FieldOpts { link_table: Some(projects), single: true, back: Some(ptasks.id), ..Default::default() };
     ptasks.opts = FieldOpts { link_table: Some(tasks), back: Some(project.id), ..Default::default() };
     lead.opts = FieldOpts { via: Some(project.id), target: Some(plead.id), ..Default::default() };
@@ -90,10 +90,10 @@ pub fn demo(now: i64) -> Base {
     let mut task_rows = vec![];
     for (i, (title, p)) in TASKS.iter().enumerate() {
         let n = i as i64;
-        let state = match i % 10 { 0 | 4 | 8 => "已完成", 1 | 2 | 5 | 9 => "进行中", 3 | 6 => "未开始", _ => "已搁置" };
+        let state = match i % 10 { 0 | 4 | 8 => "Done", 1 | 2 | 5 | 9 => "In progress", 3 | 6 => "Not started", _ => "Shelved" };
         let begins = today + (n * 2 - 50) * DAY;
         let ends = begins + (4 + n * 7 % 11) * DAY;
-        let done = match state { "已完成" => 1., "未开始" => 0., "已搁置" => 0.3, _ => (10 + n * 13 % 80) as f64 / 100. };
+        let done = match state { "Done" => 1., "Not started" => 0., "Shelved" => 0.3, _ => (10 + n * 13 % 80) as f64 / 100. };
         let made = now - (45 - n) * DAY - n * 37 * 60_000;
         let mut r = Record { id: i as u64 + 1, created: made, modified: made + (n % 9 + 1) * 3_600_000, auto: i as u64 + 1, ..Default::default() };
         r.set(name.id, text(title));
@@ -106,7 +106,7 @@ pub fn demo(now: i64) -> Base {
         r.set(budget.id, Value::Number((2000 + n * 1700 % 18000) as f64));
         r.set(progress.id, Value::Number(done));
         r.set(priority.id, Value::Number((1 + n * 3 % 5) as f64));
-        r.set(late.id, Value::Bool(ends < today && state != "已完成"));
+        r.set(late.id, Value::Bool(ends < today && state != "Done"));
         if i % 3 == 1 { r.set(url.id, text(&format!("https://example.com/docs/task-{}", i + 1))); }
         r.set(project.id, Value::Links(vec![*p as u64 + 1]));
         task_rows.push(r);
@@ -123,12 +123,12 @@ pub fn demo(now: i64) -> Base {
         project_rows.push(r);
     }
 
-    let shelved = Filter { all: true, conds: vec![Cond { field: status.id, op: FilterOp::IsNot, value: "已搁置".into(), date: DateRef::Exact }] };
+    let shelved = Filter { all: true, conds: vec![Cond { field: status.id, op: FilterOp::IsNot, value: "Shelved".into(), date: DateRef::Exact }] };
     let overdue = Filter { all: true, conds: vec![Cond { field: late.id, op: FilterOp::Is, value: "true".into(), date: DateRef::Exact }] };
     let view = |b: &mut Base, name: &str, kind: ViewKind, opts: ViewOpts| View { id: b.new_id(), name: name.into(), kind, opts };
     let views = vec![
-        view(&mut b, "全部任务", ViewKind::Grid, ViewOpts { frozen: 1, widths: [(name.id, 260.), (left.id, 110.), (priority.id, 130.)].into_iter().collect(), ..Default::default() }),
-        view(&mut b, "按状态分组", ViewKind::Grid, ViewOpts {
+        view(&mut b, "All tasks", ViewKind::Grid, ViewOpts { frozen: 1, widths: [(name.id, 260.), (left.id, 110.), (priority.id, 130.)].into_iter().collect(), ..Default::default() }),
+        view(&mut b, "By status", ViewKind::Grid, ViewOpts {
             frozen: 1,
             hidden: [url.id, created.id, no.id].into_iter().collect(),
             filter: shelved,
@@ -138,27 +138,27 @@ pub fn demo(now: i64) -> Base {
             colors: vec![ColorRule { filter: overdue, color: 0 }],
             ..Default::default()
         }),
-        view(&mut b, "看板", ViewKind::Kanban, ViewOpts { frozen: 1, stack: Some(status.id), hidden: [url.id, created.id, no.id, spent.id, lead.id].into_iter().collect(), ..Default::default() }),
+        view(&mut b, "Board", ViewKind::Kanban, ViewOpts { frozen: 1, stack: Some(status.id), hidden: [url.id, created.id, no.id, spent.id, lead.id].into_iter().collect(), ..Default::default() }),
     ];
     // the records keep the small ids the links above name; their keys number them in order
     order::repair(&mut task_rows);
     order::repair(&mut project_rows);
-    let project_views = vec![view(&mut b, "表格", ViewKind::Grid, ViewOpts { frozen: 1, ..Default::default() })];
+    let project_views = vec![view(&mut b, "Table", ViewKind::Grid, ViewOpts { frozen: 1, ..Default::default() })];
     b.tables.push(Table {
-        id: tasks, name: "项目任务".into(),
+        id: tasks, name: "Project tasks".into(),
         fields: vec![name, status, tags, owner, start, due, hours, budget, progress, priority, late, url, project, lead, left, spent, no, created],
         next_auto: task_rows.len() as u64 + 1, records: task_rows, views,
     });
     b.tables.push(Table {
-        id: projects, name: "项目".into(), fields: vec![pname, stage, plead, kickoff, ptasks, count, total],
+        id: projects, name: "Projects".into(), fields: vec![pname, stage, plead, kickoff, ptasks, count, total],
         next_auto: project_rows.len() as u64 + 1, records: project_rows, views: project_views,
     });
     Doc::new(b).base
 }
 
-const ADJECTIVES: &[&str] = &["年度", "季度", "紧急", "常规", "试点", "海外", "华东", "线上", "内部", "重点"];
-const NOUNS: &[&str] = &["采购单", "回访记录", "发货批次", "合同", "工单", "报销", "盘点", "排期", "询价", "验收"];
-const NOTES: &[&str] = &["已和对方确认，等回复", "需要补充材料后重新提交", "按原计划推进", "金额有出入，待财务核对", "客户要求提前，已协调", "无"];
+const ADJECTIVES: &[&str] = &["Annual", "Quarterly", "Urgent", "Regular", "Pilot", "Overseas", "Eastern", "Online", "Internal", "Key"];
+const NOUNS: &[&str] = &["purchase order", "follow-up", "shipment", "contract", "ticket", "expense claim", "stock count", "schedule", "quote request", "acceptance"];
+const NOTES: &[&str] = &["Confirmed with them, waiting for a reply", "Resubmit with more material", "On plan", "Amounts differ, finance to check", "Client wants it earlier, arranged", "None"];
 
 /// One table of `rows` records and 12 fields of the common types, filled
 /// from a fixed seed: the same base every time (timing, stress tests).
@@ -166,19 +166,19 @@ pub fn large(rows: usize) -> Base {
     use FieldType::*;
     let mut b = Base { ids: IdGen::seeded(0x5EED), ..Default::default() };
     let id = b.new_id();
-    let name = fld(&mut b, "名称", Text);
-    let status = { let f = fld(&mut b, "状态", SingleSelect); choices(&mut b, f, &[("待处理", 9), ("处理中", 4), ("已完成", 2), ("已取消", 0), ("已归档", 7)]) };
-    let tags = { let f = fld(&mut b, "标签", MultiSelect); choices(&mut b, f, &[("A", 0), ("B", 1), ("C", 2), ("D", 3), ("E", 4), ("F", 5), ("G", 6), ("H", 7)]) };
-    let owner = { let f = fld(&mut b, "负责人", Person); choices(&mut b, f, PEOPLE) };
-    let day = fld(&mut b, "日期", Date);
-    let amount = fld(&mut b, "数量", Number);
-    let price = fld(&mut b, "金额", Currency);
-    let progress = fld(&mut b, "进度", Progress);
-    let rating = fld(&mut b, "评分", Rating);
-    let done = fld(&mut b, "完成", Checkbox);
-    let url = fld(&mut b, "链接", Url);
-    let note = fld(&mut b, "备注", Text);
-    let view = View { id: b.new_id(), name: "表格".into(), kind: ViewKind::Grid, opts: ViewOpts { frozen: 1, ..Default::default() } };
+    let name = fld(&mut b, "Name", Text);
+    let status = { let f = fld(&mut b, "Status", SingleSelect); choices(&mut b, f, &[("To do", 9), ("Doing", 4), ("Done", 2), ("Canceled", 0), ("Archived", 7)]) };
+    let tags = { let f = fld(&mut b, "Tags", MultiSelect); choices(&mut b, f, &[("A", 0), ("B", 1), ("C", 2), ("D", 3), ("E", 4), ("F", 5), ("G", 6), ("H", 7)]) };
+    let owner = { let f = fld(&mut b, "Owner", Person); choices(&mut b, f, PEOPLE) };
+    let day = fld(&mut b, "Date", Date);
+    let amount = fld(&mut b, "Amount", Number);
+    let price = fld(&mut b, "Price", Currency);
+    let progress = fld(&mut b, "Progress", Progress);
+    let rating = fld(&mut b, "Rating", Rating);
+    let done = fld(&mut b, "Finished", Checkbox);
+    let url = fld(&mut b, "Link", Url);
+    let note = fld(&mut b, "Notes", Text);
+    let view = View { id: b.new_id(), name: "Table".into(), kind: ViewKind::Grid, opts: ViewOpts { frozen: 1, ..Default::default() } };
 
     // xorshift
     let mut seed = 0x2545_F491_4F6C_DD1Du64;
@@ -206,7 +206,7 @@ pub fn large(rows: usize) -> Base {
         records.push(r);
     }
     order::repair(&mut records);
-    b.tables.push(Table { id, name: "大表".into(), fields: vec![name, status, tags, owner, day, amount, price, progress, rating, done, url, note], next_auto: rows as u64 + 1, records, views: vec![view] });
+    b.tables.push(Table { id, name: "Large table".into(), fields: vec![name, status, tags, owner, day, amount, price, progress, rating, done, url, note], next_auto: rows as u64 + 1, records, views: vec![view] });
     b
 }
 
@@ -222,9 +222,9 @@ mod tests {
         let b = demo(NOW);
         assert_eq!(b, demo(NOW));
         let (t, p) = (&b.tables[0], &b.tables[1]);
-        assert_eq!((t.name.as_str(), t.records.len(), t.fields.len(), p.name.as_str(), p.records.len()), ("项目任务", 40, 18, "项目", 6));
+        assert_eq!((t.name.as_str(), t.records.len(), t.fields.len(), p.name.as_str(), p.records.len()), ("Project tasks", 40, 18, "Projects", 6));
         assert_eq!(t.views.iter().map(|v| v.kind).collect::<Vec<_>>(), [ViewKind::Grid, ViewKind::Grid, ViewKind::Kanban]);
-        // every type the picker has but 附件 and 笔记 (which need files beside the table)
+        // every type the picker has but Attachment and Note (which need files beside the table)
         for ty in FieldType::ALL.iter().filter(|ty| !matches!(ty, FieldType::Attachment | FieldType::Phone | FieldType::Email | FieldType::Location | FieldType::Barcode | FieldType::ModifiedTime | FieldType::Note)) {
             assert!(t.fields.iter().chain(&p.fields).any(|f| f.ty == *ty), "{ty:?}");
         }
@@ -236,23 +236,23 @@ mod tests {
         ids.dedup();
         assert!(ids.len() == n && ids.iter().all(|i| (1..ID_LIMIT).contains(i)));
         // the two sides of the link agree, and the lookups computed
-        let (link, back) = (t.field_named("所属项目").unwrap(), p.field_named("任务").unwrap());
+        let (link, back) = (t.field_named("Project").unwrap(), p.field_named("Tasks").unwrap());
         for r in &t.records {
             let Value::Links(l) = r.get(link.id) else { panic!("task {} has no project", r.id) };
             assert!(matches!(p.record(l[0]).unwrap().get(back.id), Value::Links(ids) if ids.contains(&r.id)));
-            assert!(!r.get(t.field_named("项目负责人").unwrap().id).is_empty());
-            assert_eq!(r.get(t.field_named("编号").unwrap().id), &Value::Number(r.auto as f64));
+            assert!(!r.get(t.field_named("Project owner").unwrap().id).is_empty());
+            assert_eq!(r.get(t.field_named("No.").unwrap().id), &Value::Number(r.auto as f64));
         }
-        let counted: f64 = p.records.iter().filter_map(|r| r.get(p.field_named("任务数").unwrap().id).as_number()).sum();
+        let counted: f64 = p.records.iter().filter_map(|r| r.get(p.field_named("Task count").unwrap().id).as_number()).sum();
         assert_eq!(counted, 40.);
-        let summed: f64 = p.records.iter().filter_map(|r| r.get(p.field_named("预算合计").unwrap().id).as_number()).sum();
-        assert_eq!(summed, t.records.iter().filter_map(|r| r.get(t.field_named("预算").unwrap().id).as_number()).sum::<f64>());
+        let summed: f64 = p.records.iter().filter_map(|r| r.get(p.field_named("Total budget").unwrap().id).as_number()).sum();
+        assert_eq!(summed, t.records.iter().filter_map(|r| r.get(t.field_named("Budget").unwrap().id).as_number()).sum::<f64>());
         // every status has tasks, some are late
-        let status = t.field_named("状态").unwrap();
+        let status = t.field_named("Status").unwrap();
         for o in &status.opts.options { assert!(t.records.iter().any(|r| r.get(status.id) == &Value::Select(vec![o.id])), "{}", o.name); }
-        assert!(t.records.iter().any(|r| r.get(t.field_named("是否延期").unwrap().id) == &Value::Bool(true)));
+        assert!(t.records.iter().any(|r| r.get(t.field_named("Late").unwrap().id) == &Value::Bool(true)));
         // dates sit around `now`
-        let due = t.field_named("截止日期").unwrap().id;
+        let due = t.field_named("Due").unwrap().id;
         assert!(t.records.iter().any(|r| matches!(r.get(due), Value::Date(d) if *d < NOW)) && t.records.iter().any(|r| matches!(r.get(due), Value::Date(d) if *d > NOW)));
     }
 

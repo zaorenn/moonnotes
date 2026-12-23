@@ -1,4 +1,4 @@
-# 画板 pan / zoom benchmark (tools/perf/board_bench.py runs it per scene size).
+# Board pan / zoom benchmark (tools/perf/board_bench.py runs it per scene size).
 # The board opens fitted to the scene (10% at most out); pans there and back,
 # then the same at 100%, then zoom steps. Panning goes back where it started
 # so the view stays on the drawing.

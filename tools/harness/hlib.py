@@ -21,7 +21,7 @@ def scratch_dir(prefix):
     def done():
         if os.environ.get("MOONNOTES_KEEP_TEST_DIRS") == "1": print(f"kept {d}", file=sys.stderr)
         else:
-            # 锁定 marks files locked (macOS `uchg`), which rmtree can't take away.
+            # Lock marks files locked (macOS `uchg`), which rmtree can't take away.
             if sys.platform == "darwin": subprocess.run(["chflags", "-R", "nouchg", str(d)], capture_output=True)
             shutil.rmtree(d, ignore_errors=True)
     atexit.register(done)

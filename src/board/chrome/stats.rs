@@ -1,9 +1,9 @@
-//! The stats panel (画布与形状属性, ⌥/), after Excalidraw
+//! The stats panel (Canvas & Shape properties, ⌥/), after Excalidraw
 //! `components/Stats/index.tsx`, `Collapsible.tsx`, `DragInput.tsx` and
 //! `Stats.scss` @ 3a317b5: top right, 204 wide, under the tool bar's line;
 //! a title with its close button, then two sections that open and close
-//! (概况: the scene's shapes and size, the grid step while the grid shows;
-//! 形状属性: the selection's position, size, angle and font size, each a
+//! (Overview: the scene's shapes and size, the grid step while the grid shows;
+//! Shape properties: the selection's position, size, angle and font size, each a
 //! field whose label drags the value: Shift by steps). The numbers and the
 //! edits are core's (`fdl_core::board::stats`). Looks: a `panel` with the
 //! app's fields (`design::Field`, small) and text sizes. Differs: the angle
@@ -58,7 +58,7 @@ fn shown(me: &BoardView, sel: &[&Element], p: StatsProperty) -> Option<StatsValu
     }
 }
 
-fn mixed() -> &'static str { tr("混合", "Mixed") }
+fn mixed() -> &'static str { tr("Mixed") }
 
 /// A change to field `p` now (typed): from the board as it is.
 fn change(me: &mut BoardView, p: StatsProperty, c: StatsChange, cx: &mut Context<BoardView>) {
@@ -172,20 +172,20 @@ fn heading(t: impl Into<SharedString>) -> Div { div().my(px(4.)).flex().justify_
 
 fn type_name(t: ElementType) -> &'static str {
     match t {
-        ElementType::Selection => tr("选择", "Selection"),
-        ElementType::Rectangle => tr("矩形", "Rectangle"),
-        ElementType::StickyNote => tr("便签", "Sticky note"),
-        ElementType::Diamond => tr("菱形", "Diamond"),
-        ElementType::Ellipse => tr("椭圆", "Ellipse"),
-        ElementType::Embeddable => tr("嵌入网页", "Web Embed"),
+        ElementType::Selection => tr("Selection"),
+        ElementType::Rectangle => tr("Rectangle"),
+        ElementType::StickyNote => tr("Sticky note"),
+        ElementType::Diamond => tr("Diamond"),
+        ElementType::Ellipse => tr("Ellipse"),
+        ElementType::Embeddable => tr("Web Embed"),
         ElementType::Iframe => "IFrame",
-        ElementType::Image => tr("图片", "Image"),
-        ElementType::Frame => tr("画框", "Frame"),
-        ElementType::MagicFrame => tr("线框图至代码", "Wireframe to code"),
-        ElementType::Text => tr("文字", "Text"),
-        ElementType::Line => tr("线条", "Line"),
-        ElementType::Arrow => tr("箭头", "Arrow"),
-        ElementType::FreeDraw => tr("自由书写", "Freedraw"),
+        ElementType::Image => tr("Image"),
+        ElementType::Frame => tr("Frame"),
+        ElementType::MagicFrame => tr("Wireframe to code"),
+        ElementType::Text => tr("Text"),
+        ElementType::Line => tr("Line"),
+        ElementType::Arrow => tr("Arrow"),
+        ElementType::FreeDraw => tr("Freedraw"),
     }
 }
 
@@ -202,40 +202,40 @@ pub(crate) fn render(me: &BoardView, window: &mut Window, cx: &mut Context<Board
     let sel = selection(me);
     let input = |p: StatsProperty, window: &mut Window, cx: &mut Context<BoardView>| shown(me, &sel, p).map(|v| drag_input(me, p, p.label(), v, window, cx).into_any_element());
     let title = div().flex().items_center().justify_between().mb(px(12.))
-        .child(div().text_size(px(g.text + 2.)).font_weight(FontWeight::SEMIBOLD).child(tr("属性", "Properties")))
+        .child(div().text_size(px(g.text + 2.)).font_weight(FontWeight::SEMIBOLD).child(tr("Properties")))
         .child(Button::ghost("board-stats-close").sized(ButtonSize::Xs).icon("x").on_click(cx.listener(|me, _, window, cx| me.run(BoardAction::ToggleStats, window, cx))));
-    // 概况
+    // Overview
     let general_open = a.stats.panels & STATS_GENERAL != 0;
-    let mut body = div().flex().flex_col().text_size(px(g.text_xs)).child(title).child(section("board-stats-general", tr("概况", "General"), general_open, STATS_GENERAL, cx));
+    let mut body = div().flex().flex_col().text_size(px(g.text_xs)).child(title).child(section("board-stats-general", tr("General"), general_open, STATS_GENERAL, cx));
     if general_open {
         let (n, w, h) = scene_stats(&me.scene);
-        let mut rows = div().flex().flex_col().gap(px(5.)).child(heading(tr("画布", "Scene")))
-            .child(pair(tr("形状", "Shapes"), n.to_string())).child(pair(tr("宽度", "Width"), js_number(w))).child(pair(tr("高度", "Height"), js_number(h)));
+        let mut rows = div().flex().flex_col().gap(px(5.)).child(heading(tr("Scene")))
+            .child(pair(tr("Shapes"), n.to_string())).child(pair(tr("Width"), js_number(w))).child(pair(tr("Height"), js_number(h)));
         if a.grid_mode_enabled {
-            rows = rows.child(heading(tr("网格", "Grid"))).children(shown(me, &sel, StatsProperty::GridStep).map(|v| drag_input(me, StatsProperty::GridStep, tr("网格步长", "Grid step"), v, window, cx)));
+            rows = rows.child(heading(tr("Grid"))).children(shown(me, &sel, StatsProperty::GridStep).map(|v| drag_input(me, StatsProperty::GridStep, tr("Grid step"), v, window, cx)));
         }
         body = body.child(rows);
     }
-    // 形状属性
+    // Shape properties
     let elements: Vec<&Element> = sel.clone();
     let together = Selection::new(elements).frame_with_children;
     let mut used = vec![StatsProperty::GridStep];
     if !together && !sel.is_empty() {
         let open = a.stats.panels & STATS_ELEMENT_PROPERTIES != 0;
-        body = body.child(div().mt(px(12.)).child(section("board-stats-element", tr("形状属性", "Shape properties"), open, STATS_ELEMENT_PROPERTIES, cx)));
+        body = body.child(div().mt(px(12.)).child(section("board-stats-element", tr("Shape properties"), open, STATS_ELEMENT_PROPERTIES, cx)));
         if open {
             let mut rows = div().flex().flex_col().gap(px(5.));
             if let [e] = sel.as_slice() {
                 let cropping = a.cropping_element_id.as_deref() == Some(e.id.as_str()) && e.is_image();
                 if cropping {
                     let (uw, uh) = crate::board::crop::get_uncropped_width_and_height(e);
-                    rows = rows.child(heading(tr("未裁剪的尺寸", "Uncropped dimension")))
-                        .child(pair(tr("宽度", "Width"), js_number((uw * 100.).round() / 100.))).child(pair(tr("高度", "Height"), js_number((uh * 100.).round() / 100.)));
+                    rows = rows.child(heading(tr("Uncropped dimension")))
+                        .child(pair(tr("Width"), js_number((uw * 100.).round() / 100.))).child(pair(tr("Height"), js_number((uh * 100.).round() / 100.)));
                 }
-                rows = rows.child(heading(if a.cropping_element_id.is_some() { tr("图片裁剪", "Image cropping") } else { type_name(e.ty()) }));
+                rows = rows.child(heading(if a.cropping_element_id.is_some() { tr("Image cropping") } else { type_name(e.ty()) }));
             } else {
-                if crate::board::groups::elements_are_in_same_group(&sel) { rows = rows.child(heading(tr("组", "Group"))); }
-                rows = rows.child(pair(tr("形状", "Shapes"), sel.len().to_string()));
+                if crate::board::groups::elements_are_in_same_group(&sel) { rows = rows.child(heading(tr("Group@@name"))); }
+                rows = rows.child(pair(tr("Shapes"), sel.len().to_string()));
             }
             for p in [StatsProperty::X, StatsProperty::Y, StatsProperty::Width, StatsProperty::Height, StatsProperty::Angle, StatsProperty::FontSize] {
                 if let Some(el) = input(p, window, cx) { rows = rows.child(el); used.push(p); }

@@ -26,7 +26,7 @@ The generated `site/public/demo/` directory stays outside version control and de
 
 ## Web client (moonnotes.invalid)
 
-The same build opens the account's cloud folders when its page sets `MOONNOTES_CLOUD` (`web/cloud.html` and `boot.js`; design in docs/design/cloud-sync.md §12). The editor is unchanged. `src/cloud/web.rs` stands in for the desktop's sync runtime and starts `sync-worker.js`, a module worker that runs the `moonnotes_web_sync` crate (`crates/web-sync`, built as `quiet_sync.js`). The worker keeps each folder's copy in the origin private file system, syncs over synchronous XHR to the page's own `/v1` with the session cookie, and listens on a WebSocket per folder. Folders open at `/Cloud/<name>`, listed in `folders.json`, and the page and worker mirror each other's file changes through the vfs journal.
+The same build opens the account's cloud folders when its page sets `MOONNOTES_CLOUD` (`web/cloud.html` and `boot.js`). The editor is unchanged. `src/cloud/web.rs` stands in for the desktop's sync runtime and starts `sync-worker.js`, a module worker that runs the `moonnotes_web_sync` crate (`crates/web-sync`, built as `quiet_sync.js`). The worker keeps each folder's copy in the origin private file system, syncs over synchronous XHR to the page's own `/v1` with the session cookie, and listens on a WebSocket per folder. Folders open at `/Cloud/<name>`, listed in `folders.json`, and the page and worker mirror each other's file changes through the vfs journal.
 
 ```sh
 web/build-cloud.sh                      # into cloud/web/public/ (gitignored), then deploy the web Worker

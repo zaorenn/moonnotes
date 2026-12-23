@@ -1,4 +1,4 @@
-//! Git sync without git (docs/design/sync.md §2.1, way a): the library folder
+//! Git sync without git: the library folder
 //! is not a work tree; a GitHub repository is the remote, reached through its
 //! REST API, and every sync is pull → merge here → push one commit whose
 //! parent is the remote's head. History stays linear and nothing is rewritten.
@@ -10,7 +10,7 @@
 //! - [`engine`]: one [`sync`](engine::sync) of a folder against a remote.
 //! - [`Gh`]: a mirror's GitHub repository and credential through an installed
 //!   GitHub CLI, for `moonnotes sync mirror`; no process is started per commit.
-//! - [`cloud`]: MoonNotes's own hosted sync (docs/design/cloud-sync.md): the
+//! - [`cloud`]: MoonNotes's own hosted sync: the
 //!   object format, the API's types, [`cloud::QuietCloud`] and an in-memory
 //!   server, [`cloud::FakeCloud`].
 

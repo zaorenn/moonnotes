@@ -1,4 +1,4 @@
-"""The pointer over every control (docs/design/DESIGN_SYSTEM.md「指针」): the hand on controls, the
+"""The pointer over every control: the hand on controls, the
 arrow on rows and on what is disabled, the I-beam on text, a grab on what drags, a resize on edges.
 
 Build with --release --features devtools (and the `moonnotes` CLI beside it: `cargo build --release
@@ -8,9 +8,9 @@ step, GPUI patch 0049 `Window::cursor_style_at`, so nothing has to move the real
 paints the map over the screenshot: hand blue, I-beam green, grab orange, resize purple, anything
 else red, the arrow left clear. It checks the probes below and leaves the maps in the printed folder.
 
-  gallery   every page of the 组件库 (MOONNOTES_COMPONENTS)
+  gallery   every page of the component gallery (MOONNOTES_COMPONENTS)
   page      a page of the review document: sidebar, header, editor
-  table     a 数据表 with a select, a checkbox and a rating column, its 筛选 panel open
+  table     a database with a select, a checkbox and a rating column, its Filter panel open
 
 Pass case names to run only those. A control found on the arrow fails the run; so does a row on the hand.
 Requires Pillow.
@@ -31,19 +31,19 @@ binary = os.environ.get("FDL_BIN") or str(here.parent.parent / "target" / "relea
 TINT = {"h": (37, 99, 235), "i": (22, 163, 74), "g": (234, 88, 12), "G": (234, 88, 12), "r": (147, 51, 234), "x": (220, 38, 38)}
 NAME = {".": "arrow", "h": "hand", "i": "I-beam", "g": "grab", "G": "grabbing", "r": "resize", "x": "other"}
 
-# the 组件库's pages, in its list (src/gallery/mod.rs PAGES), and where the first one sits
-GALLERY = ["按钮", "输入", "选择控件", "标签", "菜单", "对话框", "卡片", "提示", "面板", "工具栏", "表格", "记录详情", "单元格编辑器", "编辑器工具条", "同步", "版本历史"]
+# the component gallery's pages, in its list (src/gallery/mod.rs PAGES), and where the first one sits
+GALLERY = ["Button", "Field、Select、Textarea、Label", "Checkbox、Radio、Switch、Segmented、Swatch、Slider", "label", "menu", "dialog", "Card、Item、Separator、ScrollArea", "toast", "panel", "Tools columns", "Table", "Record details", "cell Editor", "Editor Tools bar", "Sync", "Version history"]
 LIST_X, LIST_Y, LIST_DY = 31, 66, 36
 
 # (case, shot, x, y, what is there, the pointer it must show)
 PROBES = [
-    ("gallery", "g00-按钮", 255, 211, "primary button", "h"),
-    ("gallery", "g00-按钮", 1099, 819, "disabled button", "."),
-    ("gallery", "g00-按钮", 1135, 26, "look segment", "h"),
-    ("gallery", "g08-面板", 322, 284, "filter field select", "h"),
-    ("gallery", "g08-面板", 627, 325, "filter value text field", "i"),
-    ("gallery", "g08-面板", 482, 545, "field-config switch", "h"),
-    ("gallery", "g08-面板", 621, 530, "colour swatch", "h"),
+    ("gallery", "g00-Button", 255, 211, "primary button", "h"),
+    ("gallery", "g00-Button", 1099, 819, "disabled button", "."),
+    ("gallery", "g00-Button", 1135, 26, "look segment", "h"),
+    ("gallery", "g08-panel", 322, 284, "filter field select", "h"),
+    ("gallery", "g08-panel", 627, 325, "filter value text field", "i"),
+    ("gallery", "g08-panel", 482, 545, "field-config switch", "h"),
+    ("gallery", "g08-panel", 621, 530, "colour swatch", "h"),
     ("table", "table", 436, 185, "text cell", "."),
     ("table", "table", 845, 149, "select cell", "."),
     ("table", "table", 1030, 149, "checkbox cell", "h"),
@@ -142,15 +142,15 @@ def page():
 def table():
     lib = work / "table-lib"
     lib.mkdir(exist_ok=True)
-    (lib / "preferences.json").write_text(json.dumps({"appearance": "light", "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+    (lib / "preferences.json").write_text(json.dumps({"appearance": "light", "english": True, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
     q = lambda *a: subprocess.run([str(Path(binary).with_name("moonnotes")), *a], env=dict(os.environ, MOONNOTES_HOME=str(lib)), check=True, capture_output=True)
-    q("new", "书单", "--kind", "table", "--fields", "书名,作者")
-    q("table", "field", "add", "书单", "状态", "--type", "single_select", "--options", "想读,在读,读完")
-    q("table", "field", "add", "书单", "读完", "--type", "checkbox")
-    q("table", "field", "add", "书单", "评分", "--type", "rating")
+    q("new", "Books", "--kind", "table", "--fields", "Title,Author")
+    q("table", "field", "add", "Books", "Status", "--type", "single_select", "--options", "To read,Reading,Read")
+    q("table", "field", "add", "Books", "Read", "--type", "checkbox")
+    q("table", "field", "add", "Books", "Rating", "--type", "rating")
     for row in (("三体", "刘慈欣", "读完", "true", "5"), ("球状闪电", "刘慈欣", "在读", "false", "4"), ("献给阿尔吉侬的花束", "丹尼尔·凯斯", "想读", "false", "")):
-        q("table", "add", "书单", *[x for k, v in zip(("书名", "作者", "状态", "读完", "评分"), row) if v for x in ("--set", f"{k}={v}")])
-    out = run("table", "row 书单\nwait 1500\n" + snap("table") + f"move 300 141\n" + snap("table-row"), lib)
+        q("table", "add", "Books", *[x for k, v in zip(("Title", "Author", "Status", "Read", "Rating"), row) if v for x in ("--set", f"{k}={v}")])
+    out = run("table", "row Books\nwait 1500\n" + snap("table") + f"move 300 141\n" + snap("table-row"), lib)
     overlay(out, "table"); overlay(out, "table-row")
     check("table", out)
     return out

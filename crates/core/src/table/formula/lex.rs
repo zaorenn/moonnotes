@@ -47,7 +47,7 @@ pub(super) fn lex(src: &str) -> (Vec<Lexed>, Option<Bad>) {
             ',' | '，' | ';' | '；' => { i += 1; Tok::Comma }
             '{' | '[' => {
                 let close = if c == '{' { '}' } else { ']' };
-                let Some(n) = (i + 1..cs.len()).find(|j| cs[*j].1 == close) else { return (out, bad(format!("字段引用缺少 {close}"))) };
+                let Some(n) = (i + 1..cs.len()).find(|j| cs[*j].1 == close) else { return (out, bad(format!("A field reference lacks its {close}"))) };
                 let name = src[at(i + 1)..at(n)].to_string();
                 i = n + 1;
                 Tok::Ref(name)
@@ -58,7 +58,7 @@ pub(super) fn lex(src: &str) -> (Vec<Lexed>, Option<Bad>) {
                 let mut j = i + 1;
                 loop {
                     match (ch(j), ch(j + 1)) {
-                        (None, _) => return (out, bad("字符串缺少结束引号".into())),
+                        (None, _) => return (out, bad("A text lacks its closing quote".into())),
                         (Some('\\'), Some(e)) => {
                             match e {
                                 'n' => s.push('\n'),
@@ -87,7 +87,7 @@ pub(super) fn lex(src: &str) -> (Vec<Lexed>, Option<Bad>) {
                     if digit(k) { j = k; while digit(j) { j += 1; } }
                 }
                 i = j;
-                match src[start..at(j)].parse::<f64>() { Ok(n) if n.is_finite() => Tok::Num(n), _ => return (out, Some(Bad { start, end: at(j), msg: "数字无效".into() })) }
+                match src[start..at(j)].parse::<f64>() { Ok(n) if n.is_finite() => Tok::Num(n), _ => return (out, Some(Bad { start, end: at(j), msg: "The number is not valid".into() })) }
             }
             c if c.is_alphabetic() || c == '_' => {
                 while ch(i).is_some_and(|c| c.is_alphanumeric() || c == '_') { i += 1; }
@@ -99,7 +99,7 @@ pub(super) fn lex(src: &str) -> (Vec<Lexed>, Option<Bad>) {
                     '=' => "=", '<' => "<", '>' => ">", '&' => "&", '+' => "+", '-' => "-", '*' => "*", '/' => "/", '%' => "%", '^' => "^",
                     '≠' => "!=", '≤' => "<=", '≥' => ">=",
                     _ if two.is_some() => "",
-                    _ => return (out, Some(Bad { start, end: at(i + 1), msg: format!("无法识别的字符：{c}") })),
+                    _ => return (out, Some(Bad { start, end: at(i + 1), msg: format!("Unknown character: {c}") })),
                 };
                 i += if two.is_some() { 2 } else { 1 };
                 Tok::Op(two.unwrap_or(one))

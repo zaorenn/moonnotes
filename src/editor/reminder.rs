@@ -1,7 +1,7 @@
-//! 日期提醒 (`<time>`): an inline chip with the due date in its status
+//! Date reminder (`<time>`): an inline chip with the due date in its status
 //! colour (red once past due, orange within a week, blue later). Hovering
-//! shows the full date; a click opens the editor: a calendar, 设置时间 and
-//! 提醒 (how early). Due reminders post a system notification (see
+//! shows the full date; a click opens the editor: a calendar, Set time and
+//! Reminder (how early). Due reminders post a system notification (see
 //! `reminders`, `Workspace::due_reminders`). Times are unix ms, days local.
 
 use super::core::Pos;
@@ -19,31 +19,30 @@ use crate::design::Pointer;
 pub const DAY: i64 = 86_400_000;
 const HOUR: i64 = 3_600_000;
 const MINUTE: i64 = 60_000;
-/// The 设置时间 list's step.
+/// The Set time list's step.
 const SLOT: i64 = 30 * MINUTE;
 /// A whole-day reminder is due at 23:59:59 of its day.
 const DAY_END: i64 = DAY - 1000;
-const WEEK: [&str; 7] = ["一", "二", "三", "四", "五", "六", "日"];
-/// The weekday on its own (`WEEK` is also the calendar's column heads, too short for "This …" elsewhere).
-const WEEKDAY: [&str; 7] = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+/// The weekday on its own.
+const WEEKDAY: [&str; 7] = ["Mon@@day", "Tue@@day", "Wed@@day", "Thu@@day", "Fri@@day", "Sat@@day", "Sun@@day"];
 
-/// 提醒 choices of a timed reminder: notify − expire.
+/// Reminder choices of a timed reminder: notify − expire.
 const TIMED: [(&str, i64); 9] = [
-    ("事件发生时", 0),
-    ("提前 5 分钟", -5 * MINUTE),
-    ("提前 15 分钟", -15 * MINUTE),
-    ("提前 30 分钟", -30 * MINUTE),
-    ("提前 1 小时", -HOUR),
-    ("提前 2 小时", -2 * HOUR),
-    ("提前 1 天", -DAY),
-    ("提前 2 天", -2 * DAY),
-    ("提前 1 周", -7 * DAY),
+    ("At time of event", 0),
+    ("5 minutes before", -5 * MINUTE),
+    ("15 minutes before", -15 * MINUTE),
+    ("30 minutes before", -30 * MINUTE),
+    ("1 hour before", -HOUR),
+    ("2 hours before", -2 * HOUR),
+    ("1 day before", -DAY),
+    ("2 days before", -2 * DAY),
+    ("1 week before", -7 * DAY),
 ];
 /// Of a whole-day one (due 23:59:59): 09:00 of the day or days before.
 const NINE: i64 = 9 * HOUR - DAY_END;
-const WHOLE: [(&str, i64); 4] = [("当天 (09:00)", NINE), ("提前 1 天 (09:00)", NINE - DAY), ("提前 2 天 (09:00)", NINE - 2 * DAY), ("提前 1 周 (09:00)", NINE - 7 * DAY)];
+const WHOLE: [(&str, i64); 4] = [("Same day (09:00)", NINE), ("1 day before (09:00)", NINE - DAY), ("2 days before (09:00)", NINE - 2 * DAY), ("1 week before (09:00)", NINE - 7 * DAY)];
 /// Listed only while chosen (older documents).
-const EVENING: (&str, i64) = ("当天 (18:00)", 18 * HOUR - DAY_END);
+const EVENING: (&str, i64) = ("Same day (18:00)", 18 * HOUR - DAY_END);
 
 const POPOVER_W: f32 = 314.;
 const CARD_W: f32 = 280.;
@@ -84,8 +83,8 @@ fn weeks(t: i64) -> i64 {
     (day_of(t) + 3).div_euclid(7)
 }
 
-/// The chip text (`getTimeString`): 今天 / 明天 / 昨天 / 本周X / 下周X,
-/// then M月D日, then Y年M月D日 in another year; " HH:MM" when timed.
+/// The chip text (`getTimeString`): Today / Tomorrow / Yesterday / This week X / Next week X,
+/// then M month D Sun, then Y year M month D Sun in another year; " HH:MM" when timed.
 pub fn time_string(expire: i64, timed: bool, now: i64) -> String {
     time_string_for(expire, timed, now, crate::settings::lang())
 }
@@ -95,22 +94,21 @@ fn time_string_for(expire: i64, timed: bool, now: i64, lang: Lang) -> String {
     let (ny, nm, nd) = ymd(now);
     let (e, n) = (i64::from(ed), i64::from(nd));
     let mut s = if ey != ny {
-        localized(lang, "{y}年{mo}月{d}日", || format!("{ey}年{em}月{ed}日"), || format!("{ey}-{em:02}-{ed:02}"))
+        localized(lang, "{y}-{mo}-{d}", || format!("{ey}-{em}-{ed}"), || format!("{ey}-{em:02}-{ed:02}"))
     } else {
         let dw = weeks(expire) - weeks(now);
         if dw >= 2 || dw <= -1 {
-            if n - e == 1 && dw == -1 && em == nm { translate("昨天", lang).into() } else { localized(lang, "{mo}月{d}日", || format!("{em}月{ed}日"), || format!("{em:02}-{ed:02}")) }
+            if n - e == 1 && dw == -1 && em == nm { translate("Yesterday", lang).into() } else { localized(lang, "{mo}/{d}", || format!("{em}/{ed}"), || format!("{em:02}-{ed:02}")) }
         } else if e == n {
-            translate("今天", lang).into()
+            translate("Today", lang).into()
         } else if n - e == 1 {
-            translate("昨天", lang).into()
+            translate("Yesterday", lang).into()
         } else if e - n == 1 {
-            translate("明天", lang).into()
+            translate("Tomorrow", lang).into()
         } else {
             let i = crate::time::weekday(ey, em, ed) as usize;
-            // Chinese reads 下周一; elsewhere the weekday's own name fills the template.
-            let w = if lang == Lang::Zh { WEEK[i] } else { translate(WEEKDAY[i], lang) };
-            if dw >= 1 { localized(lang, "下周{w}", || format!("下周{w}"), || format!("Next {w}")) } else { localized(lang, "本周{w}", || format!("本周{w}"), || format!("This {w}")) }
+            let w = translate(WEEKDAY[i], lang);
+            if dw >= 1 { localized(lang, "Next {w}", || format!("Next {w}"), || format!("Next {w}")) } else { localized(lang, "This {w}", || format!("This {w}"), || format!("This {w}")) }
         }
     };
     if timed {
@@ -133,7 +131,7 @@ pub enum Status {
 }
 
 /// The next moment after `now` when a chip of `rs` reads or looks different: a day starts
-/// (今天 becomes 昨天), one falls due (red), or comes within a week (orange).
+/// (Today becomes Yesterday), one falls due (red), or comes within a week (orange).
 pub fn next_change(rs: &[InlineReminder], now: i64) -> Option<i64> {
     if rs.is_empty() { return None }
     let midnight = day_start(now) + DAY;
@@ -203,7 +201,7 @@ pub fn parse_time(s: &str) -> Option<i64> {
     Some(h * HOUR + m * MINUTE)
 }
 
-/// The 提醒 choices; `cur` is the reminder's notify − expire.
+/// The Reminder choices; `cur` is the reminder's notify − expire.
 pub fn jet_lags(whole_day: bool, cur: i64) -> Vec<(&'static str, i64)> {
     if !whole_day {
         return TIMED.iter().map(|&(label, lag)| (crate::settings::text(label), lag)).collect();
@@ -219,7 +217,7 @@ pub fn jet_lags(whole_day: bool, cur: i64) -> Vec<(&'static str, i64)> {
 fn jet_label(whole_day: bool, cur: i64) -> String {
     match jet_lags(whole_day, cur).into_iter().find(|(_, v)| *v == cur) {
         Some((l, _)) => l.into(),
-        None => crate::localized_count!(-cur / MINUTE, "提前 {} 分钟", "{} minute before", "{} minutes before", -cur / MINUTE),
+        None => crate::localized_count!(-cur / MINUTE, "{} minute before", "{} minutes before", -cur / MINUTE),
     }
 }
 
@@ -230,9 +228,9 @@ pub fn default_reminder(now: i64) -> InlineReminder {
     InlineReminder { expire, notify: expire, should_notify: true, whole_day: false }
 }
 
-/// 设置时间 / 提醒 toggled (`handleNotifyChange`): a reminder made timed
+/// Set time / Reminder toggled (`handleNotifyChange`): a reminder made timed
 /// takes the current slot, one made whole-day ends its day, and the
-/// 提醒 choice resets to the first.
+/// Reminder choice resets to the first.
 pub fn toggle(r: &InlineReminder, whole_day: bool, should_notify: bool, now: i64) -> InlineReminder {
     let jet = r.notify - r.expire;
     let day = day_start(r.expire);
@@ -247,7 +245,7 @@ pub fn toggle(r: &InlineReminder, whole_day: bool, should_notify: bool, now: i64
     InlineReminder { expire, notify: expire + jet, should_notify, whole_day }
 }
 
-/// Moves the reminder to local day `day`, keeping its time and 提醒.
+/// Moves the reminder to local day `day`, keeping its time and Reminder.
 pub fn on_day(r: &InlineReminder, day: i64) -> InlineReminder {
     let expire = day * DAY - off() + (r.expire - day_start(r.expire));
     InlineReminder { expire, notify: expire + (r.notify - r.expire), ..*r }
@@ -264,15 +262,14 @@ pub fn with_jet(r: &InlineReminder, jet: i64) -> InlineReminder {
 
 pub(crate) fn reminder_label(r: &InlineReminder, sep: &str) -> String {
     let lang = crate::settings::lang();
-    if lang == Lang::Zh { return r.label(sep); }
     let (y, m, d, h, mi) = crate::time::civil(r.expire.max(0) as u64 / 1000);
-    let day = localized(lang, "{y}年{mo}月{d}日", || format!("{y}年{m}月{d}日"), || format!("{y}-{m:02}-{d:02}"));
+    let day = localized(lang, "{y}-{mo}-{d}", || format!("{y}-{m}-{d}"), || format!("{y}-{m:02}-{d:02}"));
     if r.whole_day { day } else { format!("{day}{sep}{h:02}:{mi:02}") }
 }
 
 /// The system notification's body.
 pub fn notification(r: &InlineReminder) -> String {
-    crate::localized_format!("日期提醒：{}", "Reminder: {}", reminder_label(r, " "))
+    crate::localized_format!("Reminder: {}", reminder_label(r, " "))
 }
 
 // ---- UI
@@ -292,7 +289,7 @@ pub(super) struct Panel {
 
 pub(super) struct RmUi {
     panel: Option<Panel>,
-    /// 设置时间's search input.
+    /// Set time's search input.
     time: Entity<TextField>,
     /// The two selects (their lists hang under them).
     selects: [Rc<Cell<Option<Bounds<Pixels>>>>; 2],
@@ -392,7 +389,7 @@ impl Editor {
     fn apply_reminder(&mut self, f: impl FnOnce(&InlineReminder) -> InlineReminder, window: &mut Window, cx: &mut Context<Self>) {
         let Some(at_) = self.rm.panel.as_ref().map(|p| p.at) else { return };
         let Some(old) = self.core.reminder_at(at_) else {
-            self.toast(crate::settings::tr("该提醒已删除", "This reminder was deleted"), cx);
+            self.toast(crate::settings::tr("This reminder was deleted"), cx);
             return self.close_reminder(window, cx);
         };
         let r = f(&old);
@@ -504,14 +501,14 @@ impl Editor {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
                 Popover::new("rm-card-box").w(px(CARD_W)).child(
-                    div().mx(px(16.)).h(px(40.)).flex().items_center().justify_center().text_size(px(13.)).line_height(px(20.)).child(reminder_label(r, crate::settings::tr("，", ", "))),
+                    div().mx(px(16.)).h(px(40.)).flex().items_center().justify_center().text_size(px(13.)).line_height(px(20.)).child(reminder_label(r, crate::settings::tr(", "))),
                 ),
             );
         let x = rect.center().x - px(CARD_W / 2.);
         Some(if up { at(self.rel(point(x, rect.top())), Anchor::BottomLeft, el) } else { at(self.rel(point(x, rect.bottom())), Anchor::TopLeft, el) })
     }
 
-    /// The editor (`intact` popover): calendar, 设置时间, 提醒.
+    /// The editor (`intact` popover): calendar, Set time, Reminder.
     pub(super) fn reminder_popover(&self, block: crate::model::BlockId, offset: usize, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let p = self.rm.panel.as_ref().filter(|p| p.at == Pos::new(block, offset))?;
         let r = self.core.reminder_at(p.at)?;
@@ -530,7 +527,7 @@ impl Editor {
             }));
         let calendar = div().mt(px(8.)).flex().justify_center().child(cal);
 
-        // 设置时间 / 提醒
+        // Set time / Reminder
         let timed = !r.whole_day;
         let check_row = |key: &'static str, on: bool, label: &'static str| {
             div().id(key).h(px(22.)).mb(px(8.)).flex().items_center().cursor_control().child(Checkbox::new(on).mr(px(8.))).child(div().line_height(px(22.)).child(label))
@@ -570,7 +567,7 @@ impl Editor {
             .child(
                 div()
                     .mt(px(20.))
-                    .child(check_row("rm-set-time", timed, crate::settings::text("设置时间")).on_mouse_down(
+                    .child(check_row("rm-set-time", timed, crate::settings::text("Set time")).on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |e, _, window, cx| {
                             e.apply_reminder(|r| toggle(r, !whole, notify, now), window, cx);
@@ -581,7 +578,7 @@ impl Editor {
             .child(
                 div()
                     .mt(px(16.))
-                    .child(check_row("rm-notify", notify, crate::settings::text("提醒")).on_mouse_down(
+                    .child(check_row("rm-notify", notify, crate::settings::text("Reminder")).on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |e, _, window, cx| {
                             e.apply_reminder(|r| toggle(r, whole, !notify, now), window, cx);

@@ -92,11 +92,11 @@ pub fn render(me: &mut StudioView, _: &mut Window, cx: &mut Context<StudioView>)
         let set = |f: fn(&mut Place)| on(&w, move |me, _: &ClickEvent, _, cx| { if let Some(r) = me.refs.get_mut(i) { f(&mut r.place); } me.refs_changed(cx); });
         let head = div().id(("ref-head", i)).h(px(HEAD)).pl(px(10.)).pr(px(2.)).flex().items_center().gap(px(1.)).cursor(CursorStyle::OpenHand).on_mouse_down(MouseButton::Left, grab(Part::Move))
             .child(design::icon("studio/target", 13., color::muted_foreground())).child(div().flex_1())
-            .child(me.mini(("ref-flip", i), "studio/flip-h", tr("镜像", "Mirror"), p.flip).on_click(set(|p| p.flip = !p.flip)))
-            .child(me.mini(("ref-grey", i), "studio/adjust", tr("灰度（看明暗）", "Grey (to see the tones)"), p.grey).on_click(set(|p| p.grey = !p.grey)))
-            .child(me.mini(("ref-fit", i), "studio/fit", tr("显示全部", "All of it"), false).on_click(set(|p| (p.zoom, p.cx, p.cy) = (1., 0.5, 0.5))))
-            .child(me.mini(("ref-under", i), "studio/trace", tr("垫到画下面描摹", "Lay it under, to trace"), false).on_click(cx.listener(move |me, _, _, cx| { if i < me.refs.len() { let r = me.refs.remove(i); me.trace(r.picture, tr("描摹", "Trace").into(), cx); me.refs_changed(cx); } })))
-            .child(me.mini(("ref-shut", i), "x", tr("关闭", "Close"), false).on_click(cx.listener(move |me, _, _, cx| { if i < me.refs.len() { me.refs.remove(i); } me.refs_changed(cx); })));
+            .child(me.mini(("ref-flip", i), "studio/flip-h", tr("Mirror"), p.flip).on_click(set(|p| p.flip = !p.flip)))
+            .child(me.mini(("ref-grey", i), "studio/adjust", tr("Grey (to see the tones)"), p.grey).on_click(set(|p| p.grey = !p.grey)))
+            .child(me.mini(("ref-fit", i), "studio/fit", tr("All of it"), false).on_click(set(|p| (p.zoom, p.cx, p.cy) = (1., 0.5, 0.5))))
+            .child(me.mini(("ref-under", i), "studio/trace", tr("Lay it under, to trace"), false).on_click(cx.listener(move |me, _, _, cx| { if i < me.refs.len() { let r = me.refs.remove(i); me.trace(r.picture, tr("Trace").into(), cx); me.refs_changed(cx); } })))
+            .child(me.mini(("ref-shut", i), "x", tr("Close"), false).on_click(cx.listener(move |me, _, _, cx| { if i < me.refs.len() { me.refs.remove(i); } me.refs_changed(cx); })));
         let picture = canvas(move |b, _, _| { let was = body.replace(b); (was != b).then_some(b) }, move |b, moved, window, cx| {
             // laid out for the first time: once more, now that it is known where it is
             if moved.is_some() { cx.notify(window.current_view()); }
@@ -134,7 +134,7 @@ impl StudioView {
     pub(super) fn ask_picture(&mut self, d: keys::Do, window: &mut Window, cx: &mut Context<Self>) {
         let how = match d { keys::Do::Trace => Use::Trace, keys::Do::Reference => Use::Window, _ => Use::Layer };
         let picked = crate::devtools::take_pick();
-        let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: how == Use::Window, prompt: Some(tr("打开", "Open").into()), extensions: Some(PICTURES.iter().map(|s| s.to_string().into()).collect()) }));
+        let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: how == Use::Window, prompt: Some(tr("Open").into()), extensions: Some(PICTURES.iter().map(|s| s.to_string().into()).collect()) }));
         cx.spawn_in(window, async move |me, cx| {
             let paths = match rx { Some(rx) => rx.await.ok().and_then(Result::ok).flatten(), None => picked };
             for p in paths.unwrap_or_default() { let _ = me.update(cx, |me, cx| me.take_picture_file(p, how, cx)); }
@@ -154,7 +154,7 @@ impl StudioView {
         }).detach();
     }
     fn took(&mut self, got: Result<Picture, String>, name: String, how: Use, cx: &mut Context<Self>) {
-        let p = match got { Ok(p) => p, Err(e) => { self.toast(ToastTone::Error, format!("{}: {e}", tr("无法打开图片", "The picture can't be opened")), cx); return } };
+        let p = match got { Ok(p) => p, Err(e) => { self.toast(ToastTone::Error, format!("{}: {e}", tr("The picture can't be opened")), cx); return } };
         if !self.ready() || self.read_only { return }
         match how {
             Use::Trace => self.trace(p, name, cx),
@@ -184,7 +184,7 @@ impl StudioView {
             s.doc.insert(None, 0, Arc::new(l));
             true
         }));
-        self.toast(ToastTone::Success, tr("图片已垫在最下面，不会导出。选中它的图层即可移动或调整浓淡。", "The picture lies under the drawing and won't be exported. Choose its layer to move it or change how faint it is."), cx);
+        self.toast(ToastTone::Success, tr("The picture lies under the drawing and won't be exported. Choose its layer to move it or change how faint it is."), cx);
     }
     /// Files dropped on the canvas.
     pub(super) fn take_files(&mut self, files: Vec<PathBuf>, cx: &mut Context<Self>) {
@@ -193,7 +193,7 @@ impl StudioView {
             if PICTURES.contains(&ext.as_str()) { self.take_picture_file(f, Use::Layer, cx); }
             else if ext == "pdf" { self.take_pdf(f, cx); }
             else if moon_draw::three::pack::KINDS.contains(&ext.as_str()) { let here = self.scene().is_some(); self.take_model(f, here, cx); }
-            else { self.toast(ToastTone::Info, tr("这种文件不能放进绘画", "This kind of file can't go into a drawing"), cx); }
+            else { self.toast(ToastTone::Info, tr("This kind of file can't go into a drawing"), cx); }
         }
     }
 }
@@ -206,7 +206,7 @@ pub fn decode(bytes: &[u8]) -> Result<Picture, String> {
     let say = |e: image::ImageError| e.to_string();
     let mut d = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format().map_err(|e| e.to_string())?.into_decoder().map_err(say)?;
     let (w, h) = d.dimensions();
-    if w.max(h) > ora::MOST as u32 { return Err(tr("图片太大", "The picture is too large").into()) }
+    if w.max(h) > ora::MOST as u32 { return Err(tr("The picture is too large").into()) }
     let turn = d.orientation().unwrap_or(image::metadata::Orientation::NoTransforms);
     let mut im = image::DynamicImage::from_decoder(d).map_err(say)?;
     im.apply_orientation(turn);

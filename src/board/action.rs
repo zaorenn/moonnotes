@@ -156,22 +156,22 @@ pub enum BoardAction {
     ToggleArrowBinding,
     ToggleMidpointSnapping,
     ToggleToolLock,
-    /// `actionToggleShowHints` (主菜单 › 显示提示).
+    /// `actionToggleShowHints` (main menu › Toolbar hints).
     ToggleShowHints,
     /// `actionToggleZenMode` (⌥Z), `actionToggleViewMode` (⌥R),
-    /// `actionToggleStats` (⌥/: 元素属性).
+    /// `actionToggleStats` (⌥/: Elements Attribute).
     ToggleZenMode,
     ToggleViewMode,
     ToggleStats,
     /// A section of the stats panel opened or closed (`STATS_*` bit).
     ToggleStatsPanel(u8),
-    /// 偏好设置 › 框选模式 (`appState.boxSelectionMode`), 输入设备 (`inputDevice`).
+    /// Preferences › Select on mode (`appState.boxSelectionMode`), Input (`inputDevice`).
     BoxSelection(BoxSelectionMode),
     InputDevice(InputDevice),
     /// `actionToggleTheme` (⇧⌥D): the app's appearance, light or dark.
     ToggleAppearance,
     // other
-    /// `actionClearCanvas` (the main menu's 重置画布, after its confirm dialog).
+    /// `actionClearCanvas` (the main menu's Reset the canvas, after its confirm dialog).
     ClearCanvas,
     InsertImage,
     ToggleLinearEditor,
@@ -186,14 +186,14 @@ pub enum BoardAction {
     // the library (`library`)
     /// `actionAddToLibrary`: the selection becomes a library item.
     AddToLibrary,
-    /// The sidebar's trigger (the palette's 素材库): the library's panel, or shut.
+    /// The sidebar's trigger (the palette's Library): the library's panel, or shut.
     ToggleLibrary,
     // files (`chrome::export`)
-    /// 导出图片… (⇧⌘E): the image export dialog (`openDialog: imageExport`).
+    /// Export image… (⇧⌘E): the image export dialog (`openDialog: imageExport`).
     ExportImage,
-    /// 另存为… (⇧⌘S, `actionSaveFileToDisk`): the board as a `.excalidraw` file.
+    /// Save as… (⇧⌘S, `actionSaveFileToDisk`): the board as a `.excalidraw` file.
     SaveToDisk,
-    /// 打开… (`actionLoadScene`): a `.excalidraw` in place of the board.
+    /// Open… (`actionLoadScene`): a `.excalidraw` in place of the board.
     LoadScene,
 }
 

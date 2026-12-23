@@ -52,7 +52,7 @@ pub fn toolbar_layout(widths: &[f32]) -> (Vec<f32>, f32) {
 
 /// A ghost's fills: (under the pointer, on). `muted` both (shadcn's Toggle; a ghost button is
 /// `muted/50` under the pointer in the dark); on a raised surface in the dark, where `muted` is the
-/// surface, a step up (DESIGN_SYSTEM.md, deviation C).
+/// surface, a step up.
 pub(crate) fn ghost_fills(toggle: bool) -> (Hsla, Hsla) {
     let dark = crate::theme::dark();
     if dark && super::base::raised() { (color::accent_hover(), color::accent()) }
@@ -120,7 +120,7 @@ impl RenderOnce for Toggle {
             let mut d = d.flex_none().h(px(h)).min_w(px(h)).pl(px(pl)).pr(px(px_)).flex().items_center().justify_center().gap(px(4.))
                 .rounded(px(g.button_r)).text_size(px(g.text)).text_color(fg).whitespace_nowrap()
                 // bg-transparent, but GPUI draws shadow-xs under the box: on `background` in the light
-                // (the dark has no shadow-xs), as the fields (DESIGN_SYSTEM.md, deviation C)
+                // (the dark has no shadow-xs), as the fields
                 .when(outline, |d| d.border_1().border_color(color::input()).when(!joined, |d| d.shadow(shadow::xs())).when(!crate::theme::dark(), |d| d.bg(color::background())))
                 .when(pressed, |d| d.bg(on))
                 .when(!disabled, |d| d.cursor_control().hover(move |s| s.bg(if pressed { on } else { hover })))
@@ -264,7 +264,7 @@ impl RenderOnce for Toolbar {
 /// tint is content) and the ⋮⋮ grip in `muted-foreground`, with no rule between them (maintainer
 /// 2026-11-24: it is one control, not a `ButtonGroup`); with no glyph, the empty line's + alone. `open` while its menu is: `aria-expanded`, `muted`. 26 tall and
 /// `w` (42 / 28) wide rather than icon-xs's 24 square: the editor places the handle by those sizes
-/// (DESIGN_SYSTEM.md, deviation C). It keeps its face under the pointer (`Button::still`): white,
+///. It keeps its face under the pointer (`Button::still`): white,
 /// as the card a drag lifts beside it. `HANDLE_NARROW_W` wide (a column after the first, whose gap has no
 /// room for 42) it drops the glyph and keeps the grip, as Feishu's `.narrow-margin` handle.
 pub fn block_handle(key: u64, glyph: Option<Svg>, w: f32, open: bool) -> Stateful<Div> {

@@ -107,7 +107,7 @@ fn latency_of_an_edit_reaching_another_device() {
 
 /// What a commit costs the server in rows: `MOONNOTES_ROWS_COMMITS` (default 60) one-file edits from
 /// one device, a second apart, their start and end printed in UTC to read the staging namespaces'
-/// and D1's `rowsWritten` for those minutes from Cloudflare's GraphQL analytics (history-and-sync.md §1.3).
+/// and D1's `rowsWritten` for those minutes from Cloudflare's GraphQL analytics.
 #[test]
 #[ignore]
 fn rows_written_per_commit() {

@@ -61,7 +61,7 @@ fn sync(route: &str, q: &[(&str, &str)], body: Option<&[u8]>) -> io::Result<Answ
 
 fn refused(p: &Path, a: &Answer) -> io::Error {
     match a.status {
-        409 => io::Error::other(format!("{}: 在别处改过了，没有写入", p.display())),
+        409 => io::Error::other(format!("{}: changed elsewhere, not written", p.display())),
         403 => io::Error::new(io::ErrorKind::PermissionDenied, format!("{}: not allowed", p.display())),
         404 => io::Error::new(io::ErrorKind::NotFound, format!("{}: not found", p.display())),
         423 => io::Error::new(io::ErrorKind::WouldBlock, format!("{}: locked", p.display())),
@@ -131,7 +131,7 @@ fn lock(p: &Path) -> io::Result<()> {
 
 fn unlock(p: &Path) { let _ = sync("/fs/unlock", &[("p", &path_str(p))], None); }
 
-/// A 数据表 call (`fdl_core::table::sqlite`, the web build's): the server does it on the real file.
+/// A database call (`fdl_core::table::sqlite`, the web build's): the server does it on the real file.
 /// A change answers the file's record, taken in as the change itself is (its token and size are
 /// the client's), and its count.
 fn table(op: &str, p: &Path, q: &[(&str, &str)], body: &[u8]) -> Result<Vec<u8>, (u16, String)> {

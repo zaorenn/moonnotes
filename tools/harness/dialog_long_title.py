@@ -1,4 +1,4 @@
-"""A dialog's title wraps (#521): 删除 on a page with a very long name used to run its name out past the dialog's edge.
+"""A dialog's title wraps (#521): Delete on a page with a very long name used to run its name out past the dialog's edge.
 
 The confirmation for a page whose name is two lines' worth of English and Chinese must keep the name inside
 the dialog: right of the dialog (window x 750 on, at 1100 wide) the title's line shows no text. Build with
@@ -19,7 +19,7 @@ source = work / "source"
 (source / "Inbox").mkdir(parents=True)
 (source / "Inbox" / "Long.xml").write_text(f"<title>{title}</title>\n<p>x</p>\n")
 script = work / "script.txt"
-# the row's right-click menu: 删除 at (204, 414)
+# the row's right-click menu: Delete at (204, 414)
 script.write_text(f"resize 1100 800\nwait 1500\nrrow {title}\nwait 500\nclick 204 414\nwait 500\nshot dialog\nkey escape\nquit\n")
 out = work / "run"
 assert subprocess.run([sys.executable, str(here / "run.py"), str(script), str(source), str(out)]).returncode == 0, f"the run failed; see {out / 'log'}"

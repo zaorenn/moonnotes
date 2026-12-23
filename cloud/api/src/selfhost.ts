@@ -1,4 +1,4 @@
-// A sync server on someone's own Cloudflare account (docs/design/cloud-self-host.md),
+// A sync server on someone's own Cloudflare account,
 // `MODE=selfhost`: one person, no Google, no Apple, no MoonNotes account. A device
 // shows the server key (or a one-time pairing code another device made) once
 // and gets a session like any other; from then on everything is the service's
@@ -207,15 +207,11 @@ export function withCors(env: Env, req: Request, r: Response): Response {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** The page's language: Chinese when the browser asks for it first, else English. */
-const zh = (req: Request) => /^zh/i.test((req.headers.get("Accept-Language") ?? "").trim());
-const tr = (req: Request, z: string, e: string) => zh(req) ? z : e;
-
-function page(req: Request, title: string, inner: string, status = 200, script = ""): Response {
+function page(title: string, inner: string, status = 200, script = ""): Response {
   // A page's own script, if any, runs by a nonce made for this response; nothing else runs.
   const nonce = script ? crypto.randomUUID().replace(/-/g, "") : "";
-  const html = `<!doctype html><html lang="${zh(req) ? "zh-CN" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<style>body{font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",system-ui,sans-serif;max-width:560px;margin:56px auto;padding:0 20px;color:#1f2329;background:#fff}h1{font-size:22px;margin:0 0 6px}p{margin:10px 0}.muted{color:#646a73}code{font:13px ui-monospace,Menlo,monospace;background:#f2f3f5;padding:1px 5px;border-radius:4px}.link{display:block;user-select:all;word-break:break-all;padding:10px 12px;margin:12px 0}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:18px 0}dt{color:#646a73}dd{margin:0}.bad{color:#d83931}.btn{display:inline-block;font:inherit;font-weight:600;color:#fff;background:#1f2329;border:0;border-radius:8px;padding:10px 18px;text-decoration:none;cursor:pointer}input{font:13px ui-monospace,Menlo,monospace;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d0d3d6;border-radius:6px;margin:6px 0 10px}ol{padding-left:20px}@media(prefers-color-scheme:dark){body{background:#1b1b1f;color:#e6e6e6}.muted,dt{color:#9a9ca3}code{background:#2a2b30}.btn{background:#e6e6e6;color:#1b1b1f}input{background:#2a2b30;color:#e6e6e6;border-color:#3a3b40}}</style></head><body>${inner}${script ? `<script nonce="${nonce}">${script}</script>` : ""}</body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>body{font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;max-width:560px;margin:56px auto;padding:0 20px;color:#1f2329;background:#fff}h1{font-size:22px;margin:0 0 6px}p{margin:10px 0}.muted{color:#646a73}code{font:13px ui-monospace,Menlo,monospace;background:#f2f3f5;padding:1px 5px;border-radius:4px}.link{display:block;user-select:all;word-break:break-all;padding:10px 12px;margin:12px 0}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:18px 0}dt{color:#646a73}dd{margin:0}.bad{color:#d83931}.btn{display:inline-block;font:inherit;font-weight:600;color:#fff;background:#1f2329;border:0;border-radius:8px;padding:10px 18px;text-decoration:none;cursor:pointer}input{font:13px ui-monospace,Menlo,monospace;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #d0d3d6;border-radius:6px;margin:6px 0 10px}ol{padding-left:20px}@media(prefers-color-scheme:dark){body{background:#1b1b1f;color:#e6e6e6}.muted,dt{color:#9a9ca3}code{background:#2a2b30}.btn{background:#e6e6e6;color:#1b1b1f}input{background:#2a2b30;color:#e6e6e6;border-color:#3a3b40}}</style></head><body>${inner}${script ? `<script nonce="${nonce}">${script}</script>` : ""}</body></html>`;
   return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline';${script ? ` script-src 'nonce-${nonce}';` : ""} frame-ancestors 'none'; base-uri 'none'; form-action 'self'`, "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY" } });
 }
 
@@ -232,53 +228,51 @@ export function claimOpen(env: Env, t = Date.now()): boolean {
 export const appLink = (link: string) => `moonnotes://open?view=sync&connect=${encodeURIComponent(link)}`;
 
 /** A connection link, once, with the button that opens MoonNotes on it. */
-function linkPage(req: Request, base: string, key: string, fresh: boolean): Response {
+function linkPage(base: string, key: string, fresh: boolean): Response {
   const link = `${base}/pair#${key}`;
-  return page(req, tr(req, "连接到 MoonNotes", "Connect MoonNotes"), `<h1>${fresh ? tr(req, "服务器设置好了", "Your server is ready") : tr(req, "连接链接", "Connection link")}</h1>
-<p>${tr(req, "在装了 MoonNotes 的电脑上点下面的按钮，MoonNotes 会问「连接到这台服务器？」，点「连接」。", "On a computer with MoonNotes, click the button; MoonNotes asks whether to connect to this server: choose Connect.")}</p>
-<p><a class="btn" href="${esc(appLink(link))}">${tr(req, "在 MoonNotes 中打开", "Open in MoonNotes")}</a></p>
-<p class="muted">${tr(req, "按钮没反应，就复制下面这行，粘贴到 MoonNotes 的「设置 › 同步 › 自己的服务器 › 连接已有的服务器」：", "If nothing happens, copy this line and paste it in MoonNotes: Settings › Sync › Your own server › Connect to a server you have.")}</p>
+  return page("Connect MoonNotes", `<h1>${fresh ? "Your server is ready" : "Connection link"}</h1>
+<p>On a computer with MoonNotes, click the button; MoonNotes asks whether to connect to this server: choose Connect.</p>
+<p><a class="btn" href="${esc(appLink(link))}">Open in MoonNotes</a></p>
+<p class="muted">If nothing happens, copy this line and paste it in MoonNotes: Settings › Sync › Your own server › Connect to a server you have.</p>
 <code class="link">${esc(link)}</code>
-<p class="muted">${tr(req, "这个链接就是服务器的钥匙，只用在你自己的设备上。关掉这页后它不会再显示：手机和别的电脑，在已经连上的电脑上点「添加设备」扫码就行。还没装 MoonNotes？到 <a href=\"https://github.com/zaorenn/moonnotes\">MoonNotes</a> 下载。", "This link is the server's key: use it only on your own devices. It isn't shown again once you close this page; to add a phone or another computer, choose Add Device on one that's connected and scan its code. No MoonNotes yet? Get it at <a href=\"https://github.com/zaorenn/moonnotes\">MoonNotes</a>.")}</p>`);
+<p class="muted">This link is the server's key: use it only on your own devices. It isn't shown again once you close this page; to add a phone or another computer, choose Add Device on one that's connected and scan its code. No MoonNotes yet? Get it at <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a>.</p>`);
 }
 
 /** `/`: what this is, and how to connect (setting the server up first, right after a deploy with no key). */
 export async function home(env: Env, base: string, req: Request): Promise<Response> {
   const s = await info(env);
-  const t = (z: string, e: string) => tr(req, z, e);
-  const about = `<h1>${t("MoonNotes 同步服务器", "MoonNotes sync server")}</h1><p class="muted">${t("这是你自己的 <a href=\"https://github.com/zaorenn/moonnotes\">MoonNotes</a> 同步服务，在你的 Cloudflare 账号里。笔记通过它在你的设备之间同步，没有账号要登录。", "Your own sync service for <a href=\"https://github.com/zaorenn/moonnotes\">MoonNotes</a>, on your Cloudflare account. Notes sync through here between your devices; there is no account to sign in to.")}</p>`;
-  const details = `<dl><dt>${t("地址", "Address")}</dt><dd><code>${esc(base)}</code></dd><dt>${t("版本", "Version")}</dt><dd>${esc(s.version)}</dd><dt>${t("存储", "Storage")}</dt><dd>${s.storage === "r2" ? "R2" : "Durable Objects"}${t("，上限 ", ", up to ")}${(s.quota / 1024 ** 3).toFixed(0)} GB</dd></dl>`;
-  if (s.key === "missing" && claimOpen(env)) return page(req, t("设置 MoonNotes 同步服务器", "Set up your MoonNotes sync server"), `${about}
-<p>${t("部署好了，还差一步：生成服务器的钥匙。点下面的按钮，然后在 MoonNotes 里连接。", "It's deployed; one step left: make the server's key. Click the button, then connect in MoonNotes.")}</p>
-<form method="post" action="/setup"><button class="btn" type="submit">${t("设置这台服务器", "Set up this server")}</button></form>
-<p class="muted">${t(`部署后 ${CLAIM_MINUTES} 分钟内、第一个点这个按钮的人拿到钥匙，所以现在就点。`, `The first person to click this within ${CLAIM_MINUTES} minutes of the deploy gets the key, so do it now.`)}</p>${details}`);
-  if (s.key === "missing") return page(req, t("MoonNotes 同步服务器", "MoonNotes sync server"), `${about}
-<p class="bad">${t("这台服务器还没有钥匙，网页设置的时间（部署后一小时）已经过了。", "This server has no key yet, and the time to set it up here (an hour after the deploy) has passed.")}</p>
-<ol><li>${t("在 Cloudflare 打开「Workers 和 Pages › quiet-sync › 设置 › 变量和机密」，添加一个机密 <code>MOONNOTES_KEY</code>，值是任意 16 位以上的字符串，保存。", "In Cloudflare, open Workers & Pages › quiet-sync › Settings › Variables and Secrets, add a secret <code>MOONNOTES_KEY</code> with any 16 or more characters, and save.")}</li><li>${t("回到这页，在下面填同一个值。", "Come back here and enter the same value below.")}</li></ol>${keyForm(req)}${details}`);
-  if (s.key === "weak") return page(req, t("MoonNotes 同步服务器", "MoonNotes sync server"), `${about}<p class="bad">${t(`机密 MOONNOTES_KEY 太短，至少要 ${MIN_KEY} 个字符：在 Cloudflare 里改长一点再回来。`, `The secret MOONNOTES_KEY is too short (${MIN_KEY}+ characters): make it longer in Cloudflare, then come back.`)}</p>${details}`);
-  return page(req, t("MoonNotes 同步服务器", "MoonNotes sync server"), `${about}
-<p><b>${t("连接设备：", "Connect a device:")}</b>${t("在已经连上的设备上点「设置 › 同步 › 添加设备」，扫码或者复制链接。部署时自己设了 MOONNOTES_KEY 的，在下面填它，得到连接链接。", "on a device that's connected, choose Settings › Sync › Add Device and scan its code or copy its link. If you set MOONNOTES_KEY when deploying, enter it below for a connection link.")}</p>${keyForm(req)}${details}
-<p class="muted">${t(`没有已连接的设备、链接也没存？在电脑上的 MoonNotes 里打开「设置 › 同步 › 自己的服务器」，粘贴这个地址（<code>${esc(base)}</code>），点「用 Cloudflare 找回…」：用部署它的 Cloudflare 账号生成一把新钥匙并连上。也可以在 Cloudflare 里设一个新的 MOONNOTES_KEY，并在 D1 数据库 quiet-sync 上执行 <code>DELETE FROM selfhost WHERE k = 'key_hash'</code>。`, `No device connected and no link kept? In MoonNotes on a computer, open Settings › Sync › Your own server, paste this address (<code>${esc(base)}</code>) and choose Find with Cloudflare…: a new key is made with the Cloudflare account it runs on, and the computer connects. Or set a new MOONNOTES_KEY in Cloudflare and run <code>DELETE FROM selfhost WHERE k = 'key_hash'</code> on the D1 database quiet-sync.`)}</p>`);
+  const about = `<h1>MoonNotes sync server</h1><p class="muted">Your own sync service for <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a>, on your Cloudflare account. Notes sync through here between your devices; there is no account to sign in to.</p>`;
+  const details = `<dl><dt>Address</dt><dd><code>${esc(base)}</code></dd><dt>Version</dt><dd>${esc(s.version)}</dd><dt>Storage</dt><dd>${s.storage === "r2" ? "R2" : "Durable Objects"}, up to ${(s.quota / 1024 ** 3).toFixed(0)} GB</dd></dl>`;
+  if (s.key === "missing" && claimOpen(env)) return page("Set up your MoonNotes sync server", `${about}
+<p>It's deployed; one step left: make the server's key. Click the button, then connect in MoonNotes.</p>
+<form method="post" action="/setup"><button class="btn" type="submit">Set up this server</button></form>
+<p class="muted">The first person to click this within ${CLAIM_MINUTES} minutes of the deploy gets the key, so do it now.</p>${details}`);
+  if (s.key === "missing") return page("MoonNotes sync server", `${about}
+<p class="bad">This server has no key yet, and the time to set it up here (an hour after the deploy) has passed.</p>
+<ol><li>In Cloudflare, open Workers & Pages › quiet-sync › Settings › Variables and Secrets, add a secret <code>MOONNOTES_KEY</code> with any 16 or more characters, and save.</li><li>Come back here and enter the same value below.</li></ol>${keyForm()}${details}`);
+  if (s.key === "weak") return page("MoonNotes sync server", `${about}<p class="bad">The secret MOONNOTES_KEY is too short (${MIN_KEY}+ characters): make it longer in Cloudflare, then come back.</p>${details}`);
+  return page("MoonNotes sync server", `${about}
+<p><b>Connect a device:</b> on a device that's connected, choose Settings › Sync › Add Device and scan its code or copy its link. If you set MOONNOTES_KEY when deploying, enter it below for a connection link.</p>${keyForm()}${details}
+<p class="muted">No device connected and no link kept? In MoonNotes on a computer, open Settings › Sync › Your own server, paste this address (<code>${esc(base)}</code>) and choose Find with Cloudflare…: a new key is made with the Cloudflare account it runs on, and the computer connects. Or set a new MOONNOTES_KEY in Cloudflare and run <code>DELETE FROM selfhost WHERE k = 'key_hash'</code> on the D1 database quiet-sync.</p>`);
 }
 
-function keyForm(req: Request): string {
-  return `<form method="post" action="/link"><input name="key" type="password" autocomplete="off" placeholder="MOONNOTES_KEY" required minlength="${MIN_KEY}" maxlength="200"><button class="btn" type="submit">${tr(req, "得到连接链接", "Get the connection link")}</button></form>`;
+function keyForm(): string {
+  return `<form method="post" action="/link"><input name="key" type="password" autocomplete="off" placeholder="MOONNOTES_KEY" required minlength="${MIN_KEY}" maxlength="200"><button class="btn" type="submit">Get the connection link</button></form>`;
 }
 
 /** `POST /setup`: a new deployment with no key makes one and shows its link, once; whoever comes first. */
 export async function claim(env: Env, base: string, req: Request): Promise<Response> {
   await limitSignIn(env, clientIp(req));
-  const t = (z: string, e: string) => tr(req, z, e);
-  if ((await keyState(env)).state !== "missing" || !claimOpen(env)) return page(req, t("已经设置过了", "Already set up"), `<h1>${t("已经设置过了", "This server is set up already")}</h1><p>${t("钥匙已经生成过（或者网页设置的时间已过）。在已经连上的设备上点「添加设备」连接别的设备。", "Its key was made already (or the time to set it up here has passed). Choose Add Device on a connected device to connect another.")}</p><p><a href="/">${t("返回", "Back")}</a></p>`, 409);
+  if ((await keyState(env)).state !== "missing" || !claimOpen(env)) return page("Already set up", `<h1>This server is set up already</h1><p>Its key was made already (or the time to set it up here has passed). Choose Add Device on a connected device to connect another.</p><p><a href="/">Back</a></p>`, 409);
   const key = newKey(), at = now();
   // Whoever writes it first has it: a second click finds the row there.
   const r = await env.DB.prepare("INSERT OR IGNORE INTO selfhost (k, v) VALUES ('key_hash', ?)").bind(await sha256hex(key)).run();
-  if (r.meta.changes !== 1) return page(req, t("已经设置过了", "Already set up"), `<h1>${t("已经设置过了", "This server is set up already")}</h1><p><a href="/">${t("返回", "Back")}</a></p>`, 409);
+  if (r.meta.changes !== 1) return page("Already set up", `<h1>This server is set up already</h1><p><a href="/">Back</a></p>`, 409);
   await env.DB.batch([
     env.DB.prepare("INSERT OR REPLACE INTO selfhost (k, v) VALUES ('key_set_at', ?)").bind(String(at)),
     env.DB.prepare("INSERT INTO audit (user_id, kind, detail, time) VALUES (?, 'key', 'set up on its page', ?)").bind(OWNER, at),
   ]);
-  return linkPage(req, base, key, true);
+  return linkPage(base, key, true);
 }
 
 /** `POST /link`: the key typed (MOONNOTES_KEY, set when deploying) checked, its connection link shown. */
@@ -286,8 +280,8 @@ export async function linkFor(env: Env, base: string, req: Request): Promise<Res
   await limitSignIn(env, clientIp(req));
   const key = String((await req.formData().catch(() => null))?.get("key") ?? "").trim();
   const k = await keyState(env);
-  if (!key || key.length > 200 || !k.hash || !same(await sha256hex(key), k.hash)) return page(req, tr(req, "不对", "Not the key"), `<h1>${tr(req, "不是这台服务器的钥匙", "That isn't this server's key")}</h1><p><a href="/">${tr(req, "返回", "Back")}</a></p>`, 401);
-  return linkPage(req, base, key, false);
+  if (!key || key.length > 200 || !k.hash || !same(await sha256hex(key), k.hash)) return page("Not the key", `<h1>That isn't this server's key</h1><p><a href="/">Back</a></p>`, 401);
+  return linkPage(base, key, false);
 }
 
 /** `/pair#…`: someone opened a pairing link in a browser; the part after # never reaches here. */
@@ -295,8 +289,8 @@ export function pairPage(req: Request): Response {
   // The code is after the #, which never reaches the server: the page reads it and makes the button itself, so a
   // phone's camera opening this link lands one tap from MoonNotes (`appLink`, as the app makes it).
   const script = `var h=location.hash;if(/^#q[kp]_[a-z2-7]+$/.test(h)){var a=document.getElementById("open");a.href="moonnotes://open?view=sync&connect="+encodeURIComponent(location.origin+"/pair"+h);a.parentNode.hidden=false;document.getElementById("copy").hidden=true}`;
-  return page(req, tr(req, "连接到 MoonNotes", "Connect to MoonNotes"), `<h1>${tr(req, "在 MoonNotes 中打开这个链接", "Open this link in MoonNotes")}</h1>
-<p hidden><a class="btn" id="open" href="#">${tr(req, "在 MoonNotes 中打开", "Open in MoonNotes")}</a></p>
-<p class="muted">${tr(req, "MoonNotes 会问「连接到这台服务器？」，点「连接」。还没装 MoonNotes？到 <a href=\"https://github.com/zaorenn/moonnotes\">MoonNotes</a> 下载。", "MoonNotes asks whether to connect to this server: choose Connect. No MoonNotes yet? Get it at <a href=\"https://github.com/zaorenn/moonnotes\">MoonNotes</a>.")}</p>
-<p id="copy">${tr(req, "这是把设备连接到 MoonNotes 同步服务器的链接。复制这一页的完整地址（连同 # 后面的部分），粘贴到 MoonNotes 的「设置 › 同步 › 自己的服务器 › 连接已有的服务器」。", "This is a link to connect a device to a MoonNotes sync server. Copy this page's address (all of it, with the part after #) and paste it in MoonNotes: Settings › Sync › Your own server › Connect to a server you have.")}</p>`, 200, script);
+  return page("Connect to MoonNotes", `<h1>Open this link in MoonNotes</h1>
+<p hidden><a class="btn" id="open" href="#">Open in MoonNotes</a></p>
+<p class="muted">MoonNotes asks whether to connect to this server: choose Connect. No MoonNotes yet? Get it at <a href="https://github.com/zaorenn/moonnotes">MoonNotes</a>.</p>
+<p id="copy">This is a link to connect a device to a MoonNotes sync server. Copy this page's address (all of it, with the part after #) and paste it in MoonNotes: Settings › Sync › Your own server › Connect to a server you have.</p>`, 200, script);
 }

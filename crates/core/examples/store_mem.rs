@@ -1,7 +1,7 @@
 //! Store memory on a library, without a window (macOS): phys_footprint after
 //! `open_top_folder` and `list`, and the live malloc heap, which unlike the footprint does not
 //! wander between runs. Used to rule the store in or out of a version's memory change
-//! (docs/MEMORY.md, 大库内存): cargo run --release -p fdl_core --example store_mem <library>
+//! (docs/MEMORY.md, Large library memory): cargo run --release -p fdl_core --example store_mem <library>
 #[cfg(target_os = "macos")]
 use std::time::Instant;
 #[cfg(target_os = "macos")]

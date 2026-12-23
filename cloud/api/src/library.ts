@@ -1,4 +1,4 @@
-// One Durable Object per library (docs/design/cloud-sync.md §5.1): its
+// One Durable Object per library: its
 // head, moved only by compare-and-swap (one at a time, as calls to one
 // object are), its commit log, and the devices listening for changes on
 // hibernating WebSockets. Each log row also keeps the size and file count
@@ -121,7 +121,7 @@ export class Library extends DurableObject<Env> {
     const account = this.env.ACCOUNT.get(this.env.ACCOUNT.idFromName(user));
     const v = await account.verify(commit, expect, user);
     if (!v.ok) return { ok: false, code: v.code, message: v.message, missing: v.missing };
-    // An encrypted library takes only encrypted commits, a plaintext one only plaintext (cloud-e2ee.md §7):
+    // An encrypted library takes only encrypted commits, a plaintext one only plaintext:
     // a device that lost its keys, or an older app, can't put plaintext back into an encrypted library.
     // This object's own flag decides (D1's row is written after it, and may lag a cut-short switch).
     const x1 = enc === "x1" || this.get("enc") === "x1";
@@ -149,7 +149,7 @@ export class Library extends DurableObject<Env> {
   }
 
   /**
-   * A plaintext library swapped for its encrypted copy (cloud-e2ee.md §8): `commits` (oldest first,
+   * A plaintext library swapped for its encrypted copy: `commits` (oldest first,
    * the new head last) each complete over the one before, the head still `expect`. The encrypted
    * chain is appended to the log, then the plaintext entries and their history index are dropped.
    * Returns the head and the plaintext commits let go of; the caller marks the library and has the
@@ -246,7 +246,7 @@ export class Library extends DurableObject<Env> {
   }
 
   /**
-   * 清除历史版本: every commit but the head leaves the log (`before`: only those that came before then, on the
+   * Clear History: every commit but the head leaves the log (`before`: only those that came before then, on the
    * server's clock), so only the files those left have are kept (the next collection removes the rest). The
    * seqs removed, and the first seq kept after them, for the history index.
    */
@@ -282,7 +282,7 @@ export class Library extends DurableObject<Env> {
     return versions.history(this.sql, path);
   }
 
-  /** 云端空间's figures for this folder; for one deleted (`deleted`), no figures for clearing by age. */
+  /** Cloud storage's figures for this folder; for one deleted (`deleted`), no figures for clearing by age. */
   async space(lib: string, user: string, deleted: boolean) {
     if (this.gone) return versions.none();
     await this.ready(lib);
@@ -291,7 +291,7 @@ export class Library extends DurableObject<Env> {
     return versions.space(this.sql, deleted ? [] : this.cuts([t - 7 * DAY, t - 30 * DAY, t - 90 * DAY]));
   }
 
-  /** 云端空间's list of this folder's files, history or duplicates. */
+  /** Cloud storage's list of this folder's files, history or duplicates. */
   async files(lib: string, user: string, q: Record<string, string | null>) {
     if (this.gone) return { total: 0, items: [] };
     await this.ready(lib);
@@ -299,7 +299,7 @@ export class Library extends DurableObject<Env> {
     return versions.files(this.sql, q);
   }
 
-  /** 清除历史版本 by file: what the collection is to pass over (versions.clearFiles). */
+  /** Clear History by file: what the collection is to pass over (versions.clearFiles). */
   async clearFiles(lib: string, user: string, b: { paths: string[]; deleted: boolean; internal: boolean }) {
     if (this.gone || !this.owns(user)) return [];
     await this.ready(lib);

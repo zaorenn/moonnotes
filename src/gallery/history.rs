@@ -1,4 +1,4 @@
-//! 版本历史: the drawer's rows (`crate::history`) — a cloud version, an agent's round shut and opened
+//! Version history: the drawer's rows (`crate::history`) — a cloud version, an agent's round shut and opened
 //! with its saves, one selected; a folder's changes, the one selected with its files — and, on the
 //! desktop, a Git mirror's line under its folder in Settings › Sync (`mirror_settings`) in each state.
 //! Made-up data; a click says what it would do.
@@ -14,25 +14,25 @@ fn drawer(rows: Vec<AnyElement>) -> Div { div().w(px(crate::history::DRAWER_W)).
 
 pub fn history(_g: &mut Gallery, _w: &mut Window, cx: &mut Cx) -> Div {
     let doc = drawer(vec![
-        cloud_row("g-h1", "15:42".into(), "Claude Code".into(), false, false, None).on_click(says(cx, "预览这一版")).into_any_element(),
-        cloud_row("g-h2", "15:30".into(), crate::localized_format!("{}的一轮 · {} 次保存", "{}’s round · {} saves", "Claude Code ", 3), false, false, Some(false)).on_click(says(cx, "展开这一轮")).into_any_element(),
-        cloud_row("g-h3", "14:05".into(), crate::localized_format!("{}的一轮 · {} 次保存", "{}’s round · {} saves", "Codex ", 2), true, false, Some(true)).on_click(says(cx, "收起这一轮")).into_any_element(),
-        cloud_row("g-h4", "14:04".into(), "Codex".into(), false, true, None).on_click(says(cx, "预览这次保存")).into_any_element(),
-        cloud_row("g-h5", "11:20".into(), crate::settings::tr("命令行 · Mac mini", "Command line · Mac mini").into(), false, false, None).on_click(says(cx, "预览这一版")).into_any_element(),
+        cloud_row("g-h1", "15:42".into(), "Claude Code".into(), false, false, None).on_click(says(cx, "Preview this version")).into_any_element(),
+        cloud_row("g-h2", "15:30".into(), crate::localized_format!("{}’s round · {} saves", "Claude Code ", 3), false, false, Some(false)).on_click(says(cx, "Expand this round")).into_any_element(),
+        cloud_row("g-h3", "14:05".into(), crate::localized_format!("{}’s round · {} saves", "Codex ", 2), true, false, Some(true)).on_click(says(cx, "Collapse this round")).into_any_element(),
+        cloud_row("g-h4", "14:04".into(), "Codex".into(), false, true, None).on_click(says(cx, "Preview this save")).into_any_element(),
+        cloud_row("g-h5", "11:20".into(), crate::settings::tr("Command line · Mac mini").into(), false, false, None).on_click(says(cx, "Preview this version")).into_any_element(),
     ]);
     let folder = drawer(vec![
-        change_row("g-f1", "16:10".into(), "Claude Code".into(), crate::localized_format!("改了 {} 个文件", "Changed {} files", 3), true).on_click(says(cx, "选中这次改动")).into_any_element(),
-        change_file_row("g-f1a", "周报/第 49 周.xml").on_click(says(cx, "打开这篇，定位到这次改动")).into_any_element(),
-        change_file_row("g-f1b", "计划/发布计划.xml").on_click(says(cx, "打开这篇，定位到这次改动")).into_any_element(),
-        change_file_row("g-f1c", "README.md").on_click(says(cx, "打开这篇，定位到这次改动")).into_any_element(),
-        change_row("g-f2", "15:02".into(), crate::settings::tr("你", "You").into(), "发布计划".into(), false).on_click(says(cx, "选中这次改动")).into_any_element(),
-        change_row("g-f3", "09:47".into(), crate::settings::tr("命令行 · Mac mini", "Command line · Mac mini").into(), crate::localized_format!("改了 {} 个文件", "Changed {} files", 12), false).on_click(says(cx, "选中这次改动")).into_any_element(),
+        change_row("g-f1", "16:10".into(), "Claude Code".into(), crate::localized_format!("Changed {} files", 3), true).on_click(says(cx, "Select this change")).into_any_element(),
+        change_file_row("g-f1a", "Weekly/Week 49.xml").on_click(says(cx, "Open this page at the change")).into_any_element(),
+        change_file_row("g-f1b", "Plans/Release plan.xml").on_click(says(cx, "Open this page at the change")).into_any_element(),
+        change_file_row("g-f1c", "README.md").on_click(says(cx, "Open this page at the change")).into_any_element(),
+        change_row("g-f2", "15:02".into(), crate::settings::tr("You").into(), "Release plan".into(), false).on_click(says(cx, "Select this change")).into_any_element(),
+        change_row("g-f3", "09:47".into(), crate::settings::tr("Command line · Mac mini").into(), crate::localized_format!("Changed {} files", 12), false).on_click(says(cx, "Select this change")).into_any_element(),
     ]);
     let body = div().flex().flex_col().gap(px(32.))
-        .child(group("文档的版本历史：云端的版本、Agent 的一轮（收起 / 展开、选中）、展开后的每次保存", row().child(doc)))
-        .child(group("文件夹的版本历史：选中的改动列出它的文件", row().child(folder)));
+        .child(group("A document's version history: cloud versions, an agent's round (collapsed / expanded, selected), each save once expanded", row().child(doc)))
+        .child(group("A folder's version history: the selected change lists its files", row().child(folder)));
     #[cfg(not(any(target_family = "wasm", target_os = "ios", target_os = "android")))]
-    let body = body.child(group("设置 › 同步：文件夹的 Git 镜像（推送过、正在推送、还没推送、推送失败、文件太大）", mirrors(cx)));
+    let body = body.child(group("Settings › Sync: a folder's Git mirror (pushed, pushing, not pushed yet, push failed, file too large)", mirrors(cx)));
     body
 }
 
@@ -41,7 +41,7 @@ fn mirrors(cx: &mut Cx) -> Div {
     use crate::design::{Card, Separator};
     use crate::mirror_settings::{Line, line, sample_failure};
     let me = cx.entity().downgrade();
-    let on: crate::mirror_settings::OnPush = std::rc::Rc::new(move |force, _, cx| { let _ = me.update(cx, |g, cx| g.say(if force { "覆盖远端分支" } else { "推送" }, cx)); });
+    let on: crate::mirror_settings::OnPush = std::rc::Rc::new(move |force, _, cx| { let _ = me.update(cx, |g, cx| g.say(if force { "Overwrite Remote Branch" } else { "Push" }, cx)); });
     let now = fdl_core::time::now_ms();
     let place = "github.com/han/notes · main".to_string();
     let lines = [

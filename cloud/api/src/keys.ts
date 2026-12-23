@@ -1,4 +1,4 @@
-// End-to-end encryption's keys (docs/design/cloud-e2ee.md §6, §7): the account's device list, the
+// End-to-end encryption's keys: the account's device list, the
 // root key's boxes, each library's key boxes and the pairing mailbox. The service keeps them for
 // the devices and checks only their shape and order: records are signed and boxes sealed by the
 // devices, which verify them; nothing here can read a library.
@@ -84,7 +84,7 @@ export function pairTables(sql: SqlStorage) {
   sql.exec(`CREATE TABLE IF NOT EXISTS pair_boxes (id TEXT PRIMARY KEY, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS pair_messages (id TEXT NOT NULL, n INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (id, n));`);
   // A mailbox is between the session that opened it and the first other session to write, each in one
-  // role ("h:" or "n:"): a third session (a stolen one) can't slip a message in (cloud-e2ee.md §6.3).
+  // role ("h:" or "n:"): a third session (a stolen one) can't slip a message in.
   for (const c of ["owner TEXT", "owner_role TEXT", "peer TEXT", "peer_role TEXT"]) {
     try { sql.exec(`ALTER TABLE pair_boxes ADD COLUMN ${c}`); } catch { /* there already */ }
   }

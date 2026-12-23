@@ -100,28 +100,28 @@ impl Store {
         let deleted: HashSet<_> = pairs.iter().filter(|(_, (_, to))| to.is_none()).map(|(c, _)| c.id.as_str()).collect();
         for (c, (from, to)) in &pairs {
             let exists = self.index_has(&c.id);
-            anyhow::ensure!(exists == from.is_some(), "文件状态已改变，未执行撤销或重做：{}", c.id);
-            // 锁定: what is locked is not renamed, moved or deleted back either, nor put into a locked folder.
+            anyhow::ensure!(exists == from.is_some(), "The file has changed since, so nothing was undone or redone: {}", c.id);
+            // Lock: what is locked is not renamed, moved or deleted back either, nor put into a locked folder.
             if from.is_some() { self.ensure_unlocked(&c.id)?; }
             if let Some(t) = to && from.as_ref().is_none_or(|f| f.parent != t.parent) { self.ensure_open_folder(t.parent.as_deref())?; }
             if let Some(expected) = from {
                 let m = &self.index[&c.id];
                 if to.as_ref().is_none_or(|t| t.place() != expected.place()) {
-                    anyhow::ensure!((&m.parent, m.order, m.top_order) == expected.place(), "文件位置已被其他操作改变，请先刷新");
+                    anyhow::ensure!((&m.parent, m.order, m.top_order) == expected.place(), "Something else moved the file. Refresh first");
                 }
                 if let Some(target) = to && target.title != expected.title {
                     let title = if let Some(name) = &m.folder { name.clone() } else { self.load(&c.id)?.title.text };
-                    anyhow::ensure!(title == expected.title, "标题已被其他操作改变，未覆盖新标题");
+                    anyhow::ensure!(title == expected.title, "Something else changed the title; the new title was kept");
                 }
             }
             match (from, to) {
                 (Some(_), None) => {
-                    anyhow::ensure!(!self.trash.contains_key(&c.id) && !self.trash_path(&c.id).fs_try_exists()?, "回收站存在冲突，未覆盖");
+                    anyhow::ensure!(!self.trash.contains_key(&c.id) && !self.trash_path(&c.id).fs_try_exists()?, "The Trash already has it; nothing was overwritten");
                     projected.remove(&c.id);
                 }
                 (None, Some(target)) => {
-                    let saved = self.trash.get(&c.id).ok_or_else(|| anyhow::anyhow!("恢复内容已不在回收站，无法重做或撤销"))?;
-                    anyhow::ensure!(target.folder || self.trash_path(&c.id).fs_is_file(), "恢复内容已不在回收站，无法重做或撤销");
+                    let saved = self.trash.get(&c.id).ok_or_else(|| anyhow::anyhow!("It is no longer in the Trash, so this can't be undone or redone"))?;
+                    anyhow::ensure!(target.folder || self.trash_path(&c.id).fs_is_file(), "It is no longer in the Trash, so this can't be undone or redone");
                     let mut meta = saved.meta.clone();
                     meta.parent = target.parent.clone(); meta.order = target.order; meta.top_order = target.top_order;
                     projected.insert(c.id.clone(), meta);
@@ -134,9 +134,9 @@ impl Store {
             }
         }
         // A folder going away must be empty once this gesture's own moves are
-        // done (新建子文档 undone moves the page back out of its new folder).
+        // done (New child page undone moves the page back out of its new folder).
         for (c, _) in pairs.iter().filter(|(_, (f, t))| f.is_some() && t.is_none()) {
-            anyhow::ensure!(!projected.iter().any(|(id, m)| m.parent.as_deref() == Some(&c.id) && !deleted.contains(id.as_str())), "文件夹里有后来新增的内容，不能撤销创建");
+            anyhow::ensure!(!projected.iter().any(|(id, m)| m.parent.as_deref() == Some(&c.id) && !deleted.contains(id.as_str())), "Something was added to the folder since, so making it can't be undone");
         }
         // Validate what this gesture moves before touching files (including
         // external changes). Other entries are not its business: an old page
@@ -146,8 +146,8 @@ impl Store {
             let mut seen = HashSet::from([id.as_str()]);
             let mut parent = meta.parent.as_deref();
             while let Some(p) = parent {
-                anyhow::ensure!(seen.insert(p), "目标层级包含循环");
-                let m = projected.get(p).filter(|m| m.folder.is_some()).ok_or_else(|| anyhow::anyhow!("原文件夹已不存在，未改变层级"))?;
+                anyhow::ensure!(seen.insert(p), "A folder would end up inside itself");
+                let m = projected.get(p).filter(|m| m.folder.is_some()).ok_or_else(|| anyhow::anyhow!("The folder it was in is gone; nothing was moved"))?;
                 parent = m.parent.as_deref();
             }
         }
@@ -184,7 +184,7 @@ impl Store {
                     m.parent = to.parent.clone(); m.order = to.order; m.top_order = to.top_order;
                 }
             }
-            // What goes to the 回收站, deepest first; the root is the outermost
+            // What goes to the Trash, deepest first; the root is the outermost
             // folder going with it.
             let mut gone: Vec<&str> = pairs.iter().filter(|(_, (f, t))| f.is_some() && t.is_none()).map(|(c, _)| c.id.as_str()).collect();
             gone.sort_by_key(|id| std::cmp::Reverse(depth(&self.index, id)));
@@ -199,6 +199,6 @@ impl Store {
             self.save_trash()
         })();
         for c in changes { self.parsed.remove(&c.id); self.loaded.borrow_mut().remove(&c.id); }
-        result.map_err(|e| anyhow::anyhow!("{e}；已完成的部分保留在文档库"))
+        result.map_err(|e| anyhow::anyhow!("{e}; what was done until then stays in the library"))
     }
 }

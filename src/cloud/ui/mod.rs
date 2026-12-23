@@ -1,10 +1,10 @@
-//! Cloud sync's interface (docs/design/cloud-sync.md §0.1, §7): Settings › Sync ([`page`]), the
+//! Cloud sync's interface: Settings › Sync ([`page`]), the
 //! sidebar's status icons and their explanations ([`sidebar`]), a top-level folder's three menu
 //! entries, the conflict bar over a document's blocks ([`conflict`]) and cloud versions in the
 //! version drawer (`history.rs`).
 //!
 //! The pieces are built from plain data ([`CloudStatus`] and friends) and report what the person
-//! asked for as an [`Act`] through a handler, so the 组件库 panel draws every state from made-up
+//! asked for as an [`Act`] through a handler, so the component gallery panel draws every state from made-up
 //! data and the app routes the acts to [`super::Cloud`] and the window ([`Workspace::cloud_act`]).
 //! Words follow §0.3: nothing about commits, pushes, branches or device ids — folders, this
 //! computer, the cloud.
@@ -49,15 +49,15 @@ pub enum Act {
     SignOutDevice(String),
     /// Settings › Sync, where the account's space is (from a folder's full-space message).
     ManageAccount,
-    /// Ask, then do (云端空间: clearing history by time or by file, removing or deleting a folder for good).
+    /// Ask, then do (Cloud storage: clearing history by time or by file, removing or deleting a folder for good).
     Ask(space::Ask),
     /// A ⋯ (or a picker) measured at `at`: its menu, hung off it; its last item in red when `danger`.
     Menu { id: SharedString, at: Bounds<Pixels>, items: Vec<(String, Act)>, danger: bool },
-    /// 云端空间: a folder's list opened, or closed when it is open (library id).
+    /// Cloud storage: a folder's list opened, or closed when it is open (library id).
     SpaceOpen(String),
     /// The open list shows this list, of this type, in this order.
     SpaceList(fdl_core::remote::cloud::api::SpaceList, Option<fdl_core::remote::cloud::api::SpaceType>, fdl_core::remote::cloud::api::SpaceSort),
-    /// 查看全部, then a page more.
+    /// view All, then a page more.
     SpaceMore,
     /// Ask, then move a folder's unused pictures and attachments out (library id; what this device found).
     CleanUnused(String),
@@ -65,22 +65,22 @@ pub enum Act {
     RestoreFile(String, String),
     /// A document in a top-level folder opened (key, path in it).
     OpenFile(String, String),
-    /// Ask, then empty a top-level folder's 回收站 (key, name); its unused assets are checked after.
+    /// Ask, then empty a top-level folder's Trash (key, name); its unused assets are checked after.
     EmptyTrashOf(String, String),
-    /// A top-level folder's 检查未使用资源 (key).
+    /// A top-level folder's Check for Unused Assets (key).
     CheckUnused(String),
-    /// A synced folder's ⋯ › 镜像到 Git 仓库… (desktop): its form under the row.
+    /// A synced folder's ⋯ › Mirror to Git repository… (desktop): its form under the row.
     #[cfg_attr(any(target_family = "wasm", target_os = "ios", target_os = "android"), allow(dead_code))]
     Mirror(String),
-    /// End-to-end encryption: 允许, the digits, a QR code, the reminder (设置 › 同步 › 端到端加密).
+    /// End-to-end encryption: Allow, the digits, a QR code, the reminder (Settings › Sync › End-to-end encryption).
     E2ee(super::E2eeAct),
-    /// 导出恢复码: the recovery code in a dialog, to copy.
+    /// Export Recovery code: the recovery code in a dialog, to copy.
     Recovery,
-    /// 扫码加入 (phones): the camera, then the code joins (`crate::cloud::scan_pair`).
+    /// Scan to Join (phones): the camera, then the code joins (`crate::cloud::scan_pair`).
     ScanPair,
-    /// 用恢复码找回…: its dialog, the code to type.
+    /// Use a Recovery Code…: its dialog, the code to type.
     RecoverWords,
-    /// 恢复密码: its dialog, to turn it on or change it.
+    /// Recovery password: its dialog, to turn it on or change it.
     SetPassword,
     /// Bring back a folder removed from the cloud (library id).
     Restore(String),
@@ -92,12 +92,12 @@ pub enum Act {
     DeleteAccount,
     /// Sync on or off for a top-level folder (key).
     Toggle(String, bool),
-    /// 设置 › 同步's 云同步 switch (turned off signed in: asked first, `space::Ask::SyncOff`).
+    /// Settings › Sync's Cloud Sync switch (turned off signed in: asked first, `space::Ask::SyncOff`).
     SyncSwitch(bool),
     /// A library from the cloud into a new folder here (library id, its name): pick where.
     /// Pick where, then bring the cloud folder here (a folder that also has files of its own).
     Download(String, String),
-    /// Bring the cloud folder here, in 文稿, in one click.
+    /// Bring the cloud folder here, in Documents, in one click.
     SyncHere(String, String),
     /// Ask, then remove the folder's library from the cloud (key, name).
     RemoveFromCloud(String, String),
@@ -106,7 +106,7 @@ pub enum Act {
     /// Pause (true) or resume a first upload or download.
     Pause(String, bool),
     SyncNow(String),
-    /// A folder's 复制同步日志: what its sync did lately, for a bug report (no document contents).
+    /// A folder's Copy Sync Log: what its sync did lately, for a bug report (no document contents).
     CopyLog(String),
     /// First sync with files on both sides: put the two together.
     Merge(String),
@@ -122,13 +122,13 @@ pub enum Act {
     Connect,
     /// Connect with this link (one offered from outside, the person said yes).
     ConnectTo(String),
-    /// 部署到 Cloudflare: its token page opened, the token then taken off the clipboard (own::watch).
+    /// Deploy to Cloudflare: its token page opened, the token then taken off the clipboard (own::watch).
     StartDeploy,
     /// Cloudflare's page that makes a token with the permissions deploying needs (opened again).
     OpenTokenPage,
-    /// 已经有服务器？: the box for a connection link.
+    /// already there Services er?: the box for a connection link.
     ShowConnect,
-    /// 使用自己的域名…: the box for the server's address.
+    /// Use your own domain…: the box for the server's address.
     ShowDomain,
     /// Deploy with the token (and domain) in the boxes.
     Deploy,
@@ -139,21 +139,21 @@ pub enum Act {
     UpgradeServer,
     /// Close a link shown or a failure.
     DismissSetup,
-    /// 用 Cloudflare 找回: a new key for the server at this address, made with its Cloudflare account.
+    /// with Cloudflare Recover: a new key for the server at this address, made with its Cloudflare account.
     Recover(String),
-    /// 重新连接 a server connected before: its session when still here, else where its key comes from.
+    /// Reconnect a server connected before: its session when still here, else where its key comes from.
     Reconnect(String),
-    /// 存成文件…: the server's connection link, with how to use it, in a text file picked.
+    /// save as File…: the server's connection link, with how to use it, in a text file picked.
     SaveLink(String),
-    /// To one of 设置 › 同步's pages, or back to its home (None).
+    /// To one of Settings › Sync's pages, or back to its home (None).
     Go(Option<page::Sub>),
     /// Open or close one of the home's folded rows.
     Fold(page::Fold),
-    /// A folder's 有冲突 (key): its one document opened at the bar, or 待确认的改动.
+    /// A folder's Conflicts (key): its one document opened at the bar, or Edits to review.
     Conflicts(String),
     /// A document with a conflict opened and scrolled to its first bar (key, path in the folder).
     OpenConflict(String, String),
-    /// A pick made from 待确认的改动 without opening the document (the record).
+    /// A pick made from Edits to review without opening the document (the record).
     Settle(PathBuf, super::Keep),
 }
 
@@ -173,9 +173,9 @@ pub fn ago(ms: u64) -> String {
     let secs = ms / 1000;
     let ago = crate::time::now().saturating_sub(secs);
     match ago {
-        0..60 => tr("刚刚", "just now").to_string(),
-        60..3600 => crate::localized_count!(ago / 60, "{} 分钟前", "{} minute ago", "{} minutes ago", ago / 60),
-        3600..86_400 => crate::localized_count!(ago / 3600, "{} 小时前", "{} hour ago", "{} hours ago", ago / 3600),
+        0..60 => tr("just now").to_string(),
+        60..3600 => crate::localized_count!(ago / 60, "{} minute ago", "{} minutes ago", ago / 60),
+        3600..86_400 => crate::localized_count!(ago / 3600, "{} hour ago", "{} hours ago", ago / 3600),
         _ => crate::ui::format_time(secs),
     }
 }
@@ -197,45 +197,45 @@ fn count(n: u64) -> String { crate::loading::grouped(n as usize) }
 pub fn error_text(e: &fdl_core::remote::Error) -> String {
     use fdl_core::remote::Error as E;
     match e {
-        E::Offline(_) => tr("连不上云端，检查网络后再试。", "Couldn’t reach the cloud. Check your connection and try again."),
-        E::Auth(_) => tr("登录已失效，重新登录后再试。", "Your sign-in has expired. Sign in again and try once more."),
-        e if fdl_core::remote::cloud::api::unsupported(e) => tr("云端服务器还不支持这项操作，等它更新后再试。", "The cloud server doesn’t support this yet. Try again once it’s updated."),
-        E::NotFound(_) => tr("云端找不到要处理的内容，可能已经删除了。", "That isn’t in the cloud any more; it may have been removed."),
-        E::RateLimited { .. } => tr("操作太频繁了，稍等一会儿再试。", "Too many requests. Wait a moment and try again."),
-        E::Quota(_) => tr("云端空间不够了。", "Your cloud storage is full."),
-        E::Upgrade => tr("请更新 MoonNotes 后继续同步。", "Update MoonNotes to keep syncing."),
-        E::Local(_) => tr("这台设备上的文件读写失败。", "Files on this device couldn’t be read or written."),
-        E::Locked(_) => tr("这个文件夹已端到端加密，先在这台设备上解锁。", "This folder is end-to-end encrypted. Unlock it on this device first."),
-        E::Rejected | E::Other(_) => tr("云端出了点问题，稍后再试。", "Something went wrong in the cloud. Try again later."),
+        E::Offline(_) => tr("Couldn’t reach the cloud. Check your connection and try again."),
+        E::Auth(_) => tr("Your sign-in has expired. Sign in again and try once more."),
+        e if fdl_core::remote::cloud::api::unsupported(e) => tr("The cloud server doesn’t support this yet. Try again once it’s updated."),
+        E::NotFound(_) => tr("That isn’t in the cloud any more; it may have been removed."),
+        E::RateLimited { .. } => tr("Too many requests. Wait a moment and try again."),
+        E::Quota(_) => tr("Your cloud storage is full."),
+        E::Upgrade => tr("Update MoonNotes to keep syncing."),
+        E::Local(_) => tr("Files on this device couldn’t be read or written."),
+        E::Locked(_) => tr("This folder is end-to-end encrypted. Unlock it on this device first."),
+        E::Rejected | E::Other(_) => tr("Something went wrong in the cloud. Try again later."),
     }.to_string()
 }
 
 /// The line under a folder's name: where its sync stands.
 pub fn state_line(f: &FolderSync) -> String {
     let base = match &f.state {
-        SyncState::Off => tr("只在这台电脑上", "Only on this computer").to_string(),
-        SyncState::Synced { at } => crate::localized_format!("已同步 · {}", "Synced · {}", ago(*at)),
-        SyncState::Syncing { phase: Phase::Checking, .. } => tr("正在检查…", "Checking…").to_string(),
-        SyncState::Syncing { phase: Phase::Encrypting, done, total, .. } => crate::localized_format!("正在加密… {}%", "Encrypting… {}%", (*done * 100 / (*total).max(1)).min(99)),
+        SyncState::Off => tr("Only on this computer").to_string(),
+        SyncState::Synced { at } => crate::localized_format!("Synced · {}", ago(*at)),
+        SyncState::Syncing { phase: Phase::Checking, .. } => tr("Checking…").to_string(),
+        SyncState::Syncing { phase: Phase::Encrypting, done, total, .. } => crate::localized_format!("Encrypting… {}%", (*done * 100 / (*total).max(1)).min(99)),
         // Changes seen, how many not yet counted: no "0 of 0".
-        SyncState::Syncing { phase: Phase::Uploading | Phase::FirstUpload, total: 0, bytes: None, .. } => tr("正在上传…", "Uploading…").to_string(),
+        SyncState::Syncing { phase: Phase::Uploading | Phase::FirstUpload, total: 0, bytes: None, .. } => tr("Uploading…").to_string(),
         SyncState::Syncing { phase, done, total, bytes } => {
             let up = matches!(phase, Phase::Uploading | Phase::FirstUpload);
             // A first upload or download counts files, and says how far by bytes (the bar's);
             // a download of one large file counts bytes.
             let first = matches!(phase, Phase::FirstUpload | Phase::FirstDownload);
             let (a, b) = match bytes { Some((a, b)) if !up && !first => (size(*a), size(*b)), _ => (count(*done), count(*total)) };
-            let line = if up { crate::localized_format!("正在上传 {} / {}", "Uploading {} of {}", a, b) } else { crate::localized_format!("正在下载 {} / {}", "Downloading {} of {}", a, b) };
+            let line = if up { crate::localized_format!("Uploading {} of {}", a, b) } else { crate::localized_format!("Downloading {} of {}", a, b) };
             match bytes { Some((a, b)) if first && *b > 0 => format!("{line} · {}%", (*a as u128 * 100 / *b as u128).min(99)), _ => line }
         }
         // no network, or the service's own trouble (a 5xx): either way it passes and sync goes on
-        SyncState::Offline => tr("暂时连不上云端 · 改动稍后自动补传", "Can’t reach the cloud right now · changes upload automatically").to_string(),
-        SyncState::Paused { done, total } => crate::localized_format!("已暂停 · {} / {}", "Paused · {} of {}", count(*done), count(*total)),
-        SyncState::Attention(Reason::Locked) => tr("本机文件完好 · 暂不能同步", "Local files are safe · can’t sync yet").to_string(),
-        SyncState::Attention(_) => tr("需要处理", "Needs attention").to_string(),
+        SyncState::Offline => tr("Can’t reach the cloud right now · changes upload automatically").to_string(),
+        SyncState::Paused { done, total } => crate::localized_format!("Paused · {} of {}", count(*done), count(*total)),
+        SyncState::Attention(Reason::Locked) => tr("Local files are safe · can’t sync yet").to_string(),
+        SyncState::Attention(_) => tr("Needs attention").to_string(),
     };
     if f.conflicts > 0 && matches!(f.state, SyncState::Synced { .. }) {
-        format!("{base} · {}", crate::localized_count!(f.conflicts, "{} 处改动待确认", "{} edit to review", "{} edits to review", f.conflicts))
+        format!("{base} · {}", crate::localized_count!(f.conflicts, "{} edit to review", "{} edits to review", f.conflicts))
     } else { base }
 }
 
@@ -259,17 +259,17 @@ fn file_name(p: &str) -> &str { p.rsplit(['/', '\\']).next().unwrap_or(p) }
 
 /// Why one file didn't come, in a few words.
 /// A folder that syncs with a file or a few left out (`Reason::Missing`): orange, not red — red is a folder
-/// that stopped (the user, 12-14: 「已同步 · 1 个文件没下载」).
+/// that stopped (the user, 12-14: “Synced · 1 file not downloaded”).
 pub fn missing_line(n: usize) -> String {
-    format!("{} · {}", tr("已同步", "Synced"), crate::localized_count!(n, "{} 个文件没下载", "{} file not downloaded", "{} files not downloaded", n))
+    format!("{} · {}", tr("Synced"), crate::localized_count!(n, "{} file not downloaded", "{} files not downloaded", n))
 }
 
 pub fn missing_why(w: &fdl_core::remote::engine::Why) -> &'static str {
     use fdl_core::remote::engine::Why;
     match w {
-        Why::Gone => tr("云端缺少它的内容", "its contents are missing from the cloud"),
-        Why::Unwritable(_) => tr("这台设备写不进这个文件", "this device can’t write it"),
-        Why::Failed(_) => tr("下载多次失败", "its download kept failing"),
+        Why::Gone => tr("its contents are missing from the cloud"),
+        Why::Unwritable(_) => tr("this device can’t write it"),
+        Why::Failed(_) => tr("its download kept failing"),
     }
 }
 
@@ -277,67 +277,67 @@ pub fn missing_why(w: &fdl_core::remote::engine::Why) -> &'static str {
 /// account's space, for the full-space sentence).
 pub fn reason(f: &FolderSync, r: &Reason, quota: Option<u64>) -> (String, Vec<Fix>) {
     let key = f.key.clone();
-    let again = || fix(tr("再试一次", "Try again"), Act::SyncNow(key.clone()), false);
+    let again = || fix(tr("Try again"), Act::SyncNow(key.clone()), false);
     match r {
         Reason::QuotaFull => (
-            crate::localized_format!("云空间已满（{}），新改动只保存在这台电脑上。", "Cloud storage is full ({}). New changes are kept on this computer only.", size(quota.unwrap_or(2 << 30))),
-            vec![fix(tr("管理空间…", "Manage storage…"), Act::ManageAccount, true)],
+            crate::localized_format!("Cloud storage is full ({}). New changes are kept on this computer only.", size(quota.unwrap_or(2 << 30))),
+            vec![fix(tr("Manage storage…"), Act::ManageAccount, true)],
         ),
         Reason::TooLarge { files } => (
             match files.as_slice() {
-                [(p, _)] => crate::localized_format!("「{}」超过 1 GB，没有上传；其他文件照常同步。", "“{}” is larger than 1 GB and isn’t uploaded; everything else syncs.", file_name(p)),
-                _ => crate::localized_count!(files.len(), "{} 个文件超过 1 GB，没有上传；其他文件照常同步。", "{} file is larger than 1 GB and isn’t uploaded; everything else syncs.", "{} files are larger than 1 GB and aren’t uploaded; everything else syncs.", files.len()),
+                [(p, _)] => crate::localized_format!("“{}” is larger than 1 GB and isn’t uploaded; everything else syncs.", file_name(p)),
+                _ => crate::localized_count!(files.len(), "{} file is larger than 1 GB and isn’t uploaded; everything else syncs.", "{} files are larger than 1 GB and aren’t uploaded; everything else syncs.", files.len()),
             },
             files.first().filter(|_| crate::local_folders::can_reveal()).map(|(p, _)| fix(crate::local_folders::show_in_files(), Act::Reveal(key.clone(), p.clone()), false)).into_iter().collect(),
         ),
         Reason::BadNames { files } => (
             match files.as_slice() {
-                [p] => crate::localized_format!("「{}」的名字在这台电脑上不能用，没有下载。在另一台电脑上给它改个名字就好。", "“{}” has a name this computer can’t use, so it wasn’t downloaded. Rename it on the other computer.", file_name(p)),
-                _ => crate::localized_count!(files.len(), "{} 个文件的名字在这台电脑上不能用，没有下载。在另一台电脑上给它们改个名字就好。", "{} file has a name this computer can’t use, so it wasn’t downloaded. Rename it on the other computer.", "{} files have names this computer can’t use, so they weren’t downloaded. Rename them on the other computer.", files.len()),
+                [p] => crate::localized_format!("“{}” has a name this computer can’t use, so it wasn’t downloaded. Rename it on the other computer.", file_name(p)),
+                _ => crate::localized_count!(files.len(), "{} file has a name this computer can’t use, so it wasn’t downloaded. Rename it on the other computer.", "{} files have names this computer can’t use, so they weren’t downloaded. Rename them on the other computer.", files.len()),
             },
             vec![again()],
         ),
         Reason::Missing { files } => (
             match files.as_slice() {
-                [(p, why)] => crate::localized_format!("「{}」没能下载到这台设备（{}），其他文件照常同步，稍后会自动重试。", "“{}” couldn’t be downloaded to this device ({}). Everything else syncs, and it’s retried automatically.", file_name(p), missing_why(why)),
-                _ => crate::localized_count!(files.len(), "{} 个文件没能下载到这台设备，其他文件照常同步，稍后会自动重试。", "{} file couldn’t be downloaded to this device. Everything else syncs, and it’s retried automatically.", "{} files couldn’t be downloaded to this device. Everything else syncs, and they’re retried automatically.", files.len()),
+                [(p, why)] => crate::localized_format!("“{}” couldn’t be downloaded to this device ({}). Everything else syncs, and it’s retried automatically.", file_name(p), missing_why(why)),
+                _ => crate::localized_count!(files.len(), "{} file couldn’t be downloaded to this device. Everything else syncs, and it’s retried automatically.", "{} files couldn’t be downloaded to this device. Everything else syncs, and they’re retried automatically.", files.len()),
             },
-            vec![again(), fix(tr("复制同步日志", "Copy Sync Log"), Act::CopyLog(key.clone()), false)],
+            vec![again(), fix(tr("Copy Sync Log"), Act::CopyLog(key.clone()), false)],
         ),
         Reason::Locked => (
-            tr("本机文件都完好，只是这台设备还不能同步这个加密文件夹。在另一台已登录的设备上允许，或输入恢复码，就能恢复同步。", "Your local files are safe; this device just can’t sync this encrypted folder yet. Allow this device on another signed-in device, or enter your recovery code, to start syncing.").to_string(),
-            vec![fix(tr("输入恢复码…", "Enter Recovery Code…"), Act::RecoverWords, true), again()],
+            tr("Your local files are safe; this device just can’t sync this encrypted folder yet. Allow this device on another signed-in device, or enter your recovery code, to start syncing.").to_string(),
+            vec![fix(tr("Enter Recovery Code…"), Act::RecoverWords, true), again()],
         ),
         Reason::SignIn => (
-            tr("登录已过期。改动先保存在这台电脑上，重新登录后自动补传。", "Your sign-in has expired. Changes stay on this computer and upload once you sign in again.").to_string(),
-            vec![fix(tr("重新登录", "Sign in again"), Act::SignIn, true)],
+            tr("Your sign-in has expired. Changes stay on this computer and upload once you sign in again.").to_string(),
+            vec![fix(tr("Sign in again"), Act::SignIn, true)],
         ),
-        Reason::Upgrade => (tr("请更新 MoonNotes 以继续同步。", "Update MoonNotes to keep syncing.").to_string(), vec![fix(tr("更新", "Update"), Act::Update, true)]),
+        Reason::Upgrade => (tr("Update MoonNotes to keep syncing.").to_string(), vec![fix(tr("Update"), Act::Update, true)]),
         Reason::FirstChoice => (
-            tr("这个文件夹和云端的同名文件夹里都有文件。可以把两边合到一起，也可以把云端的下载到一个新文件夹。", "This folder and the one in the cloud with the same name both have files. Put them together, or download the cloud one into a new folder.").to_string(),
-            vec![fix(tr("合到一起", "Put them together"), Act::Merge(key.clone()), true),
-                fix(tr("下载到新文件夹…", "Download into a new folder…"), Act::Download(f.library.clone().unwrap_or_default(), f.name.clone()), false)],
+            tr("This folder and the one in the cloud with the same name both have files. Put them together, or download the cloud one into a new folder.").to_string(),
+            vec![fix(tr("Put them together"), Act::Merge(key.clone()), true),
+                fix(tr("Download into a new folder…"), Act::Download(f.library.clone().unwrap_or_default(), f.name.clone()), false)],
         ),
         // A phone: the device's copy is all there is of it here; upload it again, restore it, or take it off.
         Reason::LibraryGone if super::sync_first() => (
-            tr("这个文件夹已在别的设备上从云端删除，不再同步。这台设备上的副本还在，30 天内也可以从云端找回。", "This folder was removed from the cloud on another device and no longer syncs. The copy on this device is still here, and it can be restored from the cloud for 30 days.").to_string(),
-            vec![fix(tr("重新上传", "Upload again"), Act::Toggle(key.clone(), true), true), fix(tr("找回", "Restore"), Act::Restore(f.library.clone().unwrap_or_default()), false), fix(tr("移除", "Remove"), Act::RemoveHere(key.clone(), f.name.clone()), false)],
+            tr("This folder was removed from the cloud on another device and no longer syncs. The copy on this device is still here, and it can be restored from the cloud for 30 days.").to_string(),
+            vec![fix(tr("Upload again"), Act::Toggle(key.clone(), true), true), fix(tr("Restore"), Act::Restore(f.library.clone().unwrap_or_default()), false), fix(tr("Remove"), Act::RemoveHere(key.clone(), f.name.clone()), false)],
         ),
         Reason::LocalOnly => (
-            tr("这个文件夹只在这台设备上，没有同步。上传到云端后，它会出现在你的所有设备上。", "This folder is only on this device and doesn’t sync. Upload it to the cloud and it’s on all your devices.").to_string(),
-            vec![fix(tr("上传到云端", "Upload to Cloud"), Act::Toggle(key.clone(), true), true), fix(tr("移除", "Remove"), Act::RemoveHere(key.clone(), f.name.clone()), false)],
+            tr("This folder is only on this device and doesn’t sync. Upload it to the cloud and it’s on all your devices.").to_string(),
+            vec![fix(tr("Upload to Cloud"), Act::Toggle(key.clone(), true), true), fix(tr("Remove"), Act::RemoveHere(key.clone(), f.name.clone()), false)],
         ),
         Reason::LibraryGone => (
-            tr("这个文件夹已从云端删除，30 天内可以找回。这台电脑上的文件都还在。", "This folder was removed from the cloud and can be restored for 30 days. The files on this computer are untouched.").to_string(),
-            vec![fix(tr("找回", "Restore"), Act::Restore(f.library.clone().unwrap_or_default()), true), fix(tr("重新上传", "Upload again"), Act::Toggle(key.clone(), true), false)],
+            tr("This folder was removed from the cloud and can be restored for 30 days. The files on this computer are untouched.").to_string(),
+            vec![fix(tr("Restore"), Act::Restore(f.library.clone().unwrap_or_default()), true), fix(tr("Upload again"), Act::Toggle(key.clone(), true), false)],
         ),
         Reason::OtherSync => (
-            tr("这个文件夹也在用 GitHub 同步。一个文件夹只能用一种同步方式。", "This folder also syncs with GitHub. A folder can use only one kind of sync.").to_string(),
-            vec![fix(tr("停止云同步", "Stop cloud sync"), Act::Toggle(key.clone(), false), false)],
+            tr("This folder also syncs with GitHub. A folder can use only one kind of sync.").to_string(),
+            vec![fix(tr("Stop cloud sync"), Act::Toggle(key.clone(), false), false)],
         ),
-        Reason::Local { message } => (crate::localized_format!("这台电脑读写不了这个文件夹：{}", "This folder can’t be read or written on this computer: {}", message), vec![again()]),
+        Reason::Local { message } => (crate::localized_format!("This folder can’t be read or written on this computer: {}", message), vec![again()]),
         // the server's own words aren't for people (they go to the log); it tries again by itself
-        Reason::Other { message } => { log::warn!("sync: {message}"); (tr("同步遇到问题，正在自动重试。", "Sync ran into a problem and keeps retrying on its own.").to_string(), vec![again()]) }
+        Reason::Other { message } => { log::warn!("sync: {message}"); (tr("Sync ran into a problem and keeps retrying on its own.").to_string(), vec![again()]) }
     }
 }
 
@@ -358,8 +358,8 @@ pub fn fix_buttons(id: &str, fixes: Vec<Fix>, on: &OnAct) -> Vec<AnyElement> {
 // ---- the app's end
 
 impl Workspace {
-    /// 管理空间 opened: each synced folder here is checked for unused pictures and attachments off the
-    /// UI thread (as 检查未使用资源), so 快速释放 can say how much they take. Not on the web.
+    /// Manage Storage opened: each synced folder here is checked for unused pictures and attachments off the
+    /// UI thread (as Check for Unused Assets), so Free up space can say how much they take. Not on the web.
     pub(crate) fn find_unused_for_space(&mut self, cx: &mut Context<Self>) {
         if crate::cloud::web_client() { return }
         let dirs = self.store.top_keys_dirs();
@@ -447,8 +447,8 @@ impl Workspace {
                 cx.spawn(async move |this, cx| {
                     let r = task.await;
                     let _ = this.update(cx, |w, cx| match r {
-                        Ok(()) => { w.show_toast_kind(crate::ui::ToastKind::Success, &crate::localized_format!("已恢复「{}」", "Restored “{}”", name), cx) }
-                        Err(e) => w.show_toast_kind(crate::ui::ToastKind::Error, &format!("{}{e}", tr("没能恢复：", "Couldn’t restore it: ")), cx),
+                        Ok(()) => { w.show_toast_kind(crate::ui::ToastKind::Success, &crate::localized_format!("Restored “{}”", name), cx) }
+                        Err(e) => w.show_toast_kind(crate::ui::ToastKind::Error, &format!("{}{e}", tr("Couldn’t restore it: ")), cx),
                     });
                 }).detach();
             }
@@ -459,7 +459,7 @@ impl Workspace {
                     // a row in each: the one of `key`'s, where its records and bars are
                     let ids: Vec<String> = self.entries.iter().map(|e| e.id.clone()).filter(|id| self.store.file_path(id).is_some_and(|f| f == p)).collect();
                     let id = ids.iter().find(|id| self.store.top_of(id).as_deref() == Some(key.as_str())).or(ids.first()).cloned();
-                    match id { Some(id) => self.open(&id, window, cx), None => self.show_toast_kind(crate::ui::ToastKind::Info, tr("这个文件不在文档列表里", "That file isn’t in your documents"), cx) }
+                    match id { Some(id) => self.open(&id, window, cx), None => self.show_toast_kind(crate::ui::ToastKind::Info, tr("That file isn’t in your documents"), cx) }
                 }
             }
             Act::EmptyTrashOf(key, name) => {
@@ -468,7 +468,7 @@ impl Workspace {
             }
             Act::Mirror(key) => self.open_mirror(&key, cx),
             Act::CheckUnused(key) => if let Some((_, dir)) = self.store.top_keys_dirs().into_iter().find(|(k, _)| *k == key) { self.check_unused(dir, cx) },
-            // signed out, the menu's 同步到云端 leads to signing in first
+            // signed out, the menu's Sync to the cloud leads to signing in first
             Act::Toggle(key, on) => {
                 let s = Cloud::status(cx);
                 if on && !matches!(s.account, AccountState::SignedIn { .. }) { self.open_settings(crate::settings::Page::Sync, cx) }
@@ -502,7 +502,7 @@ impl Workspace {
             Act::UseOwn => {
                 Cloud::use_own(cx);
                 // A connection link copied before choosing this is offered straight away (not on a phone: iOS asks
-                // 允许粘贴 for any read the person didn't start with 粘贴; the link goes in the field there).
+                // Allow Paste for any read the person didn't start with Paste; the link goes in the field there).
                 if !cfg!(mobile) && crate::cloud::selfhost_entries() && Cloud::status(cx).server.is_none() && let Some(t) = cx.read_from_clipboard().and_then(|c| c.text())
                     && fdl_core::remote::cloud::local::Connection::parse(t.trim()).is_some() { Cloud::offer(t.trim(), cx) }
             }
@@ -536,7 +536,7 @@ impl Workspace {
             Act::SaveLink(link) => {
                 let base = fdl_core::remote::cloud::local::Connection::parse(&link).map(|c| c.base).unwrap_or_default();
                 let text = own::link_file(&link, &base);
-                let name = crate::localized_format!("MoonNotes 服务器连接链接（{}）.txt", "MoonNotes server link ({}).txt", own::host(&base));
+                let name = crate::localized_format!("MoonNotes server link ({}).txt", own::host(&base));
                 let picked = crate::devtools::take_pick().and_then(|p| p.into_iter().next());
                 let docs = dirs::document_dir().or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Documents"))).unwrap_or_default();
                 let prompt = picked.is_none().then(|| cx.prompt_for_new_path(&docs, Some(&name)));
@@ -544,7 +544,7 @@ impl Workspace {
                     let into = match prompt { Some(p) => p.await.ok().and_then(Result::ok).flatten(), None => picked };
                     let Some(into) = into else { return };
                     let t = match std::fs::write(&into, text.as_bytes()) {
-                        Ok(()) => crate::design::Toast::new(crate::design::ToastTone::Success, crate::localized_format!("已存到 {}", "Saved to {}", into.display())),
+                        Ok(()) => crate::design::Toast::new(crate::design::ToastTone::Success, crate::localized_format!("Saved to {}", into.display())),
                         Err(e) => crate::design::Toast::new(crate::design::ToastTone::Error, e.to_string()),
                     };
                     let _ = this.update(cx, |w, cx| w.show_toast_with(t, cx));
@@ -559,13 +559,13 @@ impl Workspace {
             Act::SyncNow(key) => Cloud::sync_now(Some(&key), cx),
             Act::CopyLog(key) => {
                 cx.write_to_clipboard(ClipboardItem::new_string(Cloud::sync_log(&key, cx)));
-                self.show_toast_with(crate::design::Toast::new(crate::design::ToastTone::Success, tr("已复制同步日志", "Sync log copied")), cx);
+                self.show_toast_with(crate::design::Toast::new(crate::design::ToastTone::Success, tr("Sync log copied")), cx);
             }
             Act::Merge(key) => Cloud::merge_first(&key, cx),
             Act::Go(sub) => {
                 self.pref_menu = None;
                 Cloud::set_view(cx, |v| v.sub = sub);
-                // 云端空间 counts the space as it opens, and what this device has unused
+                // Cloud storage counts the space as it opens, and what this device has unused
                 if sub == Some(page::Sub::Space) { Cloud::load_space(cx); self.find_unused_for_space(cx) }
                 self.settings_scroll.set_offset(Default::default());
             }
@@ -589,7 +589,7 @@ impl Workspace {
             Act::Settle(record, keep) => {
                 Cloud::resolve(&record, keep, cx);
                 if let Some(id) = self.current.clone() { self.refresh_conflict_bars(&id, cx) }
-                self.show_toast_kind(crate::ui::ToastKind::Success, tr("已处理", "Done"), cx);
+                self.show_toast_kind(crate::ui::ToastKind::Success, tr("Done@@handled"), cx);
             }
             Act::Fold(which) => Cloud::set_view(cx, |v| match which { page::Fold::Elsewhere => v.elsewhere = !v.elsewhere, page::Fold::Deleted => v.deleted = !v.deleted }),
             Act::Reveal(key, path) => {

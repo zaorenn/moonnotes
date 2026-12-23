@@ -7,8 +7,8 @@
 //! go out at most once an hour, in a background `moonnotes` that posts them with
 //! `curl` (as the app's update check fetches) and forgets them once accepted.
 //! Off with `moonnotes telemetry off`, `DO_NOT_TRACK` or `MOONNOTES_NO_TELEMETRY`,
-//! in CI, and when 匿名使用统计 is off in the app's 设置 › 网络与隐私 (its own switch, #771;
-//! missing from an older file, 自动检查更新's value): then nothing is written either.
+//! in CI, and when Anonymous usage statistics is off in the app's Settings › Network & Privacy (its own switch, #771;
+//! missing from an older file, Check for updates automatically's value): then nothing is written either.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -48,14 +48,14 @@ fn blocked() -> Option<&'static str> {
     if env("DO_NOT_TRACK") { return Some("DO_NOT_TRACK is set"); }
     if env("MOONNOTES_NO_TELEMETRY") { return Some("MOONNOTES_NO_TELEMETRY is set"); }
     if env("CI") { return Some("running in CI"); }
-    // The app's 设置 › 网络与隐私 › 匿名使用统计 off. Its own switch (#771); missing only from a file the
-    // app has not opened since, where it is what the app will fix it to: 自动检查更新's value then.
-    // 应用级设置 since there are several top-level folders; before, the library's `.moonnotes/`.
+    // The app's Settings › Network & Privacy › Anonymous usage statistics off. Its own switch (#771); missing only from a file the
+    // app has not opened since, where it is what the app will fix it to: Check for updates automatically's value then.
+    // Apply level Settings since there are several top-level folders; before, the library's `.moonnotes/`.
     let prefs = [fdl_core::store::Store::settings_dir(), fdl_core::store::Store::legacy_dir().join(".moonnotes")].map(|d| d.join("preferences.json"));
     if let Some(p) = prefs.iter().find_map(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
         match p.get("usage_stats").and_then(Value::as_bool) {
-            Some(false) => return Some("匿名使用统计 (Anonymous usage statistics) is off in MoonNotes's settings"),
-            None if p.get("auto_update").and_then(Value::as_bool) == Some(false) => return Some("自动检查更新 (Check for updates automatically) is off in MoonNotes"),
+            Some(false) => return Some("Anonymous usage statistics is off in MoonNotes's settings"),
+            None if p.get("auto_update").and_then(Value::as_bool) == Some(false) => return Some("Check for updates automatically is off in MoonNotes"),
             _ => {}
         }
     }

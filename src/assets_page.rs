@@ -1,8 +1,8 @@
-//! 图片与附件 (#586): what a top-level folder's asset folder holds — the pictures pasted, dropped or
-//! picked into its documents and the files attached to them — in a dialog, as 所有评论 is: 全部 /
-//! 图片 / 附件 / 未被引用 above, then a grid of cards, newest first, each with its picture or kind,
-//! its size and the documents using it (a click opens the first). 未被引用 is the unused-asset sweep's
-//! answer (#237: the 回收站 and the history count as using a file), and 移出未被引用的文件 hands those
+//! Pictures & files (#586): what a top-level folder's asset folder holds — the pictures pasted, dropped or
+//! picked into its documents and the files attached to them — in a dialog, as All comments is: All /
+//! Pictures / Attachment / Unused above, then a grid of cards, newest first, each with its picture or kind,
+//! its size and the documents using it (a click opens the first). Unused is the unused-asset sweep's
+//! answer (#237: the Trash and the history count as using a file), and Move out Unused 's File hands those
 //! to its confirm. The files stay where they are (the folder stays self-contained); this is a way to
 //! see them, not a place they move to.
 
@@ -15,7 +15,7 @@ use gpui::{prelude::FluentBuilder, *};
 use std::collections::HashSet;
 use std::path::PathBuf;
 
-/// Cards drawn at first, and added by each 显示更多: a folder of thousands of screenshots opens quickly.
+/// Cards drawn at first, and added by each View More: a folder of thousands of screenshots opens quickly.
 const PAGE: usize = 120;
 const CARD: f32 = 132.;
 
@@ -26,7 +26,7 @@ pub struct AssetsPage {
     pub files: Vec<Item>,
     /// The sweep's answer once it is in: the names nothing uses, or why it couldn't tell.
     pub unused: Option<Result<HashSet<String>, String>>,
-    /// 0 全部, 1 图片, 2 附件, 3 未被引用.
+    /// 0 All, 1 Pictures, 2 Attachment, 3 Unused.
     pub filter: usize,
     pub shown: usize,
     pub scroll: ScrollHandle,
@@ -54,7 +54,7 @@ impl AssetsPage {
 fn shown_name(name: &str) -> &str { name.rsplit('/').next().unwrap_or(name) }
 
 impl Workspace {
-    /// 图片与附件 of top-level folder `key` (its row's ⋯).
+    /// Pictures & files of top-level folder `key` (its row's ⋯).
     pub(crate) fn open_assets_page(&mut self, key: String, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
         self.flush(cx);
@@ -106,7 +106,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 移出未被引用的文件: the sweep's confirm, which runs the sweep again before it takes anything.
+    /// Move out Unused 's File: the sweep's confirm, which runs the sweep again before it takes anything.
     fn remove_unused_from_page(&mut self, cx: &mut Context<Self>) {
         let Some(p) = self.assets_page.take() else { return };
         let Some(Ok(unused)) = &p.unused else { return };
@@ -122,12 +122,12 @@ impl Workspace {
         let count = |f: usize| p.files.iter().filter(|it| p.keep(it, f)).count();
         let mut tabs = Segmented::new("ap-filter");
         let unused_known = matches!(p.unused, Some(Ok(_)));
-        for (i, l) in [tr("全部", "All"), tr("图片", "Pictures"), tr("附件", "Files"), tr("未被引用", "Unused")].into_iter().enumerate() {
+        for (i, l) in [tr("All"), tr("Pictures"), tr("Files@@field"), tr("Unused")].into_iter().enumerate() {
             let label = if i == 3 && !unused_known { l.to_string() } else { format!("{l} {}", count(i)) };
             tabs = tabs.child(Segment::new(("ap-filter", i), label).selected(p.filter == i)
                 .on_click(cx.listener(move |w, _, _, cx| { if let Some(p) = &mut w.assets_page { p.filter = i; p.shown = PAGE; p.scroll.set_offset(point(px(0.), px(0.))); } cx.notify() })));
         }
-        let title = format!("{} · {}", tr("图片与附件", "Pictures & files"), p.name);
+        let title = format!("{} · {}", tr("Pictures & files"), p.name);
         let total: u64 = p.files.iter().filter(|it| p.keep(it, p.filter)).map(|it| it.file.bytes).sum();
         let head = div().flex_none().px(px(24.)).pt(px(20.)).pb(px(12.)).flex().flex_col().gap(px(12.))
             .child(div().pr(px(40.)).text_size(px(16.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).text_color(color::foreground())
@@ -141,13 +141,13 @@ impl Workspace {
         let mut list = div().id("ap-list").flex_1().min_h_0().px(px(24.)).pb(px(16.)).flex().flex_col().gap(px(12.)).overflow_y_scroll().track_scroll(&p.scroll);
         let loading = p.files.is_empty() && p.unused.is_none();
         let empty = match p.filter {
-            _ if loading => tr("正在读取…", "Reading…"),
-            3 if p.unused.is_none() => tr("正在检查哪些文件没有被引用…", "Checking what nothing uses…"),
-            3 if matches!(p.unused, Some(Err(_))) => tr("这次没能检查完：文件夹里有读不了的文件（比如还没从 iCloud 下载）。文件都保持原样。", "The check couldn't finish: something in the folder can't be read (not downloaded from iCloud, say). Every file stays as it was."),
-            3 => tr("所有文件都在使用中", "Everything here is in use"),
-            1 => tr("还没有图片。粘贴、拖入或插入到文档里的图片会出现在这里。", "No pictures yet. Pictures pasted, dropped or inserted into documents show here."),
-            2 => tr("还没有附件", "No files attached yet"),
-            _ => tr("还没有图片或附件。粘贴、拖入或插入到文档里的图片和文件会出现在这里。", "No pictures or files yet. What you paste, drop or insert into documents shows here."),
+            _ if loading => tr("Reading…"),
+            3 if p.unused.is_none() => tr("Checking what nothing uses…"),
+            3 if matches!(p.unused, Some(Err(_))) => tr("The check couldn't finish: something in the folder can't be read (not downloaded from iCloud, say). Every file stays as it was."),
+            3 => tr("Everything here is in use"),
+            1 => tr("No pictures yet. Pictures pasted, dropped or inserted into documents show here."),
+            2 => tr("No files attached yet"),
+            _ => tr("No pictures or files yet. What you paste, drop or insert into documents shows here."),
         };
         if items.is_empty() {
             list = list.child(div().flex_none().mt(px(48.)).px(px(24.)).flex().justify_center().text_center().text_size(px(13.)).text_color(color::muted_foreground()).child(empty));
@@ -155,7 +155,7 @@ impl Workspace {
             list = list.child(grid);
             if more > 0 {
                 list = list.child(div().flex().justify_center().child(Button::outline("ap-more").sized(ButtonSize::Sm)
-                    .label(crate::localized_format!("显示更多（还有 {} 个）", "Show more ({} left)", more))
+                    .label(crate::localized_format!("Show more ({} left)", more))
                     .on_click(cx.listener(|w, _, _, cx| { if let Some(p) = &mut w.assets_page { p.shown += PAGE } cx.notify() }))));
             }
         }
@@ -163,11 +163,11 @@ impl Workspace {
         let dir = crate::store::Store::assets_in(&p.root);
         let foot = div().flex_none().px(px(24.)).py(px(12.)).border_t_1().border_color(color::border()).flex().items_center().gap(px(8.))
             .child(div().flex_1().text_size(px(12.)).text_color(color::muted_foreground())
-                .child(tr("文件保存在这个文件夹的 .assets 里，跟着文件夹走。", "The files are kept in this folder's .assets and travel with it.")))
+                .child(tr("The files are kept in this folder's .assets and travel with it.")))
             .when(crate::local_folders::can_reveal() && dir.exists(), |d| d.child(Button::ghost("ap-reveal").sized(ButtonSize::Sm).icon("folder").label(crate::local_folders::show_in_files())
                 .on_click(move |_, _, cx| cx.reveal_path(&dir))))
             .when(n_unused > 0, |d| d.child(Button::outline("ap-remove").sized(ButtonSize::Sm)
-                .label(crate::localized_format!("移出 {} 个未被引用的文件", "Move out {} unused files", n_unused))
+                .label(crate::localized_format!("Move out {} unused files", n_unused))
                 .on_click(cx.listener(|w, _, _, cx| w.remove_unused_from_page(cx)))));
         let ws = cx.entity().downgrade();
         let modal = Dialog::new("assets-page")
@@ -197,12 +197,12 @@ impl Workspace {
                 .when(!ext.is_empty(), |d| d.child(div().text_size(px(11.)).text_color(color::muted_foreground()).child(ext))).into_any_element()
         };
         let used = match it.users.len() {
-            0 if unused => tr("未被引用", "Unused").to_string(),
-            // the sweep is in and found it in use: by the history, the 回收站, a table kept in a page … (#718)
-            0 if matches!(p.unused, Some(Ok(_))) => tr("历史、回收站等处在用", "Used by history, Trash…").to_string(),
-            0 => tr("文档里没有直接引用", "No document mentions it").to_string(),
-            1 => crate::localized_format!("用在《{}》", "Used in “{}”", it.users[0].1),
-            n => crate::localized_format!("用在《{}》等 {} 篇", "Used in “{}” and {} more", it.users[0].1, n - 1),
+            0 if unused => tr("Unused").to_string(),
+            // the sweep is in and found it in use: by the history, the Trash, a table kept in a page … (#718)
+            0 if matches!(p.unused, Some(Ok(_))) => tr("Used by history, Trash…").to_string(),
+            0 => tr("No document mentions it").to_string(),
+            1 => crate::localized_format!("Used in “{}”", it.users[0].1),
+            n => crate::localized_format!("Used in “{}” and {} more", it.users[0].1, n - 1),
         };
         let open = it.users.iter().find_map(|(id, _)| id.clone());
         let path = it.file.path.clone();

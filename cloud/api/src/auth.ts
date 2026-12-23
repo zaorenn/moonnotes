@@ -1,4 +1,4 @@
-// Signing in (docs/design/cloud-sync.md §4): the app sends Google's
+// Signing in: the app sends Google's
 // id_token, we check it against Google's keys and our client ids, find or
 // make the account, and hand back a session token of our own. Only the
 // token's SHA-256 is stored. The web Worker signs in through the same code
@@ -298,7 +298,7 @@ export async function unlink(env: Env, user: string, provider: string): Promise<
 export const WEB_COOKIE = "__Host-quiet_session";
 
 /**
- * The web client's session (docs/design/cloud-sync.md §12): moonnotes.invalid
+ * The web client's session: moonnotes.invalid
  * passes its own `/v1/*` requests here unchanged (a service binding), so
  * they keep moonnotes.invalid's address and its HttpOnly cookie. Only for those,
  * and only when they come from a page of that site: a change (and a
@@ -343,7 +343,7 @@ function webDevice(req: Request): string {
 }
 
 /**
- * How stale a session's `last_seen` (设置 › 同步's 上次使用) may get before a request writes it again,
+ * How stale a session's `last_seen` (Settings › Sync's last used) may get before a request writes it again,
  * with its expiry slid forward. Once an hour, a device syncing every few minutes (the CLI's
  * `sync now`) kept showing the time it signed in.
  */

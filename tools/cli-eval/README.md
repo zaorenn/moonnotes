@@ -2,8 +2,7 @@
 
 Measures whether agents can use the CLI from its guide alone: each agent
 gets `moonnotes skill`, the seven tasks in `tasks.md` and a library of its own,
-and `check.py` then reads what it left behind. Results and what changed
-because of them are in [docs/design/CLI.md](../../docs/design/CLI.md#评估).
+and `check.py` then reads what it left behind.
 
 ```sh
 cargo build --release -p moonnotes_cli

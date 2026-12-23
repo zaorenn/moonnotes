@@ -3,16 +3,16 @@
 //! `dropdownMenu/*` @ 3a317b5: the hamburger (`.main-menu-trigger`, a ghost
 //! button on a one-item `design::Toolbar`) opens a menu in the app's look
 //! (`design::Popover`, `MenuItem`: icon, text, shortcut) 4 under it. The
-//! default items we support: 打开…, 另存为… and 导出图片… (`chrome::export`), 命令面板,
-//! 在画布上查找, 帮助 and 重置画布 (with its confirm dialog),
-//! 偏好设置 (`DefaultItems.Preferences`, a submenu), the theme
-//! (`ToggleTheme`: the app's 外观) and the canvas background
+//! default items we support: Open…, Save as… and Export image… (`chrome::export`), Command palette,
+//! Find on canvas, Help and Reset the canvas (with its confirm dialog),
+//! Preferences (`DefaultItems.Preferences`, a submenu), the theme
+//! (`ToggleTheme`: the app's Look) and the canvas background
 //! (`ChangeCanvasBackground`), in `AppMainMenu`'s order.
-//! Differs: 另存为… is upstream's `Export` (whose dialog's one offline card
-//! is 保存到本地); no 保存 (⌘S: a board saves as it is edited), socials or
+//! Differs: Save as… is upstream's `Export` (whose dialog's one offline card
+//! is Save to this device); no Save (⌘S: a board saves as it is edited), socials or
 //! language items (the app's header, above the board, has the way back and
 //! the document menu);
-//! 偏好设置 has no 小地图 (we have no minimap).
+//! Preferences has no Small map (we have no minimap).
 //! A keyboard menu (`Popover::keyboard`): its rows by the arrows; the canvas
 //! background's swatches only by the pointer (Tab stays in a keyboard menu).
 
@@ -25,7 +25,7 @@ use crate::board::app_state::{BoxSelectionMode, InputDevice};
 use std::cell::Cell;
 
 thread_local! {
-    /// Where 偏好设置's row and the menu holding it were last painted (the
+    /// Where Preferences's row and the menu holding it were last painted (the
     /// submenu levels with the row), and the submenu (a press in it isn't
     /// outside the menu).
     static PREFS_ROW: Cell<Option<(Bounds<Pixels>, Bounds<Pixels>)>> = const { Cell::new(None) };
@@ -77,30 +77,30 @@ pub(crate) fn main_menu(me: &BoardView, window: &mut Window, cx: &mut Context<Bo
             }))
             .child(recorder(|b| MENU.with(|m| m.set(Some(b)))))
             // `LoadScene`, `Export` (its one card here: save to disk), `SaveAsImage` (`AppMainMenu`'s first rows)
-            .when(!me.app_state().view_mode_enabled, |d| d.child(dropdown_item("board-mm-open", Some("folder-open"), tr("打开…", "Open"), None, false).on_click(run(BoardAction::LoadScene)).on_hover(hover(Pop::MainMenu))))
-            .child(dropdown_item("board-mm-save", Some("export"), tr("另存为…", "Save to..."), Some(shortcut("CtrlOrCmd+Shift+S")), false).on_click(run(BoardAction::SaveToDisk)).on_hover(hover(Pop::MainMenu)))
-            .child(dropdown_item("board-mm-export", Some("excalidraw/image"), tr("导出图片…", "Export image..."), Some(shortcut("CtrlOrCmd+Shift+E")), false).on_click(run(BoardAction::ExportImage)).on_hover(hover(Pop::MainMenu)))
-            // `CommandPalette`, `SearchMenu` (before 帮助, as `AppMainMenu`)
-            .child(dropdown_item("board-mm-palette", None, tr("命令面板", "Command palette"), Some(shortcut("CtrlOrCmd+/")), false).inset().on_hover(hover(Pop::MainMenu))
+            .when(!me.app_state().view_mode_enabled, |d| d.child(dropdown_item("board-mm-open", Some("folder-open"), tr("Open"), None, false).on_click(run(BoardAction::LoadScene)).on_hover(hover(Pop::MainMenu))))
+            .child(dropdown_item("board-mm-save", Some("export"), tr("Save to..."), Some(shortcut("CtrlOrCmd+Shift+S")), false).on_click(run(BoardAction::SaveToDisk)).on_hover(hover(Pop::MainMenu)))
+            .child(dropdown_item("board-mm-export", Some("excalidraw/image"), tr("Export image..."), Some(shortcut("CtrlOrCmd+Shift+E")), false).on_click(run(BoardAction::ExportImage)).on_hover(hover(Pop::MainMenu)))
+            // `CommandPalette`, `SearchMenu` (before Help, as `AppMainMenu`)
+            .child(dropdown_item("board-mm-palette", None, tr("Command palette"), Some(shortcut("CtrlOrCmd+/")), false).inset().on_hover(hover(Pop::MainMenu))
                 .on_click(cx.listener(|me, _, window, cx| { set_pop(None, cx); super::palette::toggle(me, window, cx) })))
-            .child(dropdown_item("board-mm-search", Some("search"), tr("在画布上查找", "Find on canvas"), Some(shortcut("CtrlOrCmd+F")), false).on_hover(hover(Pop::MainMenu))
+            .child(dropdown_item("board-mm-search", Some("search"), tr("Find on canvas"), Some(shortcut("CtrlOrCmd+F")), false).on_hover(hover(Pop::MainMenu))
                 .on_click(cx.listener(|me, _, _, cx| { set_pop(None, cx); crate::board::find::toggle(me, cx) })))
-            .child(dropdown_item("board-mm-help", Some("circle-question"), tr("帮助", "Help"), (!cfg!(mobile)).then(|| "?".into()), false).on_click(run(BoardAction::ShowHelp)).on_hover(hover(Pop::MainMenu)))
+            .child(dropdown_item("board-mm-help", Some("circle-question"), tr("Help"), (!cfg!(mobile)).then(|| "?".into()), false).on_click(run(BoardAction::ShowHelp)).on_hover(hover(Pop::MainMenu)))
             // (upstream shows it on an empty canvas too)
-            .child(dropdown_item("board-mm-clear", Some("bin"), tr("重置画布", "Reset the canvas"), None, false).on_hover(hover(Pop::MainMenu))
+            .child(dropdown_item("board-mm-clear", Some("bin"), tr("Reset the canvas"), None, false).on_hover(hover(Pop::MainMenu))
                 .on_click(cx.listener(|_, _, _, cx| set_pop(Some(Pop::ClearCanvas), cx))))
             .child(dropdown_separator())
             // `Preferences`: → or the pointer resting on it opens the submenu
-            .child(MenuItem::new("board-mm-prefs").icon("settings-gear").label(tr("偏好设置", "Preferences")).submenu(true).open(prefs_open)
+            .child(MenuItem::new("board-mm-prefs").icon("settings-gear").label(tr("Preferences")).submenu(true).open(prefs_open)
                 .child(recorder(|b| { let m = MENU.with(|m| m.get()).unwrap_or(b); PREFS_ROW.with(|r| r.set(Some((b, m)))) }))
                 .opens({ let board = cx.entity().downgrade(); move |_, cx| { let _ = board.update(cx, |_, cx| set_pop(Some(Pop::Preferences), cx)); } })
                 .on_hover(hover(Pop::Preferences)))
-            // `ToggleTheme` (⇧⌥D): the app's 外观; the menu stays open (`preventDefault`)
-            .child(dropdown_item("board-mm-theme", Some(if dark { "excalidraw/sun" } else { "excalidraw/moon" }), if dark { tr("浅色模式", "Light mode") } else { tr("深色模式", "Dark mode") }, Some(shortcut("Shift+Alt+D")), false)
+            // `ToggleTheme` (⇧⌥D): the app's Look; the menu stays open (`preventDefault`)
+            .child(dropdown_item("board-mm-theme", Some(if dark { "excalidraw/sun" } else { "excalidraw/moon" }), if dark { tr("Light mode") } else { tr("Dark mode") }, Some(shortcut("Shift+Alt+D")), false)
                 .on_hover(hover(Pop::MainMenu)).on_click(cx.listener(|me, _, window, cx| me.run(BoardAction::ToggleAppearance, window, cx))))
             // `ChangeCanvasBackground`: a label over the picker, in line with the rows' text
             .child(dropdown_separator())
-            .child(MenuLabel::new(tr("画布背景", "Canvas background")))
+            .child(MenuLabel::new(tr("Canvas background")))
             .child(div().px(px(design::geo().menu_row_px + design::menu::PAD)).pb(px(design::menu::PAD)).child(super::color_picker::color_picker("board-canvas-bg", None, Pop::CanvasBackground, Some(me.app_state().view_background_color.clone()),
                 super::colors::CANVAS_BACKGROUND_PICKS, BoardAction::ViewBackgroundColor, me.elements(), window, cx)));
         // 4 under the bar, left edges aligned (shadcn's `sideOffset`)
@@ -115,10 +115,10 @@ pub(crate) fn main_menu(me: &BoardView, window: &mut Window, cx: &mut Context<Bo
     col
 }
 
-/// `DefaultItems.Preferences`'s submenu in its order: 框选 and 输入设备
+/// `DefaultItems.Preferences`'s submenu in its order: Select on and Input
 /// (`DropdownMenuItemContentRadio`: a label and its choices on one row),
 /// then the switches (`DropdownMenuItemCheckbox`, ticked while on; a click
-/// leaves the menu open: `preventDefault`). Differs: no 小地图.
+/// leaves the menu open: `preventDefault`). Differs: no Small map.
 fn preferences(me: &BoardView, cx: &mut Context<BoardView>) -> impl IntoElement {
     let a = me.app_state();
     let run = |act: BoardAction| cx.listener(move |me: &mut BoardView, _: &ClickEvent, window, cx| me.run(act.clone(), window, cx));
@@ -135,17 +135,17 @@ fn preferences(me: &BoardView, cx: &mut Context<BoardView>) -> impl IntoElement 
     let device = a.input_device.resolve();
     Popover::new("board-mm-prefs-menu").menu().submenu().keyboard(back).w(px(crate::design::menu_w::LG))
         .child(recorder(|b| SUB.with(|s| s.set(Some(b)))))
-        .child(radio("board-pref-box", tr("框选", "Select on"), [(tr("包围", "Wrap"), BoardAction::BoxSelection(BoxSelectionMode::Contain), a.box_selection_mode == BoxSelectionMode::Contain),
-            (tr("相交", "Overlap"), BoardAction::BoxSelection(BoxSelectionMode::Overlap), a.box_selection_mode == BoxSelectionMode::Overlap)]))
-        .child(radio("board-pref-input", tr("输入设备", "Input"), [(tr("触控板", "Trackpad"), BoardAction::InputDevice(InputDevice::Trackpad), device == InputDevice::Trackpad),
-            (tr("鼠标", "Mouse"), BoardAction::InputDevice(InputDevice::Mouse), device == InputDevice::Mouse)]))
-        .child(check("board-pref-lock", tr("工具锁", "Tool lock"), Some("Q"), a.active_tool.locked, BoardAction::ToggleToolLock))
-        .child(check("board-pref-snap", tr("吸附至对象", "Snap to objects"), Some("Alt+S"), a.objects_snap_mode_enabled, BoardAction::ToggleSnap))
-        .child(check("board-pref-grid", tr("切换网格显示", "Toggle grid"), Some("CtrlOrCmd+'"), a.grid_mode_enabled, BoardAction::ToggleGrid))
-        .child(check("board-pref-zen", tr("禅模式", "Zen mode"), Some("Alt+Z"), a.zen_mode_enabled, BoardAction::ToggleZenMode))
-        .child(check("board-pref-view", tr("查看模式", "View mode"), Some("Alt+R"), a.view_mode_enabled, BoardAction::ToggleViewMode))
-        .child(check("board-pref-stats", tr("画布与形状属性", "Canvas & Shape properties"), Some("Alt+/"), a.stats.open, BoardAction::ToggleStats))
-        .child(check("board-pref-binding", tr("箭头绑定", "Arrow binding"), None, a.binding_preference, BoardAction::ToggleArrowBinding))
-        .child(check("board-pref-midpoint", tr("吸附到中点", "Snap to midpoints"), None, a.is_midpoint_snapping_enabled, BoardAction::ToggleMidpointSnapping))
-        .child(check("board-pref-hints", tr("显示提示", "Toolbar hints"), None, a.show_hints, BoardAction::ToggleShowHints))
+        .child(radio("board-pref-box", tr("Select on"), [(tr("Wrap"), BoardAction::BoxSelection(BoxSelectionMode::Contain), a.box_selection_mode == BoxSelectionMode::Contain),
+            (tr("Overlap"), BoardAction::BoxSelection(BoxSelectionMode::Overlap), a.box_selection_mode == BoxSelectionMode::Overlap)]))
+        .child(radio("board-pref-input", tr("Input"), [(tr("Trackpad"), BoardAction::InputDevice(InputDevice::Trackpad), device == InputDevice::Trackpad),
+            (tr("Mouse"), BoardAction::InputDevice(InputDevice::Mouse), device == InputDevice::Mouse)]))
+        .child(check("board-pref-lock", tr("Tool lock"), Some("Q"), a.active_tool.locked, BoardAction::ToggleToolLock))
+        .child(check("board-pref-snap", tr("Snap to objects"), Some("Alt+S"), a.objects_snap_mode_enabled, BoardAction::ToggleSnap))
+        .child(check("board-pref-grid", tr("Toggle grid"), Some("CtrlOrCmd+'"), a.grid_mode_enabled, BoardAction::ToggleGrid))
+        .child(check("board-pref-zen", tr("Zen mode"), Some("Alt+Z"), a.zen_mode_enabled, BoardAction::ToggleZenMode))
+        .child(check("board-pref-view", tr("View mode"), Some("Alt+R"), a.view_mode_enabled, BoardAction::ToggleViewMode))
+        .child(check("board-pref-stats", tr("Canvas & Shape properties"), Some("Alt+/"), a.stats.open, BoardAction::ToggleStats))
+        .child(check("board-pref-binding", tr("Arrow binding"), None, a.binding_preference, BoardAction::ToggleArrowBinding))
+        .child(check("board-pref-midpoint", tr("Snap to midpoints"), None, a.is_midpoint_snapping_enabled, BoardAction::ToggleMidpointSnapping))
+        .child(check("board-pref-hints", tr("Toolbar hints"), None, a.show_hints, BoardAction::ToggleShowHints))
 }

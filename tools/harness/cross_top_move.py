@@ -8,9 +8,9 @@ folders, One and Two (`MOONNOTES_FOLDERS`); every write is held back
                   written; its picture copied into Two's .assets, its mention of a page left in
                   One (and that page's of it) written by id; ⌘Z brings it back into One
   sidebar_doc     a page dragged onto a folder of Two
-  move_dialog     移动到 a page into a folder of Two, picked in the dialog's tree
-  move_to_top     移动到 opened in Two: titled from Two, the top-level folders the tree's first rows
-                  (no 我的文档 above them); a folder of Two moved to One's top level
+  move_dialog     Move to a page into a folder of Two, picked in the dialog's tree
+  move_to_top     Move to opened in Two: titled from Two, the top-level folders the tree's first rows
+                  (no My documents above them); a folder of Two moved to One's top level
   move_lone       with One the only top-level folder: a row stands in for it, and picking it moves a page to its top level
   open_page       the page open in the editor goes with its folder and is typed into: saved in Two
   fails           a folder of Two that cannot be written to: the row is back in One, nothing moved
@@ -125,7 +125,7 @@ def sidebar_doc():
     assert (lib / "Two" / "Target" / "Loose.xml").is_file() and not (lib / "One" / "Loose.xml").exists(), sorted(str(p.relative_to(lib)) for p in lib.rglob("*.xml"))
 
 
-# 移动到 on Loose, Two opened in the dialog's tree (its arrow, at the row's left), Target in it, OK.
+# Move to on Loose, Two opened in the dialog's tree (its arrow, at the row's left), Target in it, OK.
 def opened(name): return f"downat move:{name} 0.045 0.5\nupat move:{name} 0.045 0.5\nwait 400\n"
 MOVE = "rrow Loose\nwait 300\nrow Move to\nwait 500\n" + opened("Two") + "shot dialog\nanchor move:Target\nwait 300\nanchor move-ok\nwait 200\nshot ahead\n"
 
@@ -137,7 +137,7 @@ def move_dialog():
 
 
 def move_to_top():
-    # Target, in Two (opened in the sidebar first): 移动到, One picked, OK.
+    # Target, in Two (opened in the sidebar first): Move to, One picked, OK.
     script = "hoverrow Two\nwait 300\nclick 59 195\nwait 600\nrrow Target\nwait 300\nrow Move to\nwait 500\nshot dialog\n" + opened("One") + "shot opened\nanchor move:One\nwait 300\nshot picked\nanchor move-ok\nwait 3000\nshot landed\n"
     code, lib, log = run("move_to_top", script)
     assert code == 0, log[-600:]
@@ -146,7 +146,7 @@ def move_to_top():
 
 
 def move_lone():
-    # One alone: Project opened in the sidebar, Alpha in it, 移动到 One's own row.
+    # One alone: Project opened in the sidebar, Alpha in it, Move to One's own row.
     script = "hoverrow Project\nwait 400\nclick 30 152\nwait 500\nrrow Alpha\nwait 300\nrow Move to\nwait 500\nshot dialog\nanchor move:One\nwait 300\nshot picked\nanchor move-ok\nwait 3000\nshot landed\n"
     code, lib, log = run("move_lone", script, tops=("One",))
     assert code == 0, log[-600:]

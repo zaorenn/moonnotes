@@ -1,5 +1,5 @@
 """The tab strip on the header's line (user report, 2026-12-15): with the sidebar closed and the strip
-in the window's top-left corner (two tabs, or 向右分屏), the sidebar's button and the tabs stand level
+in the window's top-left corner (two tabs, or Split Right), the sidebar's button and the tabs stand level
 with the traffic lights, which stay where a one-tab page's header has them: every mark in the top
 row (lights, sidebar button, tabs, breadcrumb) on the header's middle, 24pt, in all four states
 (sidebar closed or open, one pane or split).

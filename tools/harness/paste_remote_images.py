@@ -127,7 +127,7 @@ assert hits, "adopt: the image host was never asked"
 src, folder = run("undo_redo", url, finish="key cmd-z\nwait 300\nkey cmd-shift-z")
 owned("undo_redo", src, folder)
 
-# 网络图片 off: nothing goes out, the link stays a link.
+# network Pictures off: nothing goes out, the link stays a link.
 src, folder = run("offline", url, remote_images=False)
 assert src == url and not hits, f"offline: {src}, requests {hits}; see {folder}"
 print("offline: passed", flush=True)

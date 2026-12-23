@@ -142,7 +142,7 @@ pub fn fatal(what: &str, err: &anyhow::Error) -> ! {
     write(&format!("ERROR {what}: {err:#} (log: {})", path().display()));
     #[cfg(target_os = "windows")]
     {
-        let text = format!("{what}\n\n{err:#}\n\n日志 / Log: {}", path().display());
+        let text = format!("{what}\n\n{err:#}\n\nLog: {}", path().display());
         let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
         #[link(name = "user32")]
         unsafe extern "system" { fn MessageBoxW(hwnd: *mut std::ffi::c_void, text: *const u16, caption: *const u16, kind: u32) -> i32; }

@@ -85,14 +85,14 @@ impl StudioView {
             Do::Copy | Do::Cut => { if self.copy(cx) && d == Do::Cut { let r = self.edit(cx, |s| Some(s.clear())); if let Some(Err(no)) = r { self.refused(no, cx); } } }
             Do::CopyAll => {
                 self.settle_scenes();
-                let r = self.s().doc.rect(); let px = moon_draw::compose::region(&self.s().doc, &r, moon_draw::compose::Opts { paper: true, drafts: false }); put_picture(r.w(), r.h(), &px, cx); self.toast(ToastTone::Success, tr("图片已复制", "Picture copied"), cx); }
+                let r = self.s().doc.rect(); let px = moon_draw::compose::region(&self.s().doc, &r, moon_draw::compose::Opts { paper: true, drafts: false }); put_picture(r.w(), r.h(), &px, cx); self.toast(ToastTone::Success, tr("Picture copied"), cx); }
             Do::Paste => self.paste(cx),
-            Do::Duplicate => if self.s().selection.is_some() { let n = self.next_name(tr("绘画层", "Layer")); self.edit(cx, |s| { let px = picked_up(s); if px.tiles.is_empty() { return } let mut l = Layer::new(n, Kind::Paint); l.pixels = px; s.selection = None; s.add(l); }) }
+            Do::Duplicate => if self.s().selection.is_some() { let n = self.next_name(tr("Layer")); self.edit(cx, |s| { let px = picked_up(s); if px.tiles.is_empty() { return } let mut l = Layer::new(n, Kind::Paint); l.pixels = px; s.selection = None; s.add(l); }) }
                 else { let n = self.s().doc.get(id).map(|l| l.name.clone()).unwrap_or_default(); let n = self.next_name(&n); self.edit(cx, |s| s.duplicate(id, n)); },
             Do::Delete => { let r = self.edit(cx, |s| { if s.lifted.is_some() { s.cancel(); } Some(s.clear()) }); if let Some(Err(no)) = r { self.refused(no, cx); } }
-            Do::Merge => { if !self.edit(cx, |s| s.merge_down(id)) { self.toast(ToastTone::Info, tr("下面没有图层可以合并", "There is no layer under it to merge with"), cx); } }
-            Do::Stamp => { let n = self.next_name(tr("合成", "Merged")); self.edit(cx, |s| s.stamp_all(n)); }
-            Do::Group => { let n = self.next_name(tr("组", "Group")); self.edit(cx, |s| s.group(id, n)); }
+            Do::Merge => { if !self.edit(cx, |s| s.merge_down(id)) { self.toast(ToastTone::Info, tr("There is no layer under it to merge with"), cx); } }
+            Do::Stamp => { let n = self.next_name(tr("Merged")); self.edit(cx, |s| s.stamp_all(n)); }
+            Do::Group => { let n = self.next_name(tr("Group@@name")); self.edit(cx, |s| s.group(id, n)); }
             Do::Ungroup => { self.edit(cx, |s| s.ungroup(id)); }
             Do::NewLayer => self.new_layer(cx),
             Do::Transform => self.set_tool(Tool::Move, cx),
@@ -112,7 +112,7 @@ impl StudioView {
             }
             Do::Enter => if self.s().lifted.is_some() { self.edit(cx, |s| s.finish()); self.tool = Tool::Brush; self.show(cx) },
             Do::Alone => { self.alone = !self.alone; self.fitted = false; self.show(cx) }
-            Do::Save => { self.save_soon(0, cx); if !self.unsaved() { self.toast(ToastTone::Success, tr("已保存（绘画会自动保存）", "Saved (drawings save themselves)"), cx); } }
+            Do::Save => { self.save_soon(0, cx); if !self.unsaved() { self.toast(ToastTone::Success, tr("Saved (drawings save themselves)"), cx); } }
             Do::Up => self.nudge(0., -1., cx), Do::Down => self.nudge(0., 1., cx), Do::Left => self.nudge(-1., 0., cx), Do::Right => self.nudge(1., 0., cx),
             Do::UpFar => self.nudge(0., -10., cx), Do::DownFar => self.nudge(0., 10., cx), Do::LeftFar => self.nudge(-10., 0., cx), Do::RightFar => self.nudge(10., 0., cx),
             Do::LayerUp | Do::LayerDown => { let rows = self.s().doc.rows(false); if let Some(i) = rows.iter().position(|r| r.0.id == id) { let to = if d == Do::LayerUp { i.checked_sub(1) } else { Some(i + 1) }; if let Some((l, _)) = to.and_then(|i| rows.get(i)) { self.choose_layer(l.id, cx); } } }
@@ -121,7 +121,7 @@ impl StudioView {
                 if self.read_only { return }
                 let d = &self.s().doc;
                 let mut n = Doc { layers: vec![], ..d.clone() };
-                n.layers.push(Arc::new(Layer::new(format!("{} 1", tr("绘画层", "Layer")), Kind::Paint)));
+                n.layers.push(Arc::new(Layer::new(format!("{} 1", tr("Layer")), Kind::Paint)));
                 let at = self.at + 1;
                 self.pages.insert(at, Studio::new(n));
                 self.saver.extra += 1;
@@ -182,7 +182,7 @@ impl StudioView {
         let files: Vec<PathBuf> = item.entries().iter().flat_map(|e| match e { ClipboardEntry::ExternalPaths(p) => p.paths().to_vec(), _ => vec![] }).collect();
         if !files.is_empty() { self.take_files(files, cx); return }
         let Some(png) = picture_in(&item) else { return };
-        let name = self.next_name(tr("绘画层", "Layer"));
+        let name = self.next_name(tr("Layer"));
         // what was copied here goes back where it was
         let own = COPIED.with(|c| c.borrow().as_ref().filter(|(_, _, n)| *n == png.len()).map(|(p, r, _)| (p.clone(), *r)));
         if let Some((px, r)) = own && !r.and(&self.s().doc.rect()).is_empty() { self.add_layer(Kind::Paint, name, cx, |l| l.pixels = px); return }

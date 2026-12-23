@@ -1,6 +1,6 @@
 // Makes crates/core/src/collation/<language>.bin: each character's place in the order the Finder
 // lists names in (Foundation's localized compare, the Unicode Collation Algorithm with CLDR's
-// tailorings: 拼音 for 简体中文, 笔画 for 繁體中文, Hangul before Hanja for 한국어…), with case, width
+// tailorings: pinyin for Simplified Chinese, Stroke for Traditional Chinese, Hangul before Hanja for 한국어…), with case, width
 // and accents set aside. `fdl_core::natural` reads them. macOS only:
 //   swiftc -O tools/collation/gen.swift -o /tmp/collation-gen && /tmp/collation-gen crates/core/src/collation
 // Characters in order: U+0020–U+FFFF without U+007F–U+009F and the surrogates, then U+1F000–U+1FAFF

@@ -1,7 +1,7 @@
-// Worker "web" (moonnotes.invalid), lane L2 of docs/design/cloud-sync.md §14:
+// Worker "web" (moonnotes.invalid):
 // signing in on the web (§4.3), the web client at / (§12), whose Settings ›
 // Sync is the account (§0.2: the old /account… and /settings/account open it,
-// and its 注销 posts to /settings/account/delete), privacy, terms, status, and the
+// and its account deletion posts to /settings/account/delete), privacy, terms, status, and the
 // page the desktop shows when its sign-in is done.
 //
 // Signing in: Google's authorization code flow with PKCE (S256), state and
@@ -105,14 +105,14 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (p === "/sign-in" || p === "/login") return redirect(`/${url.search}`);
   if (p === "/robots.txt") return new Response("User-agent: *\nDisallow: /settings/\nDisallow: /auth/\n", { headers: { "Content-Type": "text/plain" } });
 
-  if (p === "/auth/google" && m === "GET") return inApp(req) ? inAppPage(req, url) : googleStart(req, url, env);
+  if (p === "/auth/google" && m === "GET") return inApp(req) ? inAppPage(url) : googleStart(req, url, env);
   if (p === "/auth/google/callback" && m === "GET") return googleCallback(req, url, env);
   if (p === "/auth/apple" && m === "GET") return appleStart(url, env);
   if (p === "/auth/apple/finish" && m === "GET") return appleFinish(req, env);
   if (p === "/auth/email" && m === "GET") return emailForm(url);
   if (p === "/auth/email" && m === "POST") return emailSend(req, env);
   if (p === "/auth/email/verify" && m === "POST") return emailVerify(req, env);
-  // Which site this is (staging, dev or prod): the web client puts 测试环境's strip on the test ones, whose
+  // Which site this is (staging, dev or prod): the web client puts the test environment's strip on the test ones, whose
   // accounts are apart from moonnotes.invalid's. Under /auth so the next-staging preview passes it on too.
   if (p === "/auth/environment" && m === "GET") return new Response(JSON.stringify({ environment: env.ENVIRONMENT }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
   if (p === "/auth/test" && m === "POST" && (env.ENVIRONMENT === "staging" || env.ENVIRONMENT === "dev")) return testSignIn(req, env);
@@ -214,20 +214,18 @@ export function inApp(req: Request): boolean {
 }
 
 /** In such a browser, instead of Google's refusal: open the page in the phone's browser (the link to copy), or sign in with an emailed code. */
-function inAppPage(req: Request, url: URL): Response {
-  const zh = /^zh/i.test(req.headers.get("Accept-Language") ?? "");
-  const t = (c: string, e: string) => zh ? c : e;
+function inAppPage(url: URL): Response {
   const next = safeNext(url.searchParams.get("next"));
   const link = `${url.origin}${next}`, nonce = random();
-  return page({ title: t("请在浏览器中打开 · MoonNotes", "Open in your browser · MoonNotes"), narrow: true, noindex: true }, `
-    <h1>${t("请在 Safari 或 Chrome 中打开", "Open this page in Safari or Chrome")}</h1>
-    <p class="lede">${t("Google 不允许在 App 内置的浏览器里登录。点右上角的「…」，选「在浏览器中打开」；或者复制链接，粘贴到 Safari 或 Chrome。", "Google doesn't allow signing in inside an app's built-in browser. Tap ··· at the top right and choose Open in Browser, or copy the link into Safari or Chrome.")}</p>
+  return page({ title: "Open in your browser · MoonNotes", narrow: true, noindex: true }, `
+    <h1>Open this page in Safari or Chrome</h1>
+    <p class="lede">Google doesn't allow signing in inside an app's built-in browser. Tap ··· at the top right and choose Open in Browser, or copy the link into Safari or Chrome.</p>
     <div class="card">
-      <p><input id="link" type="text" value="${h(link)}" readonly aria-label="${t("链接", "Link")}" onclick="this.select()"></p>
-      <p><button class="btn primary big" type="button" id="copy">${t("复制链接", "Copy link")}</button></p>
+      <p><input id="link" type="text" value="${h(link)}" readonly aria-label="Link" onclick="this.select()"></p>
+      <p><button class="btn primary big" type="button" id="copy">Copy link</button></p>
     </div>
-    <p class="muted center">${t("也可以不用 Google：", "Or without Google: ")}<a href="/auth/email?${new URLSearchParams({ next })}">${t("用邮箱验证码登录", "sign in with an emailed code")}</a></p>
-    <script nonce="${nonce}">document.getElementById("copy").onclick=async function(){var i=document.getElementById("link");try{await navigator.clipboard.writeText(i.value)}catch(e){i.select();document.execCommand("copy")}this.textContent=${JSON.stringify(t("已复制", "Copied"))}}</script>`,
+    <p class="muted center">Or without Google: <a href="/auth/email?${new URLSearchParams({ next })}">sign in with an emailed code</a></p>
+    <script nonce="${nonce}">document.getElementById("copy").onclick=async function(){var i=document.getElementById("link");try{await navigator.clipboard.writeText(i.value)}catch(e){i.select();document.execCommand("copy")}this.textContent=${JSON.stringify("Copied")}}</script>`,
     // Pages run no script; this one runs its copy button's (the nonce, made for this answer).
     { "Cache-Control": "no-store", "Content-Security-Policy": `${SECURITY["Content-Security-Policy"]}; script-src 'nonce-${nonce}'` });
 }
@@ -293,7 +291,7 @@ async function linked(req: Request, env: Env, flow: string, provider: string, b:
   return back(`link_error=${r.message === LINK_IN_USE ? "in_use" : r.message === LINK_HAS_ONE ? "has_one" : "failed"}`);
 }
 
-// Sign in with Apple (cloud-sync.md §4.4): Apple's page with the web's Services ID, answering by
+// Sign in with Apple: Apple's page with the web's Services ID, answering by
 // form_post. Three uses: signing in here, adding Apple to the account signed in here (`link=1`), and
 // the desktop's sign-in (`desktop=<port>&state=…&nonce_hash=…`: the answer goes on to the app's
 // 127.0.0.1 port, which hands it to the service itself; the clear nonce never leaves the app).
@@ -353,7 +351,7 @@ async function reauth(env: Env, s: Session): Promise<string> {
   return e ? `/auth/email?next=${next}&email=${encodeURIComponent(e)}` : `/?next=${next}&msg=reauth`;
 }
 
-// Signing in with a code sent by email (cloud-sync.md §4.6): the address, then the code, each a form
+// Signing in with a code sent by email: the address, then the code, each a form
 // posted here and handed to the api Worker (Internal), which sends the code and checks it. Two uses:
 // signing in here, and adding the address to the account signed in here (`link=1`). Nothing is kept
 // in the browser between the two pages but the address in the second form.

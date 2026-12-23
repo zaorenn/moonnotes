@@ -56,16 +56,16 @@ impl Actor {
         Actor::new(kind, name)
     }
 
-    /// Who wrote, as the bar of a merged change names them: the agent's name, 「命令行」
+    /// Who wrote, as the bar of a merged change names them: the agent's name, “Command line”
     /// when the CLI runs on its own (the app words these in the interface's language).
     pub fn writer_name(&self) -> String {
         match self.kind {
-            ActorKind::App => "你".into(),
+            ActorKind::App => "You".into(),
             _ if !self.name.is_empty() => self.name.clone(),
-            ActorKind::Cli | ActorKind::Script => "命令行".into(),
+            ActorKind::Cli | ActorKind::Script => "Command line".into(),
             ActorKind::Mcp => "MCP".into(),
-            ActorKind::Sync => "同步".into(),
-            ActorKind::External => "其他程序".into(),
+            ActorKind::Sync => "Sync".into(),
+            ActorKind::External => "Another app".into(),
         }
     }
 }
@@ -209,7 +209,7 @@ mod tests {
         assert_eq!(agent_from_env(&env(&[("CODEX_HOME", "/Users/me/.codex")])), None);
         assert!(ActorKind::Cli.is_agent() && ActorKind::External.is_agent() && !ActorKind::App.is_agent() && !ActorKind::Sync.is_agent());
         assert_eq!(Actor::new(ActorKind::Cli, "Codex").writer_name(), "Codex");
-        assert_eq!(Actor::new(ActorKind::Cli, "").writer_name(), "命令行");
+        assert_eq!(Actor::new(ActorKind::Cli, "").writer_name(), "Command line");
     }
 
     #[test]

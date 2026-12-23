@@ -1,4 +1,4 @@
-//! 锁定: a page or a folder kept as it is until unlocked. Locked, a page is not edited, renamed,
+//! Lock: a page or a folder kept as it is until unlocked. Locked, a page is not edited, renamed,
 //! moved or deleted; a folder's lock holds for everything in it, also what is put in it later,
 //! and nothing is added to it, moved out or reordered. The top-level folder itself can be locked
 //! (`_root`'s `locked`). The lock is a field of the metadata (`Meta::locked`), so it syncs with
@@ -6,11 +6,11 @@
 //! all meet it ([`Locked`]).
 //!
 //! Each locked page's file also carries the system's mark (`vfs::lock_flag`: the Finder's
-//! 已锁定, Windows' read-only), so other editors and programs can't change it either; a folder is
+//! Locked, Windows' read-only), so other editors and programs can't change it either; a folder is
 //! marked through its files (marking the folder would also stop the system from adding a file
 //! to it, which a sync's download needs, and Windows doesn't keep it for folders at all). `list`
 //! keeps the marks and the locks in step (`mark_locks`): a lock from another device marks the
-//! file here, and a mark set or lifted outside (the Finder's 已锁定) locks or unlocks the page.
+//! file here, and a mark set or lifted outside (the Finder's Locked) locks or unlocks the page.
 //! This computer remembers which files it marked (`Local::marked`), which is how it tells the two
 //! apart. MoonNotes's own changes to a marked file (a sync bringing another device's text, a link
 //! followed) lift the mark and put it back (`vfs::rename`).
@@ -42,9 +42,9 @@ impl std::fmt::Display for Locked {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self.by {
             // The top-level folder itself, refusing what would go in it: its own name once.
-            LockedBy::Own => write!(f, "「{}」已锁定，解锁后才能修改", self.title),
-            LockedBy::Top if self.title == self.folder => write!(f, "「{}」已锁定，解锁后才能修改", self.title),
-            LockedBy::Folder(_) | LockedBy::Top => write!(f, "「{}」所在的文件夹「{}」已锁定，解锁后才能修改", self.title, self.folder),
+            LockedBy::Own => write!(f, "“{}” is locked. Unlock it to make changes.", self.title),
+            LockedBy::Top if self.title == self.folder => write!(f, "“{}” is locked. Unlock it to make changes.", self.title),
+            LockedBy::Folder(_) | LockedBy::Top => write!(f, "“{}” is in the locked folder “{}”. Unlock it to make changes.", self.title, self.folder),
         }
     }
 }
@@ -58,7 +58,7 @@ impl Store {
     }
 
     /// Whether `id` is locked, and by what: itself first, then the nearest locked folder it is in.
-    /// A 本机文件 (opened on its own) never is.
+    /// A local File (opened on its own) never is.
     pub fn lock_of(&self, id: &str) -> Option<LockedBy> {
         let m = self.index.get(id)?;
         if m.local() { return None }
@@ -108,12 +108,12 @@ impl Store {
         Locked { title, by, folder }
     }
 
-    /// 锁定 / 解锁 page or folder `id`. Unlocking one that a folder it is in still locks is refused.
+    /// Lock / Unlock page or folder `id`. Unlocking one that a folder it is in still locks is refused.
     pub fn set_locked(&mut self, id: &str, on: bool) -> Result<()> {
         let _lock = self.begin_write()?;
-        let m = self.index.get(id).ok_or_else(|| anyhow::anyhow!("文档或文件夹不存在"))?;
-        anyhow::ensure!(!m.local(), "单独打开的文件不能锁定");
-        anyhow::ensure!(!self.flat, "旧格式的文档库不能锁定");
+        let m = self.index.get(id).ok_or_else(|| anyhow::anyhow!("This page or folder is no longer here"))?;
+        anyhow::ensure!(!m.local(), "A file opened on its own cannot be locked");
+        anyhow::ensure!(!self.flat, "A library in the old format cannot be locked");
         // What it is in locks it still: nothing changes, and it says so.
         if !on && let Some(by) = self.held_by(id) { return Err(self.locked_error(id, by).into()) }
         if self.index[id].locked == on { return Ok(()) }
@@ -124,9 +124,9 @@ impl Store {
         Ok(())
     }
 
-    /// 锁定 / 解锁 the top-level folder itself.
+    /// Lock / Unlock the top-level folder itself.
     pub fn set_top_locked(&mut self, on: bool) -> Result<()> {
-        anyhow::ensure!(self.v5, "这个文件夹的格式太旧，不能整体锁定");
+        anyhow::ensure!(self.v5, "This folder's format is too old to lock as a whole");
         let _lock = self.begin_write()?;
         if self.top_locked() == on { return Ok(()) }
         meta::commit_over(&self.top_dir, &self.me, &self.clock, &mut self.merged.borrow_mut(), vec![(meta::FOLDER_ITEM.to_string(), "locked".to_string(), if on { serde_json::Value::Bool(true) } else { serde_json::Value::Null })], &mut self.warnings)?;
@@ -153,7 +153,7 @@ impl Store {
             if crate::vfs::is_dataless(&p) { continue }
             match crate::vfs::set_lock_flag(&p, want) {
                 Ok(()) => { if want { local.marked.insert(id.clone()); } else { local.marked.remove(id); } }
-                Err(e) if p.fs_exists() => self.warnings.push(format!("未能{}文件的系统锁定标记：{e}", if want { "设置" } else { "取消" })),
+                Err(e) if p.fs_exists() => self.warnings.push(format!("Could not {} the file's system lock: {e}", if want { "Settings" } else { "Cancel" })),
                 Err(_) => {}
             }
         }
@@ -196,7 +196,7 @@ impl Store {
                 else { if own { relock.push((id.clone(), false)); } false };
             // Still only in iCloud: marked once it is here (marking it could keep it from coming).
             if want && !has && crate::vfs::is_dataless(&self.path(id)) { continue }
-            if want != has && let Err(e) = crate::vfs::set_lock_flag(&self.path(id), want) { self.warnings.push(format!("未能{}文件的系统锁定标记：{e}", if want { "设置" } else { "取消" })); continue }
+            if want != has && let Err(e) = crate::vfs::set_lock_flag(&self.path(id), want) { self.warnings.push(format!("Could not {} the file's system lock: {e}", if want { "Settings" } else { "Cancel" })); continue }
             if want { local.marked.insert(id.clone()); } else { local.marked.remove(id); }
         }
         // Gone from the library: nothing left to remember.
@@ -227,7 +227,7 @@ mod tests {
         (d, s)
     }
     fn doc(title: &str) -> Document { Document { title: crate::model::RichText::plain(title), ..Default::default() } }
-    /// The error is 锁定's, by what.
+    /// The error is Lock's, by what.
     #[track_caller]
     fn by<T: std::fmt::Debug>(r: Result<T>) -> LockedBy { r.unwrap_err().downcast::<Locked>().expect("a Locked error").by }
     fn other() -> Device { Device { id: "other-device".into(), ..Default::default() } }
@@ -351,7 +351,7 @@ mod tests {
         let (d, mut s) = lib("outside");
         let id = s.create_from(&doc("Plan")).unwrap();
         s.list();
-        // the Finder's 已锁定 (`chflags uchg`), Windows' read-only
+        // the Finder's Locked (`chflags uchg`), Windows' read-only
         crate::vfs::set_lock_flag(&s.path(&id), true).unwrap();
         assert!(s.list().iter().find(|e| e.id == id).unwrap().meta.locked);
         assert_eq!(by(s.save(&id, &doc("x"))), LockedBy::Own);

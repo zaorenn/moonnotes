@@ -1,4 +1,4 @@
-//! 记录详情: one record's fields in a panel beside the view, after 飞书's.
+//! Record details: one record's fields in a panel beside the view, after Feishu's.
 //! ∧ ∨ step through the view's records; the title and every field are listed
 //! as「icon + name | value」(the view's hidden fields folded under a line).
 //! Text-like values are typed in place, in the panel's one input; options,
@@ -28,7 +28,7 @@ pub(crate) struct RecordUi {
 }
 
 pub(crate) fn open(v: &mut TableView, rec: RecId, window: &mut Window, cx: &mut Context<TableView>) {
-    // a 文件夹表's row is a page: it opens, there is no panel of its own
+    // a folder table's row is a page: it opens, there is no panel of its own
     if let Some(page) = v.state.read(cx).folder_page(rec) { cx.emit(TableEvent::OpenPage(page)); return; }
     v.commit_edit(true, window, cx);
     commit(v, true, window, cx);
@@ -45,7 +45,7 @@ pub(crate) fn open(v: &mut TableView, rec: RecId, window: &mut Window, cx: &mut 
         v.record.input = Some(input);
     }
     v.record.menu = None;
-    // the record's fields: a note open in the panel gives way (a 笔记 cell opens its note after this)
+    // the record's fields: a note open in the panel gives way (a Note cell opens its note after this)
     notes::close(v, cx);
     v.expanded = Some(rec);
     cx.notify();
@@ -59,7 +59,7 @@ pub(crate) fn close(v: &mut TableView, window: &mut Window, cx: &mut Context<Tab
     cx.notify();
 }
 
-/// Type in a value: the input takes the cell's text. 文本 takes line breaks; the title and the rest end on Enter.
+/// Type in a value: the input takes the cell's text. Text takes line breaks; the title and the rest end on Enter.
 fn begin(v: &mut TableView, cell: CellId, window: &mut Window, cx: &mut Context<TableView>) {
     commit(v, true, window, cx);
     let Some(input) = v.record.input.clone() else { return };
@@ -116,20 +116,20 @@ fn activate(v: &mut TableView, cell: CellId, at: Point<Pixels>, window: &mut Win
 /// What an empty value says in its place.
 fn placeholder(ty: FieldType) -> &'static str {
     match ty {
-        FieldType::SingleSelect | FieldType::MultiSelect => "请选择选项",
-        FieldType::Person => "请选择人员",
-        FieldType::Date => "请选择日期",
-        FieldType::Link => "请选择记录",
-        FieldType::Attachment => "添加附件",
-        FieldType::Note => "新建笔记",
-        _ if ty.computed() => "空",
-        _ => "请输入",
+        FieldType::SingleSelect | FieldType::MultiSelect => "Choose options",
+        FieldType::Person => "Choose people",
+        FieldType::Date => "Choose a date",
+        FieldType::Link => "Choose records",
+        FieldType::Attachment => "Add attachment",
+        FieldType::Note => "New note",
+        _ if ty.computed() => "Empty",
+        _ => "Enter@@type",
     }
 }
 
 pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Record, window: &mut Window, cx: &Context<TableView>) -> AnyElement {
     let rid = r.id;
-    // a table in a page opens the record as a dialog over the window (飞书 docx), not beside the table
+    // a table in a page opens the record as a dialog over the window (Feishu docx), not beside the table
     let modal = !v.full;
     let label_w = if modal { 240. } else { LABEL_W };
     let ui = &v.record;
@@ -174,7 +174,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Rec
     let title_editing = title_cell.is_some() && ui.editing == title_cell;
     let title_el = div().px(px(16.)).pt(px(if modal { 24. } else { 16. })).pb(px(if modal { 16. } else { 8. })).flex().text_size(px(if modal { 24. } else { 20. })).line_height(px(if modal { 32. } else { 28. })).font_weight(if modal { FontWeight::SEMIBOLD } else { FontWeight::MEDIUM })
         .child(value_box("tb-rec-title".into(), title_editing, primary.is_some_and(|f| !f.ty.computed()))
-            .map(|d| if title_editing { input(d) } else if title.is_empty() { d.child(empty("未命名记录")) } else { d.child(div().w_full().child(SharedString::from(title))) })
+            .map(|d| if title_editing { input(d) } else if title.is_empty() { d.child(empty("Untitled record")) } else { d.child(div().w_full().child(SharedString::from(title))) })
             .when_some(title_cell.filter(|_| !title_editing), |d, cell| d.on_click(cx.listener(move |v, ev: &ClickEvent, window, cx| activate(v, cell, ev.position(), window, cx)))));
 
     let row = |f: &Field| {
@@ -216,36 +216,36 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Rec
     let mut list = div().w_full().flex().flex_col().gap(px(2.)).child(title_el).children(shown.into_iter().map(row));
     if !hidden.is_empty() {
         list = list.child(div().px(px(16.)).pt(px(8.)).flex().child(crate::design::Button::ghost("tb-rec-hidden").sized(crate::design::ButtonSize::Xs)
-            .icon(if ui.show_hidden { "triangle-down" } else { "triangle-right" }).label({ let n = hidden.len(); crate::localized_count!(n, "{n} 个隐藏字段", "{n} hidden field", "{n} hidden fields") })
+            .icon(if ui.show_hidden { "triangle-down" } else { "triangle-right" }).label({ let n = hidden.len(); crate::localized_count!(n, "{n} hidden field", "{n} hidden fields") })
             .on_click(cx.listener(|v, _, _, cx| { v.record.show_hidden = !v.record.show_hidden; cx.notify(); }))));
         if ui.show_hidden { list = list.children(hidden.into_iter().map(row)); }
     }
     list = list
-        .child(div().px(px(16.)).pt(px(8.)).flex().child(div().relative().child(v.anchor("tb-rec-add")).child(ghost_btn("tb-rec-add", "plus", label("新增字段")).sized(crate::design::ButtonSize::Sm)
+        .child(div().px(px(16.)).pt(px(8.)).flex().child(div().relative().child(v.anchor("tb-rec-add")).child(ghost_btn("tb-rec-add", "plus", label("Add field")).sized(crate::design::ButtonSize::Sm)
             .on_click(cx.listener(|v, _: &ClickEvent, window, cx| {
                 commit(v, true, window, cx);
                 // hung from the button, as its menus are
                 v.hang_popup("tb-rec-add", crate::design::Align::Start, |v, pos| menus::add_field(v, None, pos, window, cx));
             })))))
         .child(div().px(px(24.)).pt(px(16.)).pb(px(24.)).text_size(px(12.)).line_height(px(18.)).text_color(Theme::text_placeholder())
-            .child(format!("{} {}", label("创建于"), field::format_date(r.created, DateFmt::Dash, true)))
-            .child(format!("{} {}", label("最后更新于"), field::format_date(r.modified, DateFmt::Dash, true))));
+            .child(format!("{} {}", label("Created@@on"), field::format_date(r.created, DateFmt::Dash, true)))
+            .child(format!("{} {}", label("Last modified"), field::format_date(r.modified, DateFmt::Dash, true))));
 
     let menu = ui.menu.map(|pos| deferred(anchored().position(pos).snap_to_window_with_margin(crate::design::menu::margin()).child(
         crate::design::Popover::new("tb-rec-menu").occlude().w(px(crate::design::menu_w::SM)).py(px(4.)).on_mouse_down_out(cx.listener(|v, _, _, cx| { v.record.menu = None; cx.notify(); }))
-            .child(menu_item("tb-rec-dup", "copy", label("创建副本"), false).on_click(cx.listener(move |v, _, _, cx| {
+            .child(menu_item("tb-rec-dup", "copy", label("Duplicate"), false).on_click(cx.listener(move |v, _, _, cx| {
                 v.record.menu = None;
                 let tid = v.table;
                 v.edit(cx, |d| d.duplicate_records(tid, &[rid]));
             })))
-            .child(menu_item("tb-rec-del", "bin", label("删除记录"), true).on_click(cx.listener(move |v, _, window, cx| {
+            .child(menu_item("tb-rec-del", "bin", label("Delete record"), true).on_click(cx.listener(move |v, _, window, cx| {
                 commit(v, true, window, cx);
                 v.record.menu = None;
                 notes::remove_records(v, vec![rid], window, cx);
             }))))).with_priority(5));
 
     if modal {
-        // 飞书's record dialog: the page dimmed, the record centred (781×675 in a 1161×795 window, measured)
+        // Feishu's record dialog: the page dimmed, the record centred (781×675 in a 1161×795 window, measured)
         let vp = window.viewport_size();
         let (w, h) = ((f32::from(vp.width) * 0.86).min(1200.), (f32::from(vp.height) * 0.86).min(900.));
         return deferred(anchored().position(point(px(0.), px(0.))).child(
@@ -259,7 +259,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Rec
                     .children(menu)))).with_priority(4).into_any_element();
     }
     let panel = div().id("tb-record").relative().flex_none().w(px(notes::panel_w(v))).h_full().flex().flex_col().bg(Theme::bg_body()).border_l_1().border_color(line());
-    // a 笔记 cell's note: the note alone, under a page's head
+    // a Note cell's note: the note alone, under a page's head
     if let Some(note) = notes::pane(v, rid, cx) { return panel.child(note).child(notes::grip(v, cx)).into_any_element(); }
     panel
         .child(head)
@@ -270,7 +270,7 @@ pub(crate) fn render(v: &TableView, base: &Base, t: &Table, view: &View, r: &Rec
         .into_any_element()
 }
 
-/// A value in 记录详情: `cell::value_view`, flush left.
+/// A value in Record details: `cell::value_view`, flush left.
 fn value(base: &Base, f: &Field, v: &Value) -> AnyElement {
     match v {
         Value::Bool(b) => checkbox(*b).into_any_element(),

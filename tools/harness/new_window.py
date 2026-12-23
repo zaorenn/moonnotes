@@ -1,8 +1,8 @@
-"""在新窗口中打开 sizes the window after the main window it came from, and takes its sidebar (scratch library).
+"""Open in new window sizes the window after the main window it came from, and takes its sidebar (scratch library).
 
 From the sidebar row's 「…」 with the main window at 1100 × 760 and its sidebar open: the new
 window is 1100 × 760 with its sidebar open, as wide. With the main window's sidebar closed (⌘\\)
-and the window at 1000 × 700, the document's own 「…」 › 在新窗口中打开: 1000 × 700 with the
+and the window at 1000 × 700, the document's own 「…」 › Open in new window: 1000 × 700 with the
 sidebar closed. Closing the sidebar in that new window leaves the main window's as it was, and
 the item in a document's own window opens no further window (the one showing it comes forward).
 

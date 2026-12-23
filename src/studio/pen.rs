@@ -3,7 +3,7 @@
 //! while the system waits to see whether it is a press-and-hold. So the window's messages are
 //! looked at before GPUI sees them (`watch`): over a drawing canvas (`Area`) a pen's and a
 //! finger's are kept here, whole, for the canvas to `take`; everywhere else they go on as ever
-//! and only the pressure is noted (`pressure`, for the 画板's pen).
+//! and only the pressure is noted (`pressure`, for the Board's pen).
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase { Down, Move, Up, Cancel }

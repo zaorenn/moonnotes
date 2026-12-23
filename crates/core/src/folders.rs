@@ -18,8 +18,8 @@ impl Store {
         let mut seen = std::collections::HashSet::new();
         let mut p = parent;
         while let Some(key) = p {
-            anyhow::ensure!(Some(key) != id && seen.insert(key), "不能移动到自身或后代文件夹中");
-            let m = self.index.get(key).filter(|m| m.folder.is_some()).ok_or_else(|| anyhow::anyhow!("目标文件夹不存在"))?;
+            anyhow::ensure!(Some(key) != id && seen.insert(key), "A folder can't move into itself or a folder inside it");
+            let m = self.index.get(key).filter(|m| m.folder.is_some()).ok_or_else(|| anyhow::anyhow!("The folder to go to doesn't exist"))?;
             p = m.parent.as_deref();
         }
         // Nothing goes into a locked folder.
@@ -61,31 +61,31 @@ impl Store {
         Ok(at)
     }
 
-    /// 创建副本 of `id`, named `title`, beside it: a document of any kind, or a
-    /// folder with everything in it (its 正文 named after the copy, so it stays
-    /// its 正文). A 正文 alone goes beside its folder, not into it as a child
-    /// page; a 本机文件 into the library's top level. In a folder's copy, what
+    /// Duplicate of `id`, named `title`, beside it: a document of any kind, or a
+    /// folder with everything in it (its body text named after the copy, so it stays
+    /// its body text). A body text alone goes beside its folder, not into it as a child
+    /// page; a local File into the library's top level. In a folder's copy, what
     /// the pages inside mention of each other is their copies (`relink_copies`);
     /// what is outside it stays the original. Returns the copy's id.
     pub fn duplicate(&mut self, id: &str, title: &str) -> Result<String> {
-        let m = self.index.get(id).ok_or_else(|| anyhow::anyhow!("文档或文件夹不存在"))?;
+        let m = self.index.get(id).ok_or_else(|| anyhow::anyhow!("This page or folder is no longer here"))?;
         let parent = if m.local() { None } else if let Some(f) = self.folder_of_note(id) { self.index.get(&f).and_then(|f| f.parent.clone()) } else { m.parent.clone() };
         let mut copies = vec![];
         let new = self.copy_into(id, Some(title), parent.as_deref(), &mut copies, None)?;
         // The copies are made: a link left pointing at the original is a warning, not a failure.
-        if copies.len() > 1 && let Err(e) = self.relink_copies(&copies) { self.warnings.push(format!("未能更新副本中的链接：{e}")); }
+        if copies.len() > 1 && let Err(e) = self.relink_copies(&copies) { self.warnings.push(format!("Could not update the links in the copy: {e}")); }
         Ok(new)
     }
 
-    /// 从模板新建: a copy of template `id` (a page of any kind, or a folder with everything in it)
+    /// From Template: a copy of template `id` (a page of any kind, or a folder with everything in it)
     /// in `parent`, its placeholders filled at `now` (`template::fill_doc`, names by
     /// `template::fill_name`); what the pages copied mention of each other is their copies, as
-    /// in a folder's 创建副本. `zh`: weekdays in Chinese. Returns the copy's id.
+    /// in a folder's Duplicate. `zh`: weekdays in Chinese. Returns the copy's id.
     pub fn from_template(&mut self, id: &str, parent: Option<&str>, now: u64, zh: bool) -> Result<String> {
-        if !self.index.contains_key(id) { anyhow::bail!("模板不存在"); }
+        if !self.index.contains_key(id) { anyhow::bail!("There is no such template"); }
         let mut copies = vec![];
         let new = self.copy_into(id, None, parent, &mut copies, Some((now, zh)))?;
-        if copies.len() > 1 && let Err(e) = self.relink_copies(&copies) { self.warnings.push(format!("未能更新副本中的链接：{e}")); }
+        if copies.len() > 1 && let Err(e) = self.relink_copies(&copies) { self.warnings.push(format!("Could not update the links in the copy: {e}")); }
         Ok(new)
     }
 
@@ -113,14 +113,14 @@ impl Store {
         v
     }
 
-    /// 存为模板: a copy of `id` (a page of any kind, or a folder with what is in it), under its own
+    /// Save as Template: a copy of `id` (a page of any kind, or a folder with what is in it), under its own
     /// name, in the templates folder, made as `folder_name` if the library has none. Returns the copy.
     pub fn save_as_template(&mut self, id: &str, folder_name: &str) -> Result<String> {
-        let t = self.templates_folder(Some(folder_name))?.ok_or_else(|| anyhow::anyhow!("没有模板文件夹"))?;
-        if id == t { anyhow::bail!("模板文件夹不能存为模板"); }
+        let t = self.templates_folder(Some(folder_name))?.ok_or_else(|| anyhow::anyhow!("There is no templates folder"))?;
+        if id == t { anyhow::bail!("The templates folder can't be a template itself"); }
         let mut copies = vec![];
         let new = self.copy_into(id, None, Some(&t), &mut copies, None)?;
-        if copies.len() > 1 && let Err(e) = self.relink_copies(&copies) { self.warnings.push(format!("未能更新副本中的链接：{e}")); }
+        if copies.len() > 1 && let Err(e) = self.relink_copies(&copies) { self.warnings.push(format!("Could not update the links in the copy: {e}")); }
         Ok(new)
     }
 
@@ -128,8 +128,8 @@ impl Store {
     /// `copies`: each (original, copy) made, the folders too. `template`: a template's copy at
     /// (now, zh): its names and pages have their placeholders filled.
     fn copy_into(&mut self, id: &str, title: Option<&str>, parent: Option<&str>, copies: &mut Vec<(String, String)>, template: Option<(u64, bool)>) -> Result<String> {
-        let m = self.index.get(id).cloned().ok_or_else(|| anyhow::anyhow!("文档或文件夹不存在"))?;
-        // a template's folder or 数据库 is named as its name fills; a page as its title does
+        let m = self.index.get(id).cloned().ok_or_else(|| anyhow::anyhow!("This page or folder is no longer here"))?;
+        // a template's folder or Database is named as its name fills; a page as its title does
         let filled = template.filter(|_| title.is_none() && (m.folder.is_some() || m.kind.is_file())).map(|(now, zh)| {
             crate::template::fill_name(m.folder.as_deref().unwrap_or_else(|| stem_of(base_name(&m.rel))), now, zh)
         });
@@ -157,7 +157,7 @@ impl Store {
             let board = doc.blocks.iter().find_map(|b| match &b.kind { crate::model::BlockKind::Board(bd) => Some(bd.clone()), _ => None }).unwrap_or_default();
             self.create_board_in(&doc.title.text, &board, parent)?
         } else if m.markdown {
-            // A Markdown file copies as Markdown, into the library even from a 本机文件.
+            // A Markdown file copies as Markdown, into the library even from a local File.
             let front = self.front_matter_of(id);
             self.create_markdown_in(&doc, &front, parent)?
         } else { self.create_from_in(&doc, parent)? };
@@ -168,7 +168,7 @@ impl Store {
 
     /// After a folder's copy (`copies`: original → copy): links between the pages copied point
     /// at the copies, as a move rewrites them (`relocate`), the copy read as the original
-    /// moved. Mentions by id, plain links to files and 数据表's 笔记 cells by path; what points
+    /// moved. Mentions by id, plain links to files and database's Note cells by path; what points
     /// outside the folder points where it did. Pictures and attachments are left as copied.
     fn relink_copies(&mut self, copies: &[(String, String)]) -> Result<()> {
         if self.flat { return Ok(()); }
@@ -182,13 +182,13 @@ impl Store {
             if m.folder.is_some() { continue; }
             let (was, dir) = (parent_rel(&o.rel).to_string(), parent_rel(&m.rel).to_string());
             if m.kind == DocKind::Table && crate::table::sqlite::available() {
-                // A 笔记 cell is a path from the table's file, as the original's.
+                // A Note cell is a path from the table's file, as the original's.
                 let r = crate::table::sqlite::rewrite_notes(&self.path(new), |href| {
                     let target = layout::resolve(&was, href)?;
                     let to = layout::relative(&dir, &moved(&target).unwrap_or(target));
                     (to != href).then_some(to)
                 });
-                if let Err(e) = r { self.warnings.push(format!("未能更新数据表中的笔记路径（{}）：{e}", m.rel)); }
+                if let Err(e) = r { self.warnings.push(format!("Could not update a database's paths to its notes ({}): {e}", m.rel)); }
                 continue;
             }
             if !m.kind.is_doc() || m.kind == DocKind::Board { continue; }
@@ -203,7 +203,7 @@ impl Store {
             if out == text { continue; }
             match write_atomic(&self.path(new), out.as_bytes()) {
                 Ok(()) => { self.parsed.remove(new); }
-                Err(e) => self.warnings.push(format!("未能更新文档中的链接（{}）：{e}", m.rel)),
+                Err(e) => self.warnings.push(format!("Could not update the links in a document ({}): {e}", m.rel)),
             }
         }
         Ok(())
@@ -246,16 +246,16 @@ impl Store {
     }
 
     /// `hand_order`: also rewrite the siblings' order numbers, which a drop or
-    /// a new page under 手动排序 needs. 自动排序's new pages pass false, so the
-    /// order 手动排序 left behind stays exactly as it was.
+    /// a new page under Manual order needs. Automatic Sort's new pages pass false, so the
+    /// order Manual order left behind stays exactly as it was.
     pub(super) fn move_in_tree_with(&mut self, id: &str, parent: Option<&str>, before: Option<&str>, hand_order: bool) -> Result<()> {
         let _lock = self.begin_write()?;
-        anyhow::ensure!(self.index_has(id), "文档或文件夹不存在");
+        anyhow::ensure!(self.index_has(id), "This page or folder is no longer here");
         // Locked, or in a locked folder: stays where it is, in its place.
         self.ensure_unlocked(id)?;
         self.validate_folder(Some(id), parent)?;
         if let Some(anchor) = before {
-            anyhow::ensure!(self.index.get(anchor).is_some_and(|m| m.parent.as_deref() == parent) && self.index_has(anchor), "目标位置已改变，请重试");
+            anyhow::ensure!(self.index.get(anchor).is_some_and(|m| m.parent.as_deref() == parent) && self.index_has(anchor), "The folder changed. Try again.");
             if anchor == id { return Ok(()); }
         }
         // Siblings straight from the index: a disk check per entry made an

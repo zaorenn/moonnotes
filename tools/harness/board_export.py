@@ -1,5 +1,5 @@
 """Boards leaving and entering the library, board-parity blocks P4 / P5
-(docs/design/board-parity.md), in a disposable library, read back from `board-state` log
+, in a disposable library, read back from `board-state` log
 lines, the files written and screenshots:
 
 - A rectangle drawn. ⇧⌘E opens Export image: a preview, the name, the run's choices.

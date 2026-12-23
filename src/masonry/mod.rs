@@ -1,6 +1,6 @@
-//! 瀑布流, a folder page's third view beside 宫格 and 列表: the folder's pictures, each at its
+//! masonry, a folder page's third view beside grid and List: the folder's pictures, each at its
 //! column's width and its own shape (`layout.rs`), less those a document shows (its own, not
-//! the folder's). Its subfolders and pages sit apart above, in one row of tiles; 显示子文件夹里的图片
+//! the folder's). Its subfolders and pages sit apart above, in one row of tiles; Pictures in subfolders
 //! lays the pictures under the subfolders out too. A folder of pictures alone is a folder too
 //! (`fdl_core::layout::scan`), shown in the sidebar and opened here.
 //!
@@ -9,13 +9,13 @@
 //! as they come into view, let go a while after they leave it. Only the cards in and near
 //! the scrolled view are built each frame, so a folder of thousands scrolls like a short one.
 //!
-//! Every card rides a spring to its place (`sidebar_drag::Spring`): when the 大小 or 间距
+//! Every card rides a spring to its place (`sidebar_drag::Spring`): when the Size or Spacing
 //! slider moves, the window narrows or a file comes in, the cards slide and resize to their new
 //! places instead of jumping, the card at the top of the view holding still. A picture opens
 //! in the viewer (`viewer.rs`) by growing out of its card, and shrinks back into it.
 //!
 //! Each folder's view and settings are this computer's (`folder-views.json` beside the app's
-//! settings); a folder never set opens as 瀑布流 when it holds mostly pictures (`AUTO`).
+//! settings); a folder never set opens as masonry when it holds mostly pictures (`AUTO`).
 
 mod layout;
 mod scan;
@@ -37,19 +37,19 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use web_time::Instant;
 
-/// A folder never given a view opens as 瀑布流 when it holds at least this many pictures and
+/// A folder never given a view opens as masonry when it holds at least this many pictures and
 /// they are at least this share of what it lists besides its folders. `None` turns it off.
 const AUTO: Option<(usize, f32)> = Some((4, 0.5));
 
-/// The 大小 slider: a column this wide at its left end and at its right.
+/// The Size slider: a column this wide at its left end and at its right.
 const SIZE: (f32, f32) = (120., 420.);
 const SIZE_DEFAULT: f32 = 0.4;
-/// The 间距 slider: no gap at its left end, this much at its right.
+/// The Spacing slider: no gap at its left end, this much at its right.
 const GAP_MAX: f32 = 24.;
 const GAP_DEFAULT: f32 = 1. / 3.;
 /// A card's corners: `rounded-md` under the design's base radius, as a picture in a page is near.
 const RADIUS: f32 = design::R - 4.;
-/// Documents, 数据库 and 画板 among the pictures: the 宫格's card, 5:6.
+/// Documents, Database and Board among the pictures: the grid's card, 5:6.
 /// Built beyond the view above and below, by viewport heights: a fast flick finds cards
 /// already there, and a card about to come into view is already decoding.
 const AHEAD: f32 = 0.75;
@@ -58,17 +58,17 @@ const AHEAD_LEAD: f32 = 1.5;
 const AHEAD_TRAIL: f32 = 0.5;
 /// A picture comes in over this long, from its few blurred pixels (`image::tiny`) or colour.
 const FADE: f32 = 0.28;
-/// The page's sides and top, as the 宫格's.
+/// The page's sides and top, as the grid's.
 const SIDE: f32 = 24.;
 const TOP: f32 = 16.;
-/// A subfolder above a 瀑布流: the 宫格's folder card at this size (its 5:6), with this much room
+/// A subfolder above a masonry: the grid's folder card at this size (its 5:6), with this much room
 /// above it in the row for its papers to rise into.
-/// The 宫格's folder card's shape, a little smaller.
+/// The grid's folder card's shape, a little smaller.
 const TILE: (f32, f32) = (164., 196.);
 const TILE_ROOM: f32 = 14.;
 /// Below the tiles, inside the row (which clips): their shadow's reach.
 const TILE_SHADOW: f32 = 30.;
-/// 显示's labels before the sliders and the subfolder switch.
+/// View's labels before the sliders and the subfolder switch.
 const LABEL_W: f32 = 72.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +79,7 @@ impl PageView {
     pub(crate) fn icon(self) -> &'static str { match self { Self::Grid => "view-grid", Self::List => "view-list", Self::Masonry => "view-masonry", Self::Table => "doc-table" } }
 }
 
-/// A folder's view and its 瀑布流 settings as kept on disk; what is unset is the default.
+/// A folder's view and its masonry settings as kept on disk; what is unset is the default.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 struct Look {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -90,7 +90,7 @@ struct Look {
     gap: Option<f32>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     deep: bool,
-    /// 表格 (文件夹表): its views, as `folder::views_json` writes them.
+    /// Table (folder table): its views, as `folder::views_json` writes them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     table: Option<String>,
 }
@@ -193,7 +193,7 @@ impl Default for Masonry {
 
 fn looks_path() -> PathBuf { crate::store::Store::settings_dir().join("folder-views.json") }
 
-/// Decode pictures for columns this wide: a few steps apart, so the 大小 slider and a window
+/// Decode pictures for columns this wide: a few steps apart, so the Size slider and a window
 /// being resized decode again now and then, not every frame.
 fn rung(col_w: f32) -> f32 { [160., 240., 320., 480., 640.].into_iter().find(|r| *r >= col_w).unwrap_or(col_w.ceil()) }
 
@@ -205,7 +205,7 @@ impl Masonry {
         let mut l = self.looks.borrow_mut();
         f(l.get_or_insert_with(|| std::fs::read(looks_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()))
     }
-    /// Folder page `folder`'s 表格 views, as kept.
+    /// Folder page `folder`'s Table views, as kept.
     pub(crate) fn table_views(&self, folder: &str) -> Option<String> { self.look(folder).table }
     pub(crate) fn set_table_views(&self, folder: &str, json: &str) { self.set_look(folder, true, |l| l.table = Some(json.to_string())) }
     fn look(&self, folder: &str) -> Look { self.with_looks(|l| l.get(folder).cloned().unwrap_or_default()) }
@@ -214,7 +214,7 @@ impl Masonry {
             f(l.entry(folder.to_string()).or_default());
             if save && let Ok(b) = serde_json::to_vec_pretty(l) {
                 let (path, tmp) = (looks_path(), looks_path().with_extension("json.tmp"));
-                if let Err(e) = std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, &path)) { eprintln!("无法保存文件夹视图：{e}"); }
+                if let Err(e) = std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, &path)) { eprintln!("Could not save the folder's view: {e}"); }
             }
         })
     }
@@ -269,8 +269,8 @@ impl Workspace {
         s.pics.clone()
     }
 
-    /// How folder page `folder` shows what it lists: as last picked there, else 瀑布流 for a
-    /// folder of pictures (`AUTO`), else the 宫格 or 列表 picked last anywhere. `None` while
+    /// How folder page `folder` shows what it lists: as last picked there, else masonry for a
+    /// folder of pictures (`AUTO`), else the grid or List picked last anywhere. `None` while
     /// that depends on a listing still being read.
     pub(crate) fn page_view(&self, folder: &str, entries: &[Entry], cx: &mut Context<Self>) -> Option<PageView> {
         let fallback = if self.folder_page.grid { PageView::Grid } else { PageView::List };
@@ -283,7 +283,7 @@ impl Workspace {
     }
 
     /// A phone's page as a list: the open folder's one view (the wide layout's too) as near as a
-    /// phone shows it, 表格 as 列表 and 瀑布流 as 宫格; unset, the 宫格 or 列表 picked last anywhere.
+    /// phone shows it, Table as List and masonry as grid; unset, the grid or List picked last anywhere.
     /// Picking on a phone sets that folder's view to what it shows (`set_page_view`).
     pub(crate) fn phone_list(&self) -> bool {
         let folder = self.folder_current.as_deref().unwrap_or_default();
@@ -293,11 +293,11 @@ impl Workspace {
         }
     }
 
-    /// The view picked in 显示 for folder page `folder`; 宫格 and 列表 are also what folders
+    /// The view picked in View for folder page `folder`; grid and List are also what folders
     /// never set open in.
     pub(crate) fn set_page_view(&mut self, folder: &str, v: PageView) {
         self.folder_page.masonry.set_look(folder, true, |l| l.view = Some(v.key().into()));
-        // 宫格 and 列表 are also what folders never set open in; 瀑布流 and 表格 are a folder's own
+        // grid and List are also what folders never set open in; masonry and Table are a folder's own
         if matches!(v, PageView::Grid | PageView::List) { self.folder_page.grid = v == PageView::Grid; self.save_page_view(); }
     }
 
@@ -316,7 +316,7 @@ impl Workspace {
             let time = if order.field == PageSort::Created { p.created } else { p.modified };
             list.push((Card { key: p.path.to_string_lossy().into_owned().into(), kind: Kind::Pic(i), ratio: p.ratio() }, p.name.as_str(), time));
         }
-        // 手动排序: by name
+        // Manual order: by name
         let asc = |o: std::cmp::Ordering| if order.dir == SortDir::Asc { o } else { o.reverse() };
         match order.field {
             PageSort::Manual => list.sort_by(|a, b| scan::natural(a.1, b.1)),
@@ -330,7 +330,7 @@ impl Workspace {
         cards
     }
 
-    /// Folder page `folder` as a 瀑布流. `None` while its pictures are first read.
+    /// Folder page `folder` as a masonry. `None` while its pictures are first read.
     pub(crate) fn render_masonry(&self, folder: &str, entries: &Rc<Vec<Entry>>, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let mz = &self.folder_page.masonry;
         let look = mz.look(folder);
@@ -340,7 +340,7 @@ impl Workspace {
         // the row above the pictures: the subfolders (unless hidden), then the pages
         let subs: Vec<&Entry> = entries.iter().filter(|e| is_subfolder(e)).chain(entries.iter().filter(|e| !is_subfolder(e))).collect();
         if cards.list.is_empty() && subs.is_empty() {
-            return Some(crate::trash::empty_state("illus/empty-list.svg", tr("这个文件夹还是空的", "This folder is empty")).into_any_element());
+            return Some(crate::trash::empty_state("illus/empty-list.svg", tr("This folder is empty")).into_any_element());
         }
         let main_w = f32::from(window.viewport_size().width) - if self.sidebar_open { self.sidebar_w(window) } else { 0. };
         let width = (main_w - SIDE * 2.).max(1.);
@@ -369,7 +369,7 @@ impl Workspace {
             }
             if shift != 0. { for s in m.springs.values_mut() { s.p[1] += shift; } }
         }
-        // The window resized: the cards go to their places at once, as the 宫格's do; the springs
+        // The window resized: the cards go to their places at once, as the grid's do; the springs
         // chasing a width that moves every frame would lag and overshoot it. (A slider, a
         // new picture or a column more still carries them.)
         let resized = changed && had && m.width != width;
@@ -515,19 +515,19 @@ impl Workspace {
                 // as the other empty states draw it (`trash::empty_state`), with a line on what it shows
                 .when(cards.list.is_empty(), |d| d.child(div().pt(px(if subs.is_empty() { 120. } else { 56. })).flex().flex_col().items_center()
                     .child(img(crate::trash::illus_for("illus/empty-pictures.svg")).size(px(120.)))
-                    .child(div().mt(px(16.)).text_size(px(13.)).line_height(px(20.)).text_color(crate::theme::Theme::text_caption()).child(tr("这个文件夹里没有图片", "No pictures in this folder")))
-                    .child(div().text_size(px(12.)).line_height(px(18.)).text_color(color::muted_foreground()).child(tr("图片瀑布流只排列图片", "Masonry shows pictures only"))))));
+                    .child(div().mt(px(16.)).text_size(px(13.)).line_height(px(20.)).text_color(crate::theme::Theme::text_caption()).child(tr("No pictures in this folder")))
+                    .child(div().text_size(px(12.)).line_height(px(18.)).text_color(color::muted_foreground()).child(tr("Masonry shows pictures only"))))));
         let left = mz.left.clone();
         Some(div().relative().flex_1().min_h_0().flex().flex_col().child(canvas(move |b, _, _| left.set(f32::from(b.left())), |_, _, _, _| {}).absolute().inset_0()).child(content).child(mz.bar.render(&mz.scroll))
             .children(self.render_viewer(window, cx)).into_any_element())
     }
 
-    /// The subfolders above a 瀑布流, one row however many there are, scrolled sideways: the
-    /// 宫格's folder and page cards a size down. Built in a one-row list so the
-    /// folder cards get the window and the workspace mutably, as the 宫格's do.
+    /// The subfolders above a masonry, one row however many there are, scrolled sideways: the
+    /// grid's folder and page cards a size down. Built in a one-row list so the
+    /// folder cards get the window and the workspace mutably, as the grid's do.
     fn subfolder_strip(&self, subs: &[&Entry], view_w: f32, cx: &mut Context<Self>) -> AnyElement {
         let subs: Rc<Vec<Entry>> = Rc::new(subs.iter().map(|e| (*e).clone()).collect());
-        // tiles: room above the cards for their papers rising on hover, as the 宫格's list keeps
+        // tiles: room above the cards for their papers rising on hover, as the grid's list keeps
         let h = TILE_ROOM + TILE.1 + TILE_SHADOW;
         let scroll = self.folder_page.masonry.subs_scroll.clone();
         // how far it runs past the page, estimated (the row's own measure is a frame late)
@@ -563,7 +563,7 @@ impl Workspace {
         (pics.iter().take(n).map(|p| p.path.clone()).collect(), pics.len())
     }
 
-    /// 显示's 瀑布流 settings, under its views: 大小 and 间距 with their values (a double click resets one), 显示子文件夹里的图片, and 恢复默认.
+    /// View's masonry settings, under its views: Size and Spacing with their values (a double click resets one), Pictures in subfolders, and Reset to default.
     pub(crate) fn masonry_menu_rows(&self, folder: &str, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let look = self.folder_page.masonry.look(folder);
         let g = design::geo();
@@ -604,11 +604,11 @@ impl Workspace {
         let (f, f2) = (folder.to_string(), folder.to_string());
         let custom = look.size.is_some() || look.gap.is_some() || look.deep;
         vec![
-            row(tr("大小", "Size")).child(slider(Held::Size, "masonry-size", look.size(), cx)).child(value(look.column())).into_any_element(),
-            row(tr("间距", "Spacing")).child(slider(Held::Gap, "masonry-gap", look.gap(), cx)).child(value(look.spacing())).into_any_element(),
-            design::MenuItem::new("masonry-deep").label(tr("显示子文件夹里的图片", "Pictures in subfolders")).switch(look.deep)
+            row(tr("Size")).child(slider(Held::Size, "masonry-size", look.size(), cx)).child(value(look.column())).into_any_element(),
+            row(tr("Spacing")).child(slider(Held::Gap, "masonry-gap", look.gap(), cx)).child(value(look.spacing())).into_any_element(),
+            design::MenuItem::new("masonry-deep").label(tr("Pictures in subfolders")).switch(look.deep)
                 .on_click(cx.listener(move |w, _, _, cx| { w.folder_page.masonry.set_look(&f, true, |l| l.deep = !l.deep); cx.notify(); })).into_any_element(),
-            design::MenuItem::new("masonry-reset").label(tr("恢复默认", "Reset to default")).disabled(!custom)
+            design::MenuItem::new("masonry-reset").label(tr("Reset to default")).disabled(!custom)
                 .on_click(cx.listener(move |w, _, _, cx| { w.folder_page.masonry.set_look(&f2, true, |l| { l.size = None; l.gap = None; l.deep = false; }); cx.notify(); })).into_any_element(),
         ]
     }
@@ -621,5 +621,5 @@ impl Workspace {
     }
 }
 
-/// A folder of its own (one with a 正文 is a page with child pages, a card like the others).
+/// A folder of its own (one with a body text is a page with child pages, a card like the others).
 fn is_subfolder(e: &Entry) -> bool { e.meta.folder.is_some() && e.note.is_none() }

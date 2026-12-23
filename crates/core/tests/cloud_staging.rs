@@ -112,7 +112,7 @@ fn two_devices_sync() {
     a.sync().unwrap();
     assert_eq!(a.files(), b.files());
     assert_eq!(a.files().keys().cloned().collect::<Vec<_>>(), [".assets/图.png", "周报.md", "新.md"]);
-    // 项目, emptied on the PC, is a folder still, on both (engine::FOLDER_MARK).
+    // Project, emptied on the PC, is a folder still, on both (engine::FOLDER_MARK).
     assert!(a.root.join("项目").is_dir() && b.root.join("项目").is_dir());
     // Both change one file: nothing is lost.
     a.write("周报.md", b"mine");
@@ -126,7 +126,7 @@ fn two_devices_sync() {
 
 /// An Obsidian vault's attachments/ (pictures and PDFs outside .assets) and an empty folder
 /// reach the other device through the real service; the folder removed goes there too; and the
-/// device's 上次使用 moves on as it syncs (it was written at most once an hour).
+/// device's last used moves on as it syncs (it was written at most once an hour).
 #[test]
 #[ignore]
 fn attachments_and_empty_folders_come_along() {
@@ -149,7 +149,7 @@ fn attachments_and_empty_folders_come_along() {
     a.sync().unwrap();
     b.sync().unwrap();
     assert!(!b.root.join("空的").exists());
-    // 上次使用: the session's last_seen is recent (well within the hour the old throttle held it).
+    // last used: the session's last_seen is recent (well within the hour the old throttle held it).
     let r = call(&*curl(), Some(&acct.token), "GET", "/v1/sessions", None);
     assert_eq!(r.status, 200);
     let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap();

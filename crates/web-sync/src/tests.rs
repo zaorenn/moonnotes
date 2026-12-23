@@ -183,7 +183,7 @@ fn a_session_that_ran_out_says_so() {
     assert!(matches!(web.boot(), Err(Error::Auth(_))));
 }
 
-/// The session ended (cloud-security-review.md D1): before the copies go, the worker can say
+/// The session ended: before the copies go, the worker can say
 /// which files haven't reached the cloud, without the service, and zip them to download.
 #[test]
 fn what_would_be_lost_is_known_offline_and_zipped() {
@@ -195,7 +195,7 @@ fn what_would_be_lost_is_known_offline_and_zipped() {
     s.web.apply(vec![Edit { path: new.clone(), ver: 0, bytes: Some(b"# new".to_vec()), dir: false }]).unwrap();
     // The browser's own folders count, the guides don't.
     Dir(local.join("Drafts")).write("a.md", b"draft").unwrap();
-    Dir(local.join(fdl_core::guides::folder_name(false))).write("Welcome.xml", b"guide").unwrap();
+    Dir(local.join(fdl_core::guides::FOLDER)).write("Welcome.xml", b"guide").unwrap();
     // A library's own records aren't the person's files: neither listed nor zipped.
     Dir(local.join("Drafts")).write(".moonnotes/meta/abc/device.json", b"{}").unwrap();
     s.web.apply(vec![Edit { path: s.web.opened[0].path.join(".moonnotes/meta/abc/device.json"), ver: 0, bytes: Some(b"{}".to_vec()), dir: false }]).unwrap();
@@ -358,7 +358,7 @@ fn an_emptied_folder_is_still_there_after_a_reload() {
     assert!(!dirs.iter().any(|d| d.starts_with(&s.web.home.data)) && dirs.len() == 2, "{dirs:?}");
 }
 
-/// A server of one's own (cloud-self-host.md §1.3): the browser pairs with a connection link, keeps the
+/// A server of one's own: the browser pairs with a connection link, keeps the
 /// session beside its copies and sends it as a bearer token, syncs a folder a desktop paired with the
 /// same server then has, and forgets the session with the copies.
 #[test]
@@ -460,7 +460,7 @@ fn a_first_download_fetched_ahead_takes_it_and_asks_for_none_itself() {
 }
 
 /// A library's folder renamed in the browser: the service has the name (a computer's
-/// 「云端的其他文件夹」 and another browser show it), what the page still wrote for the old
+/// “the cloud's Other folder” and another browser show it), what the page still wrote for the old
 /// place goes to the new one, and it syncs on from there both ways. Renamed elsewhere (the
 /// account's list says another name), the folder here follows; a name not taken yet (offline)
 /// isn't undone by the list still saying the old one.
@@ -522,8 +522,8 @@ fn opt_in_with_no_keys_anywhere_says_nothing() {
     assert_eq!(web.keys().unwrap(), Unlock::Off);
 }
 
-/// End-to-end encrypted libraries in a browser (cloud-e2ee.md §6.3): not opened, their names
-/// unknown, until a device with the keys lets the browser in (允许, the four digits compared
+/// End-to-end encrypted libraries in a browser: not opened, their names
+/// unknown, until a device with the keys lets the browser in (Allow, the four digits compared
 /// there); then named and synced like any other. Signing out takes the browser's keys too.
 #[test]
 fn a_browser_lets_itself_in_with_the_recovery_code() {

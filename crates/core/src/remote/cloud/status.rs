@@ -1,4 +1,4 @@
-//! What the sync runtime tells the interface (cloud-sync.md §7): one
+//! What the sync runtime tells the interface: one
 //! [`CloudStatus`], replaced whole whenever something changes. The runtime
 //! (desktop `src/cloud/runtime.rs`, the CLI) writes it; Settings › Sync, the
 //! sidebar's icons and `moonnotes sync status --json` only read it. Plain data,
@@ -21,7 +21,7 @@ pub struct CloudStatus {
     #[serde(default)]
     pub paired: std::collections::BTreeMap<String, String>,
     /// Each folder's conflict records still to decide, on their files as they are now (folder key →
-    /// [`super::conflict::pending`]): 设置 › 同步 › 待确认的改动 lists them.
+    /// [`super::conflict::pending`]): Settings › Sync › Edits to review lists them.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub pending: std::collections::BTreeMap<String, Vec<super::conflict::Pending>>,
     /// Where the account is signed in (signed in, desktop only; the web client links to the account page).
@@ -42,34 +42,34 @@ pub struct CloudStatus {
     /// A way to sign in being added (`google`, `apple`): its page or sheet is open.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adding: Option<String>,
-    /// A server of the person's own this device syncs with (cloud-self-host.md); None: MoonNotes's service.
+    /// A server of the person's own this device syncs with; None: MoonNotes's service.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server: Option<OwnServer>,
     /// Setting one up or adding a device to it, while it happens (desktop).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub setup: Option<Setup>,
     /// Servers of one's own this device was connected to and isn't now ([`super::local::known_servers`]),
-    /// offered back by name with 重新连接.
+    /// offered back by name with Reconnect.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub known: Vec<String>,
-    /// 管理空间, once asked for (desktop).
+    /// Manage Storage, once asked for (desktop).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub space: Option<SpaceView>,
-    /// End-to-end encryption on this device (desktop; cloud-e2ee.md §6, §15).
+    /// End-to-end encryption on this device (desktop).
     #[serde(default, skip_serializing_if = "E2ee::is_off")]
     pub e2ee: E2ee,
-    /// 设置 › 同步's 云同步 switch is off (12-14, [`super::local::switched_off`]; signed out and not signing
+    /// Settings › Sync's Cloud Sync switch is off (12-14, [`super::local::switched_off`]; signed out and not signing
     /// in or setting a server up): the page is the switch alone, no folder syncs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sync_off: bool,
 }
 
-/// End-to-end encryption as 设置 › 同步 shows it (cloud-e2ee.md §15: one moonnotes 端到端加密 and a lock, no
-/// warnings, nothing to fill in, never the word 密钥). Off: nothing shown.
+/// End-to-end encryption as Settings › Sync shows it (one moonnotes End-to-end encryption and a lock, no
+/// warnings, nothing to fill in, never the word key). Off: nothing shown.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct E2ee {
     pub on: bool,
-    /// This device doesn't have the account's keys yet: it waits for another's 允许 (`local::Keys::NeedsDevice`).
+    /// This device doesn't have the account's keys yet: it waits for another's Allow (`local::Keys::NeedsDevice`).
     #[serde(default)]
     pub waiting: bool,
     /// The cloud folders encrypted end to end (library ids): a lock beside them.
@@ -78,17 +78,17 @@ pub struct E2ee {
     /// The devices that can open them, this one first.
     #[serde(default)]
     pub devices: Vec<E2eeDevice>,
-    /// New devices asking to be let in (`local::Home::join_requests`): 允许… only while there is one.
+    /// New devices asking to be let in (`local::Home::join_requests`): Allow… only while there is one.
     #[serde(default)]
     pub joins: Vec<E2eeJoin>,
     /// A pairing under way, or how the last one ended.
     #[serde(default)]
     pub pairing: Option<Pairing>,
-    /// This device can show the recovery words (导出恢复码).
+    /// This device can show the recovery words (Export Recovery code).
     #[serde(default)]
     pub recovery: bool,
     /// Only this device can open the files and the system's sync holds no copy of the recovery key:
-    /// 导出恢复码 is suggested, once (until it is exported or waved away).
+    /// Export Recovery code is suggested, once (until it is exported or waved away).
     #[serde(default)]
     pub remind: bool,
     /// This device's own request to be let in, while it waits (a pairing id): a phone with the keys
@@ -99,13 +99,13 @@ pub struct E2ee {
     /// client: its code comes from the server): MoonNotes on a computer or phone goes first.
     #[serde(default)]
     pub needs_app: bool,
-    /// The recovery password is on (设置 › 同步 › 端到端加密 › 高级, §6.4).
+    /// The recovery password is on (Settings › Sync › End-to-end encryption › Advanced, §6.4).
     #[serde(default)]
     pub password: bool,
-    /// 用恢复码找回 (or the password) under way: its dialog waits with a spinner.
+    /// Use a Recovery Code (or the password) under way: its dialog waits with a spinner.
     #[serde(default)]
     pub recovering: bool,
-    /// Why the last 用恢复码找回 didn't work (a mistyped code), for its dialog.
+    /// Why the last Use a Recovery Code didn't work (a mistyped code), for its dialog.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recover_error: Option<String>,
 }
@@ -135,7 +135,7 @@ pub struct E2eeDevice {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct E2eeJoin { pub id: String, pub since: u64 }
 
-/// A pairing (cloud-e2ee.md §6.3); `digits`: the four both screens show, once both sides have them.
+/// A pairing; `digits`: the four both screens show, once both sides have them.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Pairing {
     /// Letting in a new device that asked.
@@ -158,17 +158,17 @@ pub struct SpaceView {
     pub space: Option<super::api::Space>,
     #[serde(default)]
     pub busy: Option<String>,
-    /// The folder whose list is open, and what it shows (docs/design/cloud-space.md).
+    /// The folder whose list is open, and what it shows.
     #[serde(default)]
     pub open: Option<SpaceOpen>,
-    /// What this device found unused in each of its folders (检查未使用资源): library id → the folder's key and the
+    /// What this device found unused in each of its folders (Check for Unused Assets): library id → the folder's key and the
     /// files (named as in its asset folder) with their sizes. Not on the web.
     #[serde(default)]
     pub unused: std::collections::BTreeMap<String, (String, Vec<(String, u64)>)>,
 }
 
-/// One folder's list in 云端空间: which, of what kind and in what order; the rows asked so far and how many
-/// there are; whether every row is wanted (查看全部) or the first few; and, for a folder on this device, which
+/// One folder's list in Cloud storage: which, of what kind and in what order; the rows asked so far and how many
+/// there are; whether every row is wanted (view All) or the first few; and, for a folder on this device, which
 /// documents use each listed file (path → their paths) and where the folder is (pictures show from there).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpaceOpen {
@@ -205,7 +205,7 @@ pub struct OwnServer {
     pub base: String,
     #[serde(default)]
     pub info: Option<super::api::ServerInfo>,
-    /// This device kept the Cloudflare token the server was deployed with (desktop): 找回 needs no new one.
+    /// This device kept the Cloudflare token the server was deployed with (desktop): Recover needs no new one.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub cloudflare: bool,
 }
@@ -224,7 +224,7 @@ pub enum Setup {
     /// mainland China, where workers.dev can't be reached, so a domain of one's own is asked for.
     Token { china: bool, #[serde(default, skip_serializing_if = "Option::is_none")] recover: Option<String> },
     /// A server's address pasted alone, no key with it ([`super::local::Connection::address_only`]): what is
-    /// missing and where to get it — 添加设备 on a device that's connected, else a new key made with the
+    /// missing and where to get it — Add a device on a device that's connected, else a new key made with the
     /// Cloudflare account it runs on (at once when this device kept that account's token: `cloudflare`).
     Address { base: String, #[serde(default)] cloudflare: bool },
     /// Deploying to Cloudflare: the step under way ([`super::deploy::Step`] as its index), of `of`.
@@ -236,7 +236,7 @@ pub enum Setup {
     /// Just deployed (or a key made again with Cloudflare): the server's link, to keep — another device
     /// connects with it — copied or saved to a file; this device is connected already.
     Keep { link: String, app_link: String },
-    /// A link to add a device with (a one-time code, or the new key after 更换密钥), and until when it works.
+    /// A link to add a device with (a one-time code, or the new key after Change Key), and until when it works.
     Link { link: String, app_link: String, expires: Option<u64>, key: bool },
 }
 
@@ -284,7 +284,7 @@ pub enum SyncState {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Phase { Checking, Uploading, Downloading, FirstUpload, FirstDownload, /** The folder's cloud copy being encrypted, by commits (cloud-e2ee.md §8). */ Encrypting }
+pub enum Phase { Checking, Uploading, Downloading, FirstUpload, FirstDownload, /** The folder's cloud copy being encrypted, by commits. */ Encrypting }
 
 /// Why a folder needs the person, each with one sentence and one button in the interface.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

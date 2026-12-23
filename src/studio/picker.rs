@@ -144,7 +144,7 @@ impl StudioView {
                 .when(t == Target::Pen, |d| d.child(self.two_colours(28., cx)))
                 .when(t != Target::Pen, |d| d.child(div().size(px(28.)).flex_none().rounded(px(7.)).border_1().border_color(color::border()).bg({ let mut c = solid; c.a = now[3] as f32 / 255.; c })))
                 .child(code)
-                .child(self.mini("studio-dropper", "studio/dropper", tr("从画布取色 (I)", "Pick from the canvas (I)"), self.tool == Tool::Picker).on_click(cx.listener(|me, _, _, cx| me.set_tool(Tool::Picker, cx)))))
+                .child(self.mini("studio-dropper", "studio/dropper", tr("Pick from the canvas (I)"), self.tool == Tool::Picker).on_click(cx.listener(|me, _, _, cx| me.set_tool(Tool::Picker, cx)))))
             .when(!recent.is_empty(), |d| d.child(div().flex().gap(px(5.)).children(recent.into_iter().enumerate().map(|(i, c)| {
                 div().id(("studio-recent", i)).flex_1().h(px(20.)).rounded(px(5.)).border_1().border_color(color::border()).bg(hue_color(c)).cursor_control()
                     .on_click(cx.listener(move |me, _, _, cx| if t == Target::Pen { me.set_color(c, cx) } else { me.hsv2 = hsv(c); me.put_colour(t, [c[0], c[1], c[2], now[3]], false, cx) }))
@@ -155,7 +155,7 @@ impl StudioView {
         let k = size * 0.68;
         let one = |c: [u8; 3]| div().absolute().size(px(k)).rounded(px(k * 0.28)).border_1().border_color(color::popover()).bg(hue_color(c)).shadow(vec![design::shadow::ring(color::border(), 1.)]);
         div().id("studio-two").relative().size(px(size)).flex_none().cursor_control().child(one(self.prefs.back).right_0().bottom_0()).child(one(self.prefs.color).left_0().top_0())
-            .tip_label(format!("{} — X", tr("交换两种颜色", "Swap the two colours")), crate::ui::TipSide::Right)
+            .tip_label(format!("{} — X", tr("Swap the two colours")), crate::ui::TipSide::Right)
             .on_click(cx.listener(|me, _, _, cx| me.swap_colours(cx)))
     }
     pub(super) fn swap_colours(&mut self, cx: &mut Context<Self>) { let c = self.prefs.color; let b = std::mem::replace(&mut self.prefs.back, c); self.set_color(b, cx); }

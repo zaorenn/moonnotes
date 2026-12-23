@@ -1,4 +1,4 @@
-//! One sync of a folder with a remote branch (docs/design/sync.md §2.1, §2.3):
+//! One sync of a folder with a remote branch:
 //! pull what the remote changed, merge where both sides changed a file, push
 //! one commit whose parent is the remote's head. Nothing piles up here: an
 //! offline device keeps its edits on disk and the next sync pushes them all.
@@ -83,7 +83,7 @@ pub fn synced(path: &str) -> bool {
         // device. Not a conversion's `<id>.tmp/` or the `<id>.json.single` it keeps.
         [".moonnotes", "meta", file] => file.ends_with(".json"),
         [".moonnotes", "meta", dev, file] => !dev.ends_with(".tmp") && file.ends_with(".json"),
-        // Markdown pages' 评论, a folder per device (comments.md 3).
+        // Markdown pages' Comments, a folder per device.
         [".moonnotes", "comments", dev, file] => !dev.ends_with(".tmp") && file.ends_with(".json"),
         // FORMAT 5's shared trash index and the copy FORMAT 6 keeps of it are this computer's.
         [".moonnotes", "trash", "index.json" | "index.json.v5"] => false,
@@ -162,7 +162,7 @@ pub fn attachment(path: &str) -> bool { path.starts_with(".assets/") || crate::s
 fn is_document(name: &str) -> bool { crate::shown::kind_of_name(name).is_some() }
 
 /// The titles of the documents among `paths`, for a commit message
-/// (`周报、提案 (MacBook)`): file names without extension, each once.
+/// (`Weekly report, Proposal (MacBook)`): file names without extension, each once.
 pub fn titles(paths: &[String]) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     for p in paths {
@@ -174,7 +174,7 @@ pub fn titles(paths: &[String]) -> Vec<String> {
     out
 }
 
-const GITIGNORE_START: &str = "# >>> MoonNotes（自动生成，请勿修改这一段）";
+const GITIGNORE_START: &str = "# >>> MoonNotes (made by the app, leave this part as it is)";
 const GITIGNORE_END: &str = "# <<< MoonNotes";
 /// What a clone of the repository should leave alone (2.4); mostly older
 /// layouts' local files, since FORMAT 5 keeps them outside the library.
@@ -190,7 +190,7 @@ const GITIGNORE: &[&str] = &[
 /// Obsidian one) keeps MoonNotes's local files out without a rule of its own.
 pub fn quiet_gitignore() -> String {
     let rules = GITIGNORE.iter().filter_map(|r| r.strip_prefix(".moonnotes/").or((!r.contains('/')).then_some(*r)));
-    format!("# MoonNotes：本机文件，不进 git\n{}\n", rules.collect::<Vec<_>>().join("\n"))
+    format!("# MoonNotes: this device's own files, kept out of git\n{}\n", rules.collect::<Vec<_>>().join("\n"))
 }
 
 /// `.gitignore` with MoonNotes's marked part put in or brought up to date;
@@ -581,7 +581,7 @@ impl Merger for KeepBoth {
     }
 }
 
-/// Documents (`.xml`, `.md`) merged by block (`merge_file`, sync.md 3.2);
+/// Documents (`.xml`, `.md`) merged by block (`merge_file`);
 /// anything else as [`KeepBoth`].
 pub struct DocMerger;
 
@@ -612,8 +612,8 @@ pub enum First {
 pub struct Options<'a> {
     /// [`DocMerger`] unless set.
     pub merger: &'a dyn Merger,
-    /// Where theirs goes when a file conflicts, e.g. `周报（冲突 · iPad · 11-22 14:30）.xml`
-    /// for `周报.xml`; taken names get ` (2)`, ` (3)` …
+    /// Where theirs goes when a file conflicts, e.g. `Weekly report (conflict · iPad · 11-22 14:30）.xml`
+    /// for `Weekly report.xml`; taken names get ` (2)`, ` (3)` …
     pub conflict_copy: &'a dyn Fn(&str) -> String,
     /// The commit message for the files a commit changes (see [`titles`]).
     pub message: &'a dyn Fn(&[String]) -> String,
@@ -624,7 +624,7 @@ pub struct Options<'a> {
     pub too_large: u64,
     /// Files past this are uploaded with a word ([`LARGE`]).
     pub large: u64,
-    /// Where theirs goes when set (cloud sync, cloud-sync.md §6.5): a record
+    /// Where theirs goes when set (cloud sync): a record
     /// kept off the folder, instead of a conflict copy next to the file.
     pub record_conflict: Option<&'a dyn Fn(&Found) -> Result<()>>,
     /// Told how many files, and bytes, this round has taken from the remote so far (a first download's progress).
@@ -638,14 +638,14 @@ pub struct Options<'a> {
     /// This device's id: its own metadata (`.moonnotes/meta/<id>/`), which no other device writes,
     /// always goes up as it is here, never as a conflict with itself.
     pub own: Option<&'a str>,
-    /// Set (cloud sync, cloud-sync.md §6.5.1): who made the remote's head (by its commit), and a clash
+    /// Set (cloud sync): who made the remote's head (by its commit), and a clash
     /// made online, or by two apps on one computer, goes to the later write with no one asked — the
     /// other version kept in the folder's history ([`crate::objects`]). Only one made apart, offline,
     /// both sides changing much ([`OFFLINE_MS`], [`MANY_BLOCKS`]), is recorded for the person.
     pub other: Option<&'a dyn Fn(Option<&str>) -> Option<Other>>,
     /// Set: on the first sync of a folder put together with a library ([`First::Merge`]), a file both had apart (no
     /// common version), differently, isn't merged or settled by the later write: the library's stays where it is and
-    /// this one goes beside it, under the name this gives (`周报 (Windows).md`), so the two are there to compare.
+    /// this one goes beside it, under the name this gives (`Weekly report (Windows).md`), so the two are there to compare.
     pub both_kept: Option<&'a dyn Fn(&str) -> String>,
 }
 
@@ -1032,8 +1032,8 @@ fn round(folder: &dyn Folder, remote: &dyn SyncRemote, dir: &Path, state: &mut S
                         if m != other { push.insert(p.clone(), Some(m)); }
                         out.merged.push(p);
                     }
-                    // Only where the side that loses is kept (this folder's 版本历史 records): without it (the
-                    // web, 本机版本历史 off, a folder no app has open) an edit made offline would be gone for
+                    // Only where the side that loses is kept (this folder's Version history records): without it (the
+                    // web, local Version history off, a folder no app has open) an edit made offline would be gone for
                     // good, so the clash is the person's to settle (SY-006, 12-17).
                     Merged::Conflict { merged: m, theirs: t, regions, places } if let Some(f) = o.other
                         && folder.root().is_some_and(|r| crate::objects::recording(r) && crate::objects::recorded(&p))
@@ -1197,7 +1197,7 @@ fn folder_moves(base: &BTreeMap<String, Sha>, side: &BTreeMap<String, Sha>, move
     out
 }
 
-/// Renames (cloud-sync.md §6.2): a file one side moved and the other changed
+/// Renames: a file one side moved and the other changed
 /// ends up once, at the new path, with the change, instead of twice. When
 /// both moved it, this side's name wins (the later). A file the other side
 /// added to a folder one side moved lands in the moved folder. Moves made

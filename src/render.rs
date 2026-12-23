@@ -6,7 +6,7 @@
 //! A page is drawn in a window `width` points wide made as tall as the page (`list` heights, as
 //! measured), offscreen (`Window::render_offscreen`), and its blank foot trimmed; a block is cut
 //! out of that by its bounds. Taller than one picture can be (`MAX_PX`), it is drawn in slices,
-//! scrolled one window down each time, and put together. A 画板 is the board's own picture
+//! scrolled one window down each time, and put together. A Board is the board's own picture
 //! (its image export: `export_to_svg` measured by the app's text system, drawn by resvg with
 //! the board's fonts), all of it, some elements, a frame or a rectangle of the scene.
 
@@ -123,7 +123,7 @@ fn open(req: std::rc::Rc<Req>, cx: &mut App) -> anyhow::Result<()> {
             e.core.markdown = e.markdown;
             e.focus_mode = true; // no outline, nor its button
             e.set_read_only(true, cx);
-            // the documents it mentions by their titles; no 反向引用 panel under it
+            // the documents it mentions by their titles; no Backlinks panel under it
             let docs = r0.v["titles"].as_array().into_iter().flatten().map(|t| crate::editor::links::DocRef {
                 id: t["id"].as_str().unwrap_or_default().into(), title: t["title"].as_str().unwrap_or_default().into(), icon: t["icon"].as_str().map(Into::into),
                 folder: false, glyph: None, modified: 0, opened: 0, aliases: vec![], path: String::new(), top: false,

@@ -1,6 +1,6 @@
 """An Obsidian `.base` opened beside its folder's own table (#498), in a scratch vault.
 
-Books holds three pages; 在读.base picks Books, keeps the ones being read, sorted by rating, and has a
+Books holds three pages; Reading.base picks Books, keeps the ones being read, sorted by rating, and has a
 formula MoonNotes can't show. The script opens Books as a folder table (all three rows), then the base
 (two rows, and a toast that its formula isn't used), edits a rating in the base, and goes back to
 Books: the page's file has the new rating, the base's file is byte for byte what it was, the folder
@@ -32,7 +32,7 @@ formulas:
   ppu: "price / pages"
 views:
   - type: table
-    name: 在读
+    name: Reading
     filters:
       and:
         - 'status == "reading"'
@@ -44,7 +44,7 @@ views:
       - property: rating
         direction: DESC
 """
-(src / "在读.base").write_text(base)
+(src / "Reading.base").write_text(base)
 # `wheel` makes a frame before each shot (an offscreen window draws when something happens);
 # the rating of 活着, the base's second row, is at (850, 186)
 script = work / "script.txt"
@@ -58,7 +58,7 @@ row Table
 wait 1500
 wheel 900 600 1
 shot folder1
-row 在读
+row Reading
 wait 1200
 wheel 900 600 1
 shot base1
@@ -71,7 +71,7 @@ row Books
 wait 1500
 wheel 900 600 1
 shot folder2
-row 在读
+row Reading
 wait 1500
 wheel 900 600 1
 shot base2
@@ -81,7 +81,7 @@ out = work / "run"
 assert subprocess.run([sys.executable, str(here / "run.py"), str(script), str(src), str(out)]).returncode == 0, f"the run failed; see {out / 'log'}"
 lib = out / "lib"
 assert "rating: 2\n" in (lib / "Books" / "活着.md").read_text(), "the edit in the base reached the page's file"
-assert (lib / "在读.base").read_text() == base, "the base's file is never written"
+assert (lib / "Reading.base").read_text() == base, "the base's file is never written"
 
 def dark(name, box):
     im = Image.open(out / f"{name}.png").convert("L").crop(box)

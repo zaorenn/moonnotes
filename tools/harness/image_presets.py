@@ -2,7 +2,7 @@
 
 In a scratch library: a click on the picture shows its toolbar with 25% / 50% / 75% / 100%; 50% makes it
 half the page (820 → 410) in one step (shots `presets`, `half`). SVG code pasted from the
-clipboard (ChatGPT's 复制 on an SVG block) and an SVG file dropped from the Finder come in as PNGs drawn from
+clipboard (ChatGPT's Copy on an SVG block) and an SVG file dropped from the Finder come in as PNGs drawn from
 them, shown at the SVG's own width (shot `svg`). Build with --release --features devtools, then run this
 file. Needs Pillow. SHOTS_DIR keeps the screenshots.
 """
@@ -23,7 +23,7 @@ src = work / "source"
 (src / ".assets").mkdir(parents=True)
 (src / ".moonnotes").mkdir()
 im = Image.new("RGB", (600, 300), (70, 130, 200)); ImageDraw.Draw(im).ellipse((200, 50, 400, 250), fill=(250, 200, 60)); im.save(src / ".assets" / "a.png")
-(src / ".moonnotes" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
+(src / ".moonnotes" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": True, "seen_version": "9.9.9",
                                                              "auto_update": False, "quick_hotkey": False}))
 (src / "图片.xml").write_text('<title>图片</title>\n<p>上面一段文字。</p>\n<img path=".assets/a.png" align="left"/>\n<p>下面一段。</p>\n<p></p>\n')
 svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">'
@@ -35,10 +35,10 @@ svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox
 
 def run(name, steps):
     script = work / f"{name}.txt"
-    script.write_text("resize 1280 800\nwait 2500\nrow 图片\nwait 3000\nmove 1260 780\n" + steps + "\nkey cmd-s\nwait 1500\nquit\n")
+    script.write_text("resize 1280 800\nwait 2500\nrow Pictures\nwait 3000\nmove 1260 780\n" + steps + "\nkey cmd-s\nwait 1500\nquit\n")
     out = work / name
     assert subprocess.run([sys.executable, str(here / "run.py"), str(script), str(src), str(out)]).returncode == 0, f"the run failed; see {out / 'log'}"
-    return out, (out / "lib" / "图片.xml").read_text()
+    return out, (out / "lib" / "Pictures.xml").read_text()
 
 
 fails = []

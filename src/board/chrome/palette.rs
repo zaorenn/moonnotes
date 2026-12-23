@@ -1,8 +1,8 @@
 //! The command palette (⌘/ or ⇧⌘P), after Excalidraw
 //! `components/CommandPalette/CommandPalette.tsx` @ 3a317b5: a field over
-//! every command the board has, grouped (应用, 导出, 编辑器, 工具, 元素, in
+//! every command the board has, grouped (Apply, Export, Editor, Tools, Elements, in
 //! upstream's category order, each in upstream's order), the shortcut at the
-//! end of its row; the last command run on top under 最近使用 while the field
+//! end of its row; the last command run on top under Recently used while the field
 //! is empty (`lastUsedPaletteItem`, kept while the app runs).
 //!
 //! - Typing filters: the label (and, in Chinese and the other languages, its
@@ -17,7 +17,7 @@
 //!   keys are its, Tab stays in, and go back to the board when it closes),
 //!   the field marked autofocus, the rows `MenuItem`s with a `KbdGroup`.
 //!
-//! The library: 素材库 (the sidebar) and 添加到素材库 (ours: upstream has it in the
+//! The library: Library (the sidebar) and Add to library (ours: upstream has it in the
 //! right-click menu only), and, while searching, the named library items
 //! (`libraryCommands`, inserted at the view's center).
 //!
@@ -43,7 +43,7 @@ use fdl_core::board::fuzzy::{filter, haystack, palette_query};
 pub(crate) enum Cat { App = 1, Export = 2, Editor = 3, Tools = 4, Elements = 5, Library = 10 }
 
 fn cat_title(c: Cat) -> &'static str {
-    match c { Cat::App => tr("应用", "App"), Cat::Export => tr("导出", "Export"), Cat::Editor => tr("编辑器", "Editor"), Cat::Tools => tr("工具", "Tools"), Cat::Elements => tr("元素", "Elements"), Cat::Library => tr("素材库", "Library") }
+    match c { Cat::App => tr("App"), Cat::Export => tr("Export"), Cat::Editor => tr("Editor"), Cat::Tools => tr("Tools"), Cat::Elements => tr("Elements"), Cat::Library => tr("Library") }
 }
 
 /// What a command does (`perform`).
@@ -67,7 +67,7 @@ pub struct Palette {
     scroll: ScrollHandle,
 }
 
-/// One row of the list as drawn: a category's title, or a command (`true`: under 最近使用).
+/// One row of the list as drawn: a category's title, or a command (`true`: under Recently used).
 enum Row { Title(&'static str), Cmd(usize, bool) }
 
 /// Every command, upstream's order (`commandsFromActions`, then `additionalCommands`), with
@@ -78,104 +78,104 @@ fn commands(me: &BoardView) -> Vec<Cmd> {
     let any = !sel.is_empty();
     let mac = cfg!(target_os = "macos");
     let mut v: Vec<Cmd> = vec![];
-    let mut add = |cat: Cat, (zh, en): (&'static str, &'static str), k: Option<&str>, keywords: &[&str], run: Do, available: bool| {
-        let label = tr(zh, en);
+    let mut add = |cat: Cat, key: &'static str, k: Option<&str>, keywords: &[&str], run: Do, available: bool| {
+        let label = tr(key);
         let mut words: Vec<&str> = keywords.to_vec();
-        let en_l = en.to_lowercase();
-        if label != en { words.insert(0, &en_l); }
+        let en_l = crate::l10n::bare(key).to_lowercase();
+        if label.to_lowercase() != en_l { words.insert(0, &en_l); }
         v.push(Cmd { label: label.into(), hay: haystack(label, &words), cat, shortcut: k.map(shortcut), run, available });
     };
     use BoardAction as B;
     let act = Do::Act;
     // elementsCommands (no predicate of its own: something selected)
-    add(Cat::Elements, ("编组", "Group selection"), Some("CtrlOrCmd+G"), &[], act(B::Group), can_group(els, a));
-    add(Cat::Elements, ("解除编组", "Ungroup selection"), Some("CtrlOrCmd+Shift+G"), &[], act(B::Ungroup), can_ungroup(a));
-    add(Cat::Elements, ("剪切", "Cut"), Some("CtrlOrCmd+X"), &[], act(B::Cut), any);
-    add(Cat::Elements, ("拷贝", "Copy"), Some("CtrlOrCmd+C"), &[], act(B::Copy), any);
-    add(Cat::Elements, ("删除", "Delete"), Some("Delete"), &[], act(B::Delete), any);
-    let frame_label = if wrap_selection_removes_frame(els, a) { ("移除画框", "Remove frame") } else { ("用选中的元素创建画框", "Wrap selection in frame") };
+    add(Cat::Elements, "Group selection", Some("CtrlOrCmd+G"), &[], act(B::Group), can_group(els, a));
+    add(Cat::Elements, "Ungroup selection", Some("CtrlOrCmd+Shift+G"), &[], act(B::Ungroup), can_ungroup(a));
+    add(Cat::Elements, "Cut", Some("CtrlOrCmd+X"), &[], act(B::Cut), any);
+    add(Cat::Elements, "Copy", Some("CtrlOrCmd+C"), &[], act(B::Copy), any);
+    add(Cat::Elements, "Delete", Some("Delete"), &[], act(B::Delete), any);
+    let frame_label = if wrap_selection_removes_frame(els, a) { "Remove frame" } else { "Wrap selection in frame" };
     add(Cat::Elements, frame_label, None, &[], act(B::FrameFromSelection), can_wrap_selection_in_frame(els, a));
-    add(Cat::Elements, ("包裹或解除包裹选中内容", "Wrap or unwrap selection"), Some("W"), &[], act(B::ToggleWrap), can_toggle_wrap(els, a));
-    add(Cat::Elements, ("拷贝样式", "Copy styles"), Some("CtrlOrCmd+Alt+C"), &[], act(B::CopyStyles), any);
-    add(Cat::Elements, ("粘贴样式", "Paste styles"), Some("CtrlOrCmd+Alt+V"), &[], act(B::PasteStyles), any);
-    add(Cat::Elements, ("置于顶层", "Bring to front"), Some(if mac { "CtrlOrCmd+Alt+]" } else { "CtrlOrCmd+Shift+]" }), &[], act(B::Layer(Layer::Front)), any);
-    add(Cat::Elements, ("上移一层", "Bring forward"), Some("CtrlOrCmd+]"), &[], act(B::Layer(Layer::Forward)), any);
-    add(Cat::Elements, ("下移一层", "Send backward"), Some("CtrlOrCmd+["), &[], act(B::Layer(Layer::Backward)), any);
-    add(Cat::Elements, ("置于底层", "Send to back"), Some(if mac { "CtrlOrCmd+Alt+[" } else { "CtrlOrCmd+Shift+[" }), &[], act(B::Layer(Layer::Back)), any);
+    add(Cat::Elements, "Wrap or unwrap selection", Some("W"), &[], act(B::ToggleWrap), can_toggle_wrap(els, a));
+    add(Cat::Elements, "Copy styles", Some("CtrlOrCmd+Alt+C"), &[], act(B::CopyStyles), any);
+    add(Cat::Elements, "Paste styles", Some("CtrlOrCmd+Alt+V"), &[], act(B::PasteStyles), any);
+    add(Cat::Elements, "Bring to front", Some(if mac { "CtrlOrCmd+Alt+]" } else { "CtrlOrCmd+Shift+]" }), &[], act(B::Layer(Layer::Front)), any);
+    add(Cat::Elements, "Bring forward", Some("CtrlOrCmd+]"), &[], act(B::Layer(Layer::Forward)), any);
+    add(Cat::Elements, "Send backward", Some("CtrlOrCmd+["), &[], act(B::Layer(Layer::Backward)), any);
+    add(Cat::Elements, "Send to back", Some(if mac { "CtrlOrCmd+Alt+[" } else { "CtrlOrCmd+Shift+[" }), &[], act(B::Layer(Layer::Back)), any);
     let align = align_actions_predicate(els, a);
-    add(Cat::Elements, ("顶部对齐", "Align top"), Some("CtrlOrCmd+Shift+Up"), &[], act(B::Align(Axis::Y, Position::Start)), align);
-    add(Cat::Elements, ("底端对齐", "Align bottom"), Some("CtrlOrCmd+Shift+Down"), &[], act(B::Align(Axis::Y, Position::End)), align);
-    add(Cat::Elements, ("左对齐", "Align left"), Some("CtrlOrCmd+Shift+Left"), &[], act(B::Align(Axis::X, Position::Start)), align);
-    add(Cat::Elements, ("右对齐", "Align right"), Some("CtrlOrCmd+Shift+Right"), &[], act(B::Align(Axis::X, Position::End)), align);
-    add(Cat::Elements, ("垂直居中", "Center vertically"), None, &[], act(B::Align(Axis::Y, Position::Center)), align);
-    add(Cat::Elements, ("水平居中", "Center horizontally"), None, &[], act(B::Align(Axis::X, Position::Center)), align);
-    add(Cat::Elements, ("创建副本", "Duplicate"), Some("CtrlOrCmd+D"), &[], act(B::Duplicate), any);
-    add(Cat::Elements, ("水平翻转", "Flip horizontal"), Some("Shift+H"), &[], act(B::FlipHorizontal), any);
-    add(Cat::Elements, ("垂直翻转", "Flip vertical"), Some("Shift+V"), &[], act(B::FlipVertical), any);
-    add(Cat::Elements, ("缩放到选区", "Zoom to selection"), Some("Shift+3"), &[], act(B::ZoomToFitSelection), any);
-    add(Cat::Elements, ("缩放以适应视图", "Zoom to fit in viewport"), Some("Shift+2"), &[], act(B::ZoomToSelection), any);
+    add(Cat::Elements, "Align top", Some("CtrlOrCmd+Shift+Up"), &[], act(B::Align(Axis::Y, Position::Start)), align);
+    add(Cat::Elements, "Align bottom", Some("CtrlOrCmd+Shift+Down"), &[], act(B::Align(Axis::Y, Position::End)), align);
+    add(Cat::Elements, "Align left", Some("CtrlOrCmd+Shift+Left"), &[], act(B::Align(Axis::X, Position::Start)), align);
+    add(Cat::Elements, "Align right", Some("CtrlOrCmd+Shift+Right"), &[], act(B::Align(Axis::X, Position::End)), align);
+    add(Cat::Elements, "Center vertically", None, &[], act(B::Align(Axis::Y, Position::Center)), align);
+    add(Cat::Elements, "Center horizontally", None, &[], act(B::Align(Axis::X, Position::Center)), align);
+    add(Cat::Elements, "Duplicate", Some("CtrlOrCmd+D"), &[], act(B::Duplicate), any);
+    add(Cat::Elements, "Flip horizontal", Some("Shift+H"), &[], act(B::FlipHorizontal), any);
+    add(Cat::Elements, "Flip vertical", Some("Shift+V"), &[], act(B::FlipVertical), any);
+    add(Cat::Elements, "Zoom to selection", Some("Shift+3"), &[], act(B::ZoomToFitSelection), any);
+    add(Cat::Elements, "Zoom to fit in viewport", Some("Shift+2"), &[], act(B::ZoomToSelection), any);
     let text = sel.iter().any(|e| e.is_text() || e.bound_text_id().is_some()) || a.editing_text_element.is_some();
-    add(Cat::Elements, ("放大字体大小", "Increase font size"), Some("CtrlOrCmd+Shift+>"), &[], Do::Font(true), text);
-    add(Cat::Elements, ("缩小字体大小", "Decrease font size"), Some("CtrlOrCmd+Shift+<"), &[], Do::Font(false), text);
+    add(Cat::Elements, "Increase font size", Some("CtrlOrCmd+Shift+>"), &[], Do::Font(true), text);
+    add(Cat::Elements, "Decrease font size", Some("CtrlOrCmd+Shift+<"), &[], Do::Font(false), text);
     let line = sel.len() == 1 && sel[0].is_linear() && !sel[0].is_elbow_arrow() && !a.selected_linear_element.as_ref().is_some_and(|l| l.is_editing);
-    add(Cat::Elements, if sel.first().is_some_and(|e| e.is_arrow()) { ("编辑箭头", "Edit arrow") } else { ("编辑线条", "Edit line") }, Some("CtrlOrCmd+Enter"), &[], act(B::ToggleLinearEditor), line);
-    add(Cat::Elements, ("裁剪图片", "Crop image"), None, &[], act(B::ToggleCrop), a.cropping_element_id.is_none() && sel.len() == 1 && sel[0].is_image());
+    add(Cat::Elements, if sel.first().is_some_and(|e| e.is_arrow()) { "Edit arrow" } else { "Edit line" }, Some("CtrlOrCmd+Enter"), &[], act(B::ToggleLinearEditor), line);
+    add(Cat::Elements, "Crop image", None, &[], act(B::ToggleCrop), a.cropping_element_id.is_none() && sel.len() == 1 && sel[0].is_image());
     let polygon = crate::board::actions::can_toggle_polygon(els, a);
     let broken = sel.iter().all(|e| e.is_line_polygon());
-    add(Cat::Elements, if broken { ("解除多边形", "Break polygon") } else { ("转换为多边形", "Convert to polygon") }, None, &[], act(B::TogglePolygon), polygon);
+    add(Cat::Elements, if broken { "Break polygon" } else { "Convert to polygon" }, None, &[], act(B::TogglePolygon), polygon);
     use crate::board::hyperlink::LinkLabel;
-    let link = match get_context_menu_label(&sel) { LinkLabel::Create => ("添加链接", "Add link"), LinkLabel::Edit => ("编辑链接", "Edit link"), LinkLabel::EditEmbed => ("编辑嵌入链接", "Edit embeddable link") };
+    let link = match get_context_menu_label(&sel) { LinkLabel::Create => "Add link", LinkLabel::Edit => "Edit link", LinkLabel::EditEmbed => "Edit embeddable link" };
     add(Cat::Elements, link, Some("CtrlOrCmd+K"), &[], act(B::Link), can_edit_link(&sel));
-    add(Cat::Elements, ("复制此对象的链接", "Copy link to object"), None, &[], act(B::CopyElementLink), can_create_link_from_elements(&sel));
-    add(Cat::Elements, ("链接到对象", "Link to object"), None, &[], act(B::LinkToElement), crate::board::links::can_link_to_element(me));
+    add(Cat::Elements, "Copy link to object", None, &[], act(B::CopyElementLink), can_create_link_from_elements(&sel));
+    add(Cat::Elements, "Link to object", None, &[], act(B::LinkToElement), crate::board::links::can_link_to_element(me));
     // editorCommands
-    add(Cat::Editor, ("撤销", "Undo"), Some("CtrlOrCmd+Z"), &[], act(B::Undo), true);
-    add(Cat::Editor, ("重做", "Redo"), Some(if mac { "CtrlOrCmd+Shift+Z" } else { "CtrlOrCmd+Y" }), &[], act(B::Redo), true);
-    add(Cat::Editor, ("放大", "Zoom in"), Some("CtrlOrCmd++"), &[], act(B::ZoomIn), true);
-    add(Cat::Editor, ("缩小", "Zoom out"), Some("CtrlOrCmd+-"), &[], act(B::ZoomOut), true);
-    add(Cat::Editor, ("重置缩放", "Reset zoom"), Some("CtrlOrCmd+0"), &[], act(B::ResetZoom), true);
-    add(Cat::Editor, ("缩放以适应所有元素", "Zoom to fit all elements"), Some("Shift+1"), &[], act(B::ZoomToFit), true);
-    add(Cat::Editor, ("禅模式", "Zen mode"), Some("Alt+Z"), &[], act(B::ToggleZenMode), true);
-    add(Cat::Editor, ("查看模式", "View mode"), Some("Alt+R"), &[], act(B::ToggleViewMode), true);
-    add(Cat::Editor, ("切换网格显示", "Toggle grid"), Some("CtrlOrCmd+'"), &[], act(B::ToggleGrid), true);
-    add(Cat::Editor, ("吸附至对象", "Snap to objects"), Some("Alt+S"), &[], act(B::ToggleSnap), true);
-    add(Cat::Editor, ("显示提示", "Toolbar hints"), None, &[], act(B::ToggleShowHints), true);
-    add(Cat::Editor, ("帮助", "Help"), Some("?"), &[], act(B::ShowHelp), true);
-    add(Cat::Editor, ("全部选中", "Select all"), Some("CtrlOrCmd+A"), &[], act(B::SelectAll), true);
-    add(Cat::Editor, if should_lock(&sel) { ("锁定", "Lock") } else { ("解除锁定", "Unlock") }, Some("CtrlOrCmd+Shift+L"), &[], act(B::ToggleLock), any && can_toggle_element_lock(els, a));
-    add(Cat::Editor, ("全部解锁", "Unlock all"), None, &[], act(B::UnlockAll), can_unlock_all_elements(els, a));
-    add(Cat::Editor, ("画布与形状属性", "Canvas & Shape properties"), Some("Alt+/"), &[], act(B::ToggleStats), true);
-    add(Cat::Editor, ("重置画布", "Reset the canvas"), Some("CtrlOrCmd+Delete"), &["delete", "destroy"], Do::Pop(Pop::ClearCanvas), true);
+    add(Cat::Editor, "Undo", Some("CtrlOrCmd+Z"), &[], act(B::Undo), true);
+    add(Cat::Editor, "Redo", Some(if mac { "CtrlOrCmd+Shift+Z" } else { "CtrlOrCmd+Y" }), &[], act(B::Redo), true);
+    add(Cat::Editor, "Zoom in", Some("CtrlOrCmd++"), &[], act(B::ZoomIn), true);
+    add(Cat::Editor, "Zoom out", Some("CtrlOrCmd+-"), &[], act(B::ZoomOut), true);
+    add(Cat::Editor, "Reset zoom", Some("CtrlOrCmd+0"), &[], act(B::ResetZoom), true);
+    add(Cat::Editor, "Zoom to fit all elements", Some("Shift+1"), &[], act(B::ZoomToFit), true);
+    add(Cat::Editor, "Zen mode", Some("Alt+Z"), &[], act(B::ToggleZenMode), true);
+    add(Cat::Editor, "View mode", Some("Alt+R"), &[], act(B::ToggleViewMode), true);
+    add(Cat::Editor, "Toggle grid", Some("CtrlOrCmd+'"), &[], act(B::ToggleGrid), true);
+    add(Cat::Editor, "Snap to objects", Some("Alt+S"), &[], act(B::ToggleSnap), true);
+    add(Cat::Editor, "Toolbar hints", None, &[], act(B::ToggleShowHints), true);
+    add(Cat::Editor, "Help", Some("?"), &[], act(B::ShowHelp), true);
+    add(Cat::Editor, "Select all", Some("CtrlOrCmd+A"), &[], act(B::SelectAll), true);
+    add(Cat::Editor, if should_lock(&sel) { "Lock" } else { "Unlock" }, Some("CtrlOrCmd+Shift+L"), &[], act(B::ToggleLock), any && can_toggle_element_lock(els, a));
+    add(Cat::Editor, "Unlock all", None, &[], act(B::UnlockAll), can_unlock_all_elements(els, a));
+    add(Cat::Editor, "Canvas & Shape properties", Some("Alt+/"), &[], act(B::ToggleStats), true);
+    add(Cat::Editor, "Reset the canvas", Some("CtrlOrCmd+Delete"), &["delete", "destroy"], Do::Pop(Pop::ClearCanvas), true);
     // exportCommands
     let content = els.iter().any(|e| !e.is_deleted);
-    add(Cat::Export, ("复制为 PNG 到剪贴板", "Copy to clipboard as PNG"), Some("Shift+Alt+C"), &[], act(B::CopyAsPng), content);
-    add(Cat::Export, ("复制为 SVG 到剪贴板", "Copy to clipboard as SVG"), None, &[], act(B::CopyAsSvg), content);
-    add(Cat::Export, ("导出图片…", "Export image..."), Some("CtrlOrCmd+Shift+E"), &["png", "svg", "picture"], act(B::ExportImage), content);
-    add(Cat::Export, ("另存为…", "Save to..."), Some("CtrlOrCmd+Shift+S"), &["excalidraw", "file", "download"], act(B::SaveToDisk), true);
-    add(Cat::Export, ("打开…", "Open"), None, &["load", "excalidraw", "file"], act(B::LoadScene), !a.view_mode_enabled);
+    add(Cat::Export, "Copy to clipboard as PNG", Some("Shift+Alt+C"), &[], act(B::CopyAsPng), content);
+    add(Cat::Export, "Copy to clipboard as SVG", None, &[], act(B::CopyAsSvg), content);
+    add(Cat::Export, "Export image...", Some("CtrlOrCmd+Shift+E"), &["png", "svg", "picture"], act(B::ExportImage), content);
+    add(Cat::Export, "Save to...", Some("CtrlOrCmd+Shift+S"), &["excalidraw", "file", "download"], act(B::SaveToDisk), true);
+    add(Cat::Export, "Open", None, &["load", "excalidraw", "file"], act(B::LoadScene), !a.view_mode_enabled);
     // additionalCommands
     let dark = crate::theme::dark();
-    add(Cat::App, if dark { ("浅色模式", "Light mode") } else { ("深色模式", "Dark mode") }, Some("Shift+Alt+D"), &[], act(B::ToggleAppearance), true);
-    add(Cat::App, ("在画布上查找", "Find on canvas"), None, &["search", "find"], Do::Search, true);
-    add(Cat::App, ("素材库", "Library"), None, &[], act(B::ToggleLibrary), !a.view_mode_enabled);
-    add(Cat::Elements, ("添加到素材库", "Add to library"), None, &[], act(B::AddToLibrary), any);
+    add(Cat::App, if dark { "Light mode" } else { "Dark mode" }, Some("Shift+Alt+D"), &[], act(B::ToggleAppearance), true);
+    add(Cat::App, "Find on canvas", None, &["search", "find"], Do::Search, true);
+    add(Cat::App, "Library", None, &[], act(B::ToggleLibrary), !a.view_mode_enabled);
+    add(Cat::Elements, "Add to library", None, &[], act(B::AddToLibrary), any);
     let switch = crate::board::actions::get_conversion_type_from_elements(&sel).is_some();
-    add(Cat::Elements, ("切换形状", "Switch shape"), None, &[], Do::ShapeSwitch, switch);
-    add(Cat::Elements, ("更改描边颜色", "Change stroke color"), None, &["color", "outline"], Do::Pop(Pop::Stroke), any && sel.iter().any(|e| has_stroke_color(e.ty())));
-    add(Cat::Elements, ("更改背景颜色", "Change background color"), None, &["color", "fill"], Do::Pop(Pop::Background), any && sel.iter().any(|e| has_background(e.ty())));
-    add(Cat::Editor, ("画布背景", "Canvas background"), None, &["color"], Do::Pop(Pop::CanvasBackground), true);
+    add(Cat::Elements, "Switch shape", None, &[], Do::ShapeSwitch, switch);
+    add(Cat::Elements, "Change stroke color", None, &["color", "outline"], Do::Pop(Pop::Stroke), any && sel.iter().any(|e| has_stroke_color(e.ty())));
+    add(Cat::Elements, "Change background color", None, &["color", "fill"], Do::Pop(Pop::Background), any && sel.iter().any(|e| has_background(e.ty())));
+    add(Cat::Editor, "Canvas background", None, &["color"], Do::Pop(Pop::CanvasBackground), true);
     // `TOOLS` in their order (those we have), then the lock
-    for (t, zh, en, k) in [(Tool::Hand, "抓手（平移工具）", "Hand (panning tool)", Some("H")), (Tool::Selection, "选择", "Selection", Some("V")), (Tool::Rectangle, "矩形", "Rectangle", Some("R")),
-        (Tool::Diamond, "菱形", "Diamond", Some("D")), (Tool::Ellipse, "椭圆", "Ellipse", Some("O")), (Tool::Arrow, "箭头", "Arrow", Some("A")), (Tool::Line, "线条", "Line", Some("L")),
-        (Tool::FreeDraw, "自由书写", "Draw", Some("P")), (Tool::Text, "文字", "Text", Some("T")), (Tool::StickyNote, "便签", "Sticky note", Some("N")), (Tool::Image, "插入图像", "Insert image", Some("9")),
-        (Tool::Eraser, "橡皮", "Eraser", Some("E")), (Tool::Frame, "画框工具", "Frame tool", Some("F")), (Tool::Autoshape, "画出形状", "Draw to shape", Some("Shift+X")),
-        (Tool::Embeddable, "嵌入网页", "Web Embed", None), (Tool::Laser, "激光笔", "Laser pointer", Some("K")), (Tool::BucketFill, "油漆桶", "Bucket fill", Some("B")),
-        (Tool::Lasso, "套索选择", "Lasso selection", None)] {
-        add(Cat::Tools, (zh, en), k, &["toolbar"], Do::Tool(t), true);
+    for (t, name, k) in [(Tool::Hand, "Hand (panning tool)", Some("H")), (Tool::Selection, "Selection", Some("V")), (Tool::Rectangle, "Rectangle", Some("R")),
+        (Tool::Diamond, "Diamond", Some("D")), (Tool::Ellipse, "Ellipse", Some("O")), (Tool::Arrow, "Arrow", Some("A")), (Tool::Line, "Line", Some("L")),
+        (Tool::FreeDraw, "Draw", Some("P")), (Tool::Text, "Text", Some("T")), (Tool::StickyNote, "Sticky note", Some("N")), (Tool::Image, "Insert image", Some("9")),
+        (Tool::Eraser, "Eraser", Some("E")), (Tool::Frame, "Frame tool", Some("F")), (Tool::Autoshape, "Draw to shape", Some("Shift+X")),
+        (Tool::Embeddable, "Web Embed", None), (Tool::Laser, "Laser pointer", Some("K")), (Tool::BucketFill, "Bucket fill", Some("B")),
+        (Tool::Lasso, "Lasso selection", None)] {
+        add(Cat::Tools, name, k, &["toolbar"], Do::Tool(t), true);
     }
-    add(Cat::Tools, ("绘制后保持所选的工具栏状态", "Keep selected tool active after drawing"), Some("Q"), &[], act(B::ToggleToolLock), true);
+    add(Cat::Tools, "Keep selected tool active after drawing", Some("Q"), &[], act(B::ToggleToolLock), true);
     // (after text to diagram upstream, which needs AI)
-    add(Cat::Tools, ("Mermaid 至 Excalidraw...", "Mermaid to Excalidraw..."), None, &[], Do::Mermaid, true);
+    add(Cat::Tools, "Mermaid to Excalidraw...", None, &[], Do::Mermaid, true);
     // view mode: what it runs
     if a.view_mode_enabled { v.retain(|c| matches!(&c.run, Do::Act(b) if b.in_view_mode()) || c.run == Do::Search); }
     v
@@ -217,7 +217,7 @@ impl Palette {
 
     fn rows(&self, cx: &App) -> Vec<Row> {
         let mut rows = vec![];
-        if let Some((i, _)) = self.recent(cx) { rows.push(Row::Title(tr("最近使用", "Recently used"))); rows.push(Row::Cmd(i, true)); }
+        if let Some((i, _)) = self.recent(cx) { rows.push(Row::Title(tr("Recently used"))); rows.push(Row::Cmd(i, true)); }
         let mut cat = None;
         for i in self.matching(cx) {
             if cat != Some(self.cmds[i].cat) { cat = Some(self.cmds[i].cat); rows.push(Row::Title(cat_title(self.cmds[i].cat))); }
@@ -265,7 +265,7 @@ pub(crate) fn toggle(me: &mut BoardView, window: &mut Window, cx: &mut Context<B
     let mut cmds = commands(me);
     cmds.extend(library_commands(me, cx));
     let field = cx.new(|cx| {
-        let mut t = TextField::new(tr("搜索菜单、命令、探索隐藏功能", "Search menus, commands, and discover hidden gems"), cx);
+        let mut t = TextField::new(tr("Search menus, commands, and discover hidden gems"), cx);
         t.size = 14.;
         t.line_height = 16.;
         t.placeholder_color = design::color::placeholder();
@@ -329,12 +329,12 @@ pub(crate) fn render(me: &mut BoardView, window: &mut Window, cx: &mut Context<B
     let field = Field::new("board-palette-field").focused(fh.is_focused(window)).relative().children(crate::devtools::anchor_probe("board-palette-field"))
         .child(design::icon("search", 16., design::color::muted_foreground())).child(div().flex_1().min_w_0().child(p.field.clone()));
     let hints = div().flex().gap(px(16.)).text_size(px(g.text_xs)).text_color(design::color::muted_foreground())
-        .child(hint("↑↓", tr("选择", "Select"))).child(hint("↵", tr("确定", "Confirm"))).child(hint("Esc", tr("关闭", "Close")));
+        .child(hint("↑↓", tr("Select"))).child(hint("↵", tr("Confirm"))).child(hint("Esc", tr("Close")));
     let rows = p.rows(cx);
     let mut list = div().id("board-palette-list").flex().flex_col().overflow_y_scroll().track_scroll(&p.scroll).max_h(px((f32::from(window.viewport_size().height) * 0.5).max(160.))).mx(px(-design::menu::PAD));
     if rows.is_empty() {
         list = list.child(div().py(px(24.)).flex().items_center().justify_center().gap(px(8.)).text_color(design::color::muted_foreground())
-            .child(design::icon("search", 16., design::color::muted_foreground())).child(tr("没有匹配的命令……", "No matching commands...")));
+            .child(design::icon("search", 16., design::color::muted_foreground())).child(tr("No matching commands...")));
     }
     for r in rows {
         list = match r {

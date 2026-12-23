@@ -27,8 +27,8 @@ impl StudioView {
                 std::fs::write(&to, bytes)
             }).await;
             let _ = me.update(cx, |me, cx| match done {
-                Ok(()) => me.toast(ToastTone::Success, format!("{} {}", tr("已导出：", "Exported:"), path.file_name().unwrap_or_default().to_string_lossy()), cx),
-                Err(e) => me.toast(ToastTone::Error, format!("{}: {e}", tr("无法导出", "It couldn't be exported")), cx),
+                Ok(()) => me.toast(ToastTone::Success, format!("{} {}", tr("Exported:"), path.file_name().unwrap_or_default().to_string_lossy()), cx),
+                Err(e) => me.toast(ToastTone::Error, format!("{}: {e}", tr("It couldn't be exported")), cx),
             });
         }).detach();
     }

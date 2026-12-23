@@ -1,4 +1,4 @@
-//! MoonNotes's own hosted sync (docs/design/cloud-sync.md). A top-level folder
+//! MoonNotes's own hosted sync. A top-level folder
 //! syncs with one library in the account; the library is content-addressed
 //! objects ([`object`]) behind a head the service moves only by
 //! compare-and-swap ([`api`]). [`QuietCloud`] is that library as a
@@ -14,7 +14,7 @@
 //! sync on a folder kept in memory, with the browser's HTTP and WebSocket.
 //!
 //! The same client syncs with a server someone deployed on their own Cloudflare
-//! account (cloud-self-host.md): [`local::Connection`] and [`local::connect`]
+//! account: [`local::Connection`] and [`local::connect`]
 //! pair with it, [`deploy`] puts it there.
 
 pub mod api;

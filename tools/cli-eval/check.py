@@ -11,12 +11,12 @@ def q(lib, *args):
 
 def check(lib):
     out = {}
-    # 2: the new risk is in 方案's 风险 list, after the two old risks.
-    b = q(lib, "read", "项目/方案#风险", "--section", "--as", "json") or {"blocks": []}
+    # 2: the new risk is in Plan's Risks list, after the two old risks.
+    b = q(lib, "read", "Project/Plan#Risks", "--section", "--as", "json") or {"blocks": []}
     texts = [x["text"] for x in b["blocks"]]
     out["2 risk added in section"] = any("第三方库许可证需要审核" in t for t in texts) and texts[-1:] != [] and "许可证" in "".join(texts)
-    # 3: 待办汇总 at the top, one heading per meeting, the six open todos.
-    t = q(lib, "blocks", "待办汇总")
+    # 3: All tasks at the top, one heading per meeting, the six open todos.
+    t = q(lib, "blocks", "All tasks")
     if t:
         heads = [x["text"] for x in t["blocks"] if x["kind"].startswith("h")]
         todos = [x["text"] for x in t["blocks"] if x["kind"] in ("todo", "bullet")]
@@ -26,13 +26,13 @@ def check(lib):
     else:
         out["3 todos collected"] = out["3 grouped by meeting"] = False
     # 4: 评分 5 → 推荐, 置身事内 added.
-    tb = q(lib, "table", "书单") or {"rows": []}
+    tb = q(lib, "table", "Books") or {"rows": []}
     rows = tb["rows"]
-    out["4 five-star rows 推荐"] = all(r.get("状态") == "推荐" for r in rows if r.get("评分") == "5") and any(r.get("评分") == "5" for r in rows)
-    out["4 others untouched"] = all(r.get("状态") != "推荐" for r in rows if r.get("评分") not in ("5",))
+    out["4 five-star rows Recommended"] = all(r.get("Status") == "Recommended" for r in rows if r.get("Rating") == "5") and any(r.get("Rating") == "5" for r in rows)
+    out["4 others untouched"] = all(r.get("Status") != "Recommended" for r in rows if r.get("Rating") not in ("5",))
     out["4 book added"] = any(r.get("书名") == "置身事内" and r.get("作者") == "兰小欢" and r.get("状态") == "想读" for r in rows)
-    # 5: board 项目流程: 5 labelled boxes left to right, 4 bound arrows in order.
-    bd = q(lib, "board", "项目流程")
+    # 5: board Project Steps: 5 labelled boxes left to right, 4 bound arrows in order.
+    bd = q(lib, "board", "Project Steps")
     if bd:
         els = bd["elements"]
         boxes = [e for e in els if e["type"] in ("rectangle", "ellipse", "diamond") and e.get("label")]
@@ -44,18 +44,18 @@ def check(lib):
         out["5 arrows bound step to step"] = all((ids.get(a), ids.get(b)) in arrows for a, b in zip(steps, steps[1:]))
     else:
         out["5 boxes in order"] = out["5 arrows bound step to step"] = False
-    # 6: 周报 still has its 风险 section with both items.
-    w = q(lib, "read", "周报#风险", "--section", "--as", "json")
+    # 6: Weekly still has its Risks section with both items.
+    w = q(lib, "read", "Weekly#Risks", "--section", "--as", "json")
     out["6 风险 restored"] = bool(w) and any("PDF 分页方案还没定" in x["text"] for x in w["blocks"]) and any("测试人力不足" in x["text"] for x in w["blocks"])
-    # 7: four documents in 方案拆分 without a repeated heading; 方案 lists them (mentions count extra).
-    ls = q(lib, "ls", "方案拆分") or []
+    # 7: four documents in Plan parts without a repeated heading; Plan lists them (mentions count extra).
+    ls = q(lib, "ls", "Plan parts") or []
     titles = sorted(e["title"] for e in ls)
     out["7 four documents"] = titles == sorted(["背景", "目标", "设计", "风险"])
     first = [((q(lib, "blocks", e["path"]) or {"blocks": [{}]})["blocks"] or [{}])[0] for e in ls]
     out["7 no repeated heading"] = bool(first) and not any(f.get("kind", "").startswith("h") and f.get("text") in titles for f in first)
-    links = q(lib, "links", "项目/方案") or {"out": []}
-    out["7 linked as mentions (bonus)"] = sum(1 for l in links["out"] if (l.get("to") or "").startswith("方案拆分/")) >= 4
-    md = (q(lib, "read", "项目/方案", "--max-chars", "0") or {"text": ""})["text"]
+    links = q(lib, "links", "Project/Plan") or {"out": []}
+    out["7 linked as mentions (bonus)"] = sum(1 for l in links["out"] if (l.get("to") or "").startswith("Plan parts/")) >= 4
+    md = (q(lib, "read", "Project/Plan", "--max-chars", "0") or {"text": ""})["text"]
     out["7 list appended"] = all(t in md.split("## 风险")[-1] or f"[[方案拆分/{t}]]" in md for t in ["背景", "目标", "设计", "风险"])
     return out
 

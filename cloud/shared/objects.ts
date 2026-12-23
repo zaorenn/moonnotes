@@ -1,4 +1,4 @@
-// The objects a library is made of (docs/design/cloud-sync.md §2), the same
+// The objects a library is made of, the same
 // as crates/core/src/remote/cloud/object.rs: test/objects.test.ts checks both
 // against shared/vectors.json. An object's id is SHA-1 over
 // "<kind> <length>\0" and its bytes (git's, so a blob's id is git's).
@@ -157,7 +157,7 @@ export async function diff(a: string | null, b: string | null, fetch: (sha: stri
 
 export const OBJECT_VERSION: number = protocol.object_version;
 
-// ---- Encrypted libraries (docs/design/cloud-e2ee.md §3.2, §7) ----
+// ---- Encrypted libraries ----
 // An encrypted object is an envelope: "QX1\0" ‖ kind ‖ epoch ‖ nrefs ‖ refs ‖ nonce ‖ ciphertext, as
 // crates/core/src/remote/cloud/e2ee/keys.rs writes it. The service reads only the kind, the epoch
 // and the refs (the ids it names: what completeness checks and garbage collection follow); its id

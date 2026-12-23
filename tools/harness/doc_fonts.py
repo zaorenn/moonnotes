@@ -1,4 +1,4 @@
-"""设置 › 文档字体's download list (src/font_downloads.rs, docs/FONTS.md).
+"""Settings › document font's download list (src/font_downloads.rs, docs/FONTS.md).
 
 Build with --release --features devtools, then run this file. Needs Pillow.
 FDL_BIN selects another build. The fonts come from a local, deliberately
@@ -13,7 +13,7 @@ Screenshots land in the work folder printed at the end (or DOC_FONTS_OUT).
 2. Restart: it is loaded from the cache, no request.
 3. Cache deleted: the default face stands in, the preference stays, the row
    says it can be downloaded again.
-4. Delete from the list: the cache goes, the document font goes back to 跟随主题.
+4. Delete from the list: the cache goes, the document font goes back to Theme default.
 
 --compare [ids]: the article in every catalog font (trial ones too), one
 shot each at the same window size, and compare.png with all of them.
@@ -46,7 +46,7 @@ ARTICLE = """# 阅读字体样张 Reading Sample
 
 这个问题让我们觉得发展还会继续进步。国务院关于进一步加强义务教育阶段学生作业管理的通知，强调减轻负担、提质增效：「书写要规范，标点要准确！」
 
-## 二、中英混排
+## Tue, Mixed scripts
 
 MoonNotes 是一款**安静的本地笔记应用**，*Notes live as plain files* on your disk。它支持 `Markdown`、画板和飞书 DocxXML；“引号”‘单引号’（括号）《书名号》——破折号……省略号。
 
@@ -122,7 +122,7 @@ def base_library():
     for p in src.glob("*.xml"):
         p.unlink()
     p = src / ".moonnotes/preferences.json"
-    p.write_text(json.dumps({**prefs(src), "language": "zh-CN", "english": False}, ensure_ascii=False, indent=2))
+    p.write_text(json.dumps({**prefs(src), "language": "zh-CN", "english": True}, ensure_ascii=False, indent=2))
     (src / "阅读字体样张.md").write_text(ARTICLE, encoding="utf-8")
     return src
 
@@ -161,7 +161,7 @@ def flow(url):
 
     gone = work / "cache-gone"
     shutil.rmtree(gone, ignore_errors=True)
-    c = run("3-missing", "move 1250 780\nwait 2500\nshot 3a-article\n" + "key cmd-,\nwait 600\nrow 外观\nwait 800\nshot 3b-settings\n", a / "lib", gone, url)
+    c = run("3-missing", "move 1250 780\nwait 2500\nshot 3a-article\n" + "key cmd-,\nwait 600\nrow Look\nwait 800\nshot 3b-settings\n", a / "lib", gone, url)
     assert hits == [] and doc_family(c / "lib") == "LXGW WenKai", "kept, not fetched behind the reader's back"
 
     d = run("4-delete", "move 700 700\nwait 2500\n" + OPEN_LIST + f"{WENKAI_TRASH}\nwait 800\nshot 4-deleted\n", a / "lib", cache, url)
@@ -197,7 +197,7 @@ def sheet(shots):
         crop = im.crop((int(w * 0.27), int(h * 0.1), int(w * 0.95), int(h * 0.75)))
         tile = Image.new("RGB", (crop.width, crop.height + 80), "white")
         tile.paste(crop, (0, 80))
-        tag = {"latin": " · 西文", "mono": " · 等宽"}.get(e.get("group"), "") + (" · 试用" if e.get("trial") else "")
+        tag = {"latin": " · Latin", "mono": " · Monospace"}.get(e.get("group"), "") + (" · Trial" if e.get("trial") else "")
         ImageDraw.Draw(tile).text((24, 18), f"{e['zh']}（{e['family']}）{tag}", fill=(200, 40, 40), font=label_font)
         tiles.append(tile.resize((tile.width // 2, tile.height // 2)))
     cols = 3

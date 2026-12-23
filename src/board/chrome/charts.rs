@@ -25,7 +25,7 @@ pub struct Charts { data: Spreadsheet, raw: String, previews: Vec<(Option<ChartT
 
 /// `getChartTypeLabel` (None: the plain text).
 fn label(t: Option<ChartType>) -> &'static str {
-    match t { Some(ChartType::Bar) => tr("条形图", "Bar chart"), Some(ChartType::Line) => tr("折线图", "Line chart"), Some(ChartType::Radar) => tr("雷达图", "Radar chart"), None => tr("纯文本", "Plain text") }
+    match t { Some(ChartType::Bar) => tr("Bar chart"), Some(ChartType::Line) => tr("Line chart"), Some(ChartType::Radar) => tr("Radar chart"), None => tr("Plain text") }
 }
 
 /// `Math.random()` for the colors.
@@ -88,7 +88,7 @@ pub(crate) fn render(me: &mut BoardView, window: &mut Window, cx: &mut Context<B
         }));
     let board = cx.entity().downgrade();
     let scope = me.charts_focus.as_ref().unwrap();
-    let dialog = Dialog::new("board-charts").title(tr("粘贴图表", "Paste charts")).w(px(800.)).max_w_full().max_h_full()
+    let dialog = Dialog::new("board-charts").title(tr("Paste charts")).w(px(800.)).max_w_full().max_h_full()
         .keys(scope, move |_, cx| { let _ = board.update(cx, close); }, None::<fn(&mut Window, &mut App)>)
         .closable(cx.listener(|me, _, _, cx| close(me, cx)))
         .child(div().id("board-charts-list").min_h_0().overflow_y_scroll().child(list)).child(reshuffle);

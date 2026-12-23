@@ -1,7 +1,7 @@
 //! Keyboard focus, as Radix has it: a control shows its ring only when the keyboard put the focus
 //! there (`:focus-visible`), Tab and ⇧Tab walk the window's controls in order, a dialog or a menu
 //! keeps them inside itself while it is open (`FocusScope`'s trap) and hands the focus back to
-//! whoever had it when it closes. See docs/design/FOCUS.md.
+//! whoever had it when it closes.
 //!
 //! ```ignore
 //! // the window's root: Tab / ⇧Tab, and when rings show
@@ -211,7 +211,7 @@ fn enter(scope: &FocusHandle, first: bool, window: &mut Window, cx: &mut App) {
 /// whether it is open each time the window draws. Opening, it takes the focus from whoever had it,
 /// then (once drawn) gives it to the control marked `autofocus` inside, else its first control (as
 /// Radix's Dialog; not with `stay`); closing, it gives the focus back, unless something else took it meanwhile (a page opened
-/// by 确定). Its handle goes on the layer's container (`trap`).
+/// by OK). Its handle goes on the layer's container (`trap`).
 pub struct Scope { pub handle: FocusHandle, prev: Option<FocusHandle>, open: bool, first: bool }
 impl Scope {
     pub fn new(cx: &mut App) -> Self { Scope { handle: cx.focus_handle(), prev: None, open: false, first: true } }

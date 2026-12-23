@@ -21,7 +21,7 @@ const URI: &str = "ui://moonnotes/panel";
 const MIME: &str = "text/html;profile=mcp-app";
 const DOC: &str = "moonnotes://doc/";
 /// What the web build and this server agree on: the HTTP routes and their bodies (http.rs, mirror.rs, the
-/// 数据表 wire), `/boot`, and the globals panel.html gives the page (`MOONNOTES_PANEL`, `quietHost`,
+/// database wire), `/boot`, and the globals panel.html gives the page (`MOONNOTES_PANEL`, `quietHost`,
 /// `quietPart`). The web build is published apart (web.rs) and fetched by this number and `store::FORMAT`,
 /// so a build must work with every `moonnotes` of its number: change any of these so that an older `moonnotes` or an
 /// older build would misread the other, and raise it (then publish a build: scripts/publish-web-panel.sh).

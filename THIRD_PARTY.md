@@ -4,7 +4,7 @@ MoonNotes is distributed under the [MIT license](LICENSE). The following third-p
 
 ## Rust dependencies
 
-This table lists 878 packages from `cargo metadata` and their declared licenses, including MPL-2.0. Consult each component's license text for its terms.
+This table lists 888 packages from `cargo metadata` and their declared licenses, including MPL-2.0. Consult each component's license text for its terms.
 
 Run `scripts/licences.sh` to regenerate the table from the full dependency list.
 
@@ -27,6 +27,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | addr2line | 0.27.1 | Apache-2.0 OR MIT |
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | aead | 0.5.2 | MIT OR Apache-2.0 |
+| aes | 0.8.4 | MIT OR Apache-2.0 |
 | aes | 0.9.4 | MIT OR Apache-2.0 |
 | ahash | 0.8.12 | MIT OR Apache-2.0 |
 | aho-corasick | 1.1.5 | Unlicense OR MIT |
@@ -89,6 +90,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | blake2 | 0.10.6 | MIT OR Apache-2.0 |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 |
+| block-padding | 0.3.3 | MIT OR Apache-2.0 |
 | block-padding | 0.4.2 | MIT OR Apache-2.0 |
 | block2 | 0.5.1 | MIT |
 | block2 | 0.6.2 | MIT |
@@ -99,6 +101,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | bstr | 1.14.0 | MIT OR Apache-2.0 |
 | built | 0.8.1 | MIT |
 | bumpalo | 3.20.3 | MIT OR Apache-2.0 |
+| bytecount | 0.6.9 | Apache-2.0/MIT |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | bytemuck_derive | 1.12.1 | Zlib OR Apache-2.0 OR MIT |
 | byteorder | 1.5.0 | Unlicense OR MIT |
@@ -106,6 +109,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | bytes | 1.12.1 | MIT |
 | calloop | 0.14.5 | MIT |
 | calloop-wayland-source | 0.4.1 | MIT |
+| cbc | 0.1.2 | MIT OR Apache-2.0 |
 | cbc | 0.2.1 | MIT OR Apache-2.0 |
 | cbindgen | 0.28.0 | MPL-2.0 |
 | cc | 1.9.0 | MIT OR Apache-2.0 |
@@ -179,6 +183,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | dunce | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | dwrote | 0.11.5 | MPL-2.0 |
 | dyn-clone | 1.0.20 | MIT OR Apache-2.0 |
+| ecb | 0.1.2 | MIT |
 | ed25519 | 2.2.3 | Apache-2.0 OR MIT |
 | ed25519-dalek | 2.2.0 | BSD-3-Clause |
 | either | 1.19.0 | MIT OR Apache-2.0 |
@@ -418,6 +423,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | lock_api | 0.5.0 | MIT OR Apache-2.0 |
 | log | 0.4.34 | MIT OR Apache-2.0 |
 | loop9 | 0.1.5 | MIT |
+| lopdf | 0.38.0 | MIT |
 | lyon_geom | 1.0.19 | MIT OR Apache-2.0 |
 | lyon_path | 1.0.19 | MIT OR Apache-2.0 |
 | mac | 0.1.1 | MIT/Apache-2.0 |
@@ -429,6 +435,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | markup5ever | 0.12.1 | MIT OR Apache-2.0 |
 | markup5ever_rcdom | 0.3.0 | MIT OR Apache-2.0 |
 | maybe-rayon | 0.1.1 | MIT |
+| md-5 | 0.10.6 | MIT OR Apache-2.0 |
 | md-5 | 0.11.0 | MIT OR Apache-2.0 |
 | memchr | 2.8.3 | Unlicense OR MIT |
 | memmap2 | 0.9.11 | MIT OR Apache-2.0 |
@@ -448,6 +455,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | new_debug_unreachable | 1.0.6 | MIT |
 | no_std_io2 | 0.9.4 | Apache-2.0 OR MIT |
 | nom | 8.0.0 | MIT |
+| nom_locate | 5.0.0 | MIT |
 | nonempty | 0.12.0 | MIT |
 | noop_proc_macro | 0.3.0 | MIT |
 | notify | 8.2.1 | CC0-1.0 |
@@ -669,6 +677,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | strict-num | 0.1.1 | MIT |
 | string_cache | 0.8.9 | MIT OR Apache-2.0 |
 | string_cache_codegen | 0.5.4 | MIT OR Apache-2.0 |
+| stringprep | 0.1.5 | MIT/Apache-2.0 |
 | strsim | 0.11.1 | MIT |
 | strum | 0.28.0 | MIT |
 | strum_macros | 0.28.0 | MIT |
@@ -717,6 +726,7 @@ GPUI and its crates (the `gpui*` packages at version 0.3.0 in the table, among t
 | tungstenite | 0.29.0 | MIT OR Apache-2.0 |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
 | uds_windows | 1.2.1 | MIT |
+| ufbx | 0.11.8 | MIT OR Unlicense |
 | unicode-bidi | 0.3.18 | MIT OR Apache-2.0 |
 | unicode-bom | 2.0.3 | Apache-2.0 |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
@@ -910,7 +920,7 @@ The whiteboard (`crates/core/src/board/` and `src/board/`) ports code from the p
 | [points-on-path](https://github.com/pshihn/points-on-path) | 0.2.1 | MIT (Preet Shihn) | Path sampling in `rough/path_data.rs` |
 | [path-data-parser](https://github.com/pshihn/path-data-parser) | 0.1.0 | MIT (Preet Shihn) | SVG path parsing and normalization in `rough/path_data.rs` |
 | [perfect-freehand](https://github.com/steveruizok/perfect-freehand) | 1.2.0 | MIT (Steve Ruiz) | Stroke outlines in `freehand.rs` |
-| [fractional-indexing](https://github.com/rocicorp/fractional-indexing) (via Excalidraw's bundled copy) | — | CC0 | `fractional_index.rs` (also the 数据表's row order, `table/order.rs`) |
+| [fractional-indexing](https://github.com/rocicorp/fractional-indexing) (via Excalidraw's bundled copy) | — | CC0 | `fractional_index.rs` (also the database's row order, `table/order.rs`) |
 | [nanoid](https://github.com/ai/nanoid) | — | MIT (Andrey Sitnik) | ID alphabet only, in `random.rs` |
 
 Excalidraw license notice:
@@ -943,7 +953,7 @@ rough.js, hachure-fill, points-on-curve, points-on-path, path-data-parser, perfe
 
 ## Collation data
 
-`crates/core/src/collation/*.bin` hold each character's place in the order the Finder lists names, one table per interface language: 拼音 for 简体中文, stroke order for 繁體中文, Hangul and Hanja by reading for 한국어, and so on. `tools/collation/gen.swift` produced them from macOS's localized string comparison. That comparison implements the Unicode Collation Algorithm with the Unicode CLDR's collation tailorings. The order is the CLDR data's, © Unicode, Inc., under the [Unicode License v3](https://www.unicode.org/license.txt) (Unicode-3.0, the license the ICU4X crates above carry).
+`crates/core/src/collation/*.bin` hold each character's place in the order the Finder lists names, one table per interface language: pinyin for Simplified Chinese, stroke order for Traditional Chinese, Hangul and Hanja by reading for 한국어, and so on. `tools/collation/gen.swift` produced them from macOS's localized string comparison. That comparison implements the Unicode Collation Algorithm with the Unicode CLDR's collation tailorings. The order is the CLDR data's, © Unicode, Inc., under the [Unicode License v3](https://www.unicode.org/license.txt) (Unicode-3.0, the license the ICU4X crates above carry).
 
 ## Mermaid renderer
 
@@ -976,8 +986,8 @@ The Windows installer includes an unmodified Microsoft Visual C++ Runtime, `vcru
 | `assets/fonts/emoji/NotoColorEmoji.ttf` (Noto Color Emoji 2.057, CBDT bitmap, from googlefonts/noto-emoji `v2026-09-24-unicode18_0`, `2D/fonts/`, embedded on Linux only) | SIL Open Font License 1.1 (2022 Google Inc.). Unmodified. See adjacent `OFL.txt`. |
 | `assets/fonts/emoji/fluent/` (Fluent Emoji 3D, from microsoft/fluentui-emoji `main` 2026-12-10: the `3D` PNGs of the 353 emoji in `tools/fluent-emoji/subset.txt`, default skin tone, scaled to 128 px and stored as WebP in `fluent-3d.pack`, with `QuietFluentEmoji.ttf`, a font without outlines that shapes them; built by `tools/fluent-emoji/build.py`; desktop builds only) | MIT License (Copyright (c) Microsoft Corporation). See adjacent `LICENSE`. |
 | `assets/fonts/excalidraw/ComicShanns-Regular.ttf` (Comic Shanns Mono 1.3.0) | MIT (Shannon Miwa et al.). See adjacent `LICENSE-ComicShanns.txt`. |
-| 霞鹜文楷 LXGW WenKai 1.530 (Regular, Medium; github.com/lxgw/LxgwWenKai release `v1.530`), downloadable document font, not in the packages | SIL Open Font License 1.1 (2021-2026 LXGW). Unmodified. Served from moonnotes.invalid with its license as `fonts/lxgw-wenkai-LICENSE.txt`. |
-| 朱雀仿宋 Zhuque Fangsong 0.212 (Regular; github.com/TrionesType/zhuque release `v0.212`, a technical-preview release), downloadable document font, not in the packages | SIL Open Font License 1.1 (2023 Zhejiang JadeFoci Technology Co., Ltd., TrionesType). Unmodified. Served from moonnotes.invalid with its license as `fonts/zhuque-fangsong-LICENSE.txt`. |
+| LXGW WenKai 1.530 (Regular, Medium; github.com/lxgw/LxgwWenKai release `v1.530`), downloadable document font, not in the packages | SIL Open Font License 1.1 (2021-2026 LXGW). Unmodified. Served from moonnotes.invalid with its license as `fonts/lxgw-wenkai-LICENSE.txt`. |
+| Zhuque Fangsong 0.212 (Regular; github.com/TrionesType/zhuque release `v0.212`, a technical-preview release), downloadable document font, not in the packages | SIL Open Font License 1.1 (2023 Zhejiang JadeFoci Technology Co., Ltd., TrionesType). Unmodified. Served from moonnotes.invalid with its license as `fonts/zhuque-fangsong-LICENSE.txt`. |
 
 Upstream distributes the Excalidraw board fonts as WOFF2 subsets by Unicode range. The project uses fontTools to convert and merge each family's subsets into one TrueType file. Coverage and outlines were compared glyph by glyph. Outlines, advance widths, kerning and OpenType features are preserved. The name tables for Nunito, Comic Shanns, Cascadia and Xiaolai match the family names in Excalidraw CSS. Xiaolai is stored as `Xiaolai-Regular.ttf.zlib` (14 MB, 21 MB uncompressed). Shipped packages leave it out and download it from moonnotes.invalid on first CJK use (docs/FONTS.md), with its license as `fonts/xiaolai-LICENSE.txt`; it is inflated then. Upstream's Liberation Sans 1.05 (GPL with font exception) is omitted. System Arial supplies compatible widths.
 
@@ -987,8 +997,8 @@ Upstream distributes the Excalidraw board fonts as WOFF2 subsets by Unicode rang
 |---|---|
 | `assets/icons/`, `assets/editor-icons/`: the icons Quiet had from Nucleo | Lucide (ISC, see `LICENSE-lucide` beside them), named on each file's first line and chosen by `scripts/icons.mjs`; four drawn by MoonNotes (MIT), so marked. Quiet's Nucleo icons were under its author's commercial licence and are not in MoonNotes. |
 | `assets/editor-icons/`: the rest | Lucide (ISC) or drawn by the project (MIT), as Quiet listed them in docs/ICONS.md. |
-| `assets/icons/folder.svg`, `assets/icons/folder-open.svg`, `assets/icons/disclosure.svg`, `assets/icons/import.svg`, `assets/icons/globe.svg`, `assets/icons/doc-table.svg`, `assets/icons/board.svg`, `assets/icons/doc-blocks.svg`, `assets/icons/diamond.svg`, `assets/icons/view-masonry.svg`, and the ten data-table field-type icons `assets/icons/ft-*.svg` (`ft-attach`, `ft-check`, `ft-date`, `ft-link`, `ft-lock`, `ft-multi`, `ft-number`, `ft-person`, `ft-select`, `ft-text`), the sync status's spinning ring `assets/icons/sync-ring.svg`, the web account row's `assets/icons/chevrons-up-down.svg` and a top-level folder menu's 全部折叠 `assets/icons/chevrons-down-up.svg`, 用邮箱登录's envelope `assets/icons/mail.svg`, the header's Restart to update arrow `assets/icons/update-arrow.svg`, 从模板新建's `assets/icons/template.svg`, and 批量操作's 移到最前 / 移到最后 `assets/icons/move-top.svg`, `assets/icons/move-bottom.svg` | Drawn by the project and distributed under MIT; each SVG opens with a comment saying so. These 28 are counted separately from the 86 Nucleo icons. |
-| `assets/icons/excalidraw/` (113 board icons; the property panel and its pickers draw with them, showing what each option draws on the canvas, the canvas's link icons and the link popup's 链接到对象 use three, the more-tools menu's 嵌入网页, 画出形状, 激光笔 and 油漆桶 four, its Mermaid 至 Excalidraw (and the command palette's) the Mermaid logo, the color picker's eye dropper one and the library sidebar two, its trigger (`sidebar-right`) and tab (`library`) (no Nucleo match); the rest of the toolbar, the menus and the footer use the Nucleo icons in `assets/icons/`, but for the main menu's theme row (`moon`, `sun`) and the stats panel's section arrows) | From Excalidraw `packages/excalidraw/components/icons.tsx` at 3a317b5 (MIT, © Excalidraw), mostly adapted from tabler-icons (MIT, © Paweł Kuna). SVG headers identify upstream icons. Rendering preserves the upstream SVG except for replacing `var(--icon-fill-color)` with `currentColor`, converting root CSS rotation to an SVG transform, and masking the white group/ungroup handles for monochrome drawing. These are separate from the Nucleo set. |
+| `assets/icons/folder.svg`, `assets/icons/folder-open.svg`, `assets/icons/disclosure.svg`, `assets/icons/import.svg`, `assets/icons/globe.svg`, `assets/icons/doc-table.svg`, `assets/icons/board.svg`, `assets/icons/doc-blocks.svg`, `assets/icons/diamond.svg`, `assets/icons/view-masonry.svg`, and the ten data-table field-type icons `assets/icons/ft-*.svg` (`ft-attach`, `ft-check`, `ft-date`, `ft-link`, `ft-lock`, `ft-multi`, `ft-number`, `ft-person`, `ft-select`, `ft-text`), the sync status's spinning ring `assets/icons/sync-ring.svg`, the web account row's `assets/icons/chevrons-up-down.svg` and a top-level folder menu's Collapse all `assets/icons/chevrons-down-up.svg`, Sign in with Email's envelope `assets/icons/mail.svg`, the header's Restart to update arrow `assets/icons/update-arrow.svg`, From Template's `assets/icons/template.svg`, and Select documents's Move to Top / Move to Bottom `assets/icons/move-top.svg`, `assets/icons/move-bottom.svg` | Drawn by the project and distributed under MIT; each SVG opens with a comment saying so. These 28 are counted separately from the 86 Nucleo icons. |
+| `assets/icons/excalidraw/` (113 board icons; the property panel and its pickers draw with them, showing what each option draws on the canvas, the canvas's link icons and the link popup's Link to object use three, the more-tools menu's Web Embed, Draw to shape, Laser pointer and Bucket four, its Mermaid to Excalidraw (and the command palette's) the Mermaid logo, the color picker's eye dropper one and the library sidebar two, its trigger (`sidebar-right`) and tab (`library`) (no Nucleo match); the rest of the toolbar, the menus and the footer use the Nucleo icons in `assets/icons/`, but for the main menu's theme row (`moon`, `sun`) and the stats panel's section arrows) | From Excalidraw `packages/excalidraw/components/icons.tsx` at 3a317b5 (MIT, © Excalidraw), mostly adapted from tabler-icons (MIT, © Paweł Kuna). SVG headers identify upstream icons. Rendering preserves the upstream SVG except for replacing `var(--icon-fill-color)` with `currentColor`, converting root CSS rotation to an SVG transform, and masking the white group/ungroup handles for monochrome drawing. These are separate from the Nucleo set. |
 
 ## Covers and illustrations
 

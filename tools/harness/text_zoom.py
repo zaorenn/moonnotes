@@ -1,4 +1,4 @@
-"""放大 / 缩小 / 实际大小 (⌘+ ⌘− ⌘0): the note's text size, the line being read held.
+"""Zoom In / Zoom Out / Actual Size (⌘+ ⌘− ⌘0): the note's text size, the line being read held.
 
 Build with --release --features devtools, then run this file. FDL_BIN selects
 another build; ZOOM_CASES selects comma-separated cases. Every library, script
@@ -69,18 +69,18 @@ settle = "wait 900\n"
 
 def case_steps():
     _, f = run("steps", to_middle + "key cmd-=\nwait 100\nkey cmd-=\n" + settle)
-    assert set(doc_size(f).values()) == {"large"}, f"⌘= twice isn't 大: {doc_size(f)}; see {f}"
+    assert set(doc_size(f).values()) == {"large"}, f"⌘= twice isn't Large: {doc_size(f)}; see {f}"
     _, f = run("steps-back", to_middle + "key cmd-=\nkey cmd-=\nkey cmd--\nkey cmd--\nkey cmd--\n" + settle)
-    assert set(doc_size(f).values()) == {"small"}, f"⌘− thrice from 大 isn't 小: {doc_size(f)}; see {f}"
+    assert set(doc_size(f).values()) == {"small"}, f"⌘− thrice from Large isn't Small: {doc_size(f)}; see {f}"
     _, f = run("steps-reset", to_middle + "key cmd-=\nkey cmd-=\nkey cmd-=\nkey cmd-=\nkey cmd-=\n" + settle + "key cmd-0\n" + settle)
     assert set(doc_size(f).values()) == {""}, f"⌘0 isn't the theme's size: {doc_size(f)}; see {f}"
 
 
 def case_wheel():
-    # A pinch over the note is 放大 / 缩小, 0.08 of a pinch a step; ⌘ with the wheel no longer zooms
+    # A pinch over the note is Zoom In / Zoom Out, 0.08 of a pinch a step; ⌘ with the wheel no longer zooms
     # (group report, 2026-12-04), it scrolls like the plain wheel.
     _, f = run("wheel", to_middle + "pinch 700 400 0.1\npinch 700 400 0.1\n" + settle)
-    assert set(doc_size(f).values()) == {"large"}, f"a pinch of 0.2 isn't 大: {doc_size(f)}; see {f}"
+    assert set(doc_size(f).values()) == {"large"}, f"a pinch of 0.2 isn't Large: {doc_size(f)}; see {f}"
     carets, f = run("wheel-cmd", to_middle + "caret\nmods cmd\nwheel 700 400 -120\nmods none\nwait 400\ncaret\n" + settle)
     assert not doc_size(f) or set(doc_size(f).values()) == {""}, f"⌘-wheel zoomed: {doc_size(f)}; see {f}"
     assert len(carets) == 2 and carets[0] != carets[1], f"⌘-wheel should scroll: {carets}; see {f}"
@@ -88,9 +88,9 @@ def case_wheel():
     assert not doc_size(f) or set(doc_size(f).values()) == {""}, f"a plain wheel zoomed: {doc_size(f)}; see {f}"
     assert len(carets) == 2 and carets[0] != carets[1], f"a plain wheel should still scroll: {carets}; see {f}"
     _, f = run("pinch", to_middle + "pinch 700 400 0.09\npinch 700 400 0.09\n" + settle)
-    assert set(doc_size(f).values()) == {"large"}, f"a pinch of 0.18 isn't 大: {doc_size(f)}; see {f}"
+    assert set(doc_size(f).values()) == {"large"}, f"a pinch of 0.18 isn't Large: {doc_size(f)}; see {f}"
     _, f = run("pinch-out", to_middle + "pinch 700 400 -0.09\n" + settle)
-    assert set(doc_size(f).values()) == {"small"}, f"a pinch of −0.09 isn't 小: {doc_size(f)}; see {f}"
+    assert set(doc_size(f).values()) == {"small"}, f"a pinch of −0.09 isn't Small: {doc_size(f)}; see {f}"
 
 
 def case_hold():

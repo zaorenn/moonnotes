@@ -1,7 +1,7 @@
 //! Real clipboards (`fixtures/paste/<source>/`), pasted as the editor pastes them
 //! (`src/editor/view.rs` `paste`): the HTML when there is some and it kept what the text has,
 //! else the text read as Markdown. Each capture is `<how>.html` / `<how>.txt` (`select`: the answer
-//! selected and copied, ⌘C; `button`: the page's own 复制 button), as macOS's pasteboard held them
+//! selected and copied, ⌘C; `button`: the page's own Copy button), as macOS's pasteboard held them
 //! (`public.html`, `public.utf8-plain-text`; `.rtf` when the app wrote one, kept for reference).
 //!
 //! Every paste must come out clean — no empty paragraphs, no line breaks left inside a

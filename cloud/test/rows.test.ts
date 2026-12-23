@@ -1,4 +1,4 @@
-// What a small commit costs in rows written (history-and-sync.md §1.3): rows are what Durable
+// What a small commit costs in rows written: rows are what Durable
 // Objects' SQLite bills, so a statement that starts writing on every request shows here first.
 import { describe, expect, it } from "vitest";
 import { encodeBatch } from "../shared/api";

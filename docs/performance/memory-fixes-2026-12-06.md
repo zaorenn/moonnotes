@@ -1,4 +1,4 @@
-# Memory fixes, 2026-12-06: big documents and the 瀑布流
+# Memory fixes, 2026-12-06: big documents and the masonry
 
 Measured on the M5 Pro with devtools release builds of main, temporary libraries, the screen locked. Frames were rendered offscreen by the harness and never presented, so frame times are CPU times per frame. Raw data is in [data/2026-12-06/](data/2026-12-06/).
 
@@ -6,7 +6,7 @@ Measured on the M5 Pro with devtools release builds of main, temporary libraries
 
 The 100 MB `Big.md` of [tombstone.md](tombstone.md), opened with nothing else done.
 
-**A minute after opening, the footprint went from 1055 to 1585 MB.** The live heap did not change: 1959 MB before, 1960 MB after, by MallocStackLogging. Two loops walked the whole document every minute for its 日期提醒, the workspace's (`check_reminders`) and the editor's (`RmUi`):
+**A minute after opening, the footprint went from 1055 to 1585 MB.** The live heap did not change: 1959 MB before, 1960 MB after, by MallocStackLogging. Two loops walked the whole document every minute for its Date reminder, the workspace's (`check_reminders`) and the editor's (`RmUi`):
 - each walk took 100–200 ms of main thread;
 - each walk touched every block, paging back in the model that macOS had compressed while it sat unread.
 
@@ -33,7 +33,7 @@ What 1.96 GB of live heap holds with the 100 MB file open, by allocation stack:
 
 The model is still 9.9× the file's size. That is the next step for big documents, together with the overlay data built for every block rather than for those in view.
 
-## 瀑布流 (masonry): textures kept for every picture seen
+## masonry (masonry): textures kept for every picture seen
 
 [tools/perf/masonry.txt](../../tools/perf/masonry.txt) on the 3,000 pictures of `gen_library.py --gallery 3000`: open the folder, scroll slowly, fast, deeper, back up, then 35 s idle. Footprint in MB at each shot:
 
@@ -104,7 +104,7 @@ What a second window adds now is its drawables and its views, the same as for an
 
 ## One look at the disk, and reminders, for all windows
 
-Each window ran its own loops: a look at the disk (its own watch, the folders' shapes, a listing of what changed) and the 日期提醒. With two windows, a reminder came up twice (f12534ba fixed that: one loop asks every window what fell due and posts each reminder once, tested in `reminders.rs`).
+Each window ran its own loops: a look at the disk (its own watch, the folders' shapes, a listing of what changed) and the Date reminder. With two windows, a reminder came up twice (f12534ba fixed that: one loop asks every window what fell due and posts each reminder once, tested in `reminders.rs`).
 
 The disk is now looked at once for the app (`disk_poll`):
 - one watch over what all the windows show (every top-level folder, and each window's open document's folder when it is outside them). A window that closes takes what only it showed off the watch; the look stops with the last window;
@@ -117,7 +117,7 @@ What changed goes to `disk_poll::on_external_change(cx, &Changes)`, once for the
 - the paths the system reported (macOS; None where it doesn't say which);
 - the open documents read again.
 
-It is empty for now; the 用 Git 记录？ prompt is to go there.
+It is empty for now; the with Git record? prompt is to go there.
 
 [tools/perf/mem/poll.txt](../../tools/perf/mem/poll.txt), two runs each. CPU over 30 s idle:
 

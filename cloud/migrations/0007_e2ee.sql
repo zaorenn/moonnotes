@@ -1,4 +1,4 @@
--- End-to-end encrypted libraries (docs/design/cloud-e2ee.md §7). The service keeps these for the
+-- End-to-end encrypted libraries. The service keeps these for the
 -- devices and reads none of them: records and boxes are signed or sealed by the devices.
 
 -- The account's device list: signed, hash-chained records (§5.3), appended at the end only.

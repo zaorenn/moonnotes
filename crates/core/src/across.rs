@@ -3,7 +3,7 @@
 //! (its `.moonnotes/`, its index), so the move is one library handing entries to
 //! another: the files go over (renamed on the same disk, else copied and the
 //! originals removed), the entries keep their ids and everything the index
-//! says about them (pins, order, 页宽 …), and the source writes them
+//! says about them (pins, order, page width …), and the source writes them
 //! off the way a deletion is written (FORMAT 6: its fields go, which the
 //! other devices read as gone).
 //!
@@ -18,7 +18,7 @@
 //! What crosses the edge is rewritten as `Store::relocate` does inside one
 //! library: pictures and attachments the pages keep in the source (its
 //! `.assets/`, or anywhere in it but what moves) are copied into the
-//! target's `.assets/`; plain links to files and 数据表 笔记 cells that leave
+//! target's `.assets/`; plain links to files and database Note cells that leave
 //! the moved folder are written as paths from where they are now.
 //!
 //! The order keeps both libraries whole at every step (a crash leaves the
@@ -33,7 +33,7 @@
 use super::*;
 
 /// Where what moves goes among its new siblings: before one (`None`: last),
-/// or at the numbers it had there (撤销 and 重做 put it back so).
+/// or at the numbers it had there (Undo and Redo put it back so).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Place { Before(Option<String>), At(u64, Option<u64>) }
 
@@ -135,29 +135,29 @@ impl Store {
     /// `parent` of `to` (`None`: its top), placed as `place` says. Its name there follows
     /// the rules of a move inside one library (numbered when taken).
     pub fn move_across(&mut self, to: &mut Store, id: &str, parent: Option<&str>, place: Place) -> Result<()> {
-        anyhow::ensure!(self.top_dir != to.top_dir, "已在这个文件夹里");
+        anyhow::ensure!(self.top_dir != to.top_dir, "Already in this folder");
         // Two libraries locked in one order on every computer and window, so two moves the other way never wait on each other.
         let (_a, _b) = if self.top_dir < to.top_dir { let a = self.begin_write()?; (a, to.begin_write()?) } else { let b = to.begin_write()?; (self.begin_write()?, b) };
-        anyhow::ensure!(!self.flat && !to.flat, "旧格式的文档库没有真实文件夹");
-        anyhow::ensure!(self.index_has(id), "文档或文件夹不存在");
+        anyhow::ensure!(!self.flat && !to.flat, "Move the library to real folders first");
+        anyhow::ensure!(self.index_has(id), "This page or folder is no longer here");
         self.ensure_unlocked(id)?;
         let m = self.index[id].clone();
-        anyhow::ensure!(!m.local(), "单独打开的文件只能复制进文件夹");
+        anyhow::ensure!(!m.local(), "A file opened on its own is copied into a folder, not moved");
         to.validate_folder(None, parent)?;
         if let Place::Before(Some(anchor)) = &place {
-            anyhow::ensure!(to.index.get(anchor).is_some_and(|m| m.parent.as_deref() == parent) && to.index_has(anchor), "目标位置已改变，请重试");
+            anyhow::ensure!(to.index.get(anchor).is_some_and(|m| m.parent.as_deref() == parent) && to.index_has(anchor), "The folder changed. Try again.");
         }
         // Nested top-level folders (one inside the other) share their files: where it would go
         // can be where it already is (the outer one's view of the inner one), or inside itself.
         let (here, there) = (crate::top_folders::plain(self.abs(parent_rel(&m.rel)).fs_canonicalize().unwrap_or_default()), crate::top_folders::plain(to.abs(&parent.and_then(|p| to.index.get(p)).map(|p| p.rel.clone()).unwrap_or_default()).fs_canonicalize().unwrap_or_default()));
-        anyhow::ensure!(here != there || here.as_os_str().is_empty(), "已在这个文件夹里");
-        anyhow::ensure!(m.folder.is_none() || !there.starts_with(here.join(base_name(&m.rel))), "不能移动到自身或后代文件夹中");
+        anyhow::ensure!(here != there || here.as_os_str().is_empty(), "Already in this folder");
+        anyhow::ensure!(m.folder.is_none() || !there.starts_with(here.join(base_name(&m.rel))), "A folder can't move into itself or a folder inside it");
         self.clear_moving();
         to.clear_moving();
         // What goes: `id`, and for a folder all that is in it (its files of kinds this build does not know too).
         let prefix = format!("{}/", m.rel);
         let ids: Vec<String> = self.index.iter().filter(|(k, c)| *k == id || (m.folder.is_some() && !c.local() && c.rel.starts_with(&prefix))).map(|(k, _)| k.clone()).collect();
-        anyhow::ensure!(ids.iter().all(|k| !to.index.contains_key(k)), "目标文件夹里已有相同编号的文档");
+        anyhow::ensure!(ids.iter().all(|k| !to.index.contains_key(k)), "That folder already has a page with this ID");
         let rel = to.rel_for(&m, parent);
         let new_rel: HashMap<String, String> = ids.iter().map(|k| {
             let old = &self.index[k].rel;
@@ -254,7 +254,7 @@ impl Store {
         let stage = |staged: &Path| -> Result<()> { crate::vfs::create_dir_all(staged.parent().unwrap())?; copy_tree(&from, staged) };
         let r = (|| -> Result<()> {
             if let Some(p) = dest.parent() { crate::vfs::create_dir_all(p)?; }
-            anyhow::ensure!(dest.fs_symlink_metadata().is_err(), "已存在同名文件：{rel}");
+            anyhow::ensure!(dest.fs_symlink_metadata().is_err(), "A file with this name is already there: {rel}");
             if !same_disk { stage(&staged)?; }
             to.save_index()
         })();
@@ -278,9 +278,9 @@ impl Store {
         let _ = crate::vfs::remove_dir(to.moving_dir().join(&token));
         if let Some(dir) = dest.parent() && let Ok(f) = crate::vfs::File::open(dir) { let _ = crate::vfs::sync_all(&f); }
         for (k, out) in &written {
-            if let Err(e) = write_atomic(&to.path(k), out.as_bytes()) { to.warnings.push(format!("未能更新文档中的链接（{}）：{e}", new_rel[k])); }
+            if let Err(e) = write_atomic(&to.path(k), out.as_bytes()) { to.warnings.push(format!("Could not update the links in a document ({}): {e}", new_rel[k])); }
         }
-        // 数据表's 笔记 cells, paths from the table's file: those of a moved table that leave
+        // database's Note cells, paths from the table's file: those of a moved table that leave
         // the moved folder, and those of a table left behind that point into it.
         for (k, now) in new_rel.iter().filter(|(k, _)| crate::table::sqlite::available() && to.index.get(*k).is_some_and(|c| c.folder.is_none() && c.kind == DocKind::Table)) {
             let (was, now_dir) = (parent_rel(&self.index[k].rel).to_string(), parent_rel(now).to_string());
@@ -289,9 +289,9 @@ impl Store {
                 let new = match moved(&target) { Some(r) => layout::relative(&now_dir, &r), None => crate::paths::portable(&src_top.join(&target), &dst_top.join(&now_dir))? };
                 (new != href).then_some(new)
             });
-            if let Err(e) = r { to.warnings.push(format!("未能更新数据库中的笔记路径（{now}）：{e}")); }
+            if let Err(e) = r { to.warnings.push(format!("Could not update a database's paths to its notes ({now}): {e}")); }
         }
-        // 版本历史 goes along, by id.
+        // Version history goes along, by id.
         let history: Vec<&String> = ids.iter().filter(|k| copy_history(&self.history_base(), &to.history_base(), k)).collect();
 
         // The source lets go: its entries go (written as a deletion is), its pages
@@ -306,7 +306,7 @@ impl Store {
             let away = crate::vfs::create_dir_all(&out).and_then(|_| crate::vfs::rename(&from, out.join(base_name(&m.rel))));
             match away {
                 Ok(()) => { let _ = crate::vfs::remove_dir_all(&out); }
-                Err(e) => self.warnings.push(format!("已移到另一个文件夹，未能删除原来的文件（{}）：{e}", m.rel)),
+                Err(e) => self.warnings.push(format!("Moved to the other folder, but the original file could not be deleted ({}): {e}", m.rel)),
             }
         }
         for (k, text, mut doc) in staying {
@@ -334,7 +334,7 @@ impl Store {
                     if loaded.get(&k).is_some_and(|l| *l == text) { loaded.insert(k.clone(), out); }
                     self.parsed.remove(&k);
                 }
-                Err(e) => self.warnings.push(format!("未能更新文档中的链接（{}）：{e}", self.index[&k].rel)),
+                Err(e) => self.warnings.push(format!("Could not update the links in a document ({}): {e}", self.index[&k].rel)),
             }
         }
         if crate::table::sqlite::available() {
@@ -345,11 +345,11 @@ impl Store {
                     let r = moved(&layout::resolve(&dir, href)?)?;
                     crate::paths::portable(&dst_top.join(r), &src_top.join(&dir)).filter(|n| n != href)
                 });
-                if let Err(e) = r { self.warnings.push(format!("未能更新数据库中的笔记路径（{now}）：{e}")); }
+                if let Err(e) = r { self.warnings.push(format!("Could not update a database's paths to its notes ({now}): {e}")); }
             }
         }
         // The page is in the target already: an index not written here only lists it until the next `list` finds its file gone.
-        if let Err(e) = self.save_index() { self.warnings.push(format!("已移到另一个文件夹，原文件夹的索引未能更新：{e}")); }
+        if let Err(e) = self.save_index() { self.warnings.push(format!("Moved to the other folder, but the first folder's index could not be updated: {e}")); }
         // Only what went over whole: a copy that failed leaves the versions where they were.
         for k in history { remove_history(&self.history_base(), k); }
         // The versions kept of the pages rewritten, in either library.
@@ -381,13 +381,13 @@ impl Store {
         let name = base_name(&m.rel);
         let ext = m.folder.is_none().then(|| ext_of(m));
         let stem = if ext.is_some() { stem_of(name) } else { name };
-        // A folder's or Markdown file's name is its title: 「报告 (2).md」 stays that.
+        // A folder's or Markdown file's name is its title: “Report (2).md」 stays that.
         let base = if m.folder.is_some() || m.named_by_file() { stem } else { layout::unnumbered(stem) };
         join_rel(&dir, &self.free_name(&dir, base, ext, None))
     }
 }
 
-/// `id`'s 版本历史 (`.moonnotes/history/<id>/`) into another library's, beside what is there;
+/// `id`'s Version history (`.moonnotes/history/<id>/`) into another library's, beside what is there;
 /// whether all of it is there now (none to move counts).
 fn copy_history(from: &Path, to: &Path, id: &str) -> bool {
     let (a, b) = (from.join("history").join(id), to.join("history").join(id));
@@ -499,7 +499,7 @@ mod tests {
         let links: Vec<String> = entry(&mut b, &p2).unwrap().links.iter().map(|l| l.target.clone()).collect();
         assert!(links.contains(&p1) && links.contains(&stay));
         assert_eq!(b.load(&p2).unwrap().doc_links().len(), 2);
-        // 版本历史 follows by id.
+        // Version history follows by id.
         assert_eq!(b.versions(&p1).len(), 1);
         assert!(a.versions(&p1).is_empty());
         OTHER_DISK.with(|o| o.set(false));
@@ -535,7 +535,7 @@ mod tests {
         assert!(a.move_across(&mut b, &f, Some(&f), Place::Before(None)).is_err());
     }
 
-    /// 撤销: the move back, to the folder and numbers it had.
+    /// Undo: the move back, to the folder and numbers it had.
     #[test]
     fn moving_back_restores_the_place() {
         let (la, lb) = (Lib::new("a"), Lib::new("b"));
@@ -635,7 +635,7 @@ mod tests {
         assert!(other.ends_with("/%E5%8F%A6%20%E4%B8%80%E4%B8%AA.md#尾") || other.ends_with("/另%20一个.md#尾"), "{text}");
     }
 
-    /// 数据表 笔记 cells are paths from the table's file: a moved table's cell to a note left
+    /// database Note cells are paths from the table's file: a moved table's cell to a note left
     /// behind, and a cell of a table left behind to a moved note, read the same notes afterwards.
     #[cfg(not(target_family = "wasm"))]
     #[test]

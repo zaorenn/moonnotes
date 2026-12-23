@@ -1,7 +1,7 @@
 //! After an update, a quiet card at the foot of the sidebar lists what this
-//! version changed, once: the first points of its notes in 设置 › 更新日志
+//! version changed, once: the first points of its notes in Settings › Changelog
 //! (`releases`, compiled in from assets/releases, no network), each its bold
-//! lead and one line, and 查看完整更新日志 opening that page. A new library (first launch)
+//! lead and one line, and See the full changelog opening that page. A new library (first launch)
 //! never sees it.
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -21,7 +21,7 @@ static MIGRATED: std::sync::Mutex<Option<(usize, usize)>> = std::sync::Mutex::ne
 pub fn migrated(r: &crate::store::MigrationReport) { *MIGRATED.lock().unwrap() = Some((r.docs, r.folders)); }
 
 /// The card shows at most this many points, the first in the notes (they are written most
-/// felt first: new features and the fixes most asked for); the rest wait on 查看完整更新日志.
+/// felt first: new features and the fixes most asked for); the rest wait on See the full changelog.
 const SHOWN: usize = 6;
 
 /// This version's points, in the reader's language: each its bold lead and one line.
@@ -29,15 +29,15 @@ fn notes() -> Option<Vec<Point>> {
     crate::releases::current().map(|r| r.items.iter().filter_map(point).take(SHOWN).collect()).filter(|v: &Vec<_>| !v.is_empty())
 }
 
-/// A catch-all heading (其他 / Also) says nothing on its own: the page has its points.
+/// A catch-all heading (Other / Also) says nothing on its own: the page has its points.
 pub(crate) fn catch_all(text: &str) -> bool {
-    matches!(lead(text).map(|(l, _)| l), Some("其他" | "其它" | "Also" | "Other" | "Others"))
+    matches!(lead(text).map(|(l, _)| l), Some("Also" | "Other" | "Others"))
 }
 
-/// `**lead**：rest` → (lead, rest), the colon gone from either side.
+/// `**lead**: rest` → (lead, rest), the colon gone from either side.
 fn lead(text: &str) -> Option<(&str, &str)> {
     let (l, rest) = text.strip_prefix("**")?.split_once("**")?;
-    Some((l.trim_end_matches([':', '：']), rest.trim_start_matches([':', '：']).trim()))
+    Some((l.trim_end_matches(':'), rest.trim_start_matches(':').trim()))
 }
 
 /// A point on the card: its bold lead with its colon (none for a point without one) and one line.
@@ -50,14 +50,13 @@ fn point(i: &crate::releases::Item) -> Option<Point> {
     if catch_all(i.text) { return None }
     let Some((l, rest)) = lead(i.text) else { return Some(Point { lead: String::new(), line: clause(i.text) }) };
     let line = i.card.unwrap_or_else(|| clause(if rest.is_empty() { i.sub.first().copied().unwrap_or("") } else { rest }));
-    let zh = i.text.contains('：') || l.chars().any(|c| c > '\u{2e80}');
-    Some(Point { lead: if line.is_empty() { l.into() } else if zh { format!("{l}：") } else { format!("{l}:") }, line })
+    Some(Point { lead: if line.is_empty() { l.into() } else { format!("{l}:") }, line })
 }
 
 /// What a point says up to its first pause: a comma, semicolon, colon or full stop.
 fn clause(s: &'static str) -> &'static str {
-    let end = s.char_indices().find(|&(i, c)| matches!(c, '，' | '；' | '：' | '。' | ',' | ';') || (matches!(c, ':' | '.') && s[i + 1..].starts_with(' '))).map_or(s.len(), |(i, _)| i);
-    s[..end].trim_end_matches(['.', '。']).trim()
+    let end = s.char_indices().find(|&(i, c)| matches!(c, ',' | ';') || (matches!(c, ':' | '.') && s[i + 1..].starts_with(' '))).map_or(s.len(), |(i, _)| i);
+    s[..end].trim_end_matches('.').trim()
 }
 
 /// At launch, once preferences and themes are loaded: a library that existed
@@ -80,7 +79,7 @@ pub fn card(on_close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, on_
     let notes = notes().filter(|_| PENDING.load(Ordering::Relaxed));
     let moved = *MIGRATED.lock().unwrap();
     if notes.is_none() && moved.is_none() { return None }
-    let title: String = if notes.is_some() { crate::localized_format!("已更新到 {}", "Updated to {}", VERSION) } else { crate::settings::tr("文档库已改为真实文件夹", "Your library now uses real folders").into() };
+    let title: String = if notes.is_some() { crate::localized_format!("Updated to {}", VERSION) } else { crate::settings::tr("Your library now uses real folders").into() };
     // the notes are the card's body: in the dark `muted-foreground` (#a3a3a3, about 6:1 on the card)
     // rather than the caption grey, which sank to 3.7:1 there
     let body = if crate::theme::dark() { crate::design::color::muted_foreground() } else { Theme::text_caption() };
@@ -92,7 +91,7 @@ pub fn card(on_close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, on_
     let note = |p: Point| div().w_full().min_w_0().flex().gap(px(6.)).text_size(px(12.)).line_height(px(18.)).text_color(body)
         .child(div().flex_none().child("·"))
         .child(div().flex_1().min_w_0().flex()
-            // a word space's worth after the colon (the UI face draws ：narrow, without its own)
+            // a word space's worth after the colon 
             .when(!p.lead.is_empty(), |d| d.child(div().flex_none().font_weight(FontWeight::SEMIBOLD).mr(px(3.5)).child(p.lead)))
             .child(div().flex_1().min_w_0().truncate().child(crate::releases::rich(p.line))));
     // Padding, not margin: the scroll area's extent leaves a child's margin
@@ -102,16 +101,16 @@ pub fn card(on_close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, on_
         let s = |n: usize| if n == 1 { "" } else { "s" };
         let lang = crate::settings::lang();
         let text = if cfg!(target_os = "macos") {
-            crate::settings::localized(lang, "文档库改为真实文件夹：访达里看到的就是侧栏，文件以标题命名（{docs} 篇文档、{folders} 个文件夹）",
-                || format!("文档库改为真实文件夹：访达里看到的就是侧栏，文件以标题命名（{docs} 篇文档、{folders} 个文件夹）"),
+            crate::settings::localized(lang, "The library now uses real folders: Finder shows what the sidebar shows, files named by title ({docs} documents, {folders} folders)",
+                || format!("The library now uses real folders: Finder shows what the sidebar shows, files named by title ({docs} documents, {folders} folders)"),
                 || format!("The library now uses real folders: Finder shows what the sidebar shows, files named by title ({docs} document{}, {folders} folder{})", s(docs), s(folders)))
         } else if cfg!(target_os = "windows") {
-            crate::settings::localized(lang, "文档库改为真实文件夹：文件资源管理器里看到的就是侧栏，文件以标题命名（{docs} 篇文档、{folders} 个文件夹）",
-                || format!("文档库改为真实文件夹：文件资源管理器里看到的就是侧栏，文件以标题命名（{docs} 篇文档、{folders} 个文件夹）"),
+            crate::settings::localized(lang, "The library now uses real folders: File Explorer shows what the sidebar shows, files named by title ({docs} documents, {folders} folders)",
+                || format!("The library now uses real folders: File Explorer shows what the sidebar shows, files named by title ({docs} documents, {folders} folders)"),
                 || format!("The library now uses real folders: File Explorer shows what the sidebar shows, files named by title ({docs} document{}, {folders} folder{})", s(docs), s(folders)))
         } else {
-            crate::settings::localized(lang, "文档库改为真实文件夹：文件管理器里看到的就是侧栏，文件以标题命名（{docs} 篇文档、{folders} 个文件夹）",
-                || format!("文档库改为真实文件夹：文件管理器里看到的就是侧栏，文件以标题命名（{docs} 篇文档、{folders} 个文件夹）"),
+            crate::settings::localized(lang, "The library now uses real folders: your file manager shows what the sidebar shows, files named by title ({docs} documents, {folders} folders)",
+                || format!("The library now uses real folders: your file manager shows what the sidebar shows, files named by title ({docs} documents, {folders} folders)"),
                 || format!("The library now uses real folders: your file manager shows what the sidebar shows, files named by title ({docs} document{}, {folders} folder{})", s(docs), s(folders)))
         };
         list = list.child(line(gpui::StyledText::new(text)));
@@ -134,7 +133,7 @@ pub fn card(on_close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, on_
             // A line cut by the card's bottom edge fades out instead; gone once the list is at its end.
             .when(more, |d| d.child(div().absolute().left_0().right_0().bottom_0().h(px(24.))
                 .bg(linear_gradient(180., linear_color_stop(face.opacity(0.), 0.), linear_color_stop(face, 1.))))))
-        .when(more_link, |c| c.child(div().flex_none().pt(px(6.)).child(Button::link("changelog-more").label(crate::settings::tr("查看完整更新日志", "See the full changelog")).sized(ButtonSize::Xs)
+        .when(more_link, |c| c.child(div().flex_none().pt(px(6.)).child(Button::link("changelog-more").label(crate::settings::tr("See the full changelog")).sized(ButtonSize::Xs)
             .relative().children(crate::devtools::anchor_probe("changelog-more"))
             .on_click(move |e, w, cx| { PENDING.store(false, Ordering::Relaxed); on_more(e, w, cx); }))))
         .into_any_element())
@@ -150,14 +149,11 @@ mod tests {
     #[test]
     fn a_point_shows_its_lead_and_one_line() {
         // the line written for the card first
-        assert_eq!(shown("**云同步**：", vec!["大的文档库开启加密不再显示「连不上云端」，也不会从头再来"], Some("大库开启加密不再断开重来")).unwrap(), "云同步：|大库开启加密不再断开重来");
+        assert_eq!(shown("**Cloud sync**:", vec!["Turning on encryption no longer starts over."], Some("Large libraries encrypt in one go")).unwrap(), "Cloud sync:|Large libraries encrypt in one go");
         // older notes: the first clause of the point, or of its first sub-point
-        assert_eq!(shown("**画板**：图形的尺寸异常时，不再卡住。", vec![], None).unwrap(), "画板：|图形的尺寸异常时");
-        assert_eq!(shown("**云同步**：", vec!["大的文档库开启加密不再显示「连不上云端」，也不会从头再来"], None).unwrap(), "云同步：|大的文档库开启加密不再显示「连不上云端」");
         assert_eq!(shown("**Cloud sync**:", vec!["Turning on encryption no longer starts over, as it did."], None).unwrap(), "Cloud sync:|Turning on encryption no longer starts over");
         assert_eq!(shown("**Tables**: the blue \"+\" shows only on the edge. Then more.", vec![], None).unwrap(), "Tables:|the blue \"+\" shows only on the edge");
         assert_eq!(shown("plain point, more", vec![], None).unwrap(), "|plain point");
-        assert!(shown("**其他**：", vec!["一"], None).is_none());
         assert!(shown("**Also**:", vec!["one"], None).is_none());
     }
 }

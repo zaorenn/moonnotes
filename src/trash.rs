@@ -1,5 +1,5 @@
-//! 回收站 page and the confirmation dialogs (删除, 恢复, 彻底删除).
-//! Deleted pages wait in the library's `trash/` for the 自动删除 days (1–30, the
+//! Trash page and the confirmation dialogs (Delete, Restore, Delete permanently).
+//! Deleted pages wait in the library's `trash/` for the Auto-delete days (1–30, the
 //! header's dropdown); each row is a
 //! deleted page together with the child pages that went with it.
 
@@ -20,11 +20,11 @@ pub const TRASH_MENU_W: f32 = crate::design::menu_w::SM;
 struct ListedTrash { lists: Vec<(String, Vec<TrashEntry>)>, warnings: Vec<String> }
 struct PurgedTrash { errors: Vec<String> }
 
-/// 自动删除's choices; 自定义 steps through the days between them.
+/// Auto-delete's choices; Custom steps through the days between them.
 const DAY_CHOICES: [u64; 5] = [1, 3, 7, 14, 30];
 
 /// A row's icon, the sidebar's for what it was: a folder's glyph, a file's
-/// (Markdown, 画板, 数据表), else the page's emoji or the page glyph.
+/// (Markdown, Board, database), else the page's emoji or the page glyph.
 #[derive(Debug, PartialEq)]
 enum RowIcon<'a> { Emoji(&'a str), Glyph(&'static str) }
 
@@ -37,11 +37,11 @@ fn row_icon(t: &TrashEntry) -> RowIcon<'_> {
     }
 }
 
-/// 剩余时间: whole days left before the automatic 彻底删除.
+/// Time remaining: whole days left before the automatic Delete permanently.
 fn remaining(deleted: u64, days: u64) -> String {
     let end = deleted + days * 86_400;
     let left = end.saturating_sub(crate::time::now());
-    if left < 86_400 { crate::settings::text("即将彻底删除").into() } else { crate::localized_count!(left.div_ceil(86_400), "{} 天", "{} day", "{} days", left.div_ceil(86_400)) }
+    if left < 86_400 { crate::settings::text("Deleting soon").into() } else { crate::localized_count!(left.div_ceil(86_400), "{} day", "{} days", left.div_ceil(86_400)) }
 }
 
 /// The page header, as tall as the document's so the header pills sit in
@@ -53,7 +53,7 @@ pub(crate) fn page_header(ws: &Workspace, title: &'static str, left: f32, cx: &m
 
 /// `page_header` with any title element (a folder page puts its breadcrumbs there).
 pub(crate) fn page_header_with(ws: &Workspace, title: impl IntoElement, left: f32, cx: &mut Context<Workspace>) -> Stateful<Div> {
-    // iOS: the drawer's button on its icon column (回收站's 展开侧栏 places its own)
+    // iOS: the drawer's button on its icon column (Trash's Show sidebar places its own)
     let ios = cfg!(mobile);
     div()
         .id("page-header")
@@ -65,7 +65,7 @@ pub(crate) fn page_header_with(ws: &Workspace, title: impl IntoElement, left: f3
         .pl(if !ws.tabs.corner.get() { px(left) } else if ios && ws.view != crate::app::View::Trash { px(crate::sidebar::TOUCH_BUTTON_X) } else { px(theme::traffic_lights_w()) })
         .pr(px(crate::ui::header_right_inset()))
         .title_bar()
-        // 回收站 (设置's sidebar): 展开侧栏, as 设置's own header; a folder's page: the toggle. Either
+        // Trash (Settings's sidebar): Show sidebar, as Settings's own header; a folder's page: the toggle. Either
         // way then the document header's rule, so the text after it starts where a document's
         // path does (a plain title 4 further in: a path's links carry 4 of padding).
         .when(ws.tabs.corner.get() && ws.view == crate::app::View::Trash, |d| d.child(ws.header_navigation(cx))
@@ -73,7 +73,7 @@ pub(crate) fn page_header_with(ws: &Workspace, title: impl IntoElement, left: f3
         .when(ws.tabs.corner.get() && ws.view != crate::app::View::Trash, |d| {
             d.child(
                 if ios { Button::ghost("open-sidebar").no_drag().icon(crate::sidebar::toggle_glyph(false)) } else { crate::ui::sidebar_opener("open-sidebar").ml(px(4.)) }
-                    .tip(crate::settings::tr("展开侧栏", "Show sidebar"), Some(crate::shortcuts::hint("workspace::ToggleSidebar", "⌘ + ⌥ + B")))
+                    .tip(crate::settings::tr("Show sidebar"), Some(crate::shortcuts::hint("workspace::ToggleSidebar", "⌘ + ⌥ + B")))
                     .on_click(cx.listener(|w, _, _, cx| w.set_sidebar(true, cx))),
             )
             // the sidebar's update button (a downloaded update), by its button while it is hidden, as on a document's header
@@ -109,37 +109,37 @@ pub(crate) fn empty_state(illus: &'static str, text: &'static str) -> Div {
 
 impl Workspace {
     /// Where a trashed page goes back to: its parent if that page is live, else the top-level
-    /// folder whose 回收站 holds it (its row's name, as the sidebar shows it).
+    /// folder whose Trash holds it (its row's name, as the sidebar shows it).
     fn trash_location(&self, t: &TrashEntry) -> String {
         if let Some(e) = t.parent.as_ref().and_then(|p| self.entries.iter().find(|e| &e.id == p)) { return display_title(&e.title) }
-        let Some(key) = self.store.trash_top(&t.id) else { return crate::settings::label("我的文档") };
+        let Some(key) = self.store.trash_top(&t.id) else { return crate::settings::label("My documents") };
         let row = crate::shared_store::top_row(&key);
         self.entries.iter().find(|e| e.id == row).map(|e| display_title(&e.title))
             .or_else(|| self.store.top_path(&key).and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())))
-            .unwrap_or_else(|| crate::settings::label("我的文档"))
+            .unwrap_or_else(|| crate::settings::label("My documents"))
     }
 
     pub(crate) fn render_trash(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        // 清空回收站: a labelled button, only when there is something to empty.
-        let empty = (!self.trash.is_empty()).then(|| Button::ghost("trash-empty").no_drag().mr(px(8.)).icon("bin").label(crate::settings::text("清空回收站"))
+        // Empty trash: a labelled button, only when there is something to empty.
+        let empty = (!self.trash.is_empty()).then(|| Button::ghost("trash-empty").no_drag().mr(px(8.)).icon("bin").label(crate::settings::text("Empty trash"))
             .on_click(cx.listener(|w, _, _, cx| { w.trash_menu = None; w.confirm = Some(Confirm::EmptyTrash); cx.notify(); })));
-        // 自动删除: how long a page waits, a dropdown beside 清空回收站 (#410).
+        // Auto-delete: how long a page waits, a dropdown beside Empty trash (#410).
         let days = self.store.trash_days();
         let open = self.trash_days_menu;
         let auto = Button::ghost("trash-days").no_drag().mr(px(4.)).has_popup().selected(open)
-            .label(crate::localized_count!(days, "{} 天后自动删除", "Delete after {} day", "Delete after {} days", days)).icon_end("chevron-down")
+            .label(crate::localized_count!(days, "Delete after {} day", "Delete after {} days", days)).icon_end("chevron-down")
             .relative().child(self.folder_page.track("trash-days"))
             .on_mouse_down(MouseButton::Left, cx.listener(move |w, _, _, cx| { cx.stop_propagation(); w.trash_menu = None; w.trash_days_menu = !open; cx.notify(); }))
             .on_click(crate::design::focus::keyboard_click(cx.listener(move |w, _, _, cx| { w.trash_menu = None; w.trash_days_menu = !open; cx.notify(); })))
             .on_key_down(crate::design::menu::arrows_open(cx.listener(|w, _, _, cx| { w.trash_menu = None; w.trash_days_menu = true; cx.notify(); })));
-        let header = page_header(self, "回收站", 26., cx).child(auto).children(empty).child(
+        let header = page_header(self, "Trash", 26., cx).child(auto).children(empty).child(
             crate::ui::header_icon("trash-search", "search").has_popup()
-                .tip_label(crate::shortcuts::keys(crate::settings::text("搜索(⌘ + J)")).into(), crate::ui::TipSide::Below)
+                .tip_label(crate::shortcuts::keys(crate::settings::text("Search (⌘ + J)")).into(), crate::ui::TipSide::Below)
                 .on_click(cx.listener(|_, _, window, cx| window.dispatch_action(Box::new(crate::app::FocusSearch), cx))),
         );
         let mut page = div().flex_1().min_w_0().h_full().flex().flex_col().child(header);
         if self.trash.is_empty() {
-            return page.child(empty_state("illus/empty-trash.svg", crate::settings::text("回收站暂无内容"))).into_any_element();
+            return page.child(empty_state("illus/empty-trash.svg", crate::settings::text("Trash is empty"))).into_any_element();
         }
         // The list: 13pt tertiary headers over a hairline,
         // 15pt titles, 13pt secondary cells.
@@ -166,9 +166,9 @@ impl Workspace {
             .items_center()
             .border_b_1()
             .border_color(row_line(lit(0)))
-            .child(col(None, "标题"))
-            .child(col(Some(168.), "位置"))
-            .child(col(Some(168.), "剩余时间"))
+            .child(col(None, "Title"))
+            .child(col(Some(168.), "Location"))
+            .child(col(Some(168.), "Time remaining"))
             .child(div().w(px(48.)).flex_none());
         let scroll = crate::design::scroll::handle("trash-list");
         let mut list = div().id("trash-list").flex_1().min_h_0().overflow_y_scroll().track_scroll(&scroll).px(px(24.)).pb(px(24.));
@@ -258,12 +258,12 @@ impl Workspace {
                 cx.notify();
             }))
             .keyboard(crate::docmenu::on_ws(cx, |w, cx| { w.trash_menu = None; cx.notify(); }))
-            .child(item("tm-restore", "restore", crate::settings::text("恢复"), false).on_click(cx.listener(move |w, _, _, cx| {
+            .child(item("tm-restore", "restore", crate::settings::text("Restore"), false).on_click(cx.listener(move |w, _, _, cx| {
                 w.trash_menu = None;
                 w.confirm = Some(Confirm::Restore(a.clone()));
                 cx.notify();
             })))
-            .child(item("tm-purge", "bin", crate::settings::text("彻底删除"), true).on_click(cx.listener(move |w, _, _, cx| {
+            .child(item("tm-purge", "bin", crate::settings::text("Delete permanently"), true).on_click(cx.listener(move |w, _, _, cx| {
                 w.trash_menu = None;
                 w.confirm = Some(Confirm::Purge(b.clone()));
                 cx.notify();
@@ -275,12 +275,12 @@ impl Workspace {
         )
     }
 
-    /// 自动删除's menu: the usual days, then 自定义 a day at a time (1–30).
+    /// Auto-delete's menu: the usual days, then Custom a day at a time (1–30).
     fn render_trash_days_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let b = self.view.eq(&crate::app::View::Trash).then(|| self.folder_page.anchor("trash-days")).flatten()?;
         let days = self.store.trash_days();
         let set = |n: u64, close: bool| cx.listener(move |w: &mut Workspace, _: &ClickEvent, _: &mut Window, cx: &mut Context<Workspace>| {
-            if w.store.set_trash_days(n).is_err() { w.show_toast(crate::settings::tr("设置保存失败", "Saving the setting failed"), cx); }
+            if w.store.set_trash_days(n).is_err() { w.show_toast(crate::settings::tr("Saving the setting failed"), cx); }
             if close { w.trash_days_menu = false; }
             w.trash = w.store.list_trash();
             cx.notify();
@@ -288,16 +288,16 @@ impl Workspace {
         let mut menu = Popover::new("trash-days-menu").menu().w(px(crate::design::menu_w::SM))
             .on_mouse_down_out(cx.listener(|w, _, _, cx| { w.trash_days_menu = false; cx.notify(); }))
             .keyboard(crate::docmenu::on_ws(cx, |w, cx| { w.trash_days_menu = false; cx.notify(); }))
-            .child(MenuLabel::new(crate::settings::tr("自动删除", "Auto-delete")));
+            .child(MenuLabel::new(crate::settings::tr("Auto-delete")));
         for n in DAY_CHOICES {
             menu = menu.child(MenuItem::new(SharedString::from(format!("trash-days-{n}"))).checked(days == n)
-                .label(crate::localized_count!(n, "{} 天后", "After {} day", "After {} days", n)).on_click(set(n, true)));
+                .label(crate::localized_count!(n, "After {} day", "After {} days", n)).on_click(set(n, true)));
         }
         let step = |id: &'static str, ic: &'static str, n: u64, on: bool| Button::ghost(id).sized(ButtonSize::Xs).icon(ic).disabled(!on).on_click(set(n, false));
         let custom = div().pl(px(12.)).pr(px(4.)).h(px(32.)).flex().items_center().gap(px(4.))
-            .child(div().flex_1().text_size(px(theme::ui_font())).child(crate::settings::tr("自定义", "Custom")))
+            .child(div().flex_1().text_size(px(theme::ui_font())).child(crate::settings::tr("Custom")))
             .child(step("trash-days-minus", "minus", days.saturating_sub(1).max(1), days > 1))
-            .child(div().w(px(56.)).flex().justify_center().text_size(px(theme::ui_font())).child(crate::localized_count!(days, "{} 天", "{} day", "{} days", days)))
+            .child(div().w(px(56.)).flex().justify_center().text_size(px(theme::ui_font())).child(crate::localized_count!(days, "{} day", "{} days", days)))
             .child(step("trash-days-plus", "plus", (days + 1).min(TRASH_DAYS), days < TRASH_DAYS));
         menu = menu.child(MenuSeparator::new()).child(custom);
         let (pos, corner) = crate::design::hang(b, crate::design::Align::End, None);
@@ -308,13 +308,13 @@ impl Workspace {
         let file_before = self.store.track_file_changes();
         match self.store.restore(id) {
             Ok(moved) => {
-                let t = crate::design::Toast::new(crate::ui::ToastKind::Success, crate::settings::text("恢复成功"));
-                // a page whose folder is gone came back to 我的文档
-                self.show_toast_with(if moved { t.description(crate::settings::tr("原位置已删除的文档放在了“我的文档”", "Pages whose folder is gone are in My documents")) } else { t }, cx);
+                let t = crate::design::Toast::new(crate::ui::ToastKind::Success, crate::settings::text("Restored successfully"));
+                // a page whose folder is gone came back to My documents
+                self.show_toast_with(if moved { t.description(crate::settings::tr("Pages whose folder is gone are in My documents")) } else { t }, cx);
             }
             Err(e) => {
                 let detail = e.chain().map(|cause| crate::settings::diagnostic(&cause.to_string())).collect::<Vec<_>>().join(": ");
-                let msg = crate::localized_format!("恢复失败：{}", "Restoring the document failed: {}", detail);
+                let msg = crate::localized_format!("Restoring the document failed: {}", detail);
                 self.show_toast_kind(crate::ui::ToastKind::Error, &msg, cx);
                 self.status = crate::app::SaveStatus::Failed(msg);
             }
@@ -324,28 +324,28 @@ impl Workspace {
         self.sync_sub_pages(cx);
         self.trash = self.store.list_trash();
         self.show_store_warnings(cx);
-        self.remember_files(file_before, crate::settings::tr("恢复", "Restore"));
+        self.remember_files(file_before, crate::settings::tr("Restore"));
     }
 
     fn purge_doc(&mut self, id: &str, cx: &mut Context<Self>) {
-        let success = crate::settings::text("已彻底删除");
+        let success = crate::settings::text("Permanently deleted");
         self.purge_trash(vec![id.to_string()], success, None, cx);
     }
 
-    /// 清空回收站: purges every trashed page; stops at the first failure.
+    /// Empty trash: purges every trashed page; stops at the first failure.
     fn empty_trash(&mut self, cx: &mut Context<Self>) {
         let ids: Vec<String> = self.trash.iter().map(|t| t.id.clone()).collect();
-        let success = crate::settings::text("已清空回收站");
+        let success = crate::settings::text("Trash emptied");
         self.purge_trash(ids, success, None, cx);
     }
 
-    /// 管理空间's 清空回收站 for one top-level folder (`key`); then 检查未使用资源 there, since the
+    /// Manage Storage's Empty trash for one top-level folder (`key`); then Check for Unused Assets there, since the
     /// pictures only those pages used are unused now.
     fn empty_trash_of(&mut self, key: &str, cx: &mut Context<Self>) {
         let ids: Vec<String> = self.trash.iter().filter(|t| self.store.trash_top(&t.id).as_deref() == Some(key)).map(|t| t.id.clone()).collect();
         let root = self.store.top_keys_dirs().into_iter().find(|(k, _)| k == key).map(|(_, d)| d);
         if ids.is_empty() { if let Some(r) = root { self.check_unused(r, cx) } return }
-        self.purge_trash(ids, crate::settings::text("已清空回收站"), root, cx);
+        self.purge_trash(ids, crate::settings::text("Trash emptied"), root, cx);
     }
 
     /// `then`: a top-level folder to check for unused assets once the pages are gone.
@@ -354,7 +354,7 @@ impl Workspace {
         let (later, after) = (ids.clone(), then.clone());
         if self.after_tree_writes(move |w, _, cx| w.purge_trash(later, success, after, cx)) { return; }
         let Some(task_guard) = self.store.begin_file_task() else { return };
-        // Each top-level folder's 回收站 is its own: one writer, and one write, per top-level folder.
+        // Each top-level folder's Trash is its own: one writer, and one write, per top-level folder.
         let mut writers: Vec<(String, crate::store::Store, Vec<String>)> = vec![];
         for id in &ids {
             let Some(key) = self.store.trash_top(id) else { continue };
@@ -366,14 +366,14 @@ impl Workspace {
         let task = cx.background_executor().spawn(async move {
             let (mut errors, mut lists, mut warnings) = (vec![], vec![], vec![]);
             for (key, mut writer, gone) in writers {
-                // The 回收站's index is written once, not once a page.
+                // The Trash's index is written once, not once a page.
                 errors.extend(writer.purge_many(&gone).err().map(|e| e.to_string()));
                 warnings.extend(writer.take_warnings());
                 lists.push((key, writer.list_trash()));
             }
             (PurgedTrash { errors }, ListedTrash { lists, warnings })
         });
-        // The rows go now; the 回收站 read back afterwards replaces this.
+        // The rows go now; the Trash read back afterwards replaces this.
         let ids: std::collections::HashSet<String> = ids.into_iter().collect();
         self.trash.retain(|t| !ids.contains(&t.id));
         self.trash_menu = None;
@@ -389,7 +389,7 @@ impl Workspace {
                     w.show_toast(success, cx);
                     if let Some(root) = then { w.check_unused(root, cx) }
                 } else {
-                    let msg = errors.iter().map(|e| crate::localized_format!("删除失败：{}", "Deleting the document failed: {}", crate::settings::diagnostic(e))).collect::<Vec<_>>().join("；");
+                    let msg = errors.iter().map(|e| crate::localized_format!("Deleting the document failed: {}", crate::settings::diagnostic(e))).collect::<Vec<_>>().join("; ");
                     w.show_toast_kind(crate::ui::ToastKind::Error, &msg, cx);
                     w.status = crate::app::SaveStatus::Failed(msg);
                 }
@@ -406,7 +406,7 @@ impl Workspace {
     pub(crate) fn sweep_inputs(&self, cx: &mut Context<Self>) -> (Vec<String>, Vec<std::path::PathBuf>) {
         let mut live: Vec<String> = self.editor.as_ref().map(|e| e.read(cx).core.asset_refs()).unwrap_or_default();
         // The other windows' documents. Not through their handles: this window may be on the stack
-        // (a menu's click, 设置 › 同步's ⋯ › 检查未使用资源), and reading it aborts the app.
+        // (a menu's click, Settings › Sync's ⋯ › Check for Unused Assets), and reading it aborts the app.
         for ws in Self::other_workspaces(cx) {
             if let Some(e) = &ws.read(cx).editor { live.extend(e.read(cx).core.asset_refs()); }
         }
@@ -416,11 +416,11 @@ impl Workspace {
 
     pub(crate) fn sweep_failed(&mut self, e: &anyhow::Error, cx: &mut Context<Self>) {
         log::warn!("unused assets: {e:#}");
-        self.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::settings::tr("读取文档库失败", "Reading the library failed"))
-            .description(crate::localized_format!("文件都保持原样：{}", "Every file stays as it was: {}", e)), cx);
+        self.show_toast_with(crate::design::Toast::new(ToastKind::Error, crate::settings::tr("Reading the library failed"))
+            .description(crate::localized_format!("Every file stays as it was: {}", e)), cx);
     }
 
-    /// A folder's ⋯ › 检查未使用资源 (#237): take away the listed files that are
+    /// A folder's ⋯ › Check for Unused Assets (#237): take away the listed files that are
     /// still unused. The sweep runs again first, off the UI thread: a page
     /// restored or a picture brought back by Undo since the list was made
     /// keeps its file.
@@ -433,8 +433,8 @@ impl Workspace {
                 anyhow::Ok(crate::store::Store::remove_unused_assets(&root, &names))
             }).await;
             let _ = this.update(cx, |w, cx| match gone {
-                Ok(0) => w.show_toast_kind(ToastKind::Info, crate::settings::text("资源都在使用中"), cx),
-                Ok(n) => w.show_toast_kind(ToastKind::Success, &crate::localized_format!("已移出 {} 个未使用资源", "Moved {} unused assets out of the asset folder", n), cx),
+                Ok(0) => w.show_toast_kind(ToastKind::Info, crate::settings::text("All assets are in use"), cx),
+                Ok(n) => w.show_toast_kind(ToastKind::Success, &crate::localized_format!("Moved {} unused assets out of the asset folder", n), cx),
                 Err(e) => w.sweep_failed(&e, cx),
             });
         }).detach();
@@ -446,7 +446,7 @@ impl Workspace {
 
     pub(crate) fn show_store_warnings_from(&mut self, warnings: &[String], cx: &mut Context<Self>) {
         if !warnings.is_empty() {
-            let msg = warnings.iter().map(|s| crate::settings::diagnostic(s)).collect::<Vec<_>>().join(crate::settings::tr("；", "; "));
+            let msg = warnings.iter().map(|s| crate::settings::diagnostic(s)).collect::<Vec<_>>().join(crate::settings::tr("; "));
             self.show_toast_kind(crate::ui::ToastKind::Error, &msg, cx);
             self.status = crate::app::SaveStatus::Failed(msg);
         }
@@ -501,7 +501,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 取消 and Esc: close the dialog, and drop what was waiting on a save.
+    /// Cancel and Esc: close the dialog, and drop what was waiting on a save.
     pub(crate) fn dismiss_confirm(&mut self, cx: &mut Context<Self>) {
         self.confirm = None;
         self.after_save = None;
@@ -515,10 +515,10 @@ impl Workspace {
         match (self.confirm.is_some(), self.confirm_return.is_some()) {
             (true, false) => {
                 self.confirm_return = Some(window.focused(cx).map(|f| f.downgrade()));
-                // 新建文件夹's name is typed right away (its ↩ makes the folder)
+                // New Folder's name is typed right away (its ↩ makes the folder)
                 if let Some(Confirm::NewFolder(f)) = &self.confirm { let f = f.focus_handle(cx); window.focus(&f, cx); return }
                 window.focus(&self.confirm_focus, cx);
-                // then the button ↩ answers (`autofocus`: 取消 on a delete, else the action)
+                // then the button ↩ answers (`autofocus`: Cancel on a delete, else the action)
                 crate::design::focus::enter_later(&self.confirm_focus, window);
             }
             (false, true) => {
@@ -534,9 +534,9 @@ impl Workspace {
     }
 
     /// The confirmation dialog: a `Dialog` with its title, one line of body,
-    /// 取消 and the action button on the right.
+    /// Cancel and the action button on the right.
     /// A phone's confirmation of a destructive step (HIG action sheet): the
-    /// question small and centred over the red action, 取消 apart below it,
+    /// question small and centred over the red action, Cancel apart below it,
     /// both clear of the home indicator; the scrim cancels.
     fn action_sheet(&self, title: String, body: String, action: &str, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let bottom = f32::from(window.insets().safe_area.bottom).max(8.);
@@ -551,7 +551,7 @@ impl Workspace {
                 .child(div().h(px(0.5)).bg(crate::design::color::border()))
                 .child(row("confirm-ok").text_color(crate::design::color::destructive()).child(ui_text(action.to_string()))
                     .on_click(cx.listener(|w, _, window, cx| w.confirm_ok(window, cx)))))
-            .child(card().child(row("confirm-cancel").font_weight(FontWeight::SEMIBOLD).text_color(crate::design::color::foreground()).child(crate::settings::text("取消"))
+            .child(card().child(row("confirm-cancel").font_weight(FontWeight::SEMIBOLD).text_color(crate::design::color::foreground()).child(crate::settings::text("Cancel"))
                 .on_click(cx.listener(|w, _, _, cx| w.dismiss_confirm(cx)))));
         deferred(
             crate::design::scrim().id("confirm-mask")
@@ -572,233 +572,225 @@ impl Workspace {
         };
         let (title, body, action, danger) = match c {
             Confirm::Delete { ids, batch } => (
-                if *batch || ids.len() > 1 { crate::localized_count!(ids.len(), "是否删除所选的 {} 项？", "Delete the {} selected item?", "Delete the {} selected items?", ids.len()) } else { crate::localized_format!("是否删除：{}？", "Delete {}?", title_of(&ids[0])) },
+                if *batch || ids.len() > 1 { crate::localized_count!(ids.len(), "Delete the {} selected item?", "Delete the {} selected items?", ids.len()) } else { crate::localized_format!("Delete {}?", title_of(&ids[0])) },
                 {
-                    // A folder goes with what is in it: say how much (备忘录's 「其中的 N 条笔记也会删除」).
+                    // A folder goes with what is in it: say how much (Notes's “in it N bar Note also Delete”).
                     let m = crate::tree::Tree::new(&self.entries).docs_inside(ids);
-                    let body = if m > 0 { crate::localized_count!(m, "包括其中的 {} 篇文档。删除的内容将进入回收站，30 天后自动彻底删除", "This includes the {} document inside. Deleted items will be moved to Trash and permanently deleted after 30 days.", "This includes the {} documents inside. Deleted items will be moved to Trash and permanently deleted after 30 days.", m) }
-                    else { crate::settings::text("删除的内容将进入回收站，30 天后自动彻底删除").to_string() };
-                    // A folder that is (or holds) a top-level folder of its own (workspaces.md 2.6): it leaves the sidebar too.
+                    let body = if m > 0 { crate::localized_count!(m, "This includes the {} document inside. Deleted items will be moved to Trash and permanently deleted after 30 days.", "This includes the {} documents inside. Deleted items will be moved to Trash and permanently deleted after 30 days.", m) }
+                    else { crate::settings::text("Deleted items will be moved to Trash and permanently deleted after 30 days.").to_string() };
+                    // A folder that is (or holds) a top-level folder of its own: it leaves the sidebar too.
                     let dirs: Vec<std::path::PathBuf> = ids.iter().filter(|id| self.entries.iter().any(|e| e.id == **id && e.meta.folder.is_some())).filter_map(|id| self.store.folder_dir(Some(id))).collect();
                     match self.store.tops_within(&dirs).as_slice() {
                         [] => body,
-                        [(_, name)] => format!("{} {}", crate::localized_format!("「{}」也是侧栏里的一个顶层文件夹，会一起从侧栏移除。", "“{}” is also a top-level folder in the sidebar and leaves it too.", name), body),
-                        more => format!("{} {}", crate::localized_count!(more.len(), "其中有 {} 个也是侧栏里的顶层文件夹，会一起从侧栏移除。", "{} of them is also a top-level folder in the sidebar and leaves it too.", "{} of them are also top-level folders in the sidebar and leave it too.", more.len()), body),
+                        [(_, name)] => format!("{} {}", crate::localized_format!("“{}” is also a top-level folder in the sidebar and leaves it too.", name), body),
+                        more => format!("{} {}", crate::localized_count!(more.len(), "{} of them is also a top-level folder in the sidebar and leaves it too.", "{} of them are also top-level folders in the sidebar and leave it too.", more.len()), body),
                     }
                 },
-                crate::settings::text("删除"),
+                crate::settings::text("Delete"),
                 true,
             ),
-            Confirm::Restore(_) => (crate::settings::text("确认恢复？").to_string(), crate::settings::text("确认后将恢复至原位置").to_string(), crate::settings::text("恢复"), false),
+            Confirm::Restore(_) => (crate::settings::text("Restore this document?").to_string(), crate::settings::text("The document will be restored to its original location.").to_string(), crate::settings::text("Restore"), false),
             Confirm::EmptyTrash => (
-                crate::settings::text("确认清空回收站？").to_string(),
-                crate::localized_count!(self.trash.len(), "回收站中的 {} 项将被彻底删除，无法恢复", "The {} item in the Trash will be deleted permanently. This cannot be undone.", "The {} items in the Trash will be deleted permanently. This cannot be undone.", self.trash.len()),
-                crate::settings::text("清空"),
+                crate::settings::text("Empty the Trash?").to_string(),
+                crate::localized_count!(self.trash.len(), "The {} item in the Trash will be deleted permanently. This cannot be undone.", "The {} items in the Trash will be deleted permanently. This cannot be undone.", self.trash.len()),
+                crate::settings::text("Empty@@do"),
                 true,
             ),
             Confirm::EmptyTrashOf(_, name, n) => (
-                crate::localized_format!("清空「{}」的回收站？", "Empty the Trash of “{}”?", name),
-                format!("{} {}", crate::localized_count!(*n, "回收站中的 {} 项将被彻底删除，无法恢复。", "The {} item in its Trash will be deleted permanently. This cannot be undone.", "The {} items in its Trash will be deleted permanently. This cannot be undone.", *n),
-                    crate::settings::tr("之后会检查哪些图片和附件不再被使用，由你决定是否移除。", "Afterwards, the pictures and attachments nothing uses any more are listed for you to remove.")),
-                crate::settings::tr("清空", "Empty"),
+                crate::localized_format!("Empty the Trash of “{}”?", name),
+                format!("{} {}", crate::localized_count!(*n, "The {} item in its Trash will be deleted permanently. This cannot be undone.", "The {} items in its Trash will be deleted permanently. This cannot be undone.", *n),
+                    crate::settings::tr("Afterwards, the pictures and attachments nothing uses any more are listed for you to remove.")),
+                crate::settings::tr("Empty@@do"),
                 true,
             ),
             Confirm::Space(a) => { let (t, b, ok, danger) = a.text(); (t, b, ok, danger) }
             Confirm::HistoryOff => (
                 // a phone is no computer
-                if cfg!(mobile) { crate::settings::tr("不再在这台设备上保存历史版本？", "Stop keeping versions on this device?") } else { crate::settings::tr("不再保存本机历史版本？", "Stop keeping versions on this computer?") }.to_string(),
-                if cfg!(mobile) { crate::settings::tr("以后改文档时，这台设备不再记录旧版本。已经保存的版本会留着，可以在这里手动清除。云同步的历史版本照常保存，不受影响。",
-                    "From now on, this device won't keep earlier versions of your documents. The versions already kept stay, and you can clear them here. Cloud sync keeps its own history as before.") }
-                else { crate::settings::tr("以后改文档时，这台电脑不再记录旧版本。已经保存的版本会留着，可以在这里手动清除。云同步的历史版本照常保存，不受影响。",
-                    "From now on, this computer won't keep earlier versions of your documents. The versions already kept stay, and you can clear them here. Cloud sync keeps its own history as before.") }.to_string(),
-                crate::settings::tr("不再保存", "Stop keeping"),
+                if cfg!(mobile) { crate::settings::tr("Stop keeping versions on this device?") } else { crate::settings::tr("Stop keeping versions on this computer?") }.to_string(),
+                if cfg!(mobile) { crate::settings::tr("From now on, this device won't keep earlier versions of your documents. The versions already kept stay, and you can clear them here. Cloud sync keeps its own history as before.") }
+                else { crate::settings::tr("From now on, this computer won't keep earlier versions of your documents. The versions already kept stay, and you can clear them here. Cloud sync keeps its own history as before.") }.to_string(),
+                crate::settings::tr("Stop keeping"),
                 false,
             ),
             Confirm::ClearHistory(n, bytes) => (
-                if cfg!(mobile) { crate::settings::tr("清除这台设备上的历史版本？", "Clear the versions on this device?") } else { crate::settings::tr("清除本机历史版本？", "Clear the versions on this computer?") }.to_string(),
-                format!("{} {}", crate::localized_count!(*n, "{} 个版本（{}）将被删除，无法恢复。", "The {} version ({}) will be deleted. This cannot be undone.", "The {} versions ({}) will be deleted. This cannot be undone.", *n, crate::docinfo::format_size(*bytes)),
-                    crate::settings::tr("文档本身和云同步的历史版本不变。", "Your documents and the cloud's history stay.")),
-                crate::settings::tr("清除", "Clear"),
+                if cfg!(mobile) { crate::settings::tr("Clear the versions on this device?") } else { crate::settings::tr("Clear the versions on this computer?") }.to_string(),
+                format!("{} {}", crate::localized_count!(*n, "The {} version ({}) will be deleted. This cannot be undone.", "The {} versions ({}) will be deleted. This cannot be undone.", *n, crate::docinfo::format_size(*bytes)),
+                    crate::settings::tr("Your documents and the cloud's history stay.")),
+                crate::settings::tr("Clear"),
                 true,
             ),
             Confirm::Rollback(v) => (
-                crate::localized_format!("回滚到 MoonNotes {}？", "Roll back to MoonNotes {}?", v),
+                crate::localized_format!("Roll back to MoonNotes {}?", v),
                 format!("{} {} {}",
-                    crate::localized_format!("MoonNotes 会下载 {} 并重启进入这个版本，打开的文档会先保存。", "MoonNotes downloads {}, saves your open documents and restarts into it.", v),
-                    crate::settings::tr("文档、文件夹和设置都不会丢；这个版本之后才有的功能用不了，用它们记下的内容会留着。", "Your documents, folders and settings stay. Features added after it won't be there, but what you made with them stays."),
-                    crate::settings::tr("自动检查更新会关闭，免得马上又升回来；想再更新时，到「设置 › 关于」打开它。", "Automatic updates are turned off so it doesn't update straight back. To update again, turn them on in Settings › About.")),
-                crate::settings::tr("回滚并重启", "Roll back and restart"),
+                    crate::localized_format!("MoonNotes downloads {}, saves your open documents and restarts into it.", v),
+                    crate::settings::tr("Your documents, folders and settings stay. Features added after it won't be there, but what you made with them stays."),
+                    crate::settings::tr("Automatic updates are turned off so it doesn't update straight back. To update again, turn them on in Settings › About.")),
+                crate::settings::tr("Roll back and restart"),
                 false,
             ),
             Confirm::RestoreFolder => (
-                crate::settings::tr("恢复到此版本？", "Restore this version?").to_string(),
-                crate::settings::tr("改过的文件会回到那时的样子，之后新建的文件会留着。这次恢复会记成一次新的改动，可以撤回。", "Changed files go back to how they were. Files made since stay. The restore is kept as a new change you can undo.").to_string(),
-                crate::settings::tr("恢复到此版本", "Restore this version"),
+                crate::settings::tr("Restore this version?").to_string(),
+                crate::settings::tr("Changed files go back to how they were. Files made since stay. The restore is kept as a new change you can undo.").to_string(),
+                crate::settings::tr("Restore this version"),
                 false,
             ),
-            Confirm::Purge(_) => (crate::settings::text("确认彻底删除？").to_string(), crate::settings::text("彻底删除后，该页面及其子页面将无法恢复").to_string(), crate::settings::text("删除"), true),
+            Confirm::Purge(_) => (crate::settings::text("Delete permanently?").to_string(), crate::settings::text("This page and its child pages cannot be recovered after permanent deletion.").to_string(), crate::settings::text("Delete"), true),
             Confirm::RemoveUnused(_, files) => (
-                crate::settings::text("清理未使用资源").to_string(),
-                crate::localized_format!("{} 个文件（{}）将移到文档库的 .moonnotes/removed-assets 文件夹，{} 天后自动删除；在此之前可以从那里拖回 .assets。", "{} files ({}) will be moved to .moonnotes/removed-assets in the library and deleted after {} days; until then they can be dragged back to .assets.",
+                crate::settings::text("Remove unused assets").to_string(),
+                crate::localized_format!("{} files ({}) will be moved to .moonnotes/removed-assets in the library and deleted after {} days; until then they can be dragged back to .assets.",
                     files.len(), crate::docinfo::format_size(files.iter().map(|(_, n)| n).sum()), crate::store::TRASH_DAYS),
-                crate::settings::text("移出"),
+                crate::settings::text("Move out"),
                 true,
             ),
             Confirm::Refs { show: false, .. } => (
-                crate::settings::text("是否隐藏引用列表？").to_string(),
-                crate::settings::text("选择隐藏后，协作者将无法查看本文的引用列表。如需重新显示，可点击文档右上角的更多按钮“...”，打开“显示引用列表”开关。").to_string(),
-                crate::settings::text("隐藏"),
+                crate::settings::text("Hide references?").to_string(),
+                crate::settings::text("The reference list will be hidden. To show it again, open the document’s More menu and turn on Show references.").to_string(),
+                crate::settings::text("Hide"),
                 false,
             ),
-            Confirm::Refs { show: true, .. } => (crate::settings::text("是否显示引用列表？").to_string(), crate::settings::text("选择显示后，协作者可再次查看本文的引用列表。").to_string(), crate::settings::text("显示"), false),
+            Confirm::Refs { show: true, .. } => (crate::settings::text("Show references?").to_string(), crate::settings::text("The document’s reference list will be visible again.").to_string(), crate::settings::text("Show"), false),
             Confirm::Migrate(reason) => {
                 use crate::store::{ConsentReason, DeviceHint, SyncService};
                 let why = match reason {
-                    ConsentReason::Synced(SyncService::Provider(p)) => crate::localized_format!("文档库在 {p} 同步的文件夹里。", "The library is in a folder synced by {p}. "),
-                    ConsentReason::Synced(_) => crate::settings::tr("文档库在 iCloud 云盘里。", "The library is in iCloud Drive. ").to_string(),
-                    ConsentReason::OtherDevice(DeviceHint::MissingFile(p)) => crate::localized_format!("这个文档库可能也在别的电脑上使用（单独打开过的文件 {p} 不在这台电脑上）。", "This library may also be used on another computer (a file opened on its own, {p}, isn't on this one). "),
-                    ConsentReason::OtherDevice(DeviceHint::SyncCopy(n)) => crate::localized_format!("这个文档库可能也在别的电脑上使用（同步留下了 {n}）。", "This library may also be used on another computer (sync left {n} behind). "),
-                    ConsentReason::Restored => crate::settings::tr("你之前把文档库恢复成了原来的存放方式。", "You went back to the old layout before. ").to_string(),
+                    ConsentReason::Synced(SyncService::Provider(p)) => crate::localized_format!("The library is in a folder synced by {p}. "),
+                    ConsentReason::Synced(_) => crate::settings::tr("The library is in iCloud Drive. ").to_string(),
+                    ConsentReason::OtherDevice(DeviceHint::MissingFile(p)) => crate::localized_format!("This library may also be used on another computer (a file opened on its own, {p}, isn't on this one). "),
+                    ConsentReason::OtherDevice(DeviceHint::SyncCopy(n)) => crate::localized_format!("This library may also be used on another computer (sync left {n} behind). "),
+                    ConsentReason::Restored => crate::settings::tr("You went back to the old layout before. ").to_string(),
                 };
                 (
-                    crate::settings::tr("把文档库改为真实文件夹？", "Move the library to real folders?").to_string(),
+                    crate::settings::tr("Move the library to real folders?").to_string(),
                     why + if cfg!(target_os = "macos") { crate::settings::tr(
-                        "改完后，在访达里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 MoonNotes 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .moonnotes 文件夹里保留 30 天。",
                         "Afterwards, Finder shows the same folders and files as the sidebar, each file named by its title. Older versions of MoonNotes on other computers can't open the moved library, so update them first. The old files are kept in the library's .moonnotes folder for 30 days.") }
                     else if cfg!(target_os = "windows") { crate::settings::tr(
-                        "改完后，在文件资源管理器里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 MoonNotes 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .moonnotes 文件夹里保留 30 天。",
                         "Afterwards, File Explorer shows the same folders and files as the sidebar, each file named by its title. Older versions of MoonNotes on other computers can't open the moved library, so update them first. The old files are kept in the library's .moonnotes folder for 30 days.") }
                     else { crate::settings::tr(
-                        "改完后，在文件管理器里看到的文件夹和文件就是侧栏里的样子，文件以标题命名。别的电脑上的旧版 MoonNotes 打不开改过的文档库，请先把它们更新到最新版本。原来的文件会在文档库的 .moonnotes 文件夹里保留 30 天。",
                         "Afterwards, your file manager shows the same folders and files as the sidebar, each file named by its title. Older versions of MoonNotes on other computers can't open the moved library, so update them first. The old files are kept in the library's .moonnotes folder for 30 days.") },
-                    crate::settings::tr("改用文件夹", "Move"),
+                    crate::settings::tr("Move@@folders"),
                     false,
                 )
             }
             Confirm::RemoveFolder(_, name) if crate::cloud::sync_first() => (
-                crate::localized_format!("移除「{}」？", "Remove “{}”?", name),
-                crate::settings::tr("它会从列表里去掉，文件不会删除，仍可以在「文件」App 的「我的 iPhone › MoonNotes」里找到。", "It leaves the list; nothing is deleted, and its files stay in the Files app under On My iPhone › MoonNotes.").to_string(),
-                crate::settings::tr("移除", "Remove"),
+                crate::localized_format!("Remove “{}”?", name),
+                crate::settings::tr("It leaves the list; nothing is deleted, and its files stay in the Files app under On My iPhone › MoonNotes.").to_string(),
+                crate::settings::tr("Remove"),
                 false,
             ),
             Confirm::RemoveFolder(_, name) => (
-                crate::localized_format!("从侧栏移除「{}」？", "Remove “{}” from the sidebar?", name),
-                crate::settings::tr("只是从侧栏去掉，文件夹里的文件不会删除。以后重新打开这个文件夹，置顶、历史版本和回收站都还在。", "It only leaves the sidebar; nothing in the folder is deleted. Open the folder again later and its pins, history and Trash are still there.").to_string(),
-                crate::settings::tr("移除", "Remove"),
+                crate::localized_format!("Remove “{}” from the sidebar?", name),
+                crate::settings::tr("It only leaves the sidebar; nothing in the folder is deleted. Open the folder again later and its pins, history and Trash are still there.").to_string(),
+                crate::settings::tr("Remove"),
                 false,
             ),
             Confirm::RemoveFromCloud(_, name) if crate::cloud::web_client() => (
-                crate::localized_format!("从云端删除「{}」？", "Remove “{}” from the cloud?", name),
-                crate::settings::tr("云端的这个文件夹会删除，所有设备都不再同步它，这个浏览器里的副本也会移除；其他设备上已有的文件会保留。30 天内可以在 设置 › 同步 里找回。", "The folder is removed from the cloud and stops syncing on all your devices; the copy in this browser goes too, and files already on your other devices stay. You can restore it in Settings › Sync for 30 days.").to_string(),
-                crate::settings::tr("从云端删除", "Remove from Cloud"),
+                crate::localized_format!("Remove “{}” from the cloud?", name),
+                crate::settings::tr("The folder is removed from the cloud and stops syncing on all your devices; the copy in this browser goes too, and files already on your other devices stay. You can restore it in Settings › Sync for 30 days.").to_string(),
+                crate::settings::tr("Remove from Cloud"),
                 true,
             ),
             Confirm::RemoveFromCloud(_, name) if crate::cloud::sync_first() => (
-                crate::localized_format!("从云端删除「{}」？", "Remove “{}” from the cloud?", name),
-                crate::settings::tr("云端的这个文件夹会删除，所有设备都不再同步它，这台设备上的副本也会移除；其他设备上已有的文件会保留。30 天内可以在 设置 › 同步 里找回。", "The folder is removed from the cloud and stops syncing on all your devices; the copy on this device goes too, and files already on your other devices stay. You can restore it in Settings › Sync for 30 days.").to_string(),
-                crate::settings::tr("从云端删除", "Remove from Cloud"),
+                crate::localized_format!("Remove “{}” from the cloud?", name),
+                crate::settings::tr("The folder is removed from the cloud and stops syncing on all your devices; the copy on this device goes too, and files already on your other devices stay. You can restore it in Settings › Sync for 30 days.").to_string(),
+                crate::settings::tr("Remove from Cloud"),
                 true,
             ),
             Confirm::RemoveFromCloud(_, name) => (
-                crate::localized_format!("从云端删除「{}」？", "Remove “{}” from the cloud?", name),
-                crate::settings::tr("云端的这个文件夹会删除，别的电脑不再收到它的改动；这台电脑上的文件都会保留。30 天内可以在 设置 › 同步 里找回。", "The folder is removed from the cloud and your other computers stop getting its changes; the files on this computer stay. You can restore it in Settings › Sync for 30 days.").to_string(),
-                crate::settings::tr("从云端删除", "Remove from Cloud"),
+                crate::localized_format!("Remove “{}” from the cloud?", name),
+                crate::settings::tr("The folder is removed from the cloud and your other computers stop getting its changes; the files on this computer stay. You can restore it in Settings › Sync for 30 days.").to_string(),
+                crate::settings::tr("Remove from Cloud"),
                 true,
             ),
             Confirm::ClearBrowser(files) => {
-                let names = files.iter().take(3).cloned().collect::<Vec<_>>().join(crate::settings::tr("、", ", "));
-                let which = if files.len() > 3 { crate::localized_format!("{} 等 {} 个文件", "{} and others, {} files in all", names, files.len()) } else { names };
+                let names = files.iter().take(3).cloned().collect::<Vec<_>>().join(crate::settings::tr(", "));
+                let which = if files.len() > 3 { crate::localized_format!("{} and others, {} files in all", names, files.len()) } else { names };
                 (
-                    crate::settings::tr("登录已失效", "You’ve been signed out").to_string(),
-                    crate::localized_format!("这个浏览器里有改动还没上传到云端：{}。重新登录会接着上传；也可以先下载这些文件，再清除这个浏览器里的副本。", "Some changes in this browser haven’t reached the cloud: {}. Sign in again to upload them, or download these files and then clear this browser’s copies.", which),
-                    crate::settings::tr("重新登录", "Sign in again"),
+                    crate::settings::tr("You’ve been signed out").to_string(),
+                    crate::localized_format!("Some changes in this browser haven’t reached the cloud: {}. Sign in again to upload them, or download these files and then clear this browser’s copies.", which),
+                    crate::settings::tr("Sign in again"),
                     false,
                 )
             }
             Confirm::DeleteAccount(email) if crate::cloud::sync_first() => (
-                crate::settings::tr("注销账号？", "Delete your account?").to_string(),
-                crate::localized_format!("{} 的账号和云端的所有文件夹、历史版本会立即删除，无法找回；用 Apple 登录的，也会解除对 MoonNotes 的授权。这台设备上的文件仍在「文件」App 里。", "The account {} and every folder and version in the cloud are deleted right away and can’t be restored; if you signed in with Apple, MoonNotes’s access is revoked too. Files on this device stay in the Files app.", email),
-                crate::settings::tr("注销账号", "Delete Account"),
+                crate::settings::tr("Delete your account?").to_string(),
+                crate::localized_format!("The account {} and every folder and version in the cloud are deleted right away and can’t be restored; if you signed in with Apple, MoonNotes’s access is revoked too. Files on this device stay in the Files app.", email),
+                crate::settings::tr("Delete Account"),
                 true,
             ),
             Confirm::DeleteAccount(email) => (
-                crate::settings::tr("注销账号？", "Delete your account?").to_string(),
-                crate::localized_format!("{} 的账号和云端的所有文件夹、历史版本会立即删除，无法找回。这台电脑上的文件夹和文件都会保留。", "The account {} and every folder and version in the cloud are deleted right away and can’t be restored. Folders and files on this computer stay.", email),
-                crate::settings::tr("注销账号", "Delete Account"),
+                crate::settings::tr("Delete your account?").to_string(),
+                crate::localized_format!("The account {} and every folder and version in the cloud are deleted right away and can’t be restored. Folders and files on this computer stay.", email),
+                crate::settings::tr("Delete Account"),
                 true,
             ),
             Confirm::RotateKey => (
-                crate::settings::tr("更换服务器密钥？", "Change the server key?").to_string(),
-                crate::settings::tr("旧的连接链接会立即失效，已经连接的设备不受影响。新的链接只显示一次。", "The old connection link stops working at once; devices already connected stay connected. The new link is shown only once.").to_string(),
-                crate::settings::tr("更换密钥", "Change Key"),
+                crate::settings::tr("Change the server key?").to_string(),
+                crate::settings::tr("The old connection link stops working at once; devices already connected stay connected. The new link is shown only once.").to_string(),
+                crate::settings::tr("Change Key"),
                 false,
             ),
             Confirm::Convert { markdown, losses, .. } => (
-                if *markdown { crate::settings::tr("转换为 Markdown？", "Convert to Markdown?") } else { crate::settings::tr("转换为 MoonNotes 文档？", "Convert to a MoonNotes document?") }.to_string(),
-                crate::localized_format!("转换后会丢失：{}。原文件会移到回收站，可以从那里恢复。", "Converting drops {}. The original file goes to the Trash, where you can restore it.",
-                    losses.iter().map(|l| crate::docmenu::loss_label(*l)).collect::<Vec<_>>().join(crate::settings::tr("、", ", "))),
-                crate::settings::tr("转换", "Convert"),
+                if *markdown { crate::settings::tr("Convert to Markdown?") } else { crate::settings::tr("Convert to a MoonNotes document?") }.to_string(),
+                crate::localized_format!("Converting drops {}. The original file goes to the Trash, where you can restore it.",
+                    losses.iter().map(|l| crate::docmenu::loss_label(*l)).collect::<Vec<_>>().join(crate::settings::tr(", "))),
+                crate::settings::tr("Convert"),
                 false,
             ),
             Confirm::Import { what, target } => {
                 let place = self.drop_place(target);
                 let what_s = match what {
-                    crate::app::DropImport::Files(p) if p.len() == 1 => crate::localized_format!("「{}」", "“{}”", p[0].file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
-                    crate::app::DropImport::Files(p) => crate::localized_format!("这 {} 项", "these {} items", p.len()),
+                    crate::app::DropImport::Files(p) if p.len() == 1 => crate::localized_format!("“{}”", p[0].file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
+                    crate::app::DropImport::Files(p) => crate::localized_format!("these {} items", p.len()),
                 };
                 (
-                    crate::localized_format!("是否将{}导入到「{}」？", "Import {} into “{}”?", what_s, place),
-                    crate::settings::tr("会复制一份到文档库里，原文件不会改动。", "A copy goes into the library; the original file is left as it is.").to_string(),
-                    crate::settings::tr("导入", "Import"),
+                    crate::localized_format!("Import {} into “{}”?", what_s, place),
+                    crate::settings::tr("A copy goes into the library; the original file is left as it is.").to_string(),
+                    crate::settings::tr("Import"),
                     false,
                 )
             }
             Confirm::AddFolder(ask) => {
                 let name = ask[0].0.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                let why = crate::localized_format!("这个文件夹里有 {} 多个文件。", "This folder holds more than {} files. ", crate::loading::grouped(fdl_core::shown::SURVEY_LIMIT));
+                let why = crate::localized_format!("This folder holds more than {} files. ", crate::loading::grouped(fdl_core::shown::SURVEY_LIMIT));
                 (
-                    crate::localized_format!("添加「{}」？", "Add “{}”?", name),
-                    why + crate::settings::tr("MoonNotes 只显示其中的 Markdown 文件和 MoonNotes 文档，不进入依赖、构建产物和 .gitignore 忽略的文件夹；添加后，文件夹里会多一个隐藏的 .moonnotes 文件夹。",
-                        "MoonNotes shows only its Markdown files and MoonNotes documents, and skips dependencies, build output and what .gitignore leaves out. Adding it puts a hidden .moonnotes folder inside."),
-                    crate::settings::tr("添加", "Add"),
+                    crate::localized_format!("Add “{}”?", name),
+                    why + crate::settings::tr("MoonNotes shows only its Markdown files and MoonNotes documents, and skips dependencies, build output and what .gitignore leaves out. Adding it puts a hidden .moonnotes folder inside."),
+                    crate::settings::tr("Add"),
                     false,
                 )
             }
             Confirm::NewFolder(_) => (
-                crate::settings::tr("新建文件夹", "New Folder").to_string(),
-                if matches!(crate::cloud::Cloud::status(cx).account, fdl_core::remote::cloud::status::AccountState::SignedIn { .. }) { crate::settings::tr("文件夹在云端，登录这个账号的设备都会同步它。", "The folder is in the cloud; every device signed in to this account syncs it.") }
-                else { crate::settings::tr("文件夹只保存在这个浏览器里。", "The folder is kept in this browser only.") }.to_string(),
-                crate::settings::text("新建"),
+                crate::settings::tr("New Folder").to_string(),
+                if matches!(crate::cloud::Cloud::status(cx).account, fdl_core::remote::cloud::status::AccountState::SignedIn { .. }) { crate::settings::tr("The folder is in the cloud; every device signed in to this account syncs it.") }
+                else { crate::settings::tr("The folder is kept in this browser only.") }.to_string(),
+                crate::settings::text("New"),
                 false,
             ),
             Confirm::LibraryFailed { at, why, denied } => (
-                crate::settings::tr("无法创建文档库", "Couldn't create your library").to_string(),
-                crate::localized_format!("MoonNotes 无法在 {} 创建文件夹（{}）。", "MoonNotes couldn't create a folder at {} ({}). ", at.display(), why)
+                crate::settings::tr("Couldn't create your library").to_string(),
+                crate::localized_format!("MoonNotes couldn't create a folder at {} ({}). ", at.display(), why)
                     + if *denied && cfg!(target_os = "windows") { crate::settings::tr(
-                        "Windows 拒绝了写入，常见原因是 Windows 安全中心的「受控文件夹访问」（病毒和威胁防护 › 勒索软件防护）或杀毒软件。可以在那里允许 MoonNotes 后重新打开它，或者把文档库放到别的位置。",
                         "Windows refused the write. This is usually Controlled folder access (Windows Security › Virus & threat protection › Ransomware protection) or an antivirus. Allow MoonNotes there and open it again, or keep your library somewhere else.") }
-                    else if *denied { crate::settings::tr("没有写入权限。可以把文档库放到别的位置。", "There's no permission to write there. You can keep your library somewhere else.") }
-                    else { crate::settings::tr("可以把文档库放到别的位置。", "You can keep your library somewhere else.") },
-                crate::settings::tr("选择其他位置…", "Choose Another Location…"),
+                    else if *denied { crate::settings::tr("There's no permission to write there. You can keep your library somewhere else.") }
+                    else { crate::settings::tr("You can keep your library somewhere else.") },
+                crate::settings::tr("Choose Another Location…"),
                 false,
             ),
             Confirm::RunFile(path) => (
-                crate::localized_format!("运行「{}」？", "Run “{}”?", path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
-                format!("{}\n{}", crate::settings::tr("这是一个程序、脚本或安装包，打开它会在这台电脑上运行。只打开来源可信的文件。",
-                    "This is a program, script or installer: opening it runs it on this computer. Only open files from a source you trust."), crate::external_link::shown(&path.to_string_lossy())),
-                crate::settings::tr("运行", "Run"),
+                crate::localized_format!("Run “{}”?", path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
+                format!("{}\n{}", crate::settings::tr("This is a program, script or installer: opening it runs it on this computer. Only open files from a source you trust."), crate::external_link::shown(&path.to_string_lossy())),
+                crate::settings::tr("Run"),
                 true,
             ),
             Confirm::OpenApp { url, scheme, .. } => (
-                crate::settings::tr("用其他应用打开链接？", "Open the link in another app?").to_string(),
-                crate::localized_format!("这个链接会交给这台电脑上处理 {}: 链接的应用：{}", "The link goes to the app on this computer that handles {}: links: {}", scheme, url),
-                crate::settings::tr("打开", "Open"),
+                crate::settings::tr("Open the link in another app?").to_string(),
+                crate::localized_format!("The link goes to the app on this computer that handles {}: links: {}", scheme, url),
+                crate::settings::tr("Open"),
                 false,
             ),
             Confirm::SaveFailed => (
-                crate::settings::text("文档保存失败").to_string(),
-                crate::localized_format!("{}。可以重试或另存副本；重新载入将放弃未保存的修改并载入磁盘内容。", "{}. Retry or save a copy. Reload discards unsaved changes and loads the document from disk.", self.save_error()),
-                crate::settings::text("重试"),
+                crate::settings::text("Could not save document").to_string(),
+                crate::localized_format!("{}. Retry or save a copy. Reload discards unsaved changes and loads the document from disk.", self.save_error()),
+                crate::settings::text("Retry"),
                 false,
             ),
         };
@@ -811,7 +803,7 @@ impl Workspace {
         if danger && no_ask.is_none() && theme::compact(f32::from(window.viewport_size().width)) {
             return Some(self.action_sheet(title, body, action, window, cx));
         }
-        // The focus goes to the button ↩ answers (`autofocus`): 取消 on one that deletes or empties (Radix's
+        // The focus goes to the button ↩ answers (`autofocus`): Cancel on one that deletes or empties (Radix's
         // AlertDialog focuses Cancel), so a stray ↩ never throws anything away; the action on the others.
         let ok = if danger { Button::destructive("confirm-ok") } else { Button::primary("confirm-ok") }.label(action).relative().children(crate::devtools::anchor_probe("confirm-ok"))
             .when(!danger, |b| b.autofocus());
@@ -846,7 +838,7 @@ impl Workspace {
                             .gap(px(8.))
                             .cursor_control()
                             .child(Checkbox::new(on))
-                            .child(ui_text(match c { Confirm::OpenApp { scheme, .. } => crate::localized_format!("始终允许 {}: 链接", "Always allow {}: links", scheme).into(), _ => SharedString::from(crate::settings::text("不再提示")) })), 6.)
+                            .child(ui_text(match c { Confirm::OpenApp { scheme, .. } => crate::localized_format!("Always allow {}: links", scheme).into(), _ => SharedString::from(crate::settings::text("Do not ask again")) })), 6.)
                             // a checkbox: space ticks it, ↩ answers the dialog
                             .space_only().on_click(cx.listener(|w, _, _, cx| {
                                 match &mut w.confirm {
@@ -857,14 +849,14 @@ impl Workspace {
                                 cx.notify();
                             }))
                     })))
-                    .child(Button::outline("confirm-cancel").label(if matches!(c, Confirm::Migrate(_) | Confirm::LibraryFailed { .. }) { crate::settings::tr("稍后", "Later") } else { crate::settings::text("取消") }).when(danger, |b| b.autofocus()).on_click(cx.listener(|w, _, _, cx| {
-                        // 稍后 asks again in a week, not at every launch.
+                    .child(Button::outline("confirm-cancel").label(if matches!(c, Confirm::Migrate(_) | Confirm::LibraryFailed { .. }) { crate::settings::tr("Later") } else { crate::settings::text("Cancel") }).when(danger, |b| b.autofocus()).on_click(cx.listener(|w, _, _, cx| {
+                        // Later asks again in a week, not at every launch.
                         if matches!(w.confirm, Some(Confirm::Migrate(_))) { crate::settings::migrate_later(); }
                         w.dismiss_confirm(cx);
                     })))
                     .when(matches!(c, Confirm::ClearBrowser(_)), |d| {
-                        d.child(Button::outline("confirm-download").label(crate::settings::tr("下载这些文件", "Download these files")).on_click(cx.listener(|_, _, _, cx| crate::cloud::Cloud::export_unsynced(cx))))
-                        .child(Button::destructive("confirm-clear").label(crate::settings::tr("清除", "Clear")).on_click(cx.listener(|w, _, _, cx| {
+                        d.child(Button::outline("confirm-download").label(crate::settings::tr("Download these files")).on_click(cx.listener(|_, _, _, cx| crate::cloud::Cloud::export_unsynced(cx))))
+                        .child(Button::destructive("confirm-clear").label(crate::settings::tr("Clear")).on_click(cx.listener(|w, _, _, cx| {
                             w.confirm = None;
                             crate::cloud::Cloud::forget_browser(cx);
                             cx.notify();
@@ -878,10 +870,10 @@ impl Workspace {
                         })))
                     })
                     .when(matches!(c, Confirm::SaveFailed), |d| {
-                        d.child(Button::outline("confirm-save-copy").label(crate::settings::tr("另存副本", "Save a copy")).on_click(cx.listener(|w, _, window, cx| {
+                        d.child(Button::outline("confirm-save-copy").label(crate::settings::tr("Save a copy")).on_click(cx.listener(|w, _, window, cx| {
                             w.save_failed_copy(window, cx);
                         })))
-                        .child(Button::destructive("confirm-discard").label(crate::settings::tr("重新载入", "Reload")).on_click(cx.listener(|w, _, window, cx| {
+                        .child(Button::destructive("confirm-discard").label(crate::settings::tr("Reload")).on_click(cx.listener(|w, _, window, cx| {
                             w.confirm = None;
                             w.resolve_save_failed(false, window, cx);
                         })))

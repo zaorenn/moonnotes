@@ -238,21 +238,21 @@ fn arrowhead_icon(h: Option<Arrowhead>) -> String { format!("arrowhead-{}", h.ma
 fn arrowhead_label(h: Option<Arrowhead>) -> &'static str {
     use Arrowhead::*;
     match h {
-        None => tr("无", "None"),
-        Some(Arrow) => tr("箭头", "Arrow"),
-        Some(Bar) => tr("条状", "Bar"),
-        Some(Circle) => tr("圆点", "Circle"),
-        Some(CircleOutline) => tr("圆点（空心）", "Circle (outline)"),
-        Some(Triangle) => tr("三角箭头", "Triangle"),
-        Some(TriangleOutline) => tr("三角箭头（空心）", "Triangle (outline)"),
-        Some(Diamond) => tr("菱形", "Diamond"),
-        Some(DiamondOutline) => tr("菱形（空心）", "Diamond (outline)"),
-        Some(CardinalityOne) => tr("基数（一个）", "Cardinality (one)"),
-        Some(CardinalityMany) => tr("基数（多个）", "Cardinality (many)"),
-        Some(CardinalityOneOrMany) => tr("基数（一个或多个）", "Cardinality (one or many)"),
-        Some(CardinalityExactlyOne) => tr("基数（仅有一个）", "Cardinality (exactly one)"),
-        Some(CardinalityZeroOrOne) => tr("基数（零个或一个）", "Cardinality (zero or one)"),
-        Some(CardinalityZeroOrMany) => tr("基数（零个或多个）", "Cardinality (zero or many)"),
+        None => tr("None"),
+        Some(Arrow) => tr("Arrow"),
+        Some(Bar) => tr("Bar"),
+        Some(Circle) => tr("Circle"),
+        Some(CircleOutline) => tr("Circle (outline)"),
+        Some(Triangle) => tr("Triangle"),
+        Some(TriangleOutline) => tr("Triangle (outline)"),
+        Some(Diamond) => tr("Diamond"),
+        Some(DiamondOutline) => tr("Diamond (outline)"),
+        Some(CardinalityOne) => tr("Cardinality (one)"),
+        Some(CardinalityMany) => tr("Cardinality (many)"),
+        Some(CardinalityOneOrMany) => tr("Cardinality (one or many)"),
+        Some(CardinalityExactlyOne) => tr("Cardinality (exactly one)"),
+        Some(CardinalityZeroOrOne) => tr("Cardinality (zero or one)"),
+        Some(CardinalityZeroOrMany) => tr("Cardinality (zero or many)"),
     }
 }
 
@@ -312,11 +312,11 @@ fn arrowhead_picker(end: End, current: Option<Option<Arrowhead>>, window: &mut W
     let more = MORE.with(|m| m.get());
     let mut sections = div().flex().flex_col().gap(px(4.))
         .child(grid(VISIBLE.iter().enumerate().map(|(i, (h, k))| option(i, *h, Some(*k))).collect()))
-        .child(Button::ghost((id, 50usize)).sized(ButtonSize::Sm).label(tr("更多选项", "More options")).icon_end(if more { "chevron-down" } else { "chevron-right" }).w_full().justify_between()
+        .child(Button::ghost((id, 50usize)).sized(ButtonSize::Sm).label(tr("More options")).icon_end(if more { "chevron-down" } else { "chevron-right" }).w_full().justify_between()
             .on_click(cx.listener(|_, _, _, cx| { MORE.with(|m| m.set(!m.get())); cx.notify() })));
     if more {
         sections = sections.child(grid(HIDDEN.iter().enumerate().map(|(i, (h, k))| option(10 + i, *h, Some(*k))).collect()))
-            .child(MenuLabel::new(tr("基数", "Cardinality")))
+            .child(MenuLabel::new(tr("Cardinality")))
             .child(grid(CARDINALITY.iter().enumerate().map(|(i, (h, k))| option(20 + i, *h, *k)).collect()));
     }
     let picker = panel((id, 99usize)).p(px(design::menu::PAD)).child(sections)
@@ -352,7 +352,7 @@ fn font_name(f: u32) -> &'static str {
 }
 
 fn font_pick_label(f: u32) -> &'static str {
-    match f { font_family::EXCALIFONT => tr("手写", "Hand-drawn"), font_family::NUNITO => tr("普通", "Normal"), font_family::COMIC_SHANNS => tr("代码", "Code"), _ => font_name(f) }
+    match f { font_family::EXCALIFONT => tr("Hand-drawn"), font_family::NUNITO => tr("Normal"), font_family::COMIC_SHANNS => tr("Code"), _ => font_name(f) }
 }
 
 thread_local! {
@@ -373,7 +373,7 @@ pub(crate) fn font_popup_changed(open: bool, cx: &mut Context<BoardView>) {
     let had = FONT_LIST.with(|m| m.borrow().contains_key(&id));
     let e = cx.entity().downgrade();
     if open && !had {
-        let field = cx.new(|cx| { let mut t = TextField::new(tr("快速搜索", "Quick search"), cx); t.size = 14.; t.line_height = 16.; t.placeholder_color = design::color::placeholder(); t });
+        let field = cx.new(|cx| { let mut t = TextField::new(tr("Quick search"), cx); t.size = 14.; t.line_height = 16.; t.placeholder_color = design::color::placeholder(); t });
         let sub = cx.subscribe(&field, |me, f, ev: &TextFieldEvent, cx| font_list_key(me, &f, ev, cx));
         FONT_LIST.with(|m| m.borrow_mut().insert(id, FontList { field, _sub: sub, hovered: None, focused: false, snap: None }));
         cx.defer(move |cx| { let _ = e.update(cx, |me, _| { me.font_cache = Some(me.scene.elements_including_deleted().to_vec()); me.font_previewing = false; }); });
@@ -445,7 +445,7 @@ fn font_picker(me: &BoardView, current: Option<u32>, window: &mut Window, cx: &m
     let eid = cx.entity_id();
     let trig = Toggle::tool("board-font-more").outline().icon("type").pressed(open)
         .child(canvas(move |b, _, _| TRIGGER.with(|t| { t.borrow_mut().insert(eid, b); }), |_, _, _, _| {}).absolute().size_full())
-        .when(!open, |d| d.ex_tip(tr("显示字体选择器", "Show font picker"), None))
+        .when(!open, |d| d.ex_tip(tr("Show font picker"), None))
         .on_click(cx.listener(|_, _, _, cx| { let o = pop(cx) == Some(Pop::Font); set_pop(if o { None } else { Some(Pop::Font) }, cx) }));
     let state = FONT_LIST.with(|m| m.borrow_mut().get_mut(&cx.entity_id()).map(|l| {
         let snap = l.snap.get_or_insert_with(|| (current, scene_families(me))).clone();
@@ -469,7 +469,7 @@ fn font_picker(me: &BoardView, current: Option<u32>, window: &mut Window, cx: &m
                 .selected(hovered == Some(f))
                 .leading(picture(font_icon(f), 16., muted))
                 .child(div().flex_1().min_w_0().font_family(font_name(f)).child(font_name(f)))
-                .when(font_deprecated(f), |d| d.child(Badge::destructive(tr("旧的", "old"))))
+                .when(font_deprecated(f), |d| d.child(Badge::destructive(tr("old"))))
                 .on_hover(cx.listener(move |me, h: &bool, _, cx| if *h {
                     FONT_LIST.with(|m| if let Some(l) = m.borrow_mut().get_mut(&cx.entity_id()) { l.hovered = Some(f); });
                     crate::board::run::font_preview(me, Some(f), cx);
@@ -478,10 +478,10 @@ fn font_picker(me: &BoardView, current: Option<u32>, window: &mut Window, cx: &m
                 .on_click(cx.listener(move |me, _, _, cx| { set_pop(None, cx); crate::board::run::font_preview(me, None, cx); pick_font(me, f, cx) }))
         };
         let mut list = div().flex().flex_col();
-        if !scene.is_empty() { list = list.child(MenuLabel::new(tr("画布中的", "In this scene"))).children(scene.iter().map(|f| item(*f))); }
-        if !rest.is_empty() { list = list.child(MenuLabel::new(tr("可用字体", "Available fonts"))).children(rest.iter().map(|f| item(*f))); }
+        if !scene.is_empty() { list = list.child(MenuLabel::new(tr("In this scene"))).children(scene.iter().map(|f| item(*f))); }
+        if !rest.is_empty() { list = list.child(MenuLabel::new(tr("Available fonts"))).children(rest.iter().map(|f| item(*f))); }
         if scene.is_empty() && rest.is_empty() {
-            list = list.child(div().py(px(24.)).flex().justify_center().text_size(px(design::geo().text)).text_color(muted).child(tr("未找到字体", "No fonts found")));
+            list = list.child(div().py(px(24.)).flex().justify_center().text_size(px(design::geo().text)).text_color(muted).child(tr("No fonts found")));
         }
         // the search: a small `Field` with the search icon, as the app's own font menu (settings.rs)
         let search = design::Field::new("board-font-search").sized(design::FieldSize::Sm).focused(field.read(cx).focus_handle(cx).is_focused(window))
@@ -496,7 +496,7 @@ fn font_picker(me: &BoardView, current: Option<u32>, window: &mut Window, cx: &m
             .on_mouse_down_out(cx.listener(|_, _, _, cx| if pop(cx) == Some(Pop::Font) { set_pop(None, cx) }));
         list_el = Some(beside(b, content));
     }
-    fieldset(tr("字体", "Font family")).child(div().flex().items_center()
+    fieldset(tr("Font family")).child(div().flex().items_center()
         .child(picks.flex_1())
         .child(rule())
         .child(trig))
@@ -532,7 +532,7 @@ fn opacity(value: Option<f64>, fallback: f64, cx: &Context<BoardView>) -> Div {
     let (b1, b2, b3, set2) = (bounds.clone(), bounds.clone(), bounds.clone(), set.clone());
     let g = design::geo();
     div().flex().flex_col()
-        .child(legend(tr("透明度", "Opacity")).flex().justify_between().child(div().child(format!("{}", v.round() as i64))))
+        .child(legend(tr("Opacity")).flex().justify_between().child(div().child(format!("{}", v.round() as i64))))
         .child(div().id("board-opacity").relative().w_full().py(px(2.))
         // the keys (Radix's, upstream's `<input type="range" step="10">`): a step of 10, each its own undo step
         .child(design::Slider::new("board-opacity-slider", (v / 100.) as f32).mixed(value.is_none())
@@ -660,137 +660,137 @@ pub(crate) fn render(me: &BoardView, window: &mut Window, cx: &mut Context<Board
     let mut body = div().w(px(W)).flex().flex_col().gap(px(gap()));
     let fg = design::color::foreground();
     if s.stroke_color {
-        let title = if stroke_kind == ColorTargetKind::Sticky { tr("文字颜色", "Text color") } else { tr("描边", "Stroke") };
+        let title = if stroke_kind == ColorTargetKind::Sticky { tr("Text color") } else { tr("Stroke") };
         body = body.child(color_picker("board-stroke", Some(title), Pop::Stroke, stroke, colors::STROKE_PICKS, BoardAction::StrokeColor, me.elements(), window, cx));
     }
     if s.background_color {
         let picks = if bg_kind == ColorTargetKind::Sticky { colors::STICKY_BACKGROUND_PICKS } else { colors::BACKGROUND_PICKS };
-        body = body.child(color_picker("board-bg", Some(tr("背景", "Background")), Pop::Background, background, picks, BoardAction::BackgroundColor, me.elements(), window, cx));
+        body = body.child(color_picker("board-bg", Some(tr("Background")), Pop::Background, background, picks, BoardAction::BackgroundColor, me.elements(), window, cx));
     }
     if s.bucket {
         // the effective color (transparent shows the fallback); its own top picks
         let c = crate::board::bucket_fill::get_bucket_fill_background_color(&a.current_item_background_color);
-        body = body.child(color_picker("board-bucket", Some(tr("背景", "Background")), Pop::Background, Some(c), crate::board::bucket_fill::BUCKET_FILL_BACKGROUND_PICKS, BoardAction::BucketFillColor, me.elements(), window, cx));
+        body = body.child(color_picker("board-bucket", Some(tr("Background")), Pop::Background, Some(c), crate::board::bucket_fill::BUCKET_FILL_BACKGROUND_PICKS, BoardAction::BucketFillColor, me.elements(), window, cx));
     }
     if s.fill {
-        let first_tip = format!("{} ({}-Click)", if zigzag { tr("之字形折线", "Zigzag") } else { tr("斜线", "Hachure") }, if cfg!(target_os = "macos") { "Option" } else { "Alt" });
+        let first_tip = format!("{} ({}-Click)", if zigzag { tr("Zigzag") } else { tr("Hachure") }, if cfg!(target_os = "macos") { "Option" } else { "Alt" });
         let first_on = zigzag || fill == Some(FillStyle::Hachure);
-        body = body.child(fieldset(tr("填充", "Fill")).child(radio("board-fill", [
+        body = body.child(fieldset(tr("Fill")).child(radio("board-fill", [
             (Toggle::tool(("board-fill", 0usize)).outline().pressed(first_on).child(picture(if zigzag { "fill-zigzag" } else { "fill-hachure" }, 16., fg))
                 .ex_tip(&first_tip, None)
                 .on_click(cx.listener(move |me, ev: &ClickEvent, window, cx| { let f = if ev.modifiers().alt && all_hachure { FillStyle::Zigzag } else { FillStyle::Hachure }; me.run(BoardAction::FillStyle(f), window, cx) })),
                 BoardAction::FillStyle(if zigzag { FillStyle::Zigzag } else { FillStyle::Hachure })),
-            ropt(("board-fill", 1usize), "fill-cross-hatch", fill == Some(FillStyle::CrossHatch), tr("交叉线条", "Cross-hatch"), BoardAction::FillStyle(FillStyle::CrossHatch), cx),
-            ropt(("board-fill", 2usize), "fill-solid", fill == Some(FillStyle::Solid), tr("实心", "Solid"), BoardAction::FillStyle(FillStyle::Solid), cx)], cx)));
+            ropt(("board-fill", 1usize), "fill-cross-hatch", fill == Some(FillStyle::CrossHatch), tr("Cross-hatch"), BoardAction::FillStyle(FillStyle::CrossHatch), cx),
+            ropt(("board-fill", 2usize), "fill-solid", fill == Some(FillStyle::Solid), tr("Solid"), BoardAction::FillStyle(FillStyle::Solid), cx)], cx)));
     }
     if s.stroke_width {
         let o = |k: StrokeWidthKey, i: usize, ic, tip| ropt(("board-width", i), ic, width == Some(k), tip, BoardAction::StrokeWidth(STROKE_WIDTH[i]), cx);
-        body = body.child(fieldset(tr("描边宽度", "Stroke width")).child(radio("board-widths", [
-            o(StrokeWidthKey::Thin, 0, "stroke-width-base", tr("细", "Thin")),
-            o(StrokeWidthKey::Medium, 1, "stroke-width-bold", tr("粗", "Bold")),
-            o(StrokeWidthKey::Bold, 2, "stroke-width-extra-bold", tr("特粗", "Extra bold"))], cx)));
+        body = body.child(fieldset(tr("Stroke width")).child(radio("board-widths", [
+            o(StrokeWidthKey::Thin, 0, "stroke-width-base", tr("Thin")),
+            o(StrokeWidthKey::Medium, 1, "stroke-width-bold", tr("Bold@@line")),
+            o(StrokeWidthKey::Bold, 2, "stroke-width-extra-bold", tr("Extra bold"))], cx)));
     }
     if s.stroke_style {
         let o = |v: StrokeStyle, ic, tip| ropt(("board-style", v as usize), ic, style_v == Some(v), tip, BoardAction::StrokeStyle(v), cx);
-        body = body.child(fieldset(tr("边框样式", "Stroke style")).child(radio("board-styles", [
-            o(StrokeStyle::Solid, "stroke-width-base", tr("实线", "Solid")),
-            o(StrokeStyle::Dashed, "stroke-style-dashed", tr("虚线", "Dashed")),
-            o(StrokeStyle::Dotted, "stroke-style-dotted", tr("点虚线", "Dotted"))], cx)));
+        body = body.child(fieldset(tr("Stroke style")).child(radio("board-styles", [
+            o(StrokeStyle::Solid, "stroke-width-base", tr("Solid@@line")),
+            o(StrokeStyle::Dashed, "stroke-style-dashed", tr("Dashed")),
+            o(StrokeStyle::Dotted, "stroke-style-dotted", tr("Dotted"))], cx)));
     }
     if s.freedraw_mode {
         let o = |v: StrokeVariability, ic, tip| opt(("board-pressure", v as usize), ic, freedraw_mode == v, tip, None, BoardAction::FreedrawMode(v), cx);
-        body = body.child(fieldset(tr("压感", "Pressure")).child(options([
-            o(StrokeVariability::Constant, "stroke-variability-constant", tr("恒定", "Constant")),
-            o(StrokeVariability::Variable, "stroke-variability-variable", tr("可变", "Variable"))])));
+        body = body.child(fieldset(tr("Pressure")).child(options([
+            o(StrokeVariability::Constant, "stroke-variability-constant", tr("Constant")),
+            o(StrokeVariability::Variable, "stroke-variability-variable", tr("Variable"))])));
     }
     if s.sloppiness {
         let o = |v: i64, ic, tip| ropt(("board-rough", v as usize), ic, rough == Some(v), tip, BoardAction::Roughness(v as f64), cx);
-        body = body.child(fieldset(tr("线条风格", "Sloppiness")).child(radio("board-roughs", [
-            o(0, "sloppiness-architect", tr("朴素", "Architect")),
-            o(1, "sloppiness-artist", tr("艺术", "Artist")),
-            o(2, "sloppiness-cartoonist", tr("漫画家", "Cartoonist"))], cx)));
+        body = body.child(fieldset(tr("Sloppiness")).child(radio("board-roughs", [
+            o(0, "sloppiness-architect", tr("Architect")),
+            o(1, "sloppiness-artist", tr("Artist")),
+            o(2, "sloppiness-cartoonist", tr("Cartoonist"))], cx)));
     }
     if s.roundness {
         let edges = radio("board-edges", [
-            ropt("board-edge-sharp", "edge-sharp", round == Some(StrokeRoundness::Sharp), tr("尖锐", "Sharp"), BoardAction::Roundness(false), cx),
-            ropt("board-edge-round", "edge-round", round == Some(StrokeRoundness::Round), tr("圆润", "Round"), BoardAction::Roundness(true), cx)], cx);
+            ropt("board-edge-sharp", "edge-sharp", round == Some(StrokeRoundness::Sharp), tr("Sharp"), BoardAction::Roundness(false), cx),
+            ropt("board-edge-round", "edge-round", round == Some(StrokeRoundness::Round), tr("Round@@corners"), BoardAction::Roundness(true), cx)], cx);
         // `renderAction("togglePolygon")`: pressed, it breaks the polygons
         let row = if polygon {
             div().flex().items_center().gap(px(8.)).child(edges.flex_1())
-                .child(Toggle::tool("board-polygon").outline().pressed(true).child(picture("polygon", 16., fg)).ex_tip(tr("解除多边形", "Break polygon"), None).on_click(run(BoardAction::TogglePolygon, cx)))
+                .child(Toggle::tool("board-polygon").outline().pressed(true).child(picture("polygon", 16., fg)).ex_tip(tr("Break polygon"), None).on_click(run(BoardAction::TogglePolygon, cx)))
         } else { div().child(edges) };
-        body = body.child(fieldset(tr("边角", "Edges")).child(row));
+        body = body.child(fieldset(tr("Edges")).child(row));
     }
     if s.arrow_type {
         let o = |v: ArrowType, ic, tip| ropt(("board-arrow-type", v as usize), ic, arrow_type == Some(v), tip, BoardAction::ArrowType(v), cx);
-        body = body.child(fieldset(tr("箭头类型", "Arrow type")).child(radio("board-arrow-types", [
-            o(ArrowType::Sharp, "arrow-sharp", tr("直箭头", "Sharp arrow")),
-            o(ArrowType::Round, "arrow-round", tr("曲线箭头", "Curved arrow")),
-            o(ArrowType::Elbow, "arrow-elbow", tr("拐角箭头", "Elbow arrow"))], cx)));
+        body = body.child(fieldset(tr("Arrow type")).child(radio("board-arrow-types", [
+            o(ArrowType::Sharp, "arrow-sharp", tr("Sharp arrow")),
+            o(ArrowType::Round, "arrow-round", tr("Curved arrow")),
+            o(ArrowType::Elbow, "arrow-elbow", tr("Elbow arrow"))], cx)));
     }
     if s.text {
         body = body.child(font_picker(me, family, window, cx));
-        let sizes = [("font-size-small", tr("小", "Small")), ("font-size-medium", tr("中", "Medium")), ("font-size-large", tr("大", "Large")), ("font-size-extra-large", tr("加大", "Very large"))];
+        let sizes = [("font-size-small", tr("Small")), ("font-size-medium", tr("Medium")), ("font-size-large", tr("Large")), ("font-size-extra-large", tr("Very large"))];
         let sizes: [_; 4] = std::array::from_fn(|i| ropt(("board-font-size", i), sizes[i].0, font_size == Some(FONT_SIZES[i]), sizes[i].1, BoardAction::FontSize(FONT_SIZES[i]), cx));
-        body = body.child(fieldset(tr("字体大小", "Font size")).child(radio("board-font-sizes", sizes, cx)));
+        body = body.child(fieldset(tr("Font size")).child(radio("board-font-sizes", sizes, cx)));
         if s.text_align {
             let o = |v: TextAlign, ic, tip| ropt(("board-align-text", v as usize), ic, align == Some(v), tip, BoardAction::TextAlign(v), cx);
-            body = body.child(fieldset(tr("文本对齐", "Text align")).child(radio("board-align-texts", [
-                o(TextAlign::Left, "text-align-left", tr("左对齐", "Left")),
-                o(TextAlign::Center, "text-align-center", tr("居中", "Center")),
-                o(TextAlign::Right, "text-align-right", tr("右对齐", "Right"))], cx)));
+            body = body.child(fieldset(tr("Text align")).child(radio("board-align-texts", [
+                o(TextAlign::Left, "text-align-left", tr("Left@@align")),
+                o(TextAlign::Center, "text-align-center", tr("Center")),
+                o(TextAlign::Right, "text-align-right", tr("Right@@align"))], cx)));
         }
     }
     if s.vertical_align {
         // (no legend upstream)
         let o = |v: VerticalAlign, ic, tip| ropt(("board-valign", v as usize), ic, valign == Some(v), tip, BoardAction::VerticalAlign(v), cx);
         body = body.child(radio("board-valigns", [
-            o(VerticalAlign::Top, "text-align-top", tr("顶部对齐", "Align top")),
-            o(VerticalAlign::Middle, "text-align-middle", tr("垂直居中", "Center vertically")),
-            o(VerticalAlign::Bottom, "text-align-bottom", tr("底端对齐", "Align bottom"))], cx));
+            o(VerticalAlign::Top, "text-align-top", tr("Align top")),
+            o(VerticalAlign::Middle, "text-align-middle", tr("Center vertically")),
+            o(VerticalAlign::Bottom, "text-align-bottom", tr("Align bottom"))], cx));
     }
     if s.arrowheads {
-        body = body.child(fieldset(tr("端点", "Arrowheads")).child(options([arrowhead_picker(End::Start, start_head, window, cx), arrowhead_picker(End::End, end_head, window, cx)])));
+        body = body.child(fieldset(tr("Arrowheads")).child(options([arrowhead_picker(End::Start, start_head, window, cx), arrowhead_picker(End::End, end_head, window, cx)])));
     }
     if s.opacity { body = body.child(opacity(opacity_v, a.current_item_opacity, cx)); }
     if s.layers {
         let o = |l: Layer, ic, tip, k: &str| act(("board-layer", l as usize), picture(ic, 16., fg), tip, Some(&shortcut(k)), BoardAction::Layer(l), cx);
-        body = body.child(fieldset(tr("图层", "Layers")).child(options([
-            o(Layer::Back, "send-to-back", tr("置于底层", "Send to back"), if cfg!(target_os = "macos") { "CtrlOrCmd+Alt+[" } else { "CtrlOrCmd+Shift+[" }),
-            o(Layer::Backward, "send-backward", tr("下移一层", "Send backward"), "CtrlOrCmd+["),
-            o(Layer::Forward, "bring-forward", tr("上移一层", "Bring forward"), "CtrlOrCmd+]"),
-            o(Layer::Front, "bring-to-front", tr("置于顶层", "Bring to front"), if cfg!(target_os = "macos") { "CtrlOrCmd+Alt+]" } else { "CtrlOrCmd+Shift+]" })])));
+        body = body.child(fieldset(tr("Layers")).child(options([
+            o(Layer::Back, "send-to-back", tr("Send to back"), if cfg!(target_os = "macos") { "CtrlOrCmd+Alt+[" } else { "CtrlOrCmd+Shift+[" }),
+            o(Layer::Backward, "send-backward", tr("Send backward"), "CtrlOrCmd+["),
+            o(Layer::Forward, "bring-forward", tr("Bring forward"), "CtrlOrCmd+]"),
+            o(Layer::Front, "bring-to-front", tr("Bring to front"), if cfg!(target_os = "macos") { "CtrlOrCmd+Alt+]" } else { "CtrlOrCmd+Shift+]" })])));
     }
     if s.align {
         let o = |i: usize, ic, tip, k: Option<&str>, a| act(("board-align", i), picture(ic, 16., fg), tip, k.map(shortcut).as_deref(), a, cx);
         // two rows
-        let mut x = vec![o(0, "align-left", tr("左对齐", "Align left"), Some("CtrlOrCmd+Shift+Left"), BoardAction::Align(Axis::X, Position::Start)),
-            o(1, "center-horizontally", tr("水平居中", "Center horizontally"), None, BoardAction::Align(Axis::X, Position::Center)),
-            o(2, "align-right", tr("右对齐", "Align right"), Some("CtrlOrCmd+Shift+Right"), BoardAction::Align(Axis::X, Position::End))];
-        let mut y = vec![o(4, "align-top", tr("顶部对齐", "Align top"), Some("CtrlOrCmd+Shift+Up"), BoardAction::Align(Axis::Y, Position::Start)),
-            o(5, "center-vertically", tr("垂直居中", "Center vertically"), None, BoardAction::Align(Axis::Y, Position::Center)),
-            o(6, "align-bottom", tr("底端对齐", "Align bottom"), Some("CtrlOrCmd+Shift+Down"), BoardAction::Align(Axis::Y, Position::End))];
+        let mut x = vec![o(0, "align-left", tr("Align left"), Some("CtrlOrCmd+Shift+Left"), BoardAction::Align(Axis::X, Position::Start)),
+            o(1, "center-horizontally", tr("Center horizontally"), None, BoardAction::Align(Axis::X, Position::Center)),
+            o(2, "align-right", tr("Align right"), Some("CtrlOrCmd+Shift+Right"), BoardAction::Align(Axis::X, Position::End))];
+        let mut y = vec![o(4, "align-top", tr("Align top"), Some("CtrlOrCmd+Shift+Up"), BoardAction::Align(Axis::Y, Position::Start)),
+            o(5, "center-vertically", tr("Center vertically"), None, BoardAction::Align(Axis::Y, Position::Center)),
+            o(6, "align-bottom", tr("Align bottom"), Some("CtrlOrCmd+Shift+Down"), BoardAction::Align(Axis::Y, Position::End))];
         if s.distribute {
-            x.push(o(3, "distribute-horizontally", tr("水平等距分布", "Distribute horizontally"), Some("Alt+H"), BoardAction::Distribute(Axis::X)));
-            y.push(o(7, "distribute-vertically", tr("垂直等距分布", "Distribute vertically"), Some("Alt+V"), BoardAction::Distribute(Axis::Y)));
+            x.push(o(3, "distribute-horizontally", tr("Distribute horizontally"), Some("Alt+H"), BoardAction::Distribute(Axis::X)));
+            y.push(o(7, "distribute-vertically", tr("Distribute vertically"), Some("Alt+V"), BoardAction::Distribute(Axis::Y)));
         }
-        body = body.child(fieldset(tr("对齐", "Align")).child(div().flex().flex_col().gap(px(8.)).child(options(x)).child(options(y))));
+        body = body.child(fieldset(tr("Align")).child(div().flex().flex_col().gap(px(8.)).child(options(x)).child(options(y))));
     }
     if s.extra {
-        let mut v = vec![act("board-act-duplicate", design::icon("copy", 16., fg), tr("创建副本", "Duplicate"), Some(&shortcut("CtrlOrCmd+D")), BoardAction::Duplicate, cx),
-            act("board-act-delete", design::icon("bin", 16., fg), tr("删除", "Delete"), None, BoardAction::Delete, cx)];
-        if can_group { v.push(act("board-act-group", picture("group", 16., fg), tr("编组", "Group selection"), Some(&shortcut("CtrlOrCmd+G")), BoardAction::Group, cx)); }
-        if can_ungroup(a) { v.push(act("board-act-ungroup", picture("ungroup", 16., fg), tr("解除编组", "Ungroup selection"), Some(&shortcut("CtrlOrCmd+Shift+G")), BoardAction::Ungroup, cx)); }
+        let mut v = vec![act("board-act-duplicate", design::icon("copy", 16., fg), tr("Duplicate"), Some(&shortcut("CtrlOrCmd+D")), BoardAction::Duplicate, cx),
+            act("board-act-delete", design::icon("bin", 16., fg), tr("Delete"), None, BoardAction::Delete, cx)];
+        if can_group { v.push(act("board-act-group", picture("group", 16., fg), tr("Group selection"), Some(&shortcut("CtrlOrCmd+G")), BoardAction::Group, cx)); }
+        if can_ungroup(a) { v.push(act("board-act-ungroup", picture("ungroup", 16., fg), tr("Ungroup selection"), Some(&shortcut("CtrlOrCmd+Shift+G")), BoardAction::Ungroup, cx)); }
         if s.link {
             // `actionLink`'s toggle: on while the element has a link
             let sel = me.selected_elements();
             let on = sel.len() == 1 && sel[0].link.as_deref().is_some_and(|l| !l.is_empty());
-            let tip = if sel.first().is_some_and(|e| e.is_embeddable()) { tr("链接与嵌入", "Link & embed") } else { tr("链接", "Link") };
+            let tip = if sel.first().is_some_and(|e| e.is_embeddable()) { tr("Link & embed") } else { tr("Link") };
             v.push(act("board-act-link", design::icon("link", 16., fg), tip, Some(&shortcut("CtrlOrCmd+K")), BoardAction::Link, cx).selected(on).relative().children(crate::devtools::anchor_probe("board-act-link")));
         }
-        if s.crop_editor { v.push(act("board-act-crop", picture("crop", 16., fg), tr("裁剪图片", "Crop image"), None, BoardAction::ToggleCrop, cx)); }
-        if s.line_editor { v.push(act("board-act-line", picture("line-editor", 16., fg), if editing_arrow { tr("编辑箭头", "Edit arrow") } else { tr("编辑线条", "Edit line") }, None, BoardAction::ToggleLinearEditor, cx)); }
-        body = body.child(fieldset(tr("操作", "Actions")).child(options(v)));
+        if s.crop_editor { v.push(act("board-act-crop", picture("crop", 16., fg), tr("Crop image"), None, BoardAction::ToggleCrop, cx)); }
+        if s.line_editor { v.push(act("board-act-line", picture("line-editor", 16., fg), if editing_arrow { tr("Edit arrow") } else { tr("Edit line") }, None, BoardAction::ToggleLinearEditor, cx)); }
+        body = body.child(fieldset(tr("Actions")).child(options(v)));
     }
 
     // `appState.height - 166`

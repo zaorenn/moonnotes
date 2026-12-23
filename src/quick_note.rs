@@ -44,7 +44,7 @@ pub fn show_document(id: String, opener: Option<Opener>, cx: &mut App) {
     open_document(Some(id), opener, cx);
 }
 
-/// What a window opened from a main window (在新窗口中打开) takes from it: its size, and its
+/// What a window opened from a main window (Open in new window) takes from it: its size, and its
 /// sidebar, open (how wide) or not. The new window's own sidebar is its own afterwards.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Opener { pub size: [f32; 2], pub sidebar: Option<f32> }
@@ -54,7 +54,7 @@ pub struct Opener { pub size: [f32; 2], pub sidebar: Option<f32> }
 pub enum Frame {
     /// The main window: its size and its spot (`window_size`, `window_origin`).
     Main,
-    /// 快速笔记 / 快捷新建: `quick_note_size`.
+    /// Quick notes / quick New: `quick_note_size`.
     Quick,
     /// A document in a window of its own: sized after the main window it was opened from; its own
     /// size is written down too (#572).
@@ -66,12 +66,12 @@ impl crate::app::Workspace {
     pub(crate) fn opener(&self, window: &Window) -> Option<Opener> {
         if self.frame != Frame::Main { return None }
         let s = window.window_bounds().get_bounds().size;
-        // In 专注模式 or too narrow, the sidebar is only away for now: as it will be again.
+        // In Focus Mode or too narrow, the sidebar is only away for now: as it will be again.
         let open = self.focus_mode.sidebar_before().unwrap_or(self.sidebar_open || self.sidebar_auto_hidden);
         Some(Opener { size: [f32::from(s.width), f32::from(s.height)], sidebar: open.then_some(self.sidebar_width) })
     }
 
-    /// A row menu's 在新窗口中打开 (a page's, a folder's, a top-level folder's): `id` in a window of
+    /// A row menu's Open in new window (a page's, a folder's, a top-level folder's): `id` in a window of
     /// its own, sized and with the sidebar as this one (`opener`); a folder's shows its page.
     pub(crate) fn open_in_new_window(&mut self, id: String, window: &Window, cx: &mut Context<Self>) {
         self.row_menu = None;
@@ -133,7 +133,7 @@ pub fn open_document(document: Option<String>, opener: Option<Opener>, cx: &mut 
         app_id: Some(crate::APP_ID.into()),
         window_decorations: if cfg!(target_os = "linux") { Some(WindowDecorations::Client) } else { None },
         titlebar: Some(TitlebarOptions {
-            title: Some(crate::settings::text("MoonNotes · 快速笔记").into()),
+            title: Some(crate::settings::text("MoonNotes · Quick note").into()),
             appears_transparent: cfg!(any(target_os = "macos", target_os = "windows")),
             traffic_light_position: Some(crate::focus::lights_at()),
         }),
@@ -146,7 +146,7 @@ pub fn open_document(document: Option<String>, opener: Option<Opener>, cx: &mut 
     }, cx), move |window, cx| { crate::devtools::opened(window, cx); cx.new(|cx| crate::app::Workspace::new_document_window(document, opener, window, cx)) });
     cx.spawn(async move |cx| match open.await {
         Ok(handle) => cx.update(|cx| { cx.global_mut::<QuickWindows>().0.push(handle); if !crate::devtools::scripted() { cx.activate(true); } }),
-        Err(e) => eprintln!("无法打开快速笔记：{e}"),
+        Err(e) => eprintln!("Could not open the quick note: {e}"),
     }).detach();
 }
 
@@ -184,7 +184,7 @@ mod hotkey {
         HELD.with(|h| *h.borrow_mut() = [false; 3]);
         for slot in [&KEY, &LAST_KEY, &TOGGLE_KEY] { slot.with(|k| { let mut k = k.borrow_mut(); if !k.0.is_null() { unsafe { UnregisterEventHotKey(k.0); } } *k = (ptr::null_mut(), String::new()); }); }
     }
-    /// Hotkey `id` (1 快速笔记, 2 打开上次的文档, 3 显示 / 隐藏 MoonNotes) on `combo`; an empty `combo` turns it off.
+    /// Hotkey `id` (1 Quick notes, 2 Open last document, 3 View / Hidden MoonNotes) on `combo`; an empty `combo` turns it off.
     pub fn install(cx: &mut App, id: u32, code: u32, modifiers: u32, combo: &str) -> Result<(), i32> {
         let slot = match id { 2 => &LAST_KEY, 3 => &TOGGLE_KEY, _ => &KEY };
         if slot.with(|k| k.borrow().1 == combo) { return Ok(()); }
@@ -210,22 +210,22 @@ mod hotkey {
 
 pub fn install(cx: &mut App, hotkey: bool) -> bool {
     cx.on_action(|_: &QuickNew, cx| open(cx));
-    // Settings › 快捷键 shows a failure under its row; no alert on every launch.
+    // Settings › Shortcuts shows a failure under its row; no alert on every launch.
     hotkey && register(cx)
 }
 
-/// Why each global hotkey (快速笔记, 打开上次的文档, 显示 / 隐藏 MoonNotes) isn't registered, if it failed.
+/// Why each global hotkey (Quick notes, Open last document, View / Hidden MoonNotes) isn't registered, if it failed.
 static HOTKEY_ERROR: std::sync::Mutex<[Option<String>; 3]> = std::sync::Mutex::new([None, None, None]);
 pub fn hotkey_error(id: u32) -> Option<String> { HOTKEY_ERROR.lock().unwrap()[id as usize - 1].clone() }
 /// Register the global hotkeys from the shortcuts file, each on its own: a cleared one is let go.
-/// Whether 快速笔记's went through.
+/// Whether Quick notes's went through.
 pub fn register(cx: &mut App) -> bool {
     // A phone or tablet has no system-wide shortcuts: nothing to register, nothing to report.
     if cfg!(mobile) { return false }
     let r = set_hotkey(&crate::shortcuts::global_key(), cx);
-    if let Err(e) = &r { eprintln!("全局快捷键注册失败：{e}"); }
-    if let Err(e) = set_last_hotkey(&crate::shortcuts::last_key(), cx) { eprintln!("全局快捷键注册失败：{e}"); }
-    if let Err(e) = set_toggle_hotkey(&crate::shortcuts::toggle_key(), cx) { eprintln!("全局快捷键注册失败：{e}"); }
+    if let Err(e) = &r { eprintln!("Could not set the global shortcut: {e}"); }
+    if let Err(e) = set_last_hotkey(&crate::shortcuts::last_key(), cx) { eprintln!("Could not set the global shortcut: {e}"); }
+    if let Err(e) = set_toggle_hotkey(&crate::shortcuts::toggle_key(), cx) { eprintln!("Could not set the global shortcut: {e}"); }
     r.is_ok()
 }
 
@@ -269,7 +269,7 @@ pub fn persist(cx: &mut App) {
     if sizes.main.is_some() { settings.window_size = sizes.main }
     if let Some((o, d)) = sizes.main_pos { settings.window_origin = Some(o); settings.window_display = d; }
     if let Some(m) = sizes.main_maximized { settings.window_maximized = m }
-    if let Err(e) = store.save_settings(&settings) { eprintln!("无法保存窗口尺寸：{e}"); }
+    if let Err(e) = store.save_settings(&settings) { eprintln!("Could not save the window's size: {e}"); }
 }
 
 /// The main window's frame, and the display whose corner it is measured from:
@@ -329,12 +329,12 @@ fn first_window_size(cx: &App) -> [f32; 2] {
 }
 
 pub fn set_hotkey(combo: &str, cx: &mut App) -> anyhow::Result<()> { set(1, combo, cx) }
-/// 打开上次使用的文档; empty: off.
+/// Open last used document; empty: off.
 pub fn set_last_hotkey(combo: &str, cx: &mut App) -> anyhow::Result<()> { set(2, combo, cx) }
-/// 显示 / 隐藏 MoonNotes (#408); empty: off.
+/// View / Hidden MoonNotes (#408); empty: off.
 pub fn set_toggle_hotkey(combo: &str, cx: &mut App) -> anyhow::Result<()> { set(3, combo, cx) }
 
-/// 显示 / 隐藏 MoonNotes: in front, the app hides (macOS's ⌘H); hidden or behind another app, it comes
+/// View / Hidden MoonNotes: in front, the app hides (macOS's ⌘H); hidden or behind another app, it comes
 /// forward, with a main window if every window was closed.
 #[cfg(target_os = "macos")]
 fn toggle_app(cx: &mut App) {
@@ -348,11 +348,11 @@ fn set(id: u32, combo: &str, cx: &mut App) -> anyhow::Result<()> {
     if combo.is_empty() { let _ = hotkey::install(cx, id, 0, 0, ""); HOTKEY_ERROR.lock().unwrap()[id as usize - 1] = None; return Ok(()); }
     let key = crate::shortcuts::parse_key(combo)?;
     let keys = [("a",0),("s",1),("d",2),("f",3),("h",4),("g",5),("z",6),("x",7),("c",8),("v",9),("b",11),("q",12),("w",13),("e",14),("r",15),("y",16),("t",17),("1",18),("2",19),("3",20),("4",21),("6",22),("5",23),("9",25),("7",26),("8",28),("0",29),("o",31),("u",32),("i",34),("p",35),("l",37),("j",38),("k",40),("n",45),("m",46),("space",49)];
-    let code = keys.iter().find(|(k,_)| *k == key.key).map(|(_,v)| *v).ok_or_else(|| anyhow::anyhow!(crate::settings::tr("全局快捷键请使用字母、数字或空格", "Use a letter, digit or Space for the global shortcut")))?;
+    let code = keys.iter().find(|(k,_)| *k == key.key).map(|(_,v)| *v).ok_or_else(|| anyhow::anyhow!(crate::settings::tr("Use a letter, digit or Space for the global shortcut")))?;
     let m = key.modifiers;
     let modifiers = (if m.platform { 1 << 8 } else { 0 }) | (if m.shift { 1 << 9 } else { 0 }) | (if m.alt { 1 << 11 } else { 0 }) | (if m.control { 1 << 12 } else { 0 });
     #[cfg(target_os = "macos")]
-    let r = hotkey::install(cx, id, code, modifiers, combo).map_err(|e| anyhow::anyhow!("{}（{e}）", crate::settings::tr("无法注册这个组合键，可能已被系统或其他应用占用", "This shortcut is taken by macOS or another app")));
+    let r = hotkey::install(cx, id, code, modifiers, combo).map_err(|e| anyhow::anyhow!("{} ({e})", crate::settings::tr("This shortcut is taken by macOS or another app")));
     HOTKEY_ERROR.lock().unwrap()[id as usize - 1] = r.as_ref().err().map(|e| e.to_string());
     r
 }
@@ -362,7 +362,7 @@ pub fn suspend_hotkey() { #[cfg(target_os = "macos")] hotkey::suspend(); *HOTKEY
 #[cfg(not(target_os = "macos"))]
 fn set(id: u32, combo: &str, _: &mut App) -> anyhow::Result<()> {
     if combo.is_empty() { HOTKEY_ERROR.lock().unwrap()[id as usize - 1] = None; return Ok(()); }
-    let error = crate::settings::tr("当前系统暂不支持全局快捷键", "Global shortcuts are not supported on this platform yet");
+    let error = crate::settings::tr("Global shortcuts are not supported on this platform yet");
     HOTKEY_ERROR.lock().unwrap()[id as usize - 1] = Some(error.into());
     Err(anyhow::anyhow!(error))
 }

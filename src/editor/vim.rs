@@ -1,8 +1,8 @@
-//! Vim 编辑模式 (设置 › 编辑, off by default): the editor's side of
+//! Vim Edit mode (Settings › Edit, off by default): the editor's side of
 //! `fdl_core::editor::vim` — key dispatch, `j`/`k` by laid-out rows, Flash's
 //! labels, the mode badge and the which-key card. The state machine edits only
 //! through `Core`; each consumed key ends in `Editor::changed()` as other edits do.
-//! Ported from #286 by zhaohang1205. ⌘⇧J (Ctrl+Shift+J) turns it on and off (the 快捷键 drawer
+//! Ported from #286 by zhaohang1205. ⌘⇧J (Ctrl+Shift+J) turns it on and off (the Shortcuts drawer
 //! lists it; no "…" menu row), with a toast as ⌘⇧T's.
 
 use super::core::{Pos, Selection};
@@ -25,11 +25,11 @@ const WHICH_KEY_DELAY_SPACE: std::time::Duration = std::time::Duration::from_mil
 pub fn bind_keys(cx: &mut App) { cx.bind_keys([KeyBinding::new("cmd-shift-j", ToggleVim, None)]); }
 
 impl crate::app::Workspace {
-    /// ⌘⇧J: flips 设置's Vim 编辑模式 (preferences.json) and says what it did.
+    /// ⌘⇧J: flips Settings's Vim Edit mode (preferences.json) and says what it did.
     pub fn toggle_vim(&mut self, cx: &mut Context<Self>) {
         let on = !crate::settings::vim();
         self.set_pref(|p| p.vim = on, cx);
-        self.show_toast(if on { tr("Vim 编辑模式已打开", "Vim mode on") } else { tr("Vim 编辑模式已关闭", "Vim mode off") }, cx);
+        self.show_toast(if on { tr("Vim mode on") } else { tr("Vim mode off") }, cx);
     }
 }
 
@@ -53,7 +53,7 @@ impl Editor {
     /// or in Insert. Elsewhere letters are commands and arrive as key-downs.
     pub(super) fn vim_accepts_text(&self) -> bool { !self.vim_enabled() || (self.vim.mode == VimMode::Insert && !self.vim.flash.active) }
 
-    /// 自动切换输入法: outside Insert the system input method steps aside.
+    /// Switch input method automatically: outside Insert the system input method steps aside.
     pub(super) fn vim_wants_ime_off(&self) -> bool { self.vim_enabled() && crate::settings::vim_ime() && !self.vim_accepts_text() && !self.vim_overlay_busy() }
 
     pub(super) fn vim_block_caret(&self) -> bool { self.vim_enabled() && (self.vim.mode != VimMode::Insert || self.vim.flash.active) }
@@ -64,7 +64,7 @@ impl Editor {
         self.vim_in_visual().then(|| self.vim.visual_range_in(&self.core, id, units)).flatten()
     }
 
-    /// 设置 turned Vim on or off: start in Normal, or drop what was pending.
+    /// Settings turned Vim on or off: start in Normal, or drop what was pending.
     pub fn vim_pref_changed(&mut self, cx: &mut Context<Self>) {
         // An Insert left open (Vim turned off in it) ends as one undo step.
         self.core.end_group();
@@ -279,45 +279,45 @@ impl Editor {
     pub(super) fn render_which_key(&self) -> Option<AnyElement> {
         if !self.which_key.0 || self.which_key_wait().is_none() { return None }
         let (title, items): (&str, Vec<(&str, &str)>) = if self.vim.flash.active {
-            (tr("Flash 跳转", "Flash jump"), vec![
-                (tr("输入字符缩小范围", "Type to narrow"), "a–z"),
-                (tr("按标签跳转", "Press a label to jump"), tr("标签", "label")),
-                (tr("取消", "Cancel"), "Esc"),
+            (tr("Flash jump"), vec![
+                (tr("Type to narrow"), "a–z"),
+                (tr("Press a label to jump"), tr("label")),
+                (tr("Cancel"), "Esc"),
             ])
         } else if let Some(p) = self.vim.pending_prefix {
             match p {
-                PendingPrefix::Space => (tr("空格", "Space"), vec![
-                    (tr("搜索文档", "Search documents"), "b"),
-                    (tr("展开 / 收起目录", "Show / hide outline"), "o"),
-                    (tr("展开 / 收起侧栏", "Show / hide sidebar"), "e"),
-                    (tr("查看快捷键", "Show shortcuts"), "?"),
+                PendingPrefix::Space => (tr("Space"), vec![
+                    (tr("Search documents"), "b"),
+                    (tr("Show / hide outline"), "o"),
+                    (tr("Show / hide sidebar"), "e"),
+                    (tr("Show shortcuts"), "?"),
                 ]),
-                PendingPrefix::G => ("g", vec![(tr("文档开头", "Document start"), "g")]),
-                PendingPrefix::Bracket { next } => (if next { "]" } else { "[" }, vec![(if next { tr("下一个标题", "Next heading") } else { tr("上一个标题", "Previous heading") }, if next { "h / ]" } else { "h / [" })]),
-                PendingPrefix::TextObj { inner } => (if inner { tr("内部 · i", "Inner · i") } else { tr("连同边界 · a", "Around · a") }, vec![
-                    (tr("词", "Word"), "w / W"),
-                    (tr("引号内", "Quotes"), "\" ' `"),
-                    (tr("括号内", "Brackets"), "( [ { <"),
+                PendingPrefix::G => ("g", vec![(tr("Document start"), "g")]),
+                PendingPrefix::Bracket { next } => (if next { "]" } else { "[" }, vec![(if next { tr("Next heading") } else { tr("Previous heading") }, if next { "h / ]" } else { "h / [" })]),
+                PendingPrefix::TextObj { inner } => (if inner { tr("Inner · i") } else { tr("Around · a") }, vec![
+                    (tr("Word"), "w / W"),
+                    (tr("Quotes"), "\" ' `"),
+                    (tr("Brackets"), "( [ { <"),
                 ]),
-                PendingPrefix::Find(_) => ("f F t T", vec![(tr("跳到这个字符", "Jump to a character"), tr("字符", "char")), (tr("重复上次查找", "Repeat last find"), "; ,")]),
-                PendingPrefix::Replace => ("r", vec![(tr("替换光标处的字符", "Replace the character"), tr("字符", "char"))]),
+                PendingPrefix::Find(_) => ("f F t T", vec![(tr("Jump to a character"), tr("char")), (tr("Repeat last find"), "; ,")]),
+                PendingPrefix::Replace => ("r", vec![(tr("Replace the character"), tr("char"))]),
             }
         } else {
             let op = self.vim.pending_op?;
             let title = match op {
-                Operator::Delete => tr("删除 · d", "Delete · d"),
-                Operator::Change => tr("修改 · c", "Change · c"),
-                Operator::Yank => tr("复制 · y", "Yank · y"),
-                Operator::Indent => tr("缩进 · >", "Indent · >"),
-                Operator::Outdent => tr("减少缩进 · <", "Outdent · <"),
+                Operator::Delete => tr("Delete · d"),
+                Operator::Change => tr("Change · c"),
+                Operator::Yank => tr("Yank · y"),
+                Operator::Indent => tr("Indent · >"),
+                Operator::Outdent => tr("Outdent · <"),
             };
             (title, vec![
-                (tr("整行", "Whole line"), op_line(op)),
-                (tr("文本对象", "Text object"), "i / a"),
-                (tr("到词首 / 词尾 / 上一词", "Word"), "w e b"),
-                (tr("到行首 / 行尾", "Line start / end"), "0 ^ $"),
-                (tr("到文档开头 / 结尾", "Document start / end"), "gg G"),
-                (tr("Flash 跳转处", "Flash target"), "s"),
+                (tr("Whole line"), op_line(op)),
+                (tr("Text object"), "i / a"),
+                (tr("Word@@vim"), "w e b"),
+                (tr("Line start / end"), "0 ^ $"),
+                (tr("Document start / end"), "gg G"),
+                (tr("Flash target"), "s"),
             ])
         };
         let g = geo();

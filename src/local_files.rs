@@ -1,8 +1,8 @@
-//! A Markdown file opened on its own (打开文件…, the Finder's Open With, the Dock):
+//! A Markdown file opened on its own (Open File…, the Finder's Open With, the Dock):
 //! edited where it is, never listed in the sidebar, which holds top-level folders only
 //! (folders opened the same way are `local_folders.rs`). From outside with MoonNotes running it gets
 //! a window of its own (`Landing`), from inside MoonNotes a tab.
-//! The library keeps an id for it, for 最近浏览 and so it opens as the same page.
+//! The library keeps an id for it, for Recently viewed and so it opens as the same page.
 
 use fdl_core::vfs::PathExt as _;
 use crate::app::Workspace;
@@ -11,7 +11,7 @@ use crate::ui::ToastKind;
 use gpui::*;
 use std::path::PathBuf;
 
-/// What 打开文件… offers: Markdown, edited in place.
+/// What Open File… offers: Markdown, edited in place.
 pub const MARKDOWN_EXTS: [&str; 4] = ["md", "markdown", "mdown", "mdx"];
 
 pub fn is_markdown_path(p: &std::path::Path) -> bool {
@@ -19,10 +19,10 @@ pub fn is_markdown_path(p: &std::path::Path) -> bool {
 }
 
 /// A file MoonNotes edits where it is, by the one list of what it opens
-/// (`shown::LIBRARY_FILES`): Markdown. `Store::open_local` keeps a 本机文件 as
+/// (`shown::LIBRARY_FILES`): Markdown. `Store::open_local` keeps a local File as
 /// Markdown only: a DocxXML page's file is named by its title and its links and
-/// pictures are read from the library, a 数据库 is found by its place there, and a
-/// 画板 keeps its pictures there, so those are not opened in place.
+/// pictures are read from the library, a Database is found by its place there, and a
+/// Board keeps its pictures there, so those are not opened in place.
 pub fn opens_here(p: &std::path::Path) -> bool {
     p.file_name().and_then(|n| n.to_str()).and_then(fdl_core::shown::kind_of_name).is_some_and(|(kind, markdown)| kind.is_doc() && markdown)
 }
@@ -31,7 +31,7 @@ pub fn opens_here(p: &std::path::Path) -> bool {
 fn pick(cx: &mut App) -> impl std::future::Future<Output = Option<Vec<PathBuf>>> + use<> {
     let picked = crate::devtools::take_pick();
     let extensions = Some(MARKDOWN_EXTS.iter().map(|e| SharedString::from(*e)).collect());
-    let prompt = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: true, prompt: Some(tr("打开", "Open").into()), extensions }));
+    let prompt = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: true, prompt: Some(tr("Open").into()), extensions }));
     async move {
         match prompt {
             Some(p) => p.await.ok().and_then(Result::ok).flatten(),
@@ -41,7 +41,7 @@ fn pick(cx: &mut App) -> impl std::future::Future<Output = Option<Vec<PathBuf>>>
 }
 
 impl Workspace {
-    /// 打开文件…: pick Markdown files and open them in place, each in a tab.
+    /// Open File…: pick Markdown files and open them in place, each in a tab.
     pub fn open_file_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.row_menu = None;
         let paths = pick(cx);
@@ -65,7 +65,7 @@ impl Workspace {
         for p in &md {
             match self.store.open_local(p) {
                 Ok(id) => if !opened.contains(&id) { opened.push(id) },
-                Err(e) => self.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("打开文件失败", "Opening the file failed")).description(crate::settings::diagnostic(&e.to_string())), cx),
+                Err(e) => self.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("Opening the file failed")).description(crate::settings::diagnostic(&e.to_string())), cx),
             }
         }
         self.entries.set(self.store.list());
@@ -78,7 +78,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// An attachment MoonNotes edits (`opens_here`): opened where it is like 打开文件…, in a new tab
+    /// An attachment MoonNotes edits (`opens_here`): opened where it is like Open File…, in a new tab
     /// here, or the tab already showing it brought forward.
     pub(crate) fn open_attachment(&mut self, path: &std::path::Path, window: &mut Window, cx: &mut Context<Self>) {
         match self.store.open_local(path) {
@@ -89,7 +89,7 @@ impl Workspace {
                 let here = window.window_handle();
                 cx.defer(move |cx| show_opened(id, here, Landing::Tab, cx));
             }
-            Err(e) => self.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("打开文件失败", "Opening the file failed")).description(crate::settings::diagnostic(&e.to_string())), cx),
+            Err(e) => self.show_toast_with(crate::design::Toast::new(ToastKind::Error, tr("Opening the file failed")).description(crate::settings::diagnostic(&e.to_string())), cx),
         }
         cx.notify();
     }
@@ -101,7 +101,7 @@ impl Workspace {
         crate::logging::write(&format!("link {url}"));
         // The Home Screen's long-press menu (`home_shortcuts`), which no link can name.
         if let Some(kind) = url.strip_prefix(crate::home_shortcuts::PREFIX) { return self.home_shortcut(kind, window, cx) }
-        // End-to-end encryption's pairing codes (cloud-e2ee.md §6.3), scanned in the app (`cloud::scan_pair`) or
+        // End-to-end encryption's pairing codes, scanned in the app (`cloud::scan_pair`) or
         // by the system camera: another device's `pair?` to join it; a browser's `allow?p=<pairing>` to let it in
         // (only if this account has it asking; the four digits still compared). Phones only: a computer scans nothing.
         #[cfg(mobile)]
@@ -118,21 +118,21 @@ impl Workspace {
         }
         let missing = |w: &mut Self, msg: &str, cx: &mut Context<Self>| { w.show_toast_kind(ToastKind::Error, msg, cx); cx.notify(); };
         match Target::parse(url) {
-            Err(e) => missing(self, &crate::localized_format!("无法打开链接：{}", "Could not open the link: {}", e), cx),
+            Err(e) => missing(self, &crate::localized_format!("Could not open the link: {}", e), cx),
             Ok(Target::Doc { doc, block, comment, element, .. }) => {
                 // By id, which is unique across the top-level folders (W14).
-                if !self.entries.iter().any(|e| e.id == doc && e.meta.folder.is_none()) { return missing(self, tr("找不到这篇文档：它可能已被移走或删除，或者所在的文件夹不在侧栏里", "Document not found: it may have been moved or deleted, or its folder isn't in the sidebar"), cx) }
+                if !self.entries.iter().any(|e| e.id == doc && e.meta.folder.is_none()) { return missing(self, tr("Document not found: it may have been moved or deleted, or its folder isn't in the sidebar"), cx) }
                 if !self.try_open(&doc, window, cx) { return }
-                // 评论's 复制链接: the thread picked in the pane, or 历史评论 opened on a solved one
+                // Comments's Copy Link: the thread picked in the pane, or Comment history opened on a solved one
                 if let Some(c) = comment {
                     let found = self.editor.clone().is_some_and(|ed| ed.update(cx, |e, cx| e.show_comment_link(&c, cx)));
-                    if !found { missing(self, tr("已打开文档，但找不到那条评论：它可能已被删除", "Opened the document, but the comment wasn't found: it may have been deleted"), cx) }
+                    if !found { missing(self, tr("Opened the document, but the comment wasn't found: it may have been deleted"), cx) }
                     return;
                 }
                 // an element of one of its boards (`board::element_link`)
                 if let Some(element) = element {
                     let found = self.editor.clone().is_some_and(|ed| ed.update(cx, |e, cx| e.show_board_element(block.as_deref(), &element, window, cx)));
-                    if !found { missing(self, tr("已打开文档，但找不到链接的对象：它可能已被删除", "Opened the document, but the linked object wasn't found: it may have been deleted"), cx) }
+                    if !found { missing(self, tr("Opened the document, but the linked object wasn't found: it may have been deleted"), cx) }
                     return;
                 }
                 let Some(block) = block else { return };
@@ -142,13 +142,13 @@ impl Workspace {
                     e.core.select_block(id);
                     Some(())
                 }));
-                if found.is_none() { missing(self, tr("已打开文档，但找不到那个块：文档可能已经改过", "Opened the document, but the block wasn't found: the document may have changed"), cx) }
+                if found.is_none() { missing(self, tr("Opened the document, but the block wasn't found: the document may have changed"), cx) }
             }
             Ok(Target::Folder { top, folder }) => {
-                if !self.store.shown_tops().iter().any(|r| r.0 == top) { return missing(self, tr("找不到这个文件夹：它不在侧栏里", "Folder not found: it isn't in the sidebar"), cx) }
+                if !self.store.shown_tops().iter().any(|r| r.0 == top) { return missing(self, tr("Folder not found: it isn't in the sidebar"), cx) }
                 let id = match folder {
                     Some(id) if self.entries.iter().any(|e| e.id == id && e.meta.folder.is_some() && e.top == top) => id,
-                    Some(_) => return missing(self, tr("找不到这个文件夹：它可能已被移走或删除", "Folder not found: it may have been moved or deleted"), cx),
+                    Some(_) => return missing(self, tr("Folder not found: it may have been moved or deleted"), cx),
                     None => crate::shared_store::top_row(&top),
                 };
                 self.open_folder(&id, window, cx);
@@ -157,7 +157,7 @@ impl Workspace {
             // A connection link (a QR code scanned): Settings › Sync asks before connecting.
             Ok(Target::Sync { connect }) => {
                 if let Some(link) = connect { crate::cloud::Cloud::offer(&link, cx) }
-                // A phone signed out asks on its sign-in screen; signed in (or on a computer), on 设置 › 同步.
+                // A phone signed out asks on its sign-in screen; signed in (or on a computer), on Settings › Sync.
                 let signed_in = matches!(crate::cloud::Cloud::status(cx).account, fdl_core::remote::cloud::status::AccountState::SignedIn { .. });
                 if !crate::cloud::sync_first() || signed_in { self.open_settings(crate::settings::Page::Sync, cx) }
             }
@@ -166,7 +166,7 @@ impl Workspace {
         }
     }
 
-    /// An item of the Home Screen's long-press menu: 新建文档 opens a new document where 新建
+    /// An item of the Home Screen's long-press menu: New Document opens a new document where New
     /// (⌘N) puts it, its title taking the keyboard. Nothing without a folder to write in (a
     /// phone not signed in shows the sign-in page).
     fn home_shortcut(&mut self, kind: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -175,8 +175,8 @@ impl Workspace {
         window.request_virtual_keyboard();
     }
 
-    /// The file of a page in `vault` whose 属性 aliases include `name` (Obsidian's
-    /// `[[别名]]` with no file of that name), letter case aside; the shortest path first.
+    /// The file of a page in `vault` whose Attribute aliases include `name` (Obsidian's
+    /// `[[alias]]` with no file of that name), letter case aside; the shortest path first.
     pub(crate) fn alias_file(&self, name: &str, vault: &std::path::Path) -> Option<std::path::PathBuf> {
         let name = name.trim().to_lowercase();
         if name.is_empty() { return None }
@@ -185,7 +185,7 @@ impl Workspace {
             .min_by_key(|p| (p.components().count(), p.as_os_str().len()))
     }
 
-    /// A relative link (`[周报](../工作/周报.md)`, `[报告](附件/报告.pdf)`,
+    /// A relative link (`[Weekly report](../Work/Weekly report.md)`, `[Report](Attachment/Report.pdf)`,
     /// `[[page]]`): a document of the library, or a Markdown file, opens
     /// here; any other file opens in its app, a folder in the system's file
     /// manager, and a file that would run a program asks first (`external_link`).
@@ -345,7 +345,7 @@ fn bring_forward(window: &mut Window, cx: &mut App) {
 /// Where a file opened goes when no tab shows it yet.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Landing {
-    /// A new tab of the window (打开文件…, an attachment opened from a document).
+    /// A new tab of the window (Open File…, an attachment opened from a document).
     Tab,
     /// A window of its own: opened from outside with MoonNotes running (the Finder, the Dock, another
     /// program, a second copy started with it), as a browser opens a link from outside.
@@ -420,7 +420,7 @@ mod tests {
     /// What `open_link` says, by its Chinese key.
     #[test]
     fn every_language_says_why_a_link_did_not_open() {
-        const TEXTS: [&str; 5] = ["无法打开链接：{}", "找不到这篇文档：它可能已被移走或删除，或者所在的文件夹不在侧栏里", "已打开文档，但找不到那个块：文档可能已经改过", "找不到这个文件夹：它不在侧栏里", "找不到这个文件夹：它可能已被移走或删除"];
+        const TEXTS: [&str; 5] = ["Could not open the link: {}", "Document not found: it may have been moved or deleted, or its folder isn't in the sidebar", "Opened the document, but the block wasn't found: the document may have changed", "Folder not found: it isn't in the sidebar", "Folder not found: it may have been moved or deleted"];
         for l in crate::settings::Lang::ALL.into_iter().filter(|l| !matches!(l, crate::settings::Lang::Zh | crate::settings::Lang::En)) {
             for k in TEXTS { assert!(crate::l10n::get(l, k).is_some(), "{l:?}: {k}"); }
         }

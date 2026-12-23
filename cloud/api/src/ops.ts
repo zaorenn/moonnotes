@@ -56,7 +56,7 @@ export async function deleteLibrary(env: Env, user: string, id: string) {
 }
 
 /**
- * A folder deleted (or deleted for good): 未完成的上传 go within minutes, not after their week. A first upload that
+ * A folder deleted (or deleted for good): Unfinished uploads go within minutes, not after their week. A first upload that
  * never finished, the folder gone, had no other way out: it held the space, so nothing else could go up either.
  * Not while another folder is being encrypted: its encrypted copy is on its way up and no commit reaches it yet.
  */
@@ -64,7 +64,7 @@ async function releasePending(env: Env, user: string) {
   if (!(await migrating(env, user))) await account(env, user).scheduleGc(user, 0, true, true, true);
 }
 
-/** 清除 未完成的上传 (云端空间): asked for, so even while a folder is being encrypted (it sends its copy again). */
+/** Clear Unfinished uploads (Cloud storage): asked for, so even while a folder is being encrypted (it sends its copy again). */
 export async function clearPending(env: Env, user: string): Promise<Space> {
   await env.DB.prepare("INSERT INTO audit (user_id, kind, detail, time) VALUES (?, 'clear_pending', '', ?)").bind(user, now()).run();
   await account(env, user).scheduleGc(user, 0, true, true, true);
@@ -82,7 +82,7 @@ export async function undeleteLibrary(env: Env, user: string, id: string): Promi
  * Deleting the account (§5.5): every session ends now and the account is
  * marked; its Durable Object then removes all of it in the background.
  */
-// ---- 管理空间 (Settings › Sync): where the space goes, and letting go of it
+// ---- Manage Storage (Settings › Sync): where the space goes, and letting go of it
 
 /** A folder's figures: its history index is in its Durable Object (versions.ts). */
 async function librarySpace(env: Env, user: string, l: { id: string; name: string; deleted_at: number | null }): Promise<LibrarySpace> {
@@ -99,7 +99,7 @@ export async function space(env: Env, user: string): Promise<Space> {
 }
 
 /**
- * 云端空间's list of one folder (`GET /v1/libraries/:id/space/files`): its current files, what its history holds by file,
+ * Cloud storage's list of one folder (`GET /v1/libraries/:id/space/files`): its current files, what its history holds by file,
  * or its duplicates; of one type, sorted, a page at a time (versions.files).
  */
 export async function spaceFiles(env: Env, user: string, id: string, q: URLSearchParams): Promise<SpaceFiles> {
@@ -111,7 +111,7 @@ export async function spaceFiles(env: Env, user: string, id: string, q: URLSearc
 const CLEAR_PATHS = 1000;
 
 /**
- * 清除历史版本 for a folder (docs/design/cloud-space.md §2): all of it (only its current files stay), the history older
+ * Clear History for a folder: all of it (only its current files stay), the history older
  * than `before`, or by file — `paths`, every file no longer there (`deleted`), `.moonnotes/`'s own (`internal`). What
  * the rest held is freed within minutes (a collection that removes what was let go of at once).
  */
@@ -141,7 +141,7 @@ export async function clearHistory(env: Env, user: string, id: string, b: ClearH
   return space(env, user);
 }
 
-/** 永久删除 a folder removed from the cloud: not waiting for its 30 days; its space is freed within minutes. */
+/** Delete Permanently a folder removed from the cloud: not waiting for its 30 days; its space is freed within minutes. */
 export async function purgeLibrary(env: Env, user: string, id: string): Promise<Space> {
   const row = await env.DB.prepare("SELECT 1 FROM libraries WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL").bind(id, user).first();
   if (!row) fail("not_found", "no folder removed from the cloud with that id");
@@ -193,7 +193,7 @@ export async function revokeSessions(env: Env, user: string, id: string | null, 
 }
 
 /**
- * Ends the sessions of the device removed from end-to-end encryption (cloud-e2ee.md §6.6 step 1):
+ * Ends the sessions of the device removed from end-to-end encryption:
  * `device` is its id, and a session's device id may add `-<suffix>` to it (a browser's names its
  * tab) or it to the session's (a device let in again is on the log under a new id). Sessions
  * that never named a device aren't touched.
@@ -288,8 +288,8 @@ export function exportDay(t: number, day: string | null, zone: string | null): s
 }
 
 /**
- * End-to-end encryption here (cloud-e2ee.md §11): E2EE as set; unset, off on MoonNotes's service and
- * `opt-in` on a self-hosted one (cloud-self-host.md §4.4): the person's devices choose, folder by folder.
+ * End-to-end encryption here: E2EE as set; unset, off on MoonNotes's service and
+ * `opt-in` on a self-hosted one: the person's devices choose, folder by folder.
  */
 export function e2eeMode(env: Env): "off" | "opt-in" | "default" {
   if (env.E2EE === "opt-in" || env.E2EE === "default" || env.E2EE === "off") return env.E2EE;

@@ -1,5 +1,5 @@
 //! Per-document version history. A snapshot is the previous on-disk text of
-//! a document (or a 数据表's whole `.sqlite` file), kept verbatim under `.moonnotes/history/<id>/`. The directory is its own
+//! a document (or a database's whole `.sqlite` file), kept verbatim under `.moonnotes/history/<id>/`. The directory is its own
 //! index: no global manifest to merge, back up or corrupt. Older builds do
 //! not read this directory, so the layout needs no FORMAT bump.
 
@@ -25,7 +25,7 @@ pub struct Version {
     pub name: String,
     pub ms: u64,
     pub size: u64,
-    /// 命名版本: a name the user gave this snapshot (A3). Stored beside the
+    /// name Version: a name the user gave this snapshot (A3). Stored beside the
     /// snapshot in `<name>.name` so the JSON-free directory stays the index.
     pub label: Option<String>,
 }
@@ -33,7 +33,7 @@ pub struct Version {
 /// Longest label kept; longer input is cut rather than refused.
 pub const MAX_LABEL: usize = 40;
 
-// `quiet_dir` is the library's `.moonnotes/`; the 回收站's snapshots sit beside, not
+// `quiet_dir` is the library's `.moonnotes/`; the Trash's snapshots sit beside, not
 // inside, `trash/`, whose entries are trashed documents.
 fn history_dir(quiet_dir: &Path) -> PathBuf { quiet_dir.join("history") }
 fn trash_dir(quiet_dir: &Path) -> PathBuf { quiet_dir.join("history-trash") }
@@ -51,7 +51,7 @@ fn label_of(dir: &Path, name: &str) -> Option<String> {
 /// Set or clear a snapshot's name. An empty name removes the file rather than
 /// leaving a blank one behind.
 pub fn set_label(quiet_dir: &Path, id: &str, name: &str, label: Option<&str>, trashed: bool) -> Result<()> {
-    anyhow::ensure!(safe_name(name), "无效的历史版本文件名");
+    anyhow::ensure!(safe_name(name), "The name of this version's file is not valid");
     let dir = base(quiet_dir, trashed).join(id);
     let path = label_path(&dir, name);
     let text: String = label.unwrap_or("").lines().next().unwrap_or("").trim().chars().take(MAX_LABEL).collect();
@@ -76,14 +76,14 @@ fn safe_name(name: &str) -> bool {
         && (name.ends_with(".xml") || name.ends_with(".md") || name.ends_with(".sqlite") || name.ends_with(".ora"))
 }
 
-/// Where a snapshot is (a 数据表's is opened in place, read-only, to preview it).
+/// Where a snapshot is (a database's is opened in place, read-only, to preview it).
 pub fn path(quiet_dir: &Path, id: &str, name: &str, trashed: bool) -> Result<PathBuf> {
-    anyhow::ensure!(safe_name(name), "无效的历史版本文件名");
+    anyhow::ensure!(safe_name(name), "The name of this version's file is not valid");
     Ok(base(quiet_dir, trashed).join(id).join(name))
 }
 
 pub fn read_bytes(quiet_dir: &Path, id: &str, name: &str, trashed: bool) -> Result<Vec<u8>> {
-    crate::vfs::read(path(quiet_dir, id, name, trashed)?).with_context(|| format!("读取历史版本 {name} 失败"))
+    crate::vfs::read(path(quiet_dir, id, name, trashed)?).with_context(|| format!("Could not read the version {name}"))
 }
 
 /// A label file moves and dies with its snapshot.
@@ -107,13 +107,13 @@ pub fn list(quiet_dir: &Path, id: &str, trashed: bool) -> Vec<Version> {
 }
 
 pub fn read(quiet_dir: &Path, id: &str, name: &str, trashed: bool) -> Result<String> {
-    anyhow::ensure!(safe_name(name), "无效的历史版本文件名");
+    anyhow::ensure!(safe_name(name), "The name of this version's file is not valid");
     crate::vfs::read_to_string(base(quiet_dir, trashed).join(id).join(name))
-        .with_context(|| format!("读取历史版本 {name} 失败"))
+        .with_context(|| format!("Could not read the version {name}"))
 }
 
 pub fn remove(quiet_dir: &Path, id: &str, name: &str, trashed: bool) -> Result<()> {
-    anyhow::ensure!(safe_name(name), "无效的历史版本文件名");
+    anyhow::ensure!(safe_name(name), "The name of this version's file is not valid");
     let dir = base(quiet_dir, trashed).join(id);
     let p = dir.join(name);
     let _ = crate::vfs::remove_file(label_path(&dir, name));
@@ -131,7 +131,7 @@ pub fn snapshot(quiet_dir: &Path, id: &str, ext: &str, previous: &str, ms: u64, 
     snapshot_bytes(quiet_dir, id, ext, previous.as_bytes(), ms, limit, force)
 }
 
-/// `snapshot` for any kept kind (`xml`, `md`, a 数据表's `sqlite`), as bytes.
+/// `snapshot` for any kept kind (`xml`, `md`, a database's `sqlite`), as bytes.
 pub fn snapshot_bytes(quiet_dir: &Path, id: &str, ext: &str, previous: &[u8], ms: u64, limit: u32, force: bool) -> Result<()> {
     snapshot_unbudgeted(quiet_dir, id, ext, previous, ms, limit, force)?;
     trim_library(quiet_dir);
@@ -144,7 +144,7 @@ pub fn snapshot_unbudgeted(quiet_dir: &Path, id: &str, ext: &str, previous: &[u8
     if previous.is_empty() || !matches!(ext, "xml" | "md" | "sqlite" | "ora") { return Ok(()) }
     let mut versions = list(quiet_dir, id, false);
     if let Some(last) = versions.first() {
-        // The same text never adds a snapshot, forced or not: 保存当前版本
+        // The same text never adds a snapshot, forced or not: Save a version
         // twice in a row leaves one row.
         if read_bytes(quiet_dir, id, &last.name, false).is_ok_and(|s| s == previous) { return Ok(()) }
         // Autosave fires on a 500ms debounce; the interval keeps a long
@@ -205,7 +205,7 @@ fn trim_library(quiet_dir: &Path) {
     }
 }
 
-/// Follow the document into the 回收站, then back, then away for good.
+/// Follow the document into the Trash, then back, then away for good.
 /// Files are moved one by one so a pre-existing directory is never replaced.
 /// What the library's history holds: its snapshots' files and their bytes (a trashed page's too).
 pub fn usage(quiet_dir: &Path) -> (usize, u64) {
@@ -224,11 +224,11 @@ pub fn usage(quiet_dir: &Path) -> (usize, u64) {
     (n, bytes)
 }
 
-/// 清除本机历史版本 (#611): every snapshot of the library, a trashed page's too, named ones as well.
+/// Clear versions on this computer (#611): every snapshot of the library, a trashed page's too, named ones as well.
 pub fn clear(quiet_dir: &Path) -> Result<()> {
     for root in [history_dir(quiet_dir), trash_dir(quiet_dir)] {
         match crate::vfs::remove_dir_all(&root) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e).with_context(|| format!("清除 {} 失败", root.display())),
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e).with_context(|| format!("Could not clear {}", root.display())),
             _ => {}
         }
     }

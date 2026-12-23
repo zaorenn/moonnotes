@@ -1,7 +1,7 @@
-//! 崩溃报告: when MoonNotes crashes, a small record of where (docs/design/TELEMETRY.md, 第 10 节).
+//! crash report: when MoonNotes crashes, a small record of where.
 //! Written always, into `<log dir>/crashes/` (logging::dir), so a user can attach it to an issue;
 //! sent on the next launch, in the background, to moonnotes.invalid/v1/crash unless
-//! 设置 › 网络与隐私 › 发送崩溃报告 is off (or `DO_NOT_TRACK`, `MOONNOTES_NO_TELEMETRY`,
+//! Settings › Network & Privacy › Send crash reports is off (or `DO_NOT_TRACK`, `MOONNOTES_NO_TELEMETRY`,
 //! `MOONNOTES_NO_CRASH_REPORTS`). A record holds the version, the system and architecture, the thread,
 //! the panic's message with anything that could be the user's taken out, the stack as
 //! "module + offset" (the shipped build has no symbols: services/stats/symbolicate.mjs resolves
@@ -56,7 +56,7 @@ pub(crate) fn on() -> bool {
     crate::settings::prefs().crash_reports
 }
 
-// ---- 面包屑 ----
+// ---- breadcrumb ----
 
 /// The last things done, newest last: interned (`what`, `which`) pairs of fixed names, read by
 /// the crash handlers without a lock (one pointer per slot, so no torn reads).
@@ -86,7 +86,7 @@ fn crumbs() -> Vec<String> {
     }).collect()
 }
 
-// ---- 记录 ----
+// ---- record ----
 
 /// `YYYY-MM-DD` (UTC) of `secs`.
 fn day(secs: u64) -> String {
@@ -476,7 +476,7 @@ pub(crate) fn from_ips(text: &str) -> Option<serde_json::Map<String, Value>> {
 #[cfg(target_os = "macos")]
 fn clean_code(c: &str) -> String { c.chars().filter(|c| c.is_ascii_alphanumeric() || "_/: ".contains(*c)).take(40).collect() }
 
-// ---- 上报 ----
+// ---- report ----
 
 /// This computer's random id for crash reports (not the usage statistics' one).
 fn install_id() -> String {
@@ -544,10 +544,10 @@ fn test_crash(cx: &mut gpui::App) {
         cx.update(|_| {
             crumb("test", "crash");
             match what.as_str() {
-                "thread" => { let _ = std::thread::Builder::new().name("crash-test".into()).spawn(|| panic!("crash test on a thread, file /Users/someone/私人笔记.md")).map(|h| h.join()); }
+                "thread" => { let _ = std::thread::Builder::new().name("crash-test".into()).spawn(|| panic!("crash test on a thread, file /Users/someone/private notes.md")).map(|h| h.join()); }
                 "abort" => std::process::abort(),
                 "segv" => unsafe { std::ptr::write_volatile(std::ptr::null_mut::<u64>(), 1) },
-                _ => panic!("crash test: index 123456 out of range in \"我的日记\" at /Users/someone/Notes/a.md"),
+                _ => panic!("crash test: index 123456 out of range in \"my diary\" at /Users/someone/Notes/a.md"),
             }
         });
     }).detach();

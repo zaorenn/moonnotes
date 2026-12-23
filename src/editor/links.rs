@@ -1,4 +1,4 @@
-//! 双向链接: the @文档 panel and the 子文档 / 反向引用 / 本文引用 list at the
+//! two-way Link: the @document panel and the Subdocuments / Backlinks / Links from this document list at the
 //! end of the document. The library side (titles, who links here) comes from the
 //! workspace (`Editor::set_links`).
 
@@ -23,13 +23,13 @@ pub struct DocRef {
     pub icon: Option<String>,
     /// A folder rather than a document (the library's `meta.folder`).
     pub folder: bool,
-    /// A file titled by its name (a 数据表, a 画板, Markdown): its glyph (`search::file_glyph`).
+    /// A file titled by its name (a database, a Board, Markdown): its glyph (`search::file_glyph`).
     pub glyph: Option<&'static str>,
     pub modified: u64,
     pub opened: u64,
-    /// Its 属性 aliases: @ finds it by them too.
+    /// Its Attribute aliases: @ finds it by them too.
     pub aliases: Vec<String>,
-    /// The folders it is in, as one line ("工作 › 招商", `entries::path_line`); empty for a top-level folder.
+    /// The folders it is in, as one line ("Work › invest", `entries::path_line`); empty for a top-level folder.
     pub path: String,
     /// A top-level folder: @ lists it after the rest, seldom what is mentioned.
     pub top: bool,
@@ -42,7 +42,7 @@ pub struct Backlink {
     pub lines: Vec<DocLink>,
 }
 
-/// A child page under the open document (子文档), as its sidebar row shows it.
+/// A child page under the open document (Subdocuments), as its sidebar row shows it.
 #[derive(Clone, Debug, PartialEq, Hash)]
 pub struct Child {
     pub id: String,
@@ -70,7 +70,7 @@ pub enum Tab {
 
 impl Tab {
     /// The tab shown: the chosen one while it still has a reason to be there,
-    /// else 子文档 when there are any, else 反向引用 unless only 本文引用 has
+    /// else Subdocuments when there are any, else Backlinks unless only Links from this document has
     /// something; `None` when there is nothing in any of them.
     pub fn shown(chosen: Option<Tab>, children: usize, back: usize, refs: usize) -> Option<Tab> {
         if children + back + refs == 0 {
@@ -91,18 +91,18 @@ pub struct Links {
     pub docs: Rc<Vec<DocRef>>,
     pub me: String,
     pub backlinks: Vec<Backlink>,
-    /// 子文档: the pages under this one in the sidebar, in its order.
+    /// Subdocuments: the pages under this one in the sidebar, in its order.
     pub children: Vec<Child>,
-    /// 显示引用列表 off.
+    /// Show references off.
     pub hidden: bool,
     /// The chosen tab; unset follows the counts (`Tab::shown`).
     pub tab: Option<Tab>,
     pub collapsed: HashSet<String>,
-    /// 查看更多 clicked, per tab (`Tab as usize`).
+    /// Show more clicked, per tab (`Tab as usize`).
     pub more: [bool; 3],
     /// Bumped when a title changes (links re-shape).
     pub generation: u64,
-    /// 本文引用, cached against `core.generation`.
+    /// Links from this document, cached against `core.generation`.
     refs: (Option<u64>, Vec<String>),
 }
 
@@ -140,7 +140,7 @@ fn glyph_tile(glyph: &str, size: f32) -> Div {
 }
 
 /// A document's glyph in the @ panels, as the sidebar draws it: its emoji, else the grey
-/// outline glyph of a folder, a page or a file titled by its name (画板, 数据表, Markdown).
+/// outline glyph of a folder, a page or a file titled by its name (Board, database, Markdown).
 pub(super) fn doc_avatar(d: &DocRef, size: f32) -> AnyElement {
     let slot = div().flex_none().size(px(size)).flex().items_center().justify_center();
     let grey = crate::design::color::muted_foreground();
@@ -316,7 +316,7 @@ impl Editor {
         let pad = crate::design::menu::PAD;
         let mut list = crate::design::scroll::make_room(div().id("mention-list").max_h(px(366.)).overflow_y_scroll().track_scroll(&self.mention_scroll).py(px(pad)).flex().flex_col(), "mention-list", pad).child(crate::design::scroll::bar("mention-list", &self.mention_scroll, crate::design::geo().menu_r));
         if results.is_empty() {
-            list = list.child(div().p(px(16.)).text_size(px(13.)).line_height(px(20.)).text_color(Theme::text_caption()).child(ui_text(crate::settings::text("没有匹配结果，换个关键词试试吧"))));
+            list = list.child(div().p(px(16.)).text_size(px(13.)).line_height(px(20.)).text_color(Theme::text_caption()).child(ui_text(crate::settings::text("No results. Try another search term."))));
         }
         for (k, d) in results.into_iter().enumerate() {
             let title = display_title(&d.title).to_string();
@@ -398,7 +398,7 @@ impl Editor {
         Some(if vh - f32::from(below.y) < 380. { at(self.rel(p), Anchor::BottomLeft, el) } else { at(self.rel(below), Anchor::TopLeft, el) })
     }
 
-    // ---- 子文档 / 反向引用 / 本文引用
+    // ---- Subdocuments / Backlinks / Links from this document
 
     /// The list, or nothing when there are no links either way (or the list
     /// is hidden).
@@ -440,12 +440,12 @@ impl Editor {
             .id("refs-help")
             .ml(px(4.))
             .child(icon("circle-help", 14., Theme::icon()))
-            .tip_above(crate::settings::text("本文被以下文档所引用"), None);
+            .tip_above(crate::settings::text("Referenced by these documents"), None);
         let close = Button::ghost("refs-hide")
             .sized(ButtonSize::Xs)
             .icon("x")
             .on_click(cx.listener(|_, _, _, cx| cx.emit(EditorEvent::HideRefs)))
-            .tip_above(crate::settings::text("隐藏引用列表"), None);
+            .tip_above(crate::settings::text("Hide references"), None);
         let tabs = div()
             .flex()
             .items_center()
@@ -457,10 +457,10 @@ impl Editor {
                 div()
                     .flex()
                     .items_center()
-                    // 子文档 only when there are any: a page without children keeps the two tabs it had.
-                    .when(nc > 0, |d| d.child(tab("refs-tab-children", crate::settings::text("子文档"), nc, Tab::Children)))
-                    .child(tab("refs-tab-back", crate::settings::text("反向引用"), nb, Tab::Back).child(help))
-                    .child(tab("refs-tab-refs", crate::settings::text("本文引用"), nr, Tab::Refs)),
+                    // Subdocuments only when there are any: a page without children keeps the two tabs it had.
+                    .when(nc > 0, |d| d.child(tab("refs-tab-children", crate::settings::text("Subdocuments"), nc, Tab::Children)))
+                    .child(tab("refs-tab-back", crate::settings::text("Backlinks"), nb, Tab::Back).child(help))
+                    .child(tab("refs-tab-refs", crate::settings::text("Links from this document"), nr, Tab::Refs)),
             )
             .child(close);
         let mut list = div().py(px(12.)).pr(px(20.)).flex().flex_col();
@@ -468,7 +468,7 @@ impl Editor {
         let font = window.text_style().font();
         let title_row = |id: String, row: usize, chevron: Option<bool>, cx: &mut Context<Self>| {
             let d = docs.iter().find(|d| d.id == id);
-            let name = d.map(|d| display_title(&d.title).to_string()).unwrap_or_else(|| crate::settings::text("此文档已被删除").into());
+            let name = d.map(|d| display_title(&d.title).to_string()).unwrap_or_else(|| crate::settings::text("This document was deleted").into());
             let glyph = if d.is_some_and(|d| d.folder) {
                 folder_avatar(16.).mr(px(4.)).into_any_element()
             } else {
@@ -505,7 +505,7 @@ impl Editor {
                                 cx.notify();
                             }))
                             .child(icon(if expanded { "triangle-down" } else { "triangle-right" }, 12., color::muted_foreground()))
-                            .tip_above(if expanded { crate::settings::text("收起") } else { crate::settings::text("展开") }, None),
+                            .tip_above(if expanded { crate::settings::text("Collapse") } else { crate::settings::text("Expand") }, None),
                     )
                 })
                 .child(
@@ -541,7 +541,7 @@ impl Editor {
                     .text_size(px(13.))
                     .line_height(px(20.))
                     .text_color(Theme::text_caption())
-                    .child(ui_text(if back { crate::settings::text("本文暂未被其它文档引用") } else { crate::settings::text("本文暂未引用其它文档") })),
+                    .child(ui_text(if back { crate::settings::text("No backlinks yet") } else { crate::settings::text("No linked documents yet") })),
             );
         } else if shown_tab == Tab::Children {
             // The sidebar row's glyph and name, in the reference rows' link style.
@@ -638,7 +638,7 @@ impl Editor {
                         e.links.more[more_ix] = true;
                         cx.notify();
                     }))
-                    .child(ui_text(crate::settings::text("查看更多"))),
+                    .child(ui_text(crate::settings::text("Show more"))),
             );
         }
         // A moonnotes box: the light fill inside the note, crisp corners.
@@ -667,8 +667,8 @@ impl Editor {
 mod tests {
     use super::Tab;
 
-    /// 子文档 comes first and is chosen when the page has children; without
-    /// them it is not there and the old choice (反向引用 unless only 本文引用) holds.
+    /// Subdocuments comes first and is chosen when the page has children; without
+    /// them it is not there and the old choice (Backlinks unless only Links from this document) holds.
     #[test]
     fn children_tab_leads_when_there_are_children() {
         assert_eq!(Tab::shown(None, 3, 2, 1), Some(Tab::Children));
@@ -679,7 +679,7 @@ mod tests {
         // A choice holds…
         assert_eq!(Tab::shown(Some(Tab::Back), 3, 0, 0), Some(Tab::Back));
         assert_eq!(Tab::shown(Some(Tab::Refs), 3, 2, 0), Some(Tab::Refs));
-        // …except 子文档 once the last child is gone.
+        // …except Subdocuments once the last child is gone.
         assert_eq!(Tab::shown(Some(Tab::Children), 0, 2, 1), Some(Tab::Back));
         assert_eq!(Tab::shown(Some(Tab::Children), 0, 0, 1), Some(Tab::Refs));
         assert_eq!(Tab::shown(Some(Tab::Children), 0, 0, 0), None);

@@ -458,7 +458,7 @@ impl StudioView {
     pub(super) fn pose_copy(&mut self, cx: &mut Context<Self>) {
         let Some(n) = self.scene().and_then(|(_, s)| self.figure(&s).filter(|f| f.is_figure()).map(|f| f.body().named(&f.pose))) else { return };
         self.posing.copied = Some(n);
-        self.toast(ToastTone::Success, tr("姿势已复制", "Pose copied"), cx);
+        self.toast(ToastTone::Success, tr("Pose copied"), cx);
     }
     pub(super) fn pose_paste(&mut self, cx: &mut Context<Self>) { if let Some((p, s)) = self.posing.copied.clone() { self.pose_wear(&p, s, cx); } }
     /// A pose by the body's parts put on the figure on hand.
@@ -482,7 +482,7 @@ impl StudioView {
     /// A new layer over the figures, which fade a little: to draw on.
     pub(super) fn draw_over(&mut self, cx: &mut Context<Self>) {
         let Some((id, _)) = self.scene() else { return };
-        let name = self.next_name(tr("绘画层", "Layer"));
+        let name = self.next_name(tr("Layer"));
         self.edit(cx, |s| s.change("add-layer", |s| {
             if let Some(l) = s.doc.edit(id) && l.opacity > 0.99 { l.opacity = 0.5; }
             let l = Layer::new(name, Kind::Paint);
@@ -503,8 +503,8 @@ impl StudioView {
         self.show(cx);
     }
     pub(super) fn new_doll(&mut self, b: Build, cx: &mut Context<Self>) {
-        let n = self.next_name(tr("3D 人偶", "3D figure"));
-        self.new_scene(Scene::new(b, tr("人偶", "Mannequin").into()), n, cx);
+        let n = self.next_name(tr("3D figure"));
+        self.new_scene(Scene::new(b, tr("Mannequin").into()), n, cx);
     }
     /// Beside those in the scene that is open, or in a new layer.
     pub(super) fn add_figure(&mut self, source: Source, kept: Arc<Kept>, name: String, here: bool, cx: &mut Context<Self>) {
@@ -518,7 +518,7 @@ impl StudioView {
             (self.posing.figure, self.posing.bone) = (id, None);
         } else {
             let mut s = Scene::default();
-            let n = if name.is_empty() { self.next_name(tr("3D 人偶", "3D figure")) } else { name.clone() };
+            let n = if name.is_empty() { self.next_name(tr("3D figure")) } else { name.clone() };
             s.add(source, kept, name);
             self.new_scene(s, n, cx);
         }
@@ -528,7 +528,7 @@ impl StudioView {
     pub(super) fn ask_model(&mut self, here: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.pop = None;
         let picked = crate::devtools::take_pick();
-        let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("打开", "Open").into()), extensions: Some(pack::KINDS.iter().map(|s| s.to_string().into()).collect()) }));
+        let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("Open").into()), extensions: Some(pack::KINDS.iter().map(|s| s.to_string().into()).collect()) }));
         cx.spawn_in(window, async move |me, cx| {
             let paths = match rx { Some(rx) => rx.await.ok().and_then(Result::ok).flatten(), None => picked };
             for p in paths.unwrap_or_default() { let _ = me.update(cx, |me, cx| me.take_model(p, here, cx)); }
@@ -555,7 +555,7 @@ impl StudioView {
                         // the file's name is the one the user knows; its maker's may be in letters they can't read
                         let n = if own.is_empty() || (!stem.is_empty() && !own.is_ascii()) { stem } else { own.to_string() }; me.add_figure(Source::File(String::new()), k, n, here, cx); }
                     Ok(Err(p)) => { me.posing.pack = Some((p, here)); me.pop_from = "studio-import".into(); me.pop = Some(Pop::PosePack); }
-                    Err(e) => me.toast(ToastTone::Error, format!("{}: {}", tr("无法打开 3D 模型", "The 3D model can't be opened"), names::model_error(&e)), cx),
+                    Err(e) => me.toast(ToastTone::Error, format!("{}: {}", tr("The 3D model can't be opened"), names::model_error(&e)), cx),
                 }
                 me.show(cx);
             });

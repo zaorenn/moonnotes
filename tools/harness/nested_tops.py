@@ -1,15 +1,15 @@
-"""Two top-level folders, one inside the other (docs/design/workspaces.md 2.6).
+"""Two top-level folders, one inside the other.
 
 Build with --release --features devtools, then run this file. Outer holds Inner, and
 both are top-level folders (`MOONNOTES_FOLDERS`); Inner's pages show under Outer's
 folder Inner and under Inner's own heading. Each case changes them through one side
 and checks, after the 2 s poll, that the other side shows the same rows, once each:
 
-  inner_side  through Inner: a page renamed, one deleted (into Inner's 回收站 only), a
+  inner_side  through Inner: a page renamed, one deleted (into Inner's Trash only), a
               new one made and titled; Outer's folder Inner then lists them too
   outer_side  the same through Outer's folder Inner; Inner's heading then lists them
   search      the search lists a page of Inner once, not once per top-level folder
-  system      添加文件夹 on /usr: refused with a toast, nothing added
+  system      Add a folder on /usr: refused with a toast, nothing added
   two_windows Note open through Inner in a window of its own and through Outer in the
               main one, typed into by turns: each shows the other's typing, and the
               file ends with all of it (two_windows_md: the same for a Markdown page)
@@ -17,7 +17,7 @@ and checks, after the 2 s poll, that the other side shows the same rows, once ea
   rename_top  Outer's folder Inner renamed: Inner's heading follows to the new name
               (folders.json too), its pin kept
   delete_top  Outer's folder Inner deleted: the confirmation says it is a top-level
-              folder too; its heading goes, the folder into Outer's 回收站
+              folder too; its heading goes, the folder into Outer's Trash
               (delete_undo: then ⌘Z brings back both)
 
 What each side shows is read from the `row` step's list of the rows it could see (the
@@ -92,7 +92,7 @@ def inner_side():
     rows, lib = run("inner_side", script)
     assert rows == BOTH, rows
     assert pages(lib) == ["Outer/Inner/Fresh.xml", "Outer/Inner/Renamed.xml", "Outer/Top.xml"], pages(lib)
-    assert (trash(lib, "Outer/Inner"), trash(lib, "Outer")) == (1, 0), "deleted once, into the 回收站 of the side it was deleted through"
+    assert (trash(lib, "Outer/Inner"), trash(lib, "Outer")) == (1, 0), "deleted once, into the Trash of the side it was deleted through"
 
 
 def outer_side():
@@ -138,7 +138,7 @@ def two_windows_md():
 
 
 def pin_rename():
-    # Pinned through Inner (its row tops the 置顶 list); Outer's own Note is then at 77 227.
+    # Pinned through Inner (its row tops the Pinned list); Outer's own Note is then at 77 227.
     script = OPEN_INNER + "rrow Note\nwait 300\nrow Pin\nwait 600\nrow Inner\nwait 600\nrclick 77 227\nwait 300\nrow Rename\nwait 300\nkey cmd-a\ntype Renamed\nkey enter\nwait 6000\nshot pin_rename\n"
     rows, lib = run("pin_rename", script)
     assert rows[:2] == ["Pinned", "Renamed"] and "Note" not in rows, rows
@@ -161,7 +161,7 @@ def delete_top():
     rows, lib = run("delete_top", DELETE_TOP)
     assert "Inner" not in rows and "Note" not in rows, rows
     assert [f["path"] for f in run.folders["folders"]] == [str(lib / "Outer")], run.folders
-    assert not (lib / "Outer/Inner").exists() and any((d / ".moonnotes/format.json").is_file() for d in (lib / "Outer/.moonnotes/trash").iterdir()), "into Outer's 回收站 with its .moonnotes"
+    assert not (lib / "Outer/Inner").exists() and any((d / ".moonnotes/format.json").is_file() for d in (lib / "Outer/.moonnotes/trash").iterdir()), "into Outer's Trash with its .moonnotes"
 
 
 def delete_undo():

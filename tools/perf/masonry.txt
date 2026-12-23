@@ -1,4 +1,4 @@
-# 瀑布流 scrolled through 3,000 pictures (docs/PERFORMANCE.md, 瀑布流). Library: tools/perf/gen_library.py --gallery 3000 <lib>/Gallery
+# masonry scrolled through 3,000 pictures (docs/PERFORMANCE.md, masonry). Library: tools/perf/gen_library.py --gallery 3000 <lib>/Gallery
 move 5 5
 wait 1000
 row Gallery

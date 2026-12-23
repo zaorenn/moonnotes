@@ -29,7 +29,7 @@ im = Image.new("RGB", (600, 300), (70, 130, 200)); ImageDraw.Draw(im).ellipse((2
 im = Image.new("RGB", (400, 300), (200, 80, 90)); ImageDraw.Draw(im).rectangle((100, 80, 300, 220), fill=(240, 240, 240)); im.save(drop / "b.png")
 Image.new("RGB", (1600, 900), (60, 170, 110)).save(drop / "wide.png")
 subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(src / ".assets" / "clip.mp4")], check=True)
-(src / ".moonnotes" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": False, "seen_version": "9.9.9",
+(src / ".moonnotes" / "preferences.json").write_text(json.dumps({"theme": "craft", "appearance": "light", "english": True, "seen_version": "9.9.9",
                                                              "auto_update": False, "quick_hotkey": False, "image_width": "half"}))
 (src / "媒体.xml").write_text('<title>媒体</title>\n<p>上面一段文字。</p>\n<img path=".assets/a.png" align="left"/>\n<p>中间一段文字。</p>\n'
                             '<figure view-type="Preview" align="left"><source path=".assets/clip.mp4" name="record_20261209_143726_145.mp4"/></figure>\n<p>最后一段。</p>\n<p></p>\n')
@@ -37,10 +37,10 @@ subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=si
 
 def run(name, source, steps):
     script = work / f"{name}.txt"
-    script.write_text("resize 1280 800\nwait 2500\nrow 媒体\nwait 3000\nmove 1260 780\n" + steps + "\nkey cmd-s\nwait 1500\nquit\n")
+    script.write_text("resize 1280 800\nwait 2500\nrow Media\nwait 3000\nmove 1260 780\n" + steps + "\nkey cmd-s\nwait 1500\nquit\n")
     out = work / name
     assert subprocess.run([sys.executable, str(here / "run.py"), str(script), str(source), str(out)]).returncode == 0, f"the run failed; see {out / 'log'}"
-    return out, (out / "lib" / "媒体.xml").read_text()
+    return out, (out / "lib" / "Media.xml").read_text()
 
 
 # At 1280 × 800 the picture spans about x 370–970, y 240–540; the page is 820 wide.

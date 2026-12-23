@@ -18,7 +18,7 @@ here = Path(__file__).resolve().parent
 work = scratch_dir("quiet-paste-scroll-")
 W, H = 1200, 850
 PREFS = {
-    "theme": "craft", "appearance": "light", "english": False, "language": "zh",
+    "theme": "craft", "appearance": "light", "english": True, "language": "zh",
     "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False, "typewriter": False,
 }
 

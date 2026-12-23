@@ -4,8 +4,8 @@
 //!
 //! A link can come from anyone (a note someone sent, a synced folder, an imported vault), so nothing
 //! it names runs without the user seeing it first: a file that would run a program (`runs_program`)
-//! asks before it opens (运行 / 在访达中显示 / 取消), another app asks the first time its scheme
-//! is used (with 始终允许, kept in this computer's preferences, never in the library, which a shared
+//! asks before it opens (Run / Show in Finder / Cancel), another app asks the first time its scheme
+//! is used (with Always allow, kept in this computer's preferences, never in the library, which a shared
 //! folder could carry), and the schemes that run scripts or reach the system's own handlers
 //! (`javascript:`, `ms-msdt:`, `shell:` …) never open at all.
 
@@ -166,7 +166,7 @@ impl Workspace {
     /// manager, a file that would run a program asks first, any other file in its app.
     pub(crate) fn open_local_path(&mut self, path: &Path, anchor: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(path) = path.fs_canonicalize().ok().filter(|p| p.fs_exists()) else {
-            return self.show_toast_kind(ToastKind::Error, tr("文件已移走或删除", "The file was moved or deleted"), cx);
+            return self.show_toast_kind(ToastKind::Error, tr("The file was moved or deleted"), cx);
         };
         // A folder of the library (a Markdown page's `@` mention of one, #471) opens as its page.
         let folder = path.fs_is_dir().then(|| self.entries.iter().find(|e| e.meta.folder.is_some()
@@ -194,17 +194,17 @@ impl Workspace {
     /// Another app's link, allowed: handed to the system; a toast when nothing took it.
     pub(crate) fn open_app_link(&mut self, url: &str, scheme: &str, cx: &mut Context<Self>) {
         if cfg!(target_os = "macos") || crate::devtools::scripted() {
-            if !launch(url) { self.show_toast_kind(ToastKind::Error, &crate::localized_format!("没有能打开 {}: 链接的应用", "No app can open {}: links", scheme), cx) }
+            if !launch(url) { self.show_toast_kind(ToastKind::Error, &crate::localized_format!("No app can open {}: links", scheme), cx) }
         } else { cx.open_url(url) }
     }
 
-    /// 运行 in the ask for a file that would run a program: opened as the system opens it.
+    /// Run in the ask for a file that would run a program: opened as the system opens it.
     pub(crate) fn run_file(&mut self, path: &Path, cx: &mut Context<Self>) {
         if crate::devtools::scripted() { eprintln!("devtools: run {}", path.display()); return }
         cx.open_with_system(path);
     }
 
-    /// 打开 in the ask for another app's link, with 始终允许 kept for its scheme.
+    /// Open in the ask for another app's link, with Always allow kept for its scheme.
     pub(crate) fn allow_app_link(&mut self, url: &str, scheme: &str, always: bool, cx: &mut Context<Self>) {
         if always { self.set_pref(|p| if !p.link_schemes.iter().any(|s| s == scheme) { p.link_schemes.push(scheme.to_string()) }, cx) }
         self.open_app_link(url, scheme, cx);
@@ -269,8 +269,8 @@ mod tests {
     /// The asks, by their Chinese keys.
     #[test]
     fn every_language_asks_before_a_link_leaves() {
-        const TEXTS: [&str; 9] = ["运行「{}」？", "这是一个程序、脚本或安装包，打开它会在这台电脑上运行。只打开来源可信的文件。", "运行",
-            "用其他应用打开链接？", "这个链接会交给这台电脑上处理 {}: 链接的应用：{}", "始终允许 {}: 链接", "没有能打开 {}: 链接的应用", "本地文件…", "选择文件或文件夹"];
+        const TEXTS: [&str; 9] = ["Run “{}”?", "This is a program, script or installer: opening it runs it on this computer. Only open files from a source you trust.", "Run",
+            "Open the link in another app?", "The link goes to the app on this computer that handles {}: links: {}", "Always allow {}: links", "No app can open {}: links", "Local File…", "Choose a file or folder"];
         for l in crate::settings::Lang::ALL.into_iter().filter(|l| !matches!(l, crate::settings::Lang::Zh | crate::settings::Lang::En)) {
             for k in TEXTS { assert!(crate::l10n::get(l, k).is_some(), "{l:?}: {k}"); }
         }

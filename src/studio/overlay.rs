@@ -110,7 +110,7 @@ pub fn hud(me: &StudioView, cx: &mut Context<StudioView>) -> Option<AnyElement> 
     use keys::Do;
     if let Some(Gesture::Size { .. }) = me.gesture {
         let b = me.brush_of(me.brush_tool());
-        let text = format!("{:.0} px · {} {:.0}%", b.size, tr("硬度", "Hardness"), b.hardness * 100.);
+        let text = format!("{:.0} px · {} {:.0}%", b.size, tr("Hardness"), b.hardness * 100.);
         return Some(div().absolute().top(px(14.)).left_0().right_0().flex().justify_center().child(div().px(px(12.)).h(px(30.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).flex().items_center().text_size(px(12.5)).child(text)).into_any_element())
     }
     if me.read_only || me.gesture.as_ref().is_some_and(|g| !matches!(g, Gesture::Pose(_))) { return None }
@@ -120,13 +120,13 @@ pub fn hud(me: &StudioView, cx: &mut Context<StudioView>) -> Option<AnyElement> 
     let line = || div().w(px(1.)).h(px(16.)).mx(px(3.)).bg(color::border());
     let bar = eat(div().id("studio-hud")).relative().occlude().h(px(38.)).px(px(5.)).flex().items_center().gap(px(2.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).child(me.hole());
     let bar = if me.s().lifted.is_some() {
-        bar.child(b("hud-cancel", "x", tr("取消 (Esc)", "Give up (Esc)"), Do::Escape))
-            .child(design::Button::primary("hud-ok").sized(design::ButtonSize::Sm).icon("check").label(tr("完成", "Done")).on_click(cx.listener(|me, _, window, cx| me.run(Do::Enter, window, cx))))
+        bar.child(b("hud-cancel", "x", tr("Give up (Esc)"), Do::Escape))
+            .child(design::Button::primary("hud-ok").sized(design::ButtonSize::Sm).icon("check").label(tr("Done")).on_click(cx.listener(|me, _, window, cx| me.run(Do::Enter, window, cx))))
     } else if me.s().selection.is_some() && matches!(me.tool, Tool::Select | Tool::Brush | Tool::Bucket) {
-        bar.child(b("hud-none", "x", tr("取消选择 (Ctrl+D)", "Deselect (Ctrl+D)"), Do::SelectNone)).child(b("hud-invert", "studio/swap", tr("反选 (Ctrl+Shift+I)", "The rest instead (Ctrl+Shift+I)"), Do::Invert)).child(line())
-            .child(b("hud-grow", "expand", tr("扩大选区", "Wider"), Do::Grow)).child(b("hud-shrink", "chevrons-down-up", tr("缩小选区", "Narrower"), Do::Shrink)).child(b("hud-soft", "studio/select-round", tr("羽化边缘", "Softer edge"), Do::Feather)).child(line())
-            .child(b("hud-fill", "studio/bucket", tr("填充 (Alt+Backspace)", "Fill (Alt+Backspace)"), Do::Fill)).child(b("hud-clear", "eraser", tr("清除 (Delete)", "Clear (Delete)"), Do::Delete)).child(b("hud-lift", "studio/move", tr("移动和变形 (Ctrl+T)", "Move and transform (Ctrl+T)"), Do::Transform))
-            .child(b("hud-layer", "studio/layer-add", tr("复制到新图层 (Ctrl+J)", "To a layer of its own (Ctrl+J)"), Do::Duplicate)).child(b("hud-mask", "studio/mask", tr("变成蒙版", "Into a mask"), Do::Mask))
+        bar.child(b("hud-none", "x", tr("Deselect (Ctrl+D)"), Do::SelectNone)).child(b("hud-invert", "studio/swap", tr("The rest instead (Ctrl+Shift+I)"), Do::Invert)).child(line())
+            .child(b("hud-grow", "expand", tr("Wider"), Do::Grow)).child(b("hud-shrink", "chevrons-down-up", tr("Narrower"), Do::Shrink)).child(b("hud-soft", "studio/select-round", tr("Softer edge"), Do::Feather)).child(line())
+            .child(b("hud-fill", "studio/bucket", tr("Fill (Alt+Backspace)"), Do::Fill)).child(b("hud-clear", "eraser", tr("Clear (Delete)"), Do::Delete)).child(b("hud-lift", "studio/move", tr("Move and transform (Ctrl+T)"), Do::Transform))
+            .child(b("hud-layer", "studio/layer-add", tr("To a layer of its own (Ctrl+J)"), Do::Duplicate)).child(b("hud-mask", "studio/mask", tr("Into a mask"), Do::Mask))
     } else { return None };
     Some(div().absolute().top(px(12.)).left_0().right_0().flex().justify_center().child(bar).into_any_element())
 }

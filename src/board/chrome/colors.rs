@@ -57,24 +57,24 @@ pub fn grid(shade: usize) -> Vec<&'static str> {
 pub fn name(color: &str) -> &'static str {
     use crate::settings::tr;
     let c = color.to_ascii_lowercase();
-    if crate::board::utils::is_transparent(&c) { return tr("透明", "Transparent"); }
-    if c == BLACK { return tr("黑", "Black"); }
-    if c == WHITE { return tr("白", "White"); }
+    if crate::board::utils::is_transparent(&c) { return tr("Transparent"); }
+    if c == BLACK { return tr("Black"); }
+    if c == WHITE { return tr("White"); }
     match find(&c).map(|(h, _)| HUES[h].0) {
-        Some("gray") => tr("灰", "Gray"),
-        Some("bronze") => tr("古铜", "Bronze"),
-        Some("cyan") => tr("青", "Cyan"),
-        Some("blue") => tr("蓝", "Blue"),
-        Some("violet") => tr("蓝紫", "Violet"),
-        Some("grape") => tr("紫红", "Grape"),
-        Some("pink") => tr("粉红", "Pink"),
-        Some("green") => tr("绿", "Green"),
-        Some("teal") => tr("蓝绿", "Teal"),
-        Some("yellow") => tr("黄", "Yellow"),
-        Some("orange") => tr("橙", "Orange"),
-        Some("red") => tr("红", "Red"),
+        Some("gray") => tr("Gray"),
+        Some("bronze") => tr("Bronze"),
+        Some("cyan") => tr("Cyan"),
+        Some("blue") => tr("Blue"),
+        Some("violet") => tr("Violet"),
+        Some("grape") => tr("Grape"),
+        Some("pink") => tr("Pink"),
+        Some("green") => tr("Green"),
+        Some("teal") => tr("Teal"),
+        Some("yellow") => tr("Yellow"),
+        Some("orange") => tr("Orange"),
+        Some("red") => tr("Red"),
         _ => color_name_custom(),
     }
 }
 
-fn color_name_custom() -> &'static str { crate::settings::tr("颜色", "Color") }
+fn color_name_custom() -> &'static str { crate::settings::tr("Color") }

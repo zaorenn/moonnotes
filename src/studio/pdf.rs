@@ -74,7 +74,7 @@ mod sys {
 impl StudioView {
     pub(super) fn ask_pdf(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let picked = crate::devtools::take_pick();
-        let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("打开", "Open").into()), extensions: Some(vec!["pdf".into()]) }));
+        let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("Open").into()), extensions: Some(vec!["pdf".into()]) }));
         cx.spawn_in(window, async move |me, cx| {
             let paths = match rx { Some(rx) => rx.await.ok().and_then(Result::ok).flatten(), None => picked };
             if let Some(p) = paths.and_then(|v| v.into_iter().next()) { let _ = me.update(cx, |me, cx| me.take_pdf(p, cx)); }
@@ -82,19 +82,19 @@ impl StudioView {
     }
     /// The PDF's pages become pages of the drawing, after this one (or instead of it, when it is empty).
     pub(super) fn take_pdf(&mut self, p: PathBuf, cx: &mut Context<Self>) {
-        self.toast(ToastTone::Info, tr("正在读取 PDF…", "Reading the PDF…"), cx);
+        self.toast(ToastTone::Info, tr("Reading the PDF…"), cx);
         // a second one's pages come in as pictures: a drawing carries one PDF
         let own = self.pdf.is_none();
         cx.spawn(async move |me, cx| {
             let got = cx.background_executor().spawn(async move {
                 let b: Bytes = Arc::new(std::fs::read(&p).map_err(|e| e.to_string())?);
                 let sizes = sys::sizes(&b)?;
-                if sizes.is_empty() { return Err(tr("里面没有页面", "It has no pages").to_string()) }
+                if sizes.is_empty() { return Err(tr("It has no pages").to_string()) }
                 let mut docs = vec![];
                 for (i, (w, h)) in sizes.iter().enumerate() { docs.push(page_doc(&b, i as u32, *w, *h, own)?); }
                 Ok((b, docs))
             }).await;
-            let _ = me.update(cx, |me, cx| match got { Ok((b, d)) => me.took_pdf(b, d, own, cx), Err(e) => me.toast(ToastTone::Error, format!("{}: {e}", tr("无法打开 PDF", "The PDF can't be opened")), cx) });
+            let _ = me.update(cx, |me, cx| match got { Ok((b, d)) => me.took_pdf(b, d, own, cx), Err(e) => me.toast(ToastTone::Error, format!("{}: {e}", tr("The PDF can't be opened")), cx) });
         }).detach();
     }
     fn took_pdf(&mut self, b: Bytes, docs: Vec<Doc>, own: bool, cx: &mut Context<Self>) {
@@ -124,7 +124,7 @@ impl StudioView {
                 me.pdf_busy = false;
                 match got {
                     Ok(px) => { for p in &mut me.pages { if p.doc.get(id).is_some() { p.supply(id, &px); } } me.show(cx); me.opened(cx); }
-                    Err(e) => me.toast(ToastTone::Error, format!("{}: {e}", tr("无法显示 PDF 页面", "A page of the PDF can't be shown")), cx),
+                    Err(e) => me.toast(ToastTone::Error, format!("{}: {e}", tr("A page of the PDF can't be shown")), cx),
                 }
             });
         }).detach();
@@ -143,7 +143,7 @@ fn page_doc(pdf: &Bytes, i: u32, w: f32, h: f32, own: bool) -> Result<Doc, Strin
     };
     under.locked = true;
     under.redraw(pw, ph);
-    Ok(Doc { w: pw, h: ph, dpi: (k * 72.).round() as u32, paper: Some([255; 3]), layers: vec![Arc::new(under), Arc::new(Layer::new(format!("{} 1", tr("绘画层", "Layer")), Kind::Paint))] })
+    Ok(Doc { w: pw, h: ph, dpi: (k * 72.).round() as u32, paper: Some([255; 3]), layers: vec![Arc::new(under), Arc::new(Layer::new(format!("{} 1", tr("Layer")), Kind::Paint))] })
 }
 
 // ---------------------------------------------------------------- writing one

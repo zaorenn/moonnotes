@@ -1,4 +1,4 @@
-// A self-hosted server (docs/design/cloud-self-host.md) inside workerd, as
+// A self-hosted server inside workerd, as
 // api/wrangler.selfhost.jsonc deploys it: D1 migrating itself, pairing with
 // the key and with one-time codes, revoking and changing the key, Google and
 // Apple gone, blobs in the Blobs Durable Object instead of R2, the web
@@ -165,7 +165,7 @@ describe("a self-hosted server", () => {
     // Just deployed: one button; it makes the key and shows the link and the button to MoonNotes, once.
     page = await (await go(fresh, "/")).text();
     expect(page).toContain('action="/setup"');
-    expect(page).toContain("设置这台服务器");
+    expect(page).toContain("Set up this server");
     const r = await go(fresh, "/setup", { method: "POST" });
     expect(r.status).toBe(200);
     expect(r.headers.get("Cache-Control")).toBe("no-store");

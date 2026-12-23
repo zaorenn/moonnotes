@@ -1,4 +1,4 @@
-//! Whether the system is set to show less motion (减弱动态效果): macOS's and iOS's Reduce Motion, Windows'
+//! Whether the system is set to show less motion (reduce motion Effect): macOS's and iOS's Reduce Motion, Windows'
 //! animation effects off, GNOME's animations off, the browser's `prefers-reduced-motion`.
 
 #[cfg(target_os = "macos")]

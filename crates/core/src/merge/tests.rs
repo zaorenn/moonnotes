@@ -133,7 +133,7 @@ fn everything_removed_leaves_one_empty_paragraph() {
 #[test]
 fn moving_a_paragraph_the_other_side_edited_is_a_conflict_not_a_loss() {
     // Without stable block ids a move reads as a removal plus an insertion
-    // (sync.md §3.4): the merge keeps ours and says so; theirs is kept apart.
+    //: the merge keeps ours and says so; theirs is kept apart.
     let base = paras(&["一", "二", "三", "四"]);
     let ours = paras(&["二", "三", "四", "一"]);
     let theirs = paras(&["一 改", "二", "三", "四"]);
@@ -295,7 +295,7 @@ fn random_disjoint_edits_merge_to_both_applied() {
     }
 }
 
-/// 评论: one side comments on words, the other edits the same paragraph elsewhere and replies to
+/// Comments: one side comments on words, the other edits the same paragraph elsewhere and replies to
 /// an older thread: no conflict, the comment finds its words in the merged text, both replies stay.
 #[test]
 fn a_comment_on_one_side_and_an_edit_on_the_other_merge() {

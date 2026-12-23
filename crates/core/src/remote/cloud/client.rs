@@ -54,7 +54,7 @@ pub struct QuietCloud {
     ahead: Option<Ahead>,
     /// A first download's next batch, being fetched meanwhile ([`SyncRemote::prefetch`]): its shas and the answer to come.
     next: Mutex<Option<(Vec<Sha>, std::sync::mpsc::Receiver<Result<HashMap<Sha, Vec<u8>>>>)>>,
-    /// Plain, or sealed under the library's keys (an encrypted library, cloud-e2ee.md).
+    /// Plain, or sealed under the library's keys (an encrypted library).
     codec: Codec,
     /// An encrypted library's files seen in trees: plaintext blob id → sealed blob id (shared with a prefetching copy).
     located: Arc<Mutex<HashMap<Sha, Sha>>>,
@@ -166,7 +166,7 @@ impl QuietCloud {
         QuietCloud { http, session, library: library.into(), cache: Mutex::default(), disk: None, chunked: Mutex::default(), primed: Mutex::default(), pulled: Mutex::default(), inline: Mutex::default(), tried: Mutex::default(), stop: None, ahead: None, next: Mutex::default(), codec: Codec::Plain, located: Arc::default(), heights: Mutex::default(), floor: Mutex::default() }
     }
 
-    /// An encrypted library: objects sealed and opened with `vault`'s keys (cloud-e2ee.md §3).
+    /// An encrypted library: objects sealed and opened with `vault`'s keys.
     pub fn with_vault(mut self, vault: Arc<super::e2ee::vault::Vault>) -> Self { self.codec = Codec::Sealed(vault); self }
     pub fn sealed(&self) -> bool { self.codec.sealed() }
     /// The highest commit seen before (kept in the sync state): heads below it are refused.
@@ -248,7 +248,7 @@ impl QuietCloud {
     /// An encrypted copy of plaintext commit `plain` (its time, device and message as they were,
     /// `migrated_from` naming it) on encrypted commit `parent`, with `changes` over it: its objects
     /// uploaded (only those missing: a migration cut short goes on where it was), the head left
-    /// alone (cloud-e2ee.md §8). The same contents under the same key give the same ids.
+    /// alone. The same contents under the same key give the same ids.
     pub fn seal_copy(&self, parent: Option<&str>, plain: &Commit, plain_id: &str, changes: &[(String, Option<Vec<u8>>)]) -> Result<Sha> {
         let mut objs = vec![];
         let id = self.seal_copy_pending(parent, plain, plain_id, changes, &mut objs)?;

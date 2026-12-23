@@ -1,8 +1,8 @@
-//! End-to-end encryption on the desktop (docs/design/cloud-e2ee.md §6, §15; the user, 2026-12-10: 足够安全，又不
-//! 给用户增加心智负担): what [`super::Cloud`]'s status says of it and the pairings behind 允许. The keys are set up,
+//! End-to-end encryption on the desktop (2026-12-10: safe enough without
+//! giving anyone more to think about): what [`super::Cloud`]'s status says of it and the pairings behind Allow. The keys are set up,
 //! brought back and migrated to by the runtime with nothing asked (`local::Home::ensure_keys`); what is left for
-//! the person: a new device asking to be let in (允许, after both screens show the same four digits), this one
-//! asking (it does so by itself, and waits), a QR code for a phone, the devices that can open the files (移除),
+//! the person: a new device asking to be let in (Allow, after both screens show the same four digits), this one
+//! asking (it does so by itself, and waits), a QR code for a phone, the devices that can open the files (Take it away),
 //! and the recovery code, optional.
 
 use super::runtime::{Event, background, log};
@@ -17,7 +17,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// How long 允许's digits wait for the person before the pairing stops (nothing shared).
+/// How long Allow's digits wait for the person before the pairing stops (nothing shared).
 const CONFIRM_WAIT: Duration = Duration::from_secs(180);
 /// New devices asking, looked for this often while signed in with the keys (in front vs behind).
 pub const JOINS_EVERY: Duration = Duration::from_secs(10);
@@ -28,7 +28,7 @@ pub const JOINS_FOCUS_GAP: Duration = Duration::from_secs(2);
 const REASK_BACKOFF: [Duration; 5] = [Duration::from_secs(3), Duration::from_secs(5), Duration::from_secs(10), Duration::from_secs(15), Duration::from_secs(30)];
 /// A request that ran at least this long before expiring re-asks right away (normal expiry is 10 min).
 const IMMEDIATE_REASK_AFTER: Duration = Duration::from_secs(10);
-/// The one reminder to 导出恢复码 was exported or waved away (a file in the app's data, per service).
+/// The one reminder to Export Recovery code was exported or waved away (a file in the app's data, per service).
 fn reminded_file(home: &Home) -> std::path::PathBuf { home.data.join("cloud").join(format!("e2ee-reminded-{}", fdl_core::remote::cloud::local::host(&home.base))) }
 
 /// What a look at the account found (off the main thread, with the account's own).
@@ -49,7 +49,7 @@ pub enum News {
     Ended(u64, Result<String, String>),
 }
 
-/// Sets the keys up or brings them back as needed, then what 设置 › 同步 shows; None when the service
+/// Sets the keys up or brings them back as needed, then what Settings › Sync shows; None when the service
 /// couldn't be asked (what was known stays).
 pub fn look(home: &Home, api: &Api) -> Option<Look> {
     let d = home.device().ok()?;
@@ -88,7 +88,7 @@ fn fresh(home: &Home, api: &Api) -> Result<Unlocked, String> {
 /// Two or more devices asking at once: none is let in (one may be forged), the new device asks again.
 use super::ui::e2ee::stopped_text;
 
-/// What the screens do during a pairing: show its code and digits through the status; 允许's digits wait for
+/// What the screens do during a pairing: show its code and digits through the status; Allow's digits wait for
 /// the person's answer (the new device's side just shows them: the device letting it in decides).
 struct Ui { tx: Sender<Event>, turn: u64, stop: Arc<AtomicBool>, answer: Option<Mutex<Receiver<bool>>>, code: Mutex<Option<String>>, kind: Kind }
 
@@ -126,7 +126,7 @@ impl PairUi for Ui {
     }
     fn cancelled(&self) -> bool { self.stop.load(Ordering::SeqCst) }
     // This device asking by itself looks every 2.5 s while a window of MoonNotes's is in front; behind, a computer every 10 s
-    // (the person may be at the other device tapping 允许), a phone not at all (the system suspends it anyway).
+    // (the person may be at the other device tapping Allow), a phone not at all (the system suspends it anyway).
     fn pace(&self) -> Option<Duration> {
         if FRONT.load(Ordering::Relaxed) { Some(Duration::from_millis(2500)) } else if cfg!(mobile) { None } else { Some(Duration::from_secs(10)) }
     }
@@ -145,7 +145,7 @@ pub enum Start { Allow(String), Ask, Show, Join(String), Recover(String), Passwo
 pub struct State {
     look: Look,
     pairing: Option<Pairing>,
-    /// The pairing thread's number (an older one's news is dropped), its stop flag, and where 允许's answer goes.
+    /// The pairing thread's number (an older one's news is dropped), its stop flag, and where Allow's answer goes.
     turn: u64,
     running: Option<(Kind, Arc<AtomicBool>)>,
     answer: Option<Sender<bool>>,
@@ -155,12 +155,12 @@ pub struct State {
     ask_failures: u32,
     /// New devices already told of in a toast.
     told: HashSet<String>,
-    /// Requests put aside with 忽略 (not this person's): not offered again (they run out in ten minutes).
+    /// Requests put aside with Ignore (not this person's): not offered again (they run out in ten minutes).
     ignored: HashSet<String>,
     pub last_joins: Option<Instant>,
     /// A look has come since the start (or the last reset): the look is the account's, not recalled.
     looked: bool,
-    /// The turn of a 用恢复码找回 (or password) under way, and why the last one didn't work: its dialog waits for it.
+    /// The turn of a Use a Recovery Code (or password) under way, and why the last one didn't work: its dialog waits for it.
     recover: Option<u64>,
     recover_error: Option<String>,
 }
@@ -195,7 +195,7 @@ impl With {
 pub struct After { pub toast: Option<String>, pub refresh: bool, pub sync: bool }
 
 impl State {
-    /// 设置 › 同步's part (`libraries`: the account's, for the locks).
+    /// Settings › Sync's part (`libraries`: the account's, for the locks).
     pub fn status(&self, libraries: &[Library], known: &std::collections::BTreeSet<String>) -> E2ee {
         let l = &self.look;
         if !l.on { return E2ee::default() }
@@ -247,7 +247,7 @@ impl State {
             News::Look(l) => {
                 let fresh: Vec<String> = l.joins.iter().filter(|j| !self.told.contains(&j.id)).map(|j| j.id.clone()).collect();
                 if !fresh.is_empty() && !self.running() {
-                    after.toast = Some(crate::settings::tr("有一台新设备请求打开你同步的文件夹，可以在 设置 › 同步 里允许。", "A new device is asking to open your synced folders. You can allow it in Settings › Sync.").into());
+                    after.toast = Some(crate::settings::tr("A new device is asking to open your synced folders. You can allow it in Settings › Sync.").into());
                 }
                 self.told.extend(fresh);
                 // keys come some other way meanwhile (another device's escrow, a restart): the asking stops
@@ -264,7 +264,7 @@ impl State {
             News::Joins(j) => {
                 let fresh: Vec<String> = j.iter().filter(|x| !self.told.contains(&x.id)).map(|x| x.id.clone()).collect();
                 if !fresh.is_empty() && !self.running() {
-                    after.toast = Some(crate::settings::tr("有一台新设备请求打开你同步的文件夹，可以在 设置 › 同步 里允许。", "A new device is asking to open your synced folders. You can allow it in Settings › Sync.").into());
+                    after.toast = Some(crate::settings::tr("A new device is asking to open your synced folders. You can allow it in Settings › Sync.").into());
                 }
                 self.told.extend(fresh);
                 self.look.joins = j;
@@ -291,14 +291,14 @@ impl State {
                         self.look.waiting = false;
                         self.reask_at = None;
                         self.ask_failures = 0;
-                        after.toast = Some(crate::settings::tr("现在可以打开同步的文件夹了。", "Your synced folders can be opened here now.").into());
+                        after.toast = Some(crate::settings::tr("Your synced folders can be opened here now.").into());
                         after.refresh = true;
                         after.sync = true;
                     }
                     (Some(_), Ok(name)) => {
                         self.pairing = None;
-                        after.toast = Some(if name.is_empty() { crate::settings::tr("已允许新设备打开同步的文件夹。", "The new device can open your synced folders now.").to_string() }
-                            else { crate::localized_format!("已允许「{}」打开同步的文件夹。", "“{}” can open your synced folders now.", name) });
+                        after.toast = Some(if name.is_empty() { crate::settings::tr("The new device can open your synced folders now.").to_string() }
+                            else { crate::localized_format!("“{}” can open your synced folders now.", name) });
                         after.refresh = true;
                     }
                     // This device's own asking expired, was refused, or hit a transient error: keep waiting and re-ask automatically.
@@ -393,16 +393,16 @@ impl State {
                     Ok(name)
                 }
                 // a look taken before this device was let in can still say it waits: no new request then (it
-                // would sit among the account's open ones, and 允许 on it would wait on nobody)
+                // would sit among the account's open ones, and Allow on it would wait on nobody)
                 Start::Ask if w.home.device_keys().is_some() => Err(HAVE_KEYS.to_string()),
-                // 用恢复码找回: the code typed, the device added under the recovery key
+                // Use a Recovery Code: the code typed, the device added under the recovery key
                 Start::Recover(text) => {
                     let rk = fdl_core::remote::cloud::e2ee::recovery::RecoveryKey::parse(&text).map_err(|e| format!("recovery: {}", e.0))?;
                     let u = acc::recover(&api, &rk, DeviceKeys::generate(&w.device.id), &w.device.name).map_err(|e| format!("recovery: {}", e.0))?;
                     w.home.keep_unlocked(u);
                     Ok(String::new())
                 }
-                // 用恢复密码找回 (§6.4): Argon2id, about a second, then the device added under the password
+                // Use the Recovery Password (§6.4): Argon2id, about a second, then the device added under the password
                 Start::Password(pw) => {
                     w.home.recover_with_password(&api, &w.device, &pw).map_err(|e| format!("password: {e}"))?;
                     Ok(String::new())
@@ -418,7 +418,7 @@ impl State {
         });
     }
 
-    /// The person's answer to the digits shown (允许 or not).
+    /// The person's answer to the digits shown (Allow or not).
     pub fn answer(&mut self, yes: bool) { if let Some(a) = self.answer.take() { let _ = a.send(yes); } }
 
     /// Stops the pairing under way (nothing is shared), or puts away how the last one ended.
@@ -437,10 +437,10 @@ impl State {
         self.start(Start::Ask, w);
     }
 
-    /// 忽略 on a request to join (it wasn't this person's).
+    /// Ignore on a request to join (it wasn't this person's).
     pub fn ignore(&mut self, id: String) { self.ignored.insert(id); }
 
-    /// 导出恢复码's reminder exported or waved away: not shown again.
+    /// Export Recovery code's reminder exported or waved away: not shown again.
     pub fn dismiss(&mut self, home: &Home) {
         let f = reminded_file(home);
         if let Some(d) = f.parent() { let _ = std::fs::create_dir_all(d); }
@@ -457,7 +457,7 @@ pub fn revoke(w: With, device: String) {
         let r = fresh(&w.home, &api).and_then(|mut u| { u.revoke(&api, &device).map_err(|e| e.0)?; w.home.keep_unlocked(u); Ok(()) });
         match r {
             Ok(()) => if let Some(l) = look(&w.home, &api) { let _ = w.tx.send(Event::E2ee(News::Look(l))); },
-            Err(e) => { log(&format!("cloud: removing a device: {e}")); let _ = w.tx.send(Event::Failed(crate::localized_format!("没能移除这台设备：{}", "Couldn’t remove the device: {}", e))); }
+            Err(e) => { log(&format!("cloud: removing a device: {e}")); let _ = w.tx.send(Event::Failed(crate::localized_format!("Couldn’t remove the device: {}", e))); }
         }
     });
 }

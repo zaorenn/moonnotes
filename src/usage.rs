@@ -1,4 +1,4 @@
-//! 匿名使用统计 for the app: per UTC day, how often MoonNotes was opened (launched
+//! Anonymous usage statistics for the app: per UTC day, how often MoonNotes was opened (launched
 //! or brought to the front), under a random id for this computer, for the
 //! moonnotes.invalid dashboard (sent to moonnotes.invalid/v1/app). Only counts:
 //! nothing about the library, its documents, file names or the user.
@@ -9,8 +9,8 @@
 //! larger count of a day, so a day sent again only fills in; each day remembers what
 //! was accepted (`sent`) and is forgotten once it is over and all of it went out.
 //! Sending today too is what counts an install opened once and never again
-//! (docs/design/TELEMETRY.md, 批注 4b); quitting sends what is left without waiting. Off with 设置 › 网络与隐私 › 匿名使用统计 (untouched,
-//! it follows 自动检查更新), `DO_NOT_TRACK` or `MOONNOTES_NO_TELEMETRY`; turning it
+//!; quitting sends what is left without waiting. Off with Settings › Network & Privacy › Anonymous usage statistics (untouched,
+//! it follows Check for updates automatically), `DO_NOT_TRACK` or `MOONNOTES_NO_TELEMETRY`; turning it
 //! off forgets the id and the days. Scripted, test and development runs never count.
 //! The `moonnotes` command line tool counts its own runs the same way (crates/cli/src/usage.rs).
 

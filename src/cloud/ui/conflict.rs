@@ -1,10 +1,10 @@
-//! The conflict bar (cloud-sync.md §0.1, §6.5): where both computers changed the same blocks, the
-//! page keeps this computer's and a bar sits over them — 这一段在 <设备> 上也改过 — with 保留这台
-//! 设备的 / 用 <设备> 的 / 都保留, and a fold showing the other side. Nothing is lost by leaving it:
+//! The conflict bar: where both computers changed the same blocks, the
+//! page keeps this computer's and a bar sits over them — “this part was also changed on <device>” — with Keep this
+//! device 's / with <device> 's / Keep both, and a fold showing the other side. Nothing is lost by leaving it:
 //! the bar stays until a pick. The pick goes to [`Cloud::resolve`], which applies it to the file
 //! and drops the record; the page then reloads from the file like any outside change.
-//! The other way round, where this computer's blocks were the ones replaced: 这里换成了 <设备> 的修改,
-//! with 知道了 / 恢复我的 / 都保留 and a fold showing this computer's.
+//! The other way round, where this computer's blocks were the ones replaced: “replaced here by <device>'s change”,
+//! with Understood / Restore mine / Keep both and a fold showing this computer's.
 
 use super::*;
 use crate::cloud::Keep;
@@ -54,11 +54,11 @@ fn fragment(blocks: &[Block]) -> String { fdl_core::docxml::serialize(&Document 
 
 /// A document's bars from its records (oldest first): one per region, one for a whole file.
 /// Who made a change outside, as the interface names them: an agent by its own name, the store's
-/// 「另一个程序」 (nobody known) and the CLI in the interface's language.
+/// “another app” (nobody known) and the CLI in the interface's language.
 pub fn outside_name(who: &str) -> String {
     match who {
-        "另一个程序" | "其他程序" => crate::settings::tr("另一个程序", "another app").to_string(),
-        "命令行" => crate::settings::tr("命令行", "the command line").to_string(),
+        "another app" | "Another app" => crate::settings::tr("another app").to_string(),
+        "Command line" => crate::settings::tr("the command line").to_string(),
         w => w.to_string(),
     }
 }
@@ -116,42 +116,42 @@ pub fn found(doc: &Document, place: &Place) -> bool {
 
 thread_local! {
     /// Each bar's last measure (by its element id, which names its page view): too narrow for the
-    /// sentence and the 「…的版本」 toggle on one line.
+    /// sentence and the 「…'s Version” toggle on one line.
     static NARROW: std::cell::RefCell<std::collections::HashMap<SharedString, bool>> = Default::default();
 }
 
 /// The bar. `open`: the other side's words are shown; `can_edit`: the picks that change the page
-/// are offered (not in 阅读模式 of a file that can't be written).
+/// are offered (not in Reading mode of a file that can't be written).
 pub fn bar_el(id: impl Into<SharedString>, bar: &Bar, open: bool, can_edit: bool, pick: impl Fn(Keep, &mut Window, &mut App) + 'static, fold: impl Fn(&mut Window, &mut App) + 'static) -> Stateful<Div> {
     let id: SharedString = id.into();
     let g = geo();
     let dev = bar.device.clone();
     let d = dev.as_str();
     // its place edited since: over the title, about the document
-    let text = if bar.stale && bar.reverse { crate::localized_format!("这篇文档有一处换成了 {} 的修改", "Part of this document was changed to {}’s edit", d) }
-    else if bar.stale && bar.outside { crate::localized_format!("{} 也改了这篇文档的一处", "{} changed part of this document too", d) }
-    else if bar.stale { crate::localized_format!("这篇文档有一处在 {} 上也改过", "Part of this document was also changed on {}", d) }
+    let text = if bar.stale && bar.reverse { crate::localized_format!("Part of this document was changed to {}’s edit", d) }
+    else if bar.stale && bar.outside { crate::localized_format!("{} changed part of this document too", d) }
+    else if bar.stale { crate::localized_format!("Part of this document was also changed on {}", d) }
     else if bar.reverse { match &bar.place {
-        Place::Whole => crate::localized_format!("这个文件换成了 {} 的版本", "This file was changed to {}’s version", d),
-        Place::Head => crate::localized_format!("标题、图标或封面换成了 {} 的修改", "The title, icon or cover was changed to {}’s edit", d),
-        Place::Blocks { len: 0, .. } => crate::localized_format!("这里的内容在 {} 上删掉了", "What was here was removed on {}", d),
-        Place::Blocks { .. } => crate::localized_format!("这里换成了 {} 的修改", "This part was changed to {}’s edit", d),
+        Place::Whole => crate::localized_format!("This file was changed to {}’s version", d),
+        Place::Head => crate::localized_format!("The title, icon or cover was changed to {}’s edit", d),
+        Place::Blocks { len: 0, .. } => crate::localized_format!("What was here was removed on {}", d),
+        Place::Blocks { .. } => crate::localized_format!("This part was changed to {}’s edit", d),
     } } else if bar.outside {
         // its name opens the sentence: "another app" takes a capital there
         let cap: String = d.chars().take(1).flat_map(char::to_uppercase).chain(d.chars().skip(1)).collect();
         let d = cap.as_str();
         match &bar.place {
-        Place::Whole => crate::localized_format!("{} 也改了这个文件", "{} changed this file too", d),
-        Place::Head => crate::localized_format!("{} 也改了标题、图标或封面", "{} changed the title, icon or cover too", d),
-        Place::Blocks { len: 0, .. } => crate::localized_format!("这里删掉的内容 {} 改过", "{} changed what was removed here", d),
-        Place::Blocks { .. } => crate::localized_format!("这一段 {} 也改了", "{} changed this part too", d),
+        Place::Whole => crate::localized_format!("{} changed this file too", d),
+        Place::Head => crate::localized_format!("{} changed the title, icon or cover too", d),
+        Place::Blocks { len: 0, .. } => crate::localized_format!("{} changed what was removed here", d),
+        Place::Blocks { .. } => crate::localized_format!("{} changed this part too", d),
     } } else { match &bar.place {
-        Place::Whole => crate::localized_format!("这个文件在 {} 上也改过", "This file was also changed on {}", d),
-        Place::Head => crate::localized_format!("标题、图标或封面在 {} 上也改过", "The title, icon or cover was also changed on {}", d),
-        Place::Blocks { len: 0, .. } => crate::localized_format!("这里删掉的内容在 {} 上改过", "What was removed here was changed on {}", d),
-        Place::Blocks { .. } => crate::localized_format!("这一段在 {} 上也改过", "This part was also changed on {}", d),
+        Place::Whole => crate::localized_format!("This file was also changed on {}", d),
+        Place::Head => crate::localized_format!("The title, icon or cover was also changed on {}", d),
+        Place::Blocks { len: 0, .. } => crate::localized_format!("What was removed here was changed on {}", d),
+        Place::Blocks { .. } => crate::localized_format!("This part was also changed on {}", d),
     } };
-    let more = (bar.places > 1).then(|| crate::localized_count!(bar.places, "选择会用于这篇文档的全部 {} 处", "Your choice applies to all {} place in this document", "Your choice applies to all {} places in this document", bar.places));
+    let more = (bar.places > 1).then(|| crate::localized_count!(bar.places, "Your choice applies to all {} place in this document", "Your choice applies to all {} places in this document", bar.places));
     let pick = std::rc::Rc::new(pick);
     let button = |n: &str, label: String, keep: Keep, primary: bool| {
         let pick = pick.clone();
@@ -160,7 +160,7 @@ pub fn bar_el(id: impl Into<SharedString>, bar: &Bar, open: bool, can_edit: bool
     };
     let removed = matches!(bar.place, Place::Blocks { len: 0, .. });
     let has_theirs = !bar.theirs.trim().is_empty();
-    let version = if bar.reverse { tr("我的版本", "My version").to_string() } else { crate::localized_format!("{} 的版本", "{}’s version", dev) };
+    let version = if bar.reverse { tr("My version").to_string() } else { crate::localized_format!("{}’s version", dev) };
     let narrow = NARROW.with(|n| n.borrow().get(&id).copied().unwrap_or(false));
     let fold = std::rc::Rc::new(fold);
     let fold_btn = { let (id, version, fold) = (id.clone(), version.clone(), fold.clone()); move || Button::ghost(SharedString::from(format!("{id}-fold"))).sized(ButtonSize::Xs).icon_end(if open { "chevron-down" } else { "chevron-right" })
@@ -195,15 +195,15 @@ pub fn bar_el(id: impl Into<SharedString>, bar: &Bar, open: bool, can_edit: bool
             .child(crate::ui::ui_para(bar.theirs.chars().take(2000).collect::<String>()))))
         .when(bar.reverse, |d| d.child(toggle_end(div().flex().flex_wrap().items_center().gap(px(8.))
             // the file already has theirs: Mine leaves it, Theirs brings this computer's back
-            .child(button("mine", tr("知道了", "Got it").to_string(), Keep::Mine, false))
+            .child(button("mine", tr("Got it").to_string(), Keep::Mine, false))
             .when(can_edit, |d| d
-                .child(button("theirs", tr("恢复我的", "Restore mine").to_string(), Keep::Theirs, false))
-                .when(!removed, |d| d.child(button("both", tr("都保留", "Keep both").to_string(), Keep::Both, false)))))))
+                .child(button("theirs", tr("Restore mine").to_string(), Keep::Theirs, false))
+                .when(!removed, |d| d.child(button("both", tr("Keep both").to_string(), Keep::Both, false)))))))
         .when(!bar.reverse, |d| d.child(toggle_end(div().flex().flex_wrap().items_center().gap(px(8.))
-            .child(button("mine", if removed { tr("保持删除", "Keep it removed").to_string() } else if bar.outside { tr("保留我的", "Keep mine").to_string() } else { tr("保留这台设备的", "Keep this device’s").to_string() }, Keep::Mine, false))
+            .child(button("mine", if removed { tr("Keep it removed").to_string() } else if bar.outside { tr("Keep mine").to_string() } else { tr("Keep this device’s").to_string() }, Keep::Mine, false))
             .when(can_edit, |d| d
-                .child(button("theirs", if removed { crate::localized_format!("恢复 {} 的", "Restore {}’s", dev) } else { crate::localized_format!("用 {} 的", "Use {}’s", dev) }, Keep::Theirs, false))
-                .when(!removed, |d| d.child(button("both", tr("都保留", "Keep both").to_string(), Keep::Both, false)))))))
+                .child(button("theirs", if removed { crate::localized_format!("Restore {}’s", dev) } else { crate::localized_format!("Use {}’s", dev) }, Keep::Theirs, false))
+                .when(!removed, |d| d.child(button("both", tr("Keep both").to_string(), Keep::Both, false)))))))
 }
 
 impl Workspace {
@@ -264,8 +264,8 @@ impl Workspace {
         for ed in parked { ed.update(cx, |e, cx| e.receive_external(&m.doc, cx)); }
         self.refresh_conflict_bars(id, cx);
         let by = outside_name(&m.by);
-        let t = if m.conflicts == 0 { crate::localized_format!("已合并{}的改动", "Merged the change from {}", by) }
-            else { crate::localized_format!("已合并{}的改动，有 {} 处两边都改了", "Merged the change from {}; {} places changed on both sides", by, m.conflicts) };
+        let t = if m.conflicts == 0 { crate::localized_format!("Merged the change from {}", by) }
+            else { crate::localized_format!("Merged the change from {}; {} places changed on both sides", by, m.conflicts) };
         self.show_toast_kind(crate::ui::ToastKind::Info, &t, cx);
     }
 

@@ -47,7 +47,7 @@ fn main() {
     // The second carries the day's clean-up when it is due (FORMAT 6).
     println!("list median {:.1} ms (the second {:.1} ms), save median {:.1} ms ({n} each)", med(list.clone()), list[0], med(save[1..].to_vec()));
     println!("metadata written per save: median {:.0} bytes, largest {:.0}; all of it {} bytes", med(bytes.clone()), bytes.iter().cloned().fold(0., f64::max), meta_files(&root).values().map(|f| f.0).sum::<u64>());
-    // A change to the metadata each time: 置顶 on and off.
+    // A change to the metadata each time: Pinned on and off.
     let mut bytes = vec![];
     let pin: Vec<f64> = (0..n).map(|i| {
         let before = meta_files(&root);

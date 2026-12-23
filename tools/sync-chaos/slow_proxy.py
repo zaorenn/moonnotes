@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Slow, flaky link for sync tests (docs/testing/cloud-sync-matrix.md): python3 slow_proxy.py <port> <bytes per second> <mean seconds a connection lives>
+# Slow, flaky link for sync tests: python3 slow_proxy.py <port> <bytes per second> <mean seconds a connection lives>
 # A CONNECT proxy for a slow, flaky link: all traffic shares RATE bytes/s (both ways together),
 # and every connection is cut after a random lifetime (exponential, mean DROP seconds).
 import asyncio, random, sys, time

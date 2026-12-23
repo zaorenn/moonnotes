@@ -1,4 +1,4 @@
-//! The local library (素材库), after Excalidraw `components/LibraryMenu.tsx`,
+//! The local library (Library), after Excalidraw `components/LibraryMenu.tsx`,
 //! `LibraryMenuItems.tsx`, `LibraryMenuSection.tsx`, `LibraryUnit.tsx`,
 //! `LibraryMenuHeaderContent.tsx`, `DefaultSidebar.tsx`,
 //! `actions/actionAddToLibrary.ts` and `hooks/useLibraryItemSvg.ts`
@@ -9,22 +9,22 @@
 //!   browser), `board-library.excalidrawlib` (v2) in the app's settings
 //!   folder (`Store::settings_dir`, which a scripted run's `MOONNOTES_HOME`
 //!   moves into its own library), shared by every board and window, not in
-//!   any library's folder (board-parity.md §六 4).
+//!   any library's folder.
 //! - The panel: upstream's default sidebar on its library tab; ours the
 //!   right panel find on canvas uses (`find::panel`'s place and face), the
 //!   two the tabs of one sidebar (`tabs`): one open at a time, ⌘F goes to
 //!   find, the top-right trigger (`trigger`) opens the library or shuts
 //!   whichever is open. Its field searches the items' names; the items show
-//!   in a grid of four, 个人库 then Excalidraw 库 (published items, from an
+//!   in a grid of four, personal library then Excalidraw library (published items, from an
 //!   imported file: we have no publishing), the selection on the canvas
 //!   first with a + to add it (`pendingElements`). A click inserts the item
 //!   (all the selected ones when it is selected) at the view's center, a
 //!   drag drops them where they fall; ⇧-click or the corner's check box
-//!   selects (⇧ for a range). The … menu: 加载 (merged in, newest first),
-//!   导出 (the selected, else all), 移除 / 重置库 (asking first).
-//! - 添加到库 (the right-click menu, the palette): the selection with its
+//!   selects (⇧ for a range). The … menu: Load (merged in, newest first),
+//!   Export (the selected, else all), Take it away / Reset library (asking first).
+//! - Add to a library (the right-click menu, the palette): the selection with its
 //!   labels and frames' children, refused for images and embeds
-//!   (`LIBRARY_DISABLED_TYPES`), toast 已添加到库.
+//!   (`LIBRARY_DISABLED_TYPES`), toast already Add to a library.
 //! - A `.excalidrawlib` dropped on the canvas is merged in and the panel opens.
 //! - Esc: clears the item selection, else the search, else closes.
 //! - Thumbnails: each item drawn once as upstream's `exportToSvg` (core's
@@ -32,7 +32,7 @@
 //!   kept per item and appearance (dark: `applyDarkModeFilter` per pixel,
 //!   upstream's `--theme-filter`).
 //!
-//! Not done: 浏览库 (libraries.excalidraw.com) and 发布 (network); docking.
+//! Not done: browse libraries (libraries.excalidraw.com) and Release (network); docking.
 
 use super::BoardView;
 use super::history::CaptureUpdateAction;
@@ -138,7 +138,7 @@ pub fn open(me: &mut BoardView, cx: &mut Context<BoardView>) {
     if super::chrome::pop(cx).is_some() { super::chrome::set_pop(None, cx); }
     if me.search.take().is_some() { me.refocus = false; }
     let field = cx.new(|cx| {
-        let mut t = TextField::new(tr("搜索素材库", "Search library"), cx);
+        let mut t = TextField::new(tr("Search library"), cx);
         t.size = 14.;
         t.line_height = 16.;
         t.placeholder_color = design::color::placeholder();
@@ -188,7 +188,7 @@ pub(crate) fn grab(me: &mut BoardView, window: &mut Window, cx: &mut Context<Boa
 
 fn error(msg: &str, cx: &mut Context<BoardView>) { cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Error, msg.to_string())); }
 
-/// What 添加到库 takes: the selection with its labels and frames' children.
+/// What Add to a library takes: the selection with its labels and frames' children.
 pub(crate) fn pending(me: &BoardView) -> Vec<Element> {
     use super::selection::{SelectedOpts, get_selected_elements};
     get_selected_elements(me.elements(), &me.app.selected_element_ids, SelectedOpts { include_bound_text_element: true, include_elements_in_frames: true }).into_iter().cloned().collect()
@@ -198,9 +198,9 @@ pub(crate) fn pending(me: &BoardView) -> Vec<Element> {
 fn refused(t: super::types::ElementType) -> &'static str {
     use super::types::ElementType as T;
     match t {
-        T::Image => tr("即将支持添加图片到素材库！", "Support for adding images to the library coming soon!"),
-        T::Iframe => tr("不能将 IFrame 元素添加到素材库中。", "IFrame elements cannot be added to the library."),
-        _ => tr("不能将可嵌入元素添加到素材库中。", "Embeddable elements cannot be added to the library."),
+        T::Image => tr("Support for adding images to the library coming soon!"),
+        T::Iframe => tr("IFrame elements cannot be added to the library."),
+        _ => tr("Embeddable elements cannot be added to the library."),
     }
 }
 
@@ -213,13 +213,13 @@ pub fn add_selection(me: &mut BoardView, deselect: bool, cx: &mut Context<BoardV
     ensure(cx);
     let mut next = vec![LibraryItem::new(els)];
     next.extend(items(cx).iter().cloned());
-    if set(next, cx).is_err() { return error(tr("无法将项目添加到素材库中", "Couldn't add item to the library"), cx); }
+    if set(next, cx).is_err() { return error(tr("Couldn't add item to the library"), cx); }
     if deselect {
         me.clear_selection();
         me.set_linear(None);
         me.commit(Some(CaptureUpdateAction::Immediately), cx);
     } else {
-        cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Info, tr("已添加到素材库", "Added to library").into()));
+        cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Info, tr("Added to library").into()));
     }
     cx.notify();
 }
@@ -251,7 +251,7 @@ fn targets(p: &LibraryPanel, id: &str) -> Vec<String> {
 pub(crate) fn remove(me: &mut BoardView, cx: &mut Context<BoardView>) {
     let sel = me.library.as_ref().map(|p| p.selected.clone()).unwrap_or_default();
     let next: Vec<LibraryItem> = if sel.is_empty() { vec![] } else { items(cx).iter().filter(|i| !sel.contains(&i.id)).cloned().collect() };
-    if set(next, cx).is_err() { error(tr("无法从素材库中移除项目", "Couldn't remove item from the library"), cx); }
+    if set(next, cx).is_err() { error(tr("Couldn't remove item from the library"), cx); }
     if let Some(p) = &mut me.library { p.selected.clear(); p.last = None; }
     cx.notify();
 }
@@ -261,20 +261,20 @@ pub(crate) fn remove(me: &mut BoardView, cx: &mut Context<BoardView>) {
 pub fn import_json(me: &mut BoardView, s: &str, cx: &mut Context<BoardView>) -> bool {
     ensure(cx);
     let Ok(got) = parse_library_json(s, LibraryStatus::Unpublished) else {
-        error(tr("无法加载素材库", "Couldn't load library"), cx);
+        error(tr("Couldn't load library"), cx);
         return false;
     };
     open(me, cx);
     let next = merge_library_items(items(cx), &got);
-    if set(next, cx).is_err() { error(tr("无法将素材库保存到存储中。请将素材库保存到本地文件，以确保您不会丢失更改。", "Couldn't save library to storage. Please save your library to a file locally to make sure you don't lose changes."), cx); }
+    if set(next, cx).is_err() { error(tr("Couldn't save library to storage. Please save your library to a file locally to make sure you don't lose changes."), cx); }
     cx.notify();
     true
 }
 
-/// 加载 (`onLibraryImport`): a file picked (any kind, as upstream's), merged in.
+/// Load (`onLibraryImport`): a file picked (any kind, as upstream's), merged in.
 fn pick_import(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     let picked = crate::devtools::take_pick();
-    let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("加载", "Load").into()), extensions: None }));
+    let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(tr("Load").into()), extensions: None }));
     let _ = me;
     cx.spawn_in(window, async move |this, cx| {
         let paths = match rx { Some(rx) => rx.await.ok().and_then(Result::ok).flatten(), None => picked };
@@ -282,12 +282,12 @@ fn pick_import(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardVi
         let bytes = fdl_core::vfs::read(&p);
         let _ = this.update(cx, |me, cx| match bytes {
             Ok(b) => { import_json(me, &String::from_utf8_lossy(&b), cx); }
-            Err(_) => error(tr("无法加载素材库", "Couldn't load library"), cx),
+            Err(_) => error(tr("Couldn't load library"), cx),
         });
     }).detach();
 }
 
-/// 导出 (`onLibraryExport`): the selected items, else all, saved where the user says.
+/// Export (`onLibraryExport`): the selected items, else all, saved where the user says.
 fn export(me: &mut BoardView, window: &mut Window, cx: &mut Context<BoardView>) {
     let sel = me.library.as_ref().map(|p| p.selected.clone()).unwrap_or_default();
     let out: Vec<LibraryItem> = items(cx).iter().filter(|i| sel.is_empty() || sel.contains(&i.id)).cloned().collect();
@@ -417,8 +417,8 @@ pub(crate) fn tabs(active: Tab, cx: &mut Context<BoardView>) -> Div {
         }))
     };
     div().flex().items_center().justify_between()
-        .child(div().flex().gap(px(2.)).child(tab("board-sidebar-search", "search", tr("在画布上查找", "Find on canvas"), Tab::Search, cx))
-            .child(tab("board-sidebar-library", "excalidraw/library", tr("素材库", "Library"), Tab::Library, cx)))
+        .child(div().flex().gap(px(2.)).child(tab("board-sidebar-search", "search", tr("Find on canvas"), Tab::Search, cx))
+            .child(tab("board-sidebar-library", "excalidraw/library", tr("Library"), Tab::Library, cx)))
         .child(Button::ghost("board-sidebar-close").sized(ButtonSize::Sm).icon("x").on_click(cx.listener(|me, _, _, cx| { super::find::close(me, cx); close(me, cx); })))
 }
 
@@ -512,10 +512,10 @@ fn dropdown(me: &BoardView, cx: &mut Context<BoardView>) -> Div {
     if open {
         let mut menu = super::chrome::eat(design::Popover::new("board-library-menu-list").menu().w(px(design::menu_w::SM))).keyboard(super::chrome::close_pop(cx))
             .on_mouse_down_out(cx.listener(|_, _, _, cx| if pop(cx) == Some(Pop::LibraryMenu) { set_pop(None, cx) }));
-        if sel == 0 { menu = menu.child(MenuItem::new("board-lib-load").icon("import").label(tr("加载", "Load")).on_click(cx.listener(|me, _, window, cx| menu_import(me, window, cx)))); }
-        if any { menu = menu.child(MenuItem::new("board-lib-export").icon("export").label(tr("导出", "Export")).on_click(cx.listener(|me, _, window, cx| menu_export(me, window, cx)))); }
+        if sel == 0 { menu = menu.child(MenuItem::new("board-lib-load").icon("import").label(tr("Load")).on_click(cx.listener(|me, _, window, cx| menu_import(me, window, cx)))); }
+        if any { menu = menu.child(MenuItem::new("board-lib-export").icon("export").label(tr("Export")).on_click(cx.listener(|me, _, window, cx| menu_export(me, window, cx)))); }
         if any {
-            menu = menu.child(MenuItem::new("board-lib-remove").icon("bin").label(if sel > 0 { tr("移除", "Remove") } else { tr("重置库", "Reset library") })
+            menu = menu.child(MenuItem::new("board-lib-remove").icon("bin").label(if sel > 0 { tr("Remove") } else { tr("Reset library") })
                 .on_click(cx.listener(|_, _, _, cx| set_pop(Some(Pop::LibraryRemove), cx))));
         }
         d = d.child(div().absolute().top(px(32. + design::menu::SIDE_OFFSET)).right_0()
@@ -537,11 +537,11 @@ pub(crate) fn panel(me: &BoardView, window: &mut Window, cx: &mut Context<BoardV
     let mut body = div().id("board-library-items").flex_1().min_h_0().overflow_y_scroll().track_scroll(&p.scroll).flex().flex_col().gap(px(12.));
     if searching {
         let found = filter_library_items(&all, &q);
-        body = body.child(div().flex().items_center().justify_between().child(heading(tr("素材库中的匹配项", "Library matches")))
-            .child(div().text_size(px(design::geo().text_xs)).text_color(design::color::muted_foreground()).child(tr("按 Esc 清除", "esc to clear"))));
+        body = body.child(div().flex().items_center().justify_between().child(heading(tr("Library matches")))
+            .child(div().text_size(px(design::geo().text_xs)).text_color(design::color::muted_foreground()).child(tr("esc to clear"))));
         if found.is_empty() {
-            body = body.child(hint(tr("未找到匹配的项目……", "No matching items found...")))
-                .child(div().flex().justify_center().child(Button::outline("board-lib-clear-search").label(tr("清除搜索", "Clear search"))
+            body = body.child(hint(tr("No matching items found...")))
+                .child(div().flex().justify_center().child(Button::outline("board-lib-clear-search").label(tr("Clear search"))
                     .on_click(cx.listener(|me, _, _, cx| if let Some(p) = &me.library { p.field.update(cx, |f, cx| f.set_text("", cx)); cx.notify(); }))));
         } else {
             let cells = found.iter().enumerate().map(|(n, i)| unit(me, n, Some(&i.id), Some(i.name.as_deref().unwrap_or("")), &i.elements, is_sel(&i.id), cx)).collect();
@@ -550,10 +550,10 @@ pub(crate) fn panel(me: &BoardView, window: &mut Window, cx: &mut Context<BoardV
     } else {
         let personal: Vec<&LibraryItem> = all.iter().filter(|i| i.status != LibraryStatus::Published).collect();
         let published: Vec<&LibraryItem> = all.iter().filter(|i| i.status == LibraryStatus::Published).collect();
-        if !empty { body = body.child(heading(tr("个人素材库", "Personal Library"))); }
+        if !empty { body = body.child(heading(tr("Personal Library"))); }
         if pending.is_empty() && personal.is_empty() {
-            body = body.child(div().flex().flex_col().items_center().when(published.is_empty(), |d| d.child(div().pt(px(16.)).text_color(design::color::muted_foreground()).child(tr("尚未添加任何项目……", "No items added yet..."))))
-                .child(hint(tr("在画布上选中一项，将其添加到此处。", "Select an item on canvas to add it here."))));
+            body = body.child(div().flex().flex_col().items_center().when(published.is_empty(), |d| d.child(div().pt(px(16.)).text_color(design::color::muted_foreground()).child(tr("No items added yet..."))))
+                .child(hint(tr("Select an item on canvas to add it here."))));
         } else {
             let mut cells = vec![];
             if !pending.is_empty() { cells.push(unit(me, 0, None, None, &pending, false, cx)); }
@@ -561,7 +561,7 @@ pub(crate) fn panel(me: &BoardView, window: &mut Window, cx: &mut Context<BoardV
             body = body.child(grid(cells, false));
         }
         if !published.is_empty() {
-            body = body.child(heading(tr("Excalidraw 素材库", "Excalidraw Library")));
+            body = body.child(heading(tr("Excalidraw Library")));
             let k = personal.len();
             let cells = published.iter().enumerate().map(|(n, i)| unit(me, k + n, Some(&i.id), None, &i.elements, is_sel(&i.id), cx)).collect();
             body = body.child(grid(cells, false));
@@ -587,21 +587,21 @@ pub(crate) fn trigger(me: &BoardView, cx: &mut Context<BoardView>) -> Option<Any
     if me.app.view_mode_enabled || me.app.zen_mode_enabled { return None; }
     let open = me.library.is_some() || me.search.is_some();
     let b = super::chrome::bar("board-library-bar").children(crate::devtools::anchor_probe("board-library-trigger"))
-        .child(Toggle::tool("board-library-trigger").icon("excalidraw/sidebar-right").pressed(open).ex_tip(tr("素材库", "Library"), None)
+        .child(Toggle::tool("board-library-trigger").icon("excalidraw/sidebar-right").pressed(open).ex_tip(tr("Library"), None)
             .on_click(cx.listener(|me, _, _, cx| toggle(me, cx))));
     Some(div().absolute().top(px(super::chrome::style::TOP_PADDING)).right(px(super::chrome::style::PADDING)).child(b).into_any_element())
 }
 
-/// The confirmation before 移除 / 重置库 (`ConfirmDialog`; the chrome puts it over the board).
+/// The confirmation before Take it away / Reset library (`ConfirmDialog`; the chrome puts it over the board).
 pub(crate) fn confirm_remove(me: &BoardView, focus: &design::DialogFocus, cx: &mut Context<BoardView>) -> design::Dialog {
     use super::chrome::{close_pop, set_pop};
     let n = me.library.as_ref().map_or(0, |p| p.selected.len());
     let (title, text) = if n > 0 {
-        (tr("从素材库中移除所选的项目", "Remove selected items from library"), crate::localized_format!("从素材库中删除 {n} 个项目？", "Delete {n} item(s) from library?"))
-    } else { (tr("重置库", "Reset library"), tr("这将会清除你的素材库。你确定吗？", "This will clear your library. Are you sure?").to_string()) };
+        (tr("Remove selected items from library"), crate::localized_format!("Delete {n} item(s) from library?"))
+    } else { (tr("Reset library"), tr("This will clear your library. Are you sure?").to_string()) };
     let footer = div().flex().justify_end().gap(px(8.))
-        .child(Button::outline("board-lib-remove-cancel").label(tr("取消", "Cancel")).autofocus().on_click(cx.listener(|_, _, _, cx| set_pop(None, cx))))
-        .child(Button::destructive("board-lib-remove-confirm").label(tr("确定", "Confirm")).relative().children(crate::devtools::anchor_probe("board-lib-remove-confirm")).on_click(cx.listener(|me, _, _, cx| { set_pop(None, cx); remove(me, cx) })));
+        .child(Button::outline("board-lib-remove-cancel").label(tr("Cancel")).autofocus().on_click(cx.listener(|_, _, _, cx| set_pop(None, cx))))
+        .child(Button::destructive("board-lib-remove-confirm").label(tr("Confirm")).relative().children(crate::devtools::anchor_probe("board-lib-remove-confirm")).on_click(cx.listener(|me, _, _, cx| { set_pop(None, cx); remove(me, cx) })));
     design::Dialog::alert("board-lib-remove-dialog").title(title).description(text).footer(footer).keys(focus, close_pop(cx), None::<fn(&mut Window, &mut App)>)
 }
 

@@ -289,7 +289,7 @@ fn locks_the_real_lock_file() {
     let _ = std::fs::remove_file(Path::new(&real));
 }
 
-/// 数据表 (`/table/*`): the web build has no SQLite, so the server reads and writes the real file with the
+/// database (`/table/*`): the web build has no SQLite, so the server reads and writes the real file with the
 /// desktop's code; a write is a client's like any other (its record back, the others told), and a save
 /// made over a stamp the file no longer has is refused.
 #[test]
@@ -350,7 +350,7 @@ fn reads_and_writes_tables() {
     let r = post(&app, "/table/replace", &[("c", &a), ("p", &p), ("from", "球状闪电"), ("to", "流浪地球")], b"");
     assert_eq!((r.status, r.headers["x-result"].as_str()), (200, "1"));
     assert_eq!(sqlite::load(&real).unwrap().tables[0].record(rec).unwrap().get(f), &Value::Text("流浪地球".into()));
-    // notes: the 笔记 cells' paths, then the new ones for some
+    // notes: the Note cells' paths, then the new ones for some
     let hrefs: Vec<String> = serde_json::from_slice(&post(&app, "/table/notes", &[("c", &a), ("p", &p)], b"").body).unwrap();
     let r = post(&app, "/table/rewrite", &[("c", &a), ("p", &p)], &serde_json::to_vec(&json!({})).unwrap());
     assert_eq!((r.status, r.headers["x-result"].as_str()), (200, "0"));

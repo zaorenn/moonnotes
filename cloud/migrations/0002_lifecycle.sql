@@ -1,5 +1,5 @@
--- Restore, deletion, export and garbage collection (docs/design/cloud-sync.md
--- §5.2–5.5). The work itself runs in each account's Durable Object (alarms);
+-- Restore, deletion, export and garbage collection.
+-- The work itself runs in each account's Durable Object (alarms);
 -- an hourly Cron finds what is due.
 
 -- When the account's garbage collection last finished; the Cron nudges accounts it has missed.

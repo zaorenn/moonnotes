@@ -9,11 +9,15 @@ Written in Rust, drawn on the graphics card. Part of FoolMoon. <a href="#türkç
 
 - **Your notes are files** in folders you choose. No account is needed, and MoonNotes sends no usage counts and no crash reports.
 - **Write.** Type `#`, `-`, `[]` or `>` and Markdown formats itself: lists, to-dos, tables, code, maths, pictures, links between notes.
-- **Draw.** A whiteboard inside a note, or as an `.excalidraw` file that excalidraw.com opens.
+- **Sketch.** A whiteboard inside a note, or as an `.excalidraw` file that excalidraw.com opens.
+- **Draw.** Layers with blend modes, masks and live effects, brushes that follow the pen's pressure and tilt, pictures to draw after, and PDF pages
+  to draw on. Kept as `.ora`, which Krita and GIMP open.
+- **Pose.** Put a mannequin or a 3D model of your own (PMX, PMD, VRM, glTF, FBX, OBJ, or the zip it came in) on the canvas and pull it into a pose
+  right there, then draw over it. MoonNotes brings no characters; what you may do with a model is up to its maker, whose note is shown on import.
 - **Bring your notes** from Obsidian, Logseq, SiYuan, iA Writer, Typora or any folder of Markdown; the originals are left alone.
 - **Go back.** Every note keeps its earlier versions.
 - **Sync, if you want it**, through a server of your own: see [cloud/selfhost](cloud/selfhost/README.md).
-- **A command line**, `moonnotes`, reads and edits the same notes: see [docs/design/CLI.md](docs/design/CLI.md).
+- **A command line**, `moonnotes`, reads and edits the same notes: see [skills/moonnotes](skills/moonnotes/SKILL.md).
 
 <p align="center"><img src="docs/images/readme-write.webp" width="49%" alt="A long note with maths and a table"> <img src="docs/images/readme-board.webp" width="49%" alt="A board with pictures, boxes and arrows"></p>
 
@@ -39,10 +43,14 @@ with its author. [NOTICE](NOTICE) says what was changed and left out, [THIRD_PAR
 
 ## Türkçe
 
-Bilgisayarında duran hızlı ve sade notlar: gerçek klasörler, yazarken kendini biçimleyen Markdown, notun içinde beyaz tahta.
+Bilgisayarında duran hızlı ve sade notlar: gerçek klasörler, yazarken kendini biçimleyen Markdown, notun içinde beyaz tahta,
+katmanlı çizim.
 
 - **Notların dosyadır**, seçtiğin klasörlerde durur. Hesap gerekmez; kullanım sayısı ya da hata raporu gönderilmez.
-- **Yaz, çiz, taşı:** tablolar, kod, matematik, resimler; Obsidian, Logseq ve başka uygulamalardan içe alma.
+- **Çiz:** katmanlar, katman efektleri, kalem basıncı, üzerinden çizmek için resim ve PDF sayfaları. Dosya `.ora`; Krita ve GIMP de açar.
+- **Poz ver:** hazır mankeni ya da kendi 3D modelini (PMX, PMD, VRM, glTF, FBX, OBJ veya zip'i) tuvale koy, elinden tutup çek, üstüne çiz.
+  MoonNotes karakter getirmez; modelle ne yapabileceğini yapımcısı belirler, notu içe alırken gösterilir.
+- **Yaz, taşı:** tablolar, kod, matematik, resimler; Obsidian, Logseq ve başka uygulamalardan içe alma.
 - **Geri dön:** her not eski hallerini saklar.
 - **Eşitleme** istersen kendi sunucunla.
 - FoolMoon'da seçtiğin görünümü giyer; MoonBrowser ve MoonTerm'den gönderdiklerini alır.

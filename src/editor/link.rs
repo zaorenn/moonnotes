@@ -1,5 +1,5 @@
 //! Links: the URL rules, the link panel, the hover card
-//! with its 更多 menu, and opening links on click.
+//! with its More menu, and opening links on click.
 
 use super::core::{EditKind, Pos, Selection, TITLE};
 use super::overlays::{Tool, at, row};
@@ -69,7 +69,7 @@ fn is_email(s: &str) -> bool {
     !is_data(s) && EMAIL_RE.is_match(s)
 }
 
-/// `lU(e, true, true)`: the whole input is a link (enables 确认).
+/// `lU(e, true, true)`: the whole input is a link (enables Confirm).
 pub fn is_link_input(s: &str) -> bool {
     (!is_data(s) && EMAIL_FULL.is_match(s)) || INPUT_RE.is_match(s)
 }
@@ -119,9 +119,9 @@ pub(crate) fn stored(s: &str) -> String {
 }
 
 /// The toast for a link `open` would not open.
-pub(crate) fn not_opened() -> &'static str { crate::settings::tr("这种链接不能直接打开", "This kind of link can't be opened directly") }
+pub(crate) fn not_opened() -> &'static str { crate::settings::tr("This kind of link can't be opened directly") }
 
-/// Opens a link in the browser picked in 设置 › 通用 (the system default when
+/// Opens a link in the browser picked in Settings › General (the system default when
 /// none is picked). `open -a` takes the app's name; if it fails, the system
 /// default still gets the link, so a browser that was uninstalled can't make
 /// clicking a link do nothing. False when it is not one that opens (`openable`):
@@ -167,16 +167,16 @@ pub fn link_at(t: &RichText, offset: usize) -> Option<(Range<usize>, String)> {
 
 type LinkRef = (BlockId, Range<usize>);
 
-/// What `link_ui.click` holds for a pressed `#标签` (no URL starts so).
+/// What `link_ui.click` holds for a pressed `#label` (no URL starts so).
 const TAG_CLICK: &str = "\u{0}tag:";
 
 /// Show / hide delay of the hover card.
 const CARD_DELAY: Duration = Duration::from_millis(1000);
 const CARD_W: f32 = 8. + 184. + 8. + 32. + 32. + 9. + 32. + 8.;
 const CARD_H: f32 = 40.;
-/// The 更多 button's left edge in the card.
+/// The More button's left edge in the card.
 const CARD_MORE_X: f32 = CARD_W - 8. - 24.;
-/// The 更多 menus: native-style, 200 wide.
+/// The More menus: native-style, 200 wide.
 const SUBMENU_W: f32 = crate::design::menu_w::SM;
 
 #[derive(Default)]
@@ -185,13 +185,13 @@ pub struct LinkUi {
     held: Option<LinkRef>,
     /// The link under the pointer.
     pub(super) target: Option<LinkRef>,
-    /// The `#标签` under the pointer (a pointer cursor, no card).
+    /// The `#label` under the pointer (a pointer cursor, no card).
     pub(super) tag: Option<LinkRef>,
     /// The link the hover card is showing.
     pub(super) card: Option<LinkRef>,
-    /// Pointer over the card / its 更多 button / the 更多 menu.
+    /// Pointer over the card / its More button / the More menu.
     over: [bool; 3],
-    /// The card's 更多 menu.
+    /// The card's More menu.
     pub(super) more: bool,
     /// A pending card change.
     pending: Option<(Option<LinkRef>, Task<()>)>,
@@ -243,7 +243,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// ⌘K / the toolbar / slash 链接: a selection asks for a URL only; a
+    /// ⌘K / the toolbar / slash Link: a selection asks for a URL only; a
     /// caret inside a link edits it; elsewhere a new link is inserted.
     pub fn link_from_selection(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (s, e) = self.core.ordered();
@@ -273,7 +273,7 @@ impl Editor {
         crate::markdown::heading_anchors(&self.core.doc).into_iter().find(|h| h.0 == id)
     }
 
-    /// Headings of this page matching the `#…` being typed (本文标题).
+    /// Headings of this page matching the `#…` being typed (Headings in this document).
     fn anchor_candidates(&self, cx: &App) -> Vec<(BlockId, u8, String, String)> {
         let t = self.link_field.read(cx).text.trim().to_string();
         let Some(q) = t.strip_prefix('#') else { return vec![] };
@@ -294,7 +294,7 @@ impl Editor {
     }
 
     /// A link to a file beside the document stays as written: `./` or `../`
-    /// typed, or the one the link already had (a Markdown file's `报告.pdf`),
+    /// typed, or the one the link already had (a Markdown file's `Report.pdf`),
     /// not made into `http://`.
     fn keeps_file_link(&self, link: &str) -> bool {
         (link.starts_with("./") || link.starts_with("../") || link == self.link_ui.orig.1) && crate::store::file_link(link)
@@ -331,7 +331,7 @@ impl Editor {
             return;
         }
         if !file && !anchor && outside.is_none() && !contains_url(&url) {
-            return self.toast(crate::settings::tr("请输入有效的链接", "Enter a valid link"), cx);
+            return self.toast(crate::settings::tr("Enter a valid link"), cx);
         }
         self.core.sel = Selection { anchor: Pos::new(block, range.start), head: Pos::new(block, range.end) };
         self.core.checkpoint(EditKind::Other);
@@ -350,12 +350,12 @@ impl Editor {
         self.changed(window, cx);
     }
 
-    /// 本地文件… in the link panel: the system's open panel (files and folders); the one picked
+    /// local File… in the link panel: the system's open panel (files and folders); the one picked
     /// becomes the link, named after it when the link has no text yet.
     fn pick_local_link(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(menu @ Menu::Link { only_link, .. }) = self.menu.clone() else { return };
         let picked = crate::devtools::take_pick();
-        let prompt = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: true, multiple: false, prompt: Some(crate::settings::tr("链接", "Link").into()), extensions: None }));
+        let prompt = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: true, multiple: false, prompt: Some(crate::settings::tr("Link").into()), extensions: None }));
         cx.spawn_in(window, async move |this, cx| {
             let paths = match prompt { Some(p) => p.await.ok().and_then(Result::ok).flatten(), None => picked };
             let Some(path) = paths.and_then(|p| p.into_iter().next()) else { return };
@@ -381,7 +381,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// The link panel: 文本 / 链接 rows, or just the URL, and 确认.
+    /// The link panel: Text / Link rows, or just the URL, and Confirm.
     pub(super) fn link_panel(&self, block: BlockId, range: Range<usize>, only_link: bool, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (x, bottom) = {
             let cache = self.cache.borrow();
@@ -400,17 +400,17 @@ impl Editor {
         let label = |t: &'static str| div().h(px(32.)).mr(px(8.)).flex().items_center().child(t);
         let ok = self.link_input_ok(cx);
         let candidates = self.anchor_candidates(cx);
-        let button = Button::primary("link-ok").sized(ButtonSize::Sm).label(crate::settings::text("确认")).ml(px(16.)).min_w(px(72.)).disabled(!ok)
+        let button = Button::primary("link-ok").sized(ButtonSize::Sm).label(crate::settings::text("Confirm")).ml(px(16.)).min_w(px(72.)).disabled(!ok)
             .when(ok, |d| d.on_click(cx.listener(|e, _, window, cx| e.submit_link(window, cx))));
         let rows = if only_link {
             div().child(input("link-url-input", &self.link_field))
         } else {
             div()
                 .flex()
-                .child(div().flex().flex_col().gap(px(10.)).child(label(crate::settings::text("文本"))).child(label(crate::settings::text("链接"))))
+                .child(div().flex().flex_col().gap(px(10.)).child(label(crate::settings::text("Text"))).child(label(crate::settings::text("Link"))))
                 .child(div().flex().flex_col().gap(px(10.)).child(input("link-text-input", &self.link_text_field)).child(input("link-url-input", &self.link_field)))
         };
-        // Typing `#` offers this page's headings (本文标题) under the fields.
+        // Typing `#` offers this page's headings (Headings in this document) under the fields.
         let anchors = (!candidates.is_empty()).then(|| {
             let items = candidates.into_iter().enumerate().map(|(i, (_, level, text, slug))| {
                 let glyph = if level <= 6 { format!("heading-{level}") } else { "heading".into() };
@@ -420,13 +420,13 @@ impl Editor {
             });
             div().px(px(4.)).pb(px(4.)).flex().flex_col()
                 .child(MenuSeparator::new())
-                .child(MenuLabel::new(crate::settings::tr("本文标题", "Headings in this document")))
+                .child(MenuLabel::new(crate::settings::tr("Headings in this document")))
                 .children(items)
         });
-        // 本地文件…: a file or folder on this computer, picked (#581).
+        // local File…: a file or folder on this computer, picked (#581).
         let pick = crate::external_link::opens_paths().then(|| div().px(px(16.)).pb(px(12.)).mt(px(-6.)).flex()
-            .child(Button::ghost("link-pick").sized(ButtonSize::Sm).icon("folder").label(crate::settings::tr("本地文件…", "Local File…"))
-                .tip_above(crate::settings::tr("选择文件或文件夹", "Choose a file or folder"), None)
+            .child(Button::ghost("link-pick").sized(ButtonSize::Sm).icon("folder").label(crate::settings::tr("Local File…"))
+                .tip_above(crate::settings::tr("Choose a file or folder"), None)
                 .on_click(cx.listener(|e, _, window, cx| e.pick_local_link(window, cx)))));
         let el = Popover::new("link-panel")
             .flex()
@@ -457,7 +457,7 @@ impl Editor {
         None
     }
 
-    /// The `#标签` at window point `p` (over its glyphs; not in code, a link or the title):
+    /// The `#label` at window point `p` (over its glyphs; not in code, a link or the title):
     /// where it is, and the tag.
     pub(super) fn tag_under(&self, p: Point<Pixels>) -> Option<(LinkRef, String)> {
         let cache = self.cache.borrow();
@@ -557,11 +557,11 @@ impl Editor {
                 .child(div().text_size(px(13.)).line_height(px(18.)).text_color(color::muted_foreground()).line_clamp(3).child(crate::editor_ui::ui_text(url.clone()))));
         let menu = div().w(px(250.)).p(px(6.)).rounded(px(14.)).bg(color::popover()).shadow(crate::design::shadow::popover()).occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(row("lh-open", "globe", crate::settings::tr("打开链接", "Open link")).on_click(cx.listener(move |e, _, _, cx| { e.link_ui.held = None; if !follow(cx, &go) { e.toast_kind(ToastKind::Info, not_opened(), cx) } cx.notify(); })))
-            .child(row("lh-copy", "copy", crate::settings::tr("拷贝链接", "Copy link")).on_click(cx.listener(move |e, _, _, cx| { e.link_ui.held = None; cx.write_to_clipboard(ClipboardItem::new_string(copy.clone())); cx.notify(); })))
+            .child(row("lh-open", "globe", crate::settings::tr("Open link@@setting")).on_click(cx.listener(move |e, _, _, cx| { e.link_ui.held = None; if !follow(cx, &go) { e.toast_kind(ToastKind::Info, not_opened(), cx) } cx.notify(); })))
+            .child(row("lh-copy", "copy", crate::settings::tr("Copy link")).on_click(cx.listener(move |e, _, _, cx| { e.link_ui.held = None; cx.write_to_clipboard(ClipboardItem::new_string(copy.clone())); cx.notify(); })))
             .when(!self.read_only, |d| d
-                .child(row("lh-edit", "square-pen", crate::settings::text("编辑链接")).on_click(cx.listener(move |e, _, window, cx| { e.link_ui.held = None; e.open_link_panel(edit.0, edit.1.clone(), true, window, cx); })))
-                .child(row("lh-remove", "bin", crate::settings::text("移除链接")).destructive(true).on_click(cx.listener(move |e, _, window, cx| { e.link_ui.held = None; e.remove_link(remove.clone(), window, cx); }))));
+                .child(row("lh-edit", "square-pen", crate::settings::text("Edit link")).on_click(cx.listener(move |e, _, window, cx| { e.link_ui.held = None; e.open_link_panel(edit.0, edit.1.clone(), true, window, cx); })))
+                .child(row("lh-remove", "bin", crate::settings::text("Remove link")).destructive(true).on_click(cx.listener(move |e, _, window, cx| { e.link_ui.held = None; e.remove_link(remove.clone(), window, cx); }))));
         Some(deferred(anchored().position(point(px(0.), px(0.))).child(
             div().id("link-held").relative().w(px(vw)).h(px(vh)).px(px(16.)).flex().flex_col().justify_center().gap(px(12.))
                 .child(div().id("link-held-scrim").absolute().inset_0().bg(gpui::black().opacity(0.28)).occlude()
@@ -579,7 +579,7 @@ impl Editor {
     fn card_over(&mut self, i: usize, on: bool, cx: &mut Context<Self>) {
         self.link_ui.over[i] = on;
         if i > 0 {
-            // 更多 opens on hover and closes shortly after the pointer
+            // More opens on hover and closes shortly after the pointer
             // leaves both the button and its menu.
             if on {
                 self.link_ui.more_task = None;
@@ -617,7 +617,7 @@ impl Editor {
         self.core.text_of(*block).and_then(|t| link_at(t, range.start)).map(|(_, l)| l)
     }
 
-    /// The hover card: URL, 编辑链接, 移除链接 | 更多.
+    /// The hover card: URL, Edit link, Remove link | More.
     pub(super) fn link_card(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let lr = self.link_ui.card.clone()?;
         if self.menu.is_some() {
@@ -650,14 +650,14 @@ impl Editor {
                 .w(px(SUBMENU_W))
                 .on_hover(cx.listener(|e, h: &bool, _, cx| e.card_over(2, *h, cx)))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(menu_item("lc-copy", "globe", crate::settings::text("复制原始网页链接")).on_click(cx.listener(move |e, _, _, cx| {
+                .child(menu_item("lc-copy", "globe", crate::settings::text("Copy original link")).on_click(cx.listener(move |e, _, _, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(u.clone()));
                     e.link_ui.more = false;
-                    e.toast_kind(ToastKind::Success, crate::settings::text("链接已复制到剪贴板"), cx);
+                    e.toast_kind(ToastKind::Success, crate::settings::text("Link copied to clipboard"), cx);
                 })))
                 .when_some(here, |m, p| m.child(menu_item("lc-reveal", "folder", crate::local_folders::show_in_files()).on_click(cx.listener(move |e, _, _, cx| {
                     e.link_ui.more = false;
-                    if !p.exists() { e.toast_kind(ToastKind::Error, crate::settings::tr("文件已移走或删除", "The file was moved or deleted"), cx) }
+                    if !p.exists() { e.toast_kind(ToastKind::Error, crate::settings::tr("The file was moved or deleted"), cx) }
                     else if crate::devtools::scripted() { eprintln!("devtools: reveal {}", p.display()) } else { cx.reveal_path(&p) }
                     cx.notify();
                 }))))
@@ -683,7 +683,7 @@ impl Editor {
             )
             .child(
                 btn("lc-edit", "pen-line", false)
-                    .tip_above(crate::settings::text("编辑链接"), None)
+                    .tip_above(crate::settings::text("Edit link"), None)
                     .on_click(cx.listener(move |e, _, window, cx| {
                         let (b, r) = edit.clone();
                         e.open_link_panel(b, r, false, window, cx);
@@ -691,7 +691,7 @@ impl Editor {
             )
             .child(
                 btn("lc-remove", "unlink", false)
-                    .tip_above(crate::settings::text("移除链接"), None)
+                    .tip_above(crate::settings::text("Remove link"), None)
                     .on_click(cx.listener(move |e, _, window, cx| e.remove_link(remove.clone(), window, cx))),
             )
             .child(Separator::new().vertical().ml(px(8.)).h(px(18.)))
@@ -716,7 +716,7 @@ impl Editor {
         self.link_ui.click = self.core.text_of(p.block).and_then(|t| link_at(t, p.offset)).map(|(_, l)| l);
     }
 
-    /// A plain press on a `#标签`: the release searches for it, as a tag chip in 属性 does.
+    /// A plain press on a `#label`: the release searches for it, as a tag chip in Attribute does.
     pub(super) fn tag_press(&mut self, tag: String) { self.link_ui.click = Some(format!("{TAG_CLICK}{tag}")); }
 
     pub(super) fn link_release(&mut self, cx: &mut Context<Self>) {
@@ -729,7 +729,7 @@ impl Editor {
             // `#heading`: a heading of this page, reached like the outline does.
                 match crate::markdown::find_heading(&self.core.doc, &url) {
                     Some(id) => self.go_to_heading(id, cx),
-                    None => self.toast(crate::settings::tr("找不到这个标题", "Heading not found"), cx),
+                    None => self.toast(crate::settings::tr("Heading not found"), cx),
                 }
             } else if url.starts_with("quiet-wiki:") || crate::paste::relative_link(&url) && !url.starts_with("www.") {
                 cx.emit(super::view::EditorEvent::OpenRelative(url));
@@ -743,7 +743,7 @@ impl Editor {
         self.cache.borrow().get(b).map(|l| l.rects_for(r.clone())).unwrap_or_default()
     }
 
-    // ---- toolbar 更多
+    // ---- toolbar More
 
     /// Hover only tracks an already open dropdown; clicks control its lifetime.
     pub(super) fn tb_drop_over(&mut self, m: Menu, i: usize, on: bool, _cx: &mut Context<Self>) {
@@ -753,7 +753,7 @@ impl Editor {
         if on { self.link_ui.tb_over.push(i); }
     }
 
-    /// The toolbar's 更多 menu: what a narrow pane left off the bar (`folded`), 文档库内搜索, 网页搜索.
+    /// The toolbar's More menu: what a narrow pane left off the bar (`folded`), Search documents, Search the web.
     pub(super) fn tb_more_menu(&self, folded: &[Tool], block: BlockId, room: f32, cx: &Context<Self>) -> Popover {
         let mark = |id: &'static str, ic: &'static str, label: &'static str, keys: &'static str, mark: Mark, get: fn(&Marks) -> bool| {
             row(id, ic, label, false, false).checked(self.mark_active(get)).shortcut(keys)
@@ -763,16 +763,16 @@ impl Editor {
         for t in folded {
             match t {
                 Tool::Align => rows.extend(self.align_rows(block).into_iter().map(|a| self.align_row(a, cx))),
-                Tool::Bold => rows.push(mark("tm-b", "bold", text("粗体"), hint("editor::Bold", "⌘ + B"), Mark::Bold, |m| m.bold)),
-                Tool::Strike => rows.push(mark("tm-s", "strikethrough", text("删除线"), hint("editor::Strike", "⌘ + Shift + X"), Mark::Strike, |m| m.strike)),
-                Tool::Italic => rows.push(mark("tm-i", "italic", text("斜体"), hint("editor::Italic", "⌘ + I"), Mark::Italic, |m| m.italic)),
-                Tool::Underline => rows.push(mark("tm-u", "underline", text("下划线"), hint("editor::Underline", "⌘ + U"), Mark::Underline, |m| m.underline)),
-                Tool::Code => rows.push(mark("tm-code", "code", text("代码"), hint("editor::InlineCode", "⌘ + Control + C"), Mark::Code, |m| m.code)),
-                Tool::Link => rows.push(row("tm-link", "link", text("链接"), false, false).shortcut(hint("editor::Link", "⌘ + K"))
+                Tool::Bold => rows.push(mark("tm-b", "bold", text("Bold"), hint("editor::Bold", "⌘ + B"), Mark::Bold, |m| m.bold)),
+                Tool::Strike => rows.push(mark("tm-s", "strikethrough", text("Strikethrough"), hint("editor::Strike", "⌘ + Shift + X"), Mark::Strike, |m| m.strike)),
+                Tool::Italic => rows.push(mark("tm-i", "italic", text("Italic"), hint("editor::Italic", "⌘ + I"), Mark::Italic, |m| m.italic)),
+                Tool::Underline => rows.push(mark("tm-u", "underline", text("Underline"), hint("editor::Underline", "⌘ + U"), Mark::Underline, |m| m.underline)),
+                Tool::Code => rows.push(mark("tm-code", "code", text("Code"), hint("editor::InlineCode", "⌘ + Control + C"), Mark::Code, |m| m.code)),
+                Tool::Link => rows.push(row("tm-link", "link", text("Link"), false, false).shortcut(hint("editor::Link", "⌘ + K"))
                     .on_mouse_down(MouseButton::Left, cx.listener(|e, _, window, cx| { cx.stop_propagation(); e.menu = None; e.link_from_selection(window, cx); }))),
-                Tool::Equation => rows.push(row("tm-equation", "sigma", text("转为公式"), false, false)
+                Tool::Equation => rows.push(row("tm-equation", "sigma", text("Convert to equation"), false, false)
                     .on_mouse_down(MouseButton::Left, cx.listener(|e, _, window, cx| { cx.stop_propagation(); e.menu = None; e.selection_to_equation(window, cx); }))),
-                Tool::Comment => rows.push(row("tm-comment", "comment", text("评论"), false, false).shortcut(hint("editor::AddComment", "⌘ + Option + M"))
+                Tool::Comment => rows.push(row("tm-comment", "comment", text("Comment"), false, false).shortcut(hint("editor::AddComment", "⌘ + Option + M"))
                     .on_mouse_down(MouseButton::Left, cx.listener(|e, _, window, cx| { cx.stop_propagation(); e.menu = None; e.start_comment(window, cx); }))),
                 Tool::Turn | Tool::Color | Tool::More | Tool::Ask | Tool::Rule => {}
             }
@@ -782,12 +782,12 @@ impl Editor {
             .w(px(if rows.is_empty() { SUBMENU_W } else { crate::design::menu_w::MD }))
             .when(!rows.is_empty(), |d| d.fit(room).on_scroll(|_, _, cx| cx.stop_propagation()).children(rows).child(MenuSeparator::new()))
             .on_hover(cx.listener(|e, h: &bool, _, cx| e.tb_drop_over(Menu::TbMore, 1, *h, cx)))
-            .child(menu_item("tm-search", "search", crate::settings::text("文档库内搜索")).on_click(cx.listener(|e, _, _, cx| {
+            .child(menu_item("tm-search", "search", crate::settings::text("Search documents@@library")).on_click(cx.listener(|e, _, _, cx| {
                 e.menu = None;
                 let q = e.core.selected_text();
                 cx.emit(super::view::EditorEvent::Search(q));
             })))
-            .child(menu_item("tm-web", "globe", crate::settings::text("网页搜索")).on_click(cx.listener(|e, _, _, cx| {
+            .child(menu_item("tm-web", "globe", crate::settings::text("Search the web")).on_click(cx.listener(|e, _, _, cx| {
                 e.menu = None;
                 let q = e.core.selected_text();
                 open(cx, &web_search_url(&q));
@@ -809,7 +809,7 @@ fn encode_query(s: &str) -> String {
     out
 }
 
-/// 网页搜索: the site is a preference (设置 › 通用), Google by default.
+/// Search the web: the site is a preference (Settings › General), Google by default.
 fn web_search_url(s: &str) -> String {
     let base = match crate::settings::prefs().search_engine.as_str() {
         "bing" => "https://www.bing.com/search?q=",

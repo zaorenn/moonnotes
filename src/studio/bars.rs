@@ -53,18 +53,18 @@ fn shot(b: &Brush, dark: bool) -> Vec<[u8; 4]> {
     px.read(&r)
 }
 
-const TOOLS: [(Tool, &str, &str, &str, &str); 10] = [
-    (Tool::Brush, "studio/brush", "画笔", "Brush", "B"), (Tool::Eraser, "eraser", "橡皮擦", "Eraser", "E"), (Tool::Blend, "studio/smudge", "混合", "Blend", "N"), (Tool::Bucket, "studio/bucket", "油漆桶", "Bucket", "G"),
-    (Tool::Shape, "studio/shapes", "图形", "Shapes", "U"), (Tool::Select, "studio/select", "选择", "Select", "M"), (Tool::Move, "studio/move", "移动和变形", "Move and transform", "V"),
-    (Tool::Picker, "studio/dropper", "取色", "Pick a colour", "I"), (Tool::Hand, "hand", "移动画布", "Move the page", "H"), (Tool::Pose, "studio/pose", "摆姿势（3D 人偶）", "Pose a 3D figure", "P"),
+const TOOLS: [(Tool, &str, &str, &str); 10] = [
+    (Tool::Brush, "studio/brush", "Brush", "B"), (Tool::Eraser, "eraser", "Eraser", "E"), (Tool::Blend, "studio/smudge", "Blend", "N"), (Tool::Bucket, "studio/bucket", "Bucket", "G"),
+    (Tool::Shape, "studio/shapes", "Shapes", "U"), (Tool::Select, "studio/select", "Select", "M"), (Tool::Move, "studio/move", "Move and transform", "V"),
+    (Tool::Picker, "studio/dropper", "Pick a colour", "I"), (Tool::Hand, "hand", "Move the page", "H"), (Tool::Pose, "studio/pose", "Pose a 3D figure", "P"),
 ];
 
 pub fn tools(me: &mut StudioView, cx: &mut Context<StudioView>) -> impl IntoElement + use<> {
     let marquee = match me.prefs.marquee { Marquee::Rect => "studio/select", Marquee::Ellipse => "studio/select-round", Marquee::Lasso => "lasso", Marquee::Wand => "studio/wand" };
     div().id("studio-tools").size_full().occlude().flex().flex_col().items_center().gap(px(3.)).py(px(8.)).bg(color::background()).border_r_1().border_color(color::border())
-        .children(TOOLS.iter().enumerate().map(|(i, (t, icon, zh, en, key))| {
+        .children(TOOLS.iter().enumerate().map(|(i, (t, icon, name, key))| {
             let t = *t;
-            me.tool_button(("studio-tool", i), if t == Tool::Select { marquee } else { icon }, tr(zh, en), Some(key), me.tool == t, TipSide::Right).on_click(cx.listener(move |me, _, _, cx| if t == Tool::Pose { me.pose_tool(cx) } else { me.set_tool(t, cx) }))
+            me.tool_button(("studio-tool", i), if t == Tool::Select { marquee } else { icon }, tr(name), Some(key), me.tool == t, TipSide::Right).on_click(cx.listener(move |me, _, _, cx| if t == Tool::Pose { me.pose_tool(cx) } else { me.set_tool(t, cx) }))
         }))
         .child(div().flex_1())
         .child(me.two_colours(32., cx))
@@ -78,10 +78,10 @@ pub fn top(me: &mut StudioView, _: &mut Window, cx: &mut Context<StudioView>) ->
     let w = cx.weak_entity();
     let run = |d: Do| on(&w, move |me, _: &ClickEvent, window, cx| me.run(d, window, cx));
     let menu = |id: &'static str, icon: &str, tip: &str, pop: Pop| me.tool_button(id, icon, tip, None, me.pop.as_ref() == Some(&pop), TipSide::Below).relative().child(me.mark(id)).on_click(cx.listener(move |me, _, _, cx| { me.pop_from = id.into(); me.pop = Some(pop.clone()); me.show(cx); }));
-    let undo = me.tool_button("studio-undo", "arrow-undo", &say(tr("撤销", "Undo"), undo), Some("Ctrl+Z"), false, TipSide::Below).when(undo.is_none(), |d| d.opacity(0.4)).on_click(run(Do::Undo));
-    let redo = me.tool_button("studio-redo", "arrow-redo", &say(tr("重做", "Redo"), redo), Some("Ctrl+Y"), false, TipSide::Below).when(redo.is_none(), |d| d.opacity(0.4)).on_click(run(Do::Redo));
-    let (import, page, export) = (menu("studio-import", "import", tr("导入：图片、参考、PDF、3D", "Bring in: pictures, references, PDF, 3D"), Pop::Import), menu("studio-canvas-menu", "studio/fit", tr("画布设置", "Canvas"), Pop::Canvas), menu("studio-export", "export", tr("导出", "Export"), Pop::Export));
-    let full = me.tool_button("studio-alone", "studio/full", tr("只显示画布", "Only the canvas"), Some("Tab"), false, TipSide::Below).on_click(run(Do::Alone));
+    let undo = me.tool_button("studio-undo", "arrow-undo", &say(tr("Undo"), undo), Some("Ctrl+Z"), false, TipSide::Below).when(undo.is_none(), |d| d.opacity(0.4)).on_click(run(Do::Undo));
+    let redo = me.tool_button("studio-redo", "arrow-redo", &say(tr("Redo"), redo), Some("Ctrl+Y"), false, TipSide::Below).when(redo.is_none(), |d| d.opacity(0.4)).on_click(run(Do::Redo));
+    let (import, page, export) = (menu("studio-import", "import", tr("Bring in: pictures, references, PDF, 3D"), Pop::Import), menu("studio-canvas-menu", "studio/fit", tr("Canvas"), Pop::Canvas), menu("studio-export", "export", tr("Export"), Pop::Export));
+    let full = me.tool_button("studio-alone", "studio/full", tr("Only the canvas"), Some("Tab"), false, TipSide::Below).on_click(run(Do::Alone));
     let options = me.options(cx);
     div().id("studio-topbar").size_full().occlude().flex().items_center().gap(px(6.)).px(px(8.)).bg(color::background()).border_b_1().border_color(color::border())
         .font_family(crate::theme::ui_family()).text_size(px(13.)).text_color(color::foreground())
@@ -106,49 +106,49 @@ impl StudioView {
                     .child(div().max_w(px(110.)).truncate().text_size(px(12.5)).font_weight(FontWeight::MEDIUM).child(names::brush(&b))).child(design::icon("chevron-down", 13., color::muted_foreground())).child(self.mark("brush"))
                     .on_click(cx.listener(|me, _, _, cx| { me.pop_from = "brush".into(); me.pop = Some(Pop::Brushes); me.show(cx); }));
                 let shape = self.tool == Tool::Shape;
-                let forms: Vec<(&str, &str)> = FORMS.iter().map(|(_, i, zh, en)| (*i, tr(zh, en))).collect();
+                let forms: Vec<(&str, &str)> = FORMS.iter().map(|&(_, i, name)| (i, tr(name))).collect();
                 let at = FORMS.iter().position(|f| f.0 == self.prefs.form).unwrap_or(0);
                 let mirrored = self.s().mirror != Mirror::Off;
-                d.when(shape, |d| d.child(self.choose("studio-forms", &forms, at, cx, |me, i, _| me.prefs.form = FORMS[i].0).flex_none()).child(div().flex_none().child(self.switch("studio-filled", tr("填充", "Filled"), self.prefs.filled, cx, |me, on, _| me.prefs.filled = on))))
+                d.when(shape, |d| d.child(self.choose("studio-forms", &forms, at, cx, |me, i, _| me.prefs.form = FORMS[i].0).flex_none()).child(div().flex_none().child(self.switch("studio-filled", tr("Filled"), self.prefs.filled, cx, |me, on, _| me.prefs.filled = on))))
                     .child(pick)
-                    .child(w(self.bar("studio-size", tr("大小", "Size"), b.size, SIZE, cx, move |me, v, _, _| me.brush_mut(t).size = v), 140.))
-                    .child(w(self.bar("studio-opacity", tr("不透明度", "Opacity"), b.opacity, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).opacity = v.max(0.01)), 130.))
-                    .when(!shape, |d| d.child(w(self.bar("studio-smooth", tr("平滑", "Smoothing"), b.smooth, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).smooth = v), 130.)))
-                    .child(self.tool_button("studio-pressure", "studio/pressure", tr("笔压", "Pen pressure"), None, self.pop == Some(Pop::Pressure), TipSide::Below).relative().child(self.mark("pressure")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "pressure".into(); me.pop = Some(Pop::Pressure); me.show(cx); })))
-                    .child(self.tool_button("studio-mirror", "studio/symmetry", tr("对称", "Symmetry"), None, mirrored, TipSide::Below).relative().child(self.mark("mirror")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "mirror".into(); me.pop = Some(Pop::Mirror); me.show(cx); })))
+                    .child(w(self.bar("studio-size", tr("Size"), b.size, SIZE, cx, move |me, v, _, _| me.brush_mut(t).size = v), 140.))
+                    .child(w(self.bar("studio-opacity", tr("Opacity"), b.opacity, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).opacity = v.max(0.01)), 130.))
+                    .when(!shape, |d| d.child(w(self.bar("studio-smooth", tr("Smoothing"), b.smooth, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).smooth = v), 130.)))
+                    .child(self.tool_button("studio-pressure", "studio/pressure", tr("Pen pressure"), None, self.pop == Some(Pop::Pressure), TipSide::Below).relative().child(self.mark("pressure")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "pressure".into(); me.pop = Some(Pop::Pressure); me.show(cx); })))
+                    .child(self.tool_button("studio-mirror", "studio/symmetry", tr("Symmetry"), None, mirrored, TipSide::Below).relative().child(self.mark("mirror")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "mirror".into(); me.pop = Some(Pop::Mirror); me.show(cx); })))
             }
             Tool::Bucket => { let near = self.near_options(true, cx); d.children(near) }
             Tool::Select => {
-                let kinds = [(Marquee::Rect, "studio/select", tr("矩形", "Rectangle")), (Marquee::Ellipse, "studio/select-round", tr("椭圆", "Ellipse")), (Marquee::Lasso, "lasso", tr("套索", "Lasso")), (Marquee::Wand, "studio/wand", tr("魔棒", "Magic wand"))];
+                let kinds = [(Marquee::Rect, "studio/select", tr("Rectangle")), (Marquee::Ellipse, "studio/select-round", tr("Ellipse")), (Marquee::Lasso, "lasso", tr("Lasso")), (Marquee::Wand, "studio/wand", tr("Magic wand"))];
                 let items: Vec<(&str, &str)> = kinds.iter().map(|k| (k.1, k.2)).collect();
                 let at = kinds.iter().position(|k| k.0 == self.prefs.marquee).unwrap_or(0);
                 let d = d.child(self.choose("studio-marquee", &items, at, cx, move |me, i, _| me.prefs.marquee = kinds[i].0).flex_none());
-                if self.prefs.marquee == Marquee::Wand { let near = self.near_options(false, cx); d.children(near) } else { d.child(hint(tr("拖动选择；Shift 添加，Alt 减去", "Drag to select; Shift adds, Alt takes away"))) }
+                if self.prefs.marquee == Marquee::Wand { let near = self.near_options(false, cx); d.children(near) } else { d.child(hint(tr("Drag to select; Shift adds, Alt takes away"))) }
             }
-            Tool::Move => d.children(self.move_buttons(cx)).child(hint(tr("拖动角缩放，外侧旋转；Shift 自由或 15°", "Pull a corner to resize, outside it to turn; Shift: freely, or by 15°"))),
-            Tool::Picker => d.child(hint(tr("点击画布取色。画画时按住 Alt 也可以。", "Click the canvas for its colour. While drawing, hold Alt."))),
+            Tool::Move => d.children(self.move_buttons(cx)).child(hint(tr("Pull a corner to resize, outside it to turn; Shift: freely, or by 15°"))),
+            Tool::Picker => d.child(hint(tr("Click the canvas for its colour. While drawing, hold Alt."))),
             Tool::Pose => self.pose_options(d, cx),
-            Tool::Hand => d.child(hint(tr("拖动移动画布；滚轮缩放，Shift+空格旋转", "Drag to move the page; the wheel zooms, Shift+Space turns"))),
+            Tool::Hand => d.child(hint(tr("Drag to move the page; the wheel zooms, Shift+Space turns"))),
         }
     }
     fn near_options(&self, bucket: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let w = |b: Stateful<Div>| div().w(px(140.)).min_w(px(84.)).flex_shrink_1().child(b).into_any_element();
         let p = &self.prefs;
         let mut v = vec![
-            w(self.bar("studio-tolerance", tr("容差", "Tolerance"), p.tolerance, Span::PERCENT, cx, |me, v, _, _| me.prefs.tolerance = v)),
-            w(self.bar("studio-gap", tr("封闭缺口", "Close gaps"), p.gap, Span::new(0., 24., " px"), cx, |me, v, _, _| me.prefs.gap = v)),
+            w(self.bar("studio-tolerance", tr("Tolerance"), p.tolerance, Span::PERCENT, cx, |me, v, _, _| me.prefs.tolerance = v)),
+            w(self.bar("studio-gap", tr("Close gaps"), p.gap, Span::new(0., 24., " px"), cx, |me, v, _, _| me.prefs.gap = v)),
         ];
-        if bucket { v.push(w(self.bar("studio-grow", tr("扩展", "Grow"), p.grow, Span::new(0., 12., " px"), cx, |me, v, _, _| me.prefs.grow = v))); }
-        v.push(div().flex_none().child(self.switch("studio-touching", tr("仅相连", "Touching only"), p.touching, cx, |me, on, _| me.prefs.touching = on)).into_any_element());
-        v.push(div().flex_none().child(self.switch("studio-all", tr("所有图层", "All layers"), p.all_layers, cx, |me, on, _| me.prefs.all_layers = on)).into_any_element());
+        if bucket { v.push(w(self.bar("studio-grow", tr("Grow"), p.grow, Span::new(0., 12., " px"), cx, |me, v, _, _| me.prefs.grow = v))); }
+        v.push(div().flex_none().child(self.switch("studio-touching", tr("Touching only"), p.touching, cx, |me, on, _| me.prefs.touching = on)).into_any_element());
+        v.push(div().flex_none().child(self.switch("studio-all", tr("All layers"), p.all_layers, cx, |me, on, _| me.prefs.all_layers = on)).into_any_element());
         v
     }
     /// Turning and mirroring what is moved.
     pub(super) fn move_buttons(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         use std::f32::consts::FRAC_PI_2;
         let b = |id: &'static str, icon: &str, tip: &str, m: Affine| self.tool_button(id, icon, tip, None, false, TipSide::Below).on_click(cx.listener(move |me, _, _, cx| me.carry_by(m, cx))).into_any_element();
-        vec![b("studio-flip-h", "studio/flip-h", tr("水平翻转", "Flip sideways"), Affine::scale(-1., 1.)), b("studio-flip-v", "studio/flip-v", tr("垂直翻转", "Flip upside down"), Affine::scale(1., -1.)),
-            b("studio-left", "studio/turn-left", tr("向左旋转 90°", "Turn left 90°"), Affine::turn(-FRAC_PI_2)), b("studio-right", "studio/turn-right", tr("向右旋转 90°", "Turn right 90°"), Affine::turn(FRAC_PI_2))]
+        vec![b("studio-flip-h", "studio/flip-h", tr("Flip sideways"), Affine::scale(-1., 1.)), b("studio-flip-v", "studio/flip-v", tr("Flip upside down"), Affine::scale(1., -1.)),
+            b("studio-left", "studio/turn-left", tr("Turn left 90°"), Affine::turn(-FRAC_PI_2)), b("studio-right", "studio/turn-right", tr("Turn right 90°"), Affine::turn(FRAC_PI_2))]
     }
 
     /// The tab with everything of the brush in the hand.
@@ -160,26 +160,26 @@ impl StudioView {
         let shot = self.shots.of(&b);
         macro_rules! bar { ($id:literal, $name:expr, $span:expr, $f:ident) => { self.bar(concat!("studio-b-", $id), $name, b.$f, $span, cx, move |me, v, _, _| me.brush_mut(t).$f = v) }; (inv $id:literal, $name:expr, $f:ident) => { self.bar(concat!("studio-b-", $id), $name, 1. - b.$f, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).$f = 1. - v) }; }
         let p = Span::PERCENT;
-        let tips: Vec<(&str, &str)> = vec![("", tr("圆", "Round")), ("", tr("扁", "Flat")), ("", tr("鬃毛", "Bristle")), ("", tr("像素", "Pixel"))];
-        let grains: Vec<(&str, &str)> = vec![("", tr("无", "None")), ("", tr("纸", "Paper")), ("", tr("画布设置", "Canvas")), ("", tr("粗糙", "Rough"))];
+        let tips: Vec<(&str, &str)> = vec![("", tr("Round")), ("", tr("Flat")), ("", tr("Bristle")), ("", tr("Pixel"))];
+        let grains: Vec<(&str, &str)> = vec![("", tr("None")), ("", tr("Paper")), ("", tr("Canvas")), ("", tr("Rough"))];
         let part = |s: &str| heading(s.to_string()).pt(px(6.));
         let d = div().flex().flex_col().gap(px(5.))
             .child(div().h(px(52.)).rounded(px(9.)).bg(design::alpha(color::foreground(), 0.04)).flex().items_center().justify_center().children(shot.map(|im| img(ImageSource::Render(im)).w(px(170.)).h(px(42.)).object_fit(ObjectFit::Contain))))
             .child(div().flex().items_center().gap(px(4.)).child(div().flex_1().truncate().font_weight(FontWeight::MEDIUM).text_size(px(12.5)).child(names::brush(&b)))
-                .when(changed, |d| d.child(self.mini("studio-b-reset", "restore", tr("恢复原样", "As it came"), false).on_click(cx.listener(move |me, _, _, cx| { let id = me.brush_of(t).id.clone(); if let Some(o) = prefs::Kit::original(&id) { *me.brush_mut(t) = o; } me.show(cx); }))))
-                .child(self.mini("studio-b-copy", "copy", tr("另存为我的画笔", "Keep as a brush of mine"), false).on_click(cx.listener(move |me, _, _, cx| me.copy_brush(t, cx))))
-                .when(mine, |d| d.child(self.mini("studio-b-bin", "bin", tr("删除这支画笔", "Delete this brush"), false).on_click(cx.listener(move |me, _, _, cx| { let id = me.brush_of(t).id.clone(); me.prefs.kit.brushes.retain(|b| b.id != id); me.prefs.kit.mend(); me.show(cx); })))))
-            .child(bar!("size", tr("大小", "Size"), SIZE, size)).child(bar!("hard", tr("硬度", "Hardness"), p, hardness)).child(bar!("opacity", tr("不透明度", "Opacity"), p, opacity)).child(bar!("flow", tr("流量", "Flow"), p, flow)).child(bar!("smooth", tr("平滑", "Smoothing"), p, smooth))
-            .child(part(tr("笔压影响", "Pressure changes"))).child(bar!(inv "p-size", tr("大小", "Size"), size_min)).child(bar!(inv "p-opacity", tr("不透明度", "Opacity"), opacity_min)).child(bar!(inv "p-flow", tr("流量", "Flow"), flow_min)).child(bar!("tilt", tr("倾斜", "Tilt"), p, tilt));
-        if b.act != Act::Paint { return d.child(bar!("drag", tr("拖带", "Carry"), p, drag)) }
-        d.child(part(tr("笔尖", "Tip"))).child(self.choose("studio-b-tip", &tips, b.tip as usize, cx, move |me, i, _| me.brush_mut(t).tip = [Tip::Round, Tip::Flat, Tip::Bristle, Tip::Pixel][i]))
-            .child(bar!("round", tr("圆度", "Roundness"), Span { min: 0.05, ..p }, round)).child(bar!("angle", tr("角度", "Angle"), Span::new(-180., 180., "°"), angle)).child(bar!("spacing", tr("间距", "Spacing"), Span { min: 0.01, max: 3., ..p }.fine(2.), spacing))
-            .child(self.switch("studio-b-follow", tr("跟随笔画方向", "Turns with the stroke"), b.follow, cx, move |me, on, _| me.brush_mut(t).follow = on))
-            .child(part(tr("收笔", "Ends"))).child(bar!("in", tr("起笔变细", "Thin start"), Span::new(0., 20., "×").fine(2.).digits(1), taper_in)).child(bar!("out", tr("收笔变细", "Thin end"), Span::new(0., 20., "×").fine(2.).digits(1), taper_out))
-            .child(part(tr("纹理", "Texture"))).child(self.choose("studio-b-grain", &grains, b.grain as usize, cx, move |me, i, _| { let b = me.brush_mut(t); b.grain = [Grain::None, Grain::Paper, Grain::Canvas, Grain::Rough][i]; if i > 0 && b.grain_strength == 0. { b.grain_strength = 0.6; } }))
-            .child(bar!("g-strength", tr("强度", "Strength"), p, grain_strength)).child(bar!("g-scale", tr("纹理大小", "Grain size"), Span::new(0.3, 6., "×").fine(1.6).digits(1), grain_scale))
-            .child(part(tr("随机", "Chance"))).child(bar!("j-size", tr("大小", "Size"), p, size_jitter)).child(bar!("j-angle", tr("角度", "Angle"), p, angle_jitter)).child(bar!("j-place", tr("散布", "Scatter"), Span { max: 3., ..p }, scatter)).child(bar!("j-colour", tr("颜色", "Colour"), p, color_jitter))
-            .child(part(tr("颜料", "Paint"))).child(bar!("mix", tr("混合下方颜色", "Mixes with what is under it"), p, mix)).child(bar!("edge", tr("水彩边缘", "Watercolour edge"), p, edge))
+                .when(changed, |d| d.child(self.mini("studio-b-reset", "restore", tr("As it came"), false).on_click(cx.listener(move |me, _, _, cx| { let id = me.brush_of(t).id.clone(); if let Some(o) = prefs::Kit::original(&id) { *me.brush_mut(t) = o; } me.show(cx); }))))
+                .child(self.mini("studio-b-copy", "copy", tr("Keep as a brush of mine"), false).on_click(cx.listener(move |me, _, _, cx| me.copy_brush(t, cx))))
+                .when(mine, |d| d.child(self.mini("studio-b-bin", "bin", tr("Delete this brush"), false).on_click(cx.listener(move |me, _, _, cx| { let id = me.brush_of(t).id.clone(); me.prefs.kit.brushes.retain(|b| b.id != id); me.prefs.kit.mend(); me.show(cx); })))))
+            .child(bar!("size", tr("Size"), SIZE, size)).child(bar!("hard", tr("Hardness"), p, hardness)).child(bar!("opacity", tr("Opacity"), p, opacity)).child(bar!("flow", tr("Flow"), p, flow)).child(bar!("smooth", tr("Smoothing"), p, smooth))
+            .child(part(tr("Pressure changes"))).child(bar!(inv "p-size", tr("Size"), size_min)).child(bar!(inv "p-opacity", tr("Opacity"), opacity_min)).child(bar!(inv "p-flow", tr("Flow"), flow_min)).child(bar!("tilt", tr("Tilt"), p, tilt));
+        if b.act != Act::Paint { return d.child(bar!("drag", tr("Carry"), p, drag)) }
+        d.child(part(tr("Tip"))).child(self.choose("studio-b-tip", &tips, b.tip as usize, cx, move |me, i, _| me.brush_mut(t).tip = [Tip::Round, Tip::Flat, Tip::Bristle, Tip::Pixel][i]))
+            .child(bar!("round", tr("Roundness"), Span { min: 0.05, ..p }, round)).child(bar!("angle", tr("Angle"), Span::new(-180., 180., "°"), angle)).child(bar!("spacing", tr("Spacing"), Span { min: 0.01, max: 3., ..p }.fine(2.), spacing))
+            .child(self.switch("studio-b-follow", tr("Turns with the stroke"), b.follow, cx, move |me, on, _| me.brush_mut(t).follow = on))
+            .child(part(tr("Ends"))).child(bar!("in", tr("Thin start"), Span::new(0., 20., "×").fine(2.).digits(1), taper_in)).child(bar!("out", tr("Thin end"), Span::new(0., 20., "×").fine(2.).digits(1), taper_out))
+            .child(part(tr("Texture"))).child(self.choose("studio-b-grain", &grains, b.grain as usize, cx, move |me, i, _| { let b = me.brush_mut(t); b.grain = [Grain::None, Grain::Paper, Grain::Canvas, Grain::Rough][i]; if i > 0 && b.grain_strength == 0. { b.grain_strength = 0.6; } }))
+            .child(bar!("g-strength", tr("Strength"), p, grain_strength)).child(bar!("g-scale", tr("Grain size"), Span::new(0.3, 6., "×").fine(1.6).digits(1), grain_scale))
+            .child(part(tr("Chance"))).child(bar!("j-size", tr("Size"), p, size_jitter)).child(bar!("j-angle", tr("Angle"), p, angle_jitter)).child(bar!("j-place", tr("Scatter"), Span { max: 3., ..p }, scatter)).child(bar!("j-colour", tr("Colour"), p, color_jitter))
+            .child(part(tr("Paint"))).child(bar!("mix", tr("Mixes with what is under it"), p, mix)).child(bar!("edge", tr("Watercolour edge"), p, edge))
     }
     fn copy_brush(&mut self, t: Tool, cx: &mut Context<Self>) {
         let b = self.brush_of(t).clone();
@@ -222,23 +222,23 @@ impl StudioView {
             for i in 0..=40 { let t = i as f32 / 40.; let q = b.origin + point(b.size.width * t, b.size.height * (1. - p.press(t))); if i == 0 { l.move_to(q) } else { l.line_to(q) } }
             if let Ok(l) = l.build() { window.paint_path(l, color::primary()); }
         }).size_full();
-        self.popup("studio-feel", 260., cx).padded().child(heading(tr("笔压感觉", "How the pen feels")))
+        self.popup("studio-feel", 260., cx).padded().child(heading(tr("How the pen feels")))
             .child(div().h(px(90.)).p(px(8.)).rounded(px(9.)).bg(design::alpha(color::foreground(), 0.05)).child(curve))
-            .child(self.bar("studio-feel-bar", if self.prefs.feel < -0.02 { tr("柔软", "Soft") } else if self.prefs.feel > 0.02 { tr("坚硬", "Firm") } else { tr("自然", "Natural") }, self.prefs.feel, Span { min: -1., ..Span::PERCENT }, cx, |me, v, _, _| me.prefs.feel = v))
+            .child(self.bar("studio-feel-bar", if self.prefs.feel < -0.02 { tr("Soft") } else if self.prefs.feel > 0.02 { tr("Firm") } else { tr("Natural") }, self.prefs.feel, Span { min: -1., ..Span::PERCENT }, cx, |me, v, _, _| me.prefs.feel = v))
             .child(div().flex().flex_col()
-                .child(self.switch("studio-mouse-p", tr("鼠标按速度模拟笔压", "A mouse's speed makes its pressure"), self.prefs.mouse_pressure, cx, |me, on, _| me.prefs.mouse_pressure = on))
-                .child(self.switch("studio-snap", tr("停住笔尖可修正图形", "Hold still to straighten a shape"), self.prefs.snap, cx, |me, on, _| me.prefs.snap = on))
-                .child(self.switch("studio-finger", tr("手指也能画画", "Fingers draw too"), self.prefs.finger_draws, cx, |me, on, _| me.prefs.finger_draws = on)))
+                .child(self.switch("studio-mouse-p", tr("A mouse's speed makes its pressure"), self.prefs.mouse_pressure, cx, |me, on, _| me.prefs.mouse_pressure = on))
+                .child(self.switch("studio-snap", tr("Hold still to straighten a shape"), self.prefs.snap, cx, |me, on, _| me.prefs.snap = on))
+                .child(self.switch("studio-finger", tr("Fingers draw too"), self.prefs.finger_draws, cx, |me, on, _| me.prefs.finger_draws = on)))
             .into_any_element()
     }
     fn mirror_popup(&self, cx: &mut Context<Self>) -> AnyElement {
         let now = self.s().mirror;
         let (cx0, cy0) = (self.s().doc.w as f32 / 2., self.s().doc.h as f32 / 2.);
         let n = if let Mirror::Round { n, .. } = now { n as f32 } else { 6. };
-        let kinds = [(tr("关闭", "Off"), Mirror::Off), (tr("左右", "Left and right"), Mirror::Upright(cx0)), (tr("上下", "Up and down"), Mirror::Level(cy0)), (tr("四面", "Four ways"), Mirror::Both(cx0, cy0)), (tr("环绕", "Round"), Mirror::Round { x: cx0, y: cy0, n: n as u32 })];
+        let kinds = [(tr("Off"), Mirror::Off), (tr("Left and right"), Mirror::Upright(cx0)), (tr("Up and down"), Mirror::Level(cy0)), (tr("Four ways"), Mirror::Both(cx0, cy0)), (tr("Round@@around"), Mirror::Round { x: cx0, y: cy0, n: n as u32 })];
         let mut m = self.popup("studio-mirrors", 220., cx).menu();
         for (i, (name, k)) in kinds.into_iter().enumerate() { m = m.child(design::MenuItem::new(("studio-mirror-kind", i)).label(name).checked(std::mem::discriminant(&k) == std::mem::discriminant(&now)).on_click(cx.listener(move |me, _, _, cx| { me.sm().mirror = k; if !matches!(k, Mirror::Round { .. }) { me.pop = None; } me.show(cx); }))); }
-        if matches!(now, Mirror::Round { .. }) { m = m.child(div().px(px(8.)).py(px(4.)).child(self.bar("studio-mirror-n", tr("份数", "Parts"), n, Span::new(2., 24., ""), cx, move |me, v, _, _| me.sm().mirror = Mirror::Round { x: cx0, y: cy0, n: v as u32 }))); }
+        if matches!(now, Mirror::Round { .. }) { m = m.child(div().px(px(8.)).py(px(4.)).child(self.bar("studio-mirror-n", tr("Parts"), n, Span::new(2., 24., ""), cx, move |me, v, _, _| me.sm().mirror = Mirror::Round { x: cx0, y: cy0, n: v as u32 }))); }
         m.into_any_element()
     }
     /// What one reaches for most, at the pointer: the last colours, the brushes used, size, undo.
@@ -249,53 +249,53 @@ impl StudioView {
         let w = cx.weak_entity();
         let run = |d: Do| on(&w, move |me, _: &ClickEvent, window, cx| me.run(d, window, cx));
         self.popup("studio-quick", 236., cx).p(px(12.)).flex().flex_col().gap(px(10.)).child(picker)
-            .child(self.bar("studio-q-size", tr("大小", "Size"), b.size, SIZE, cx, move |me, v, _, _| me.brush_mut(t).size = v))
-            .child(self.bar("studio-q-opacity", tr("不透明度", "Opacity"), b.opacity, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).opacity = v.max(0.01)))
+            .child(self.bar("studio-q-size", tr("Size"), b.size, SIZE, cx, move |me, v, _, _| me.brush_mut(t).size = v))
+            .child(self.bar("studio-q-opacity", tr("Opacity"), b.opacity, Span::PERCENT, cx, move |me, v, _, _| me.brush_mut(t).opacity = v.max(0.01)))
             .child(div().flex().justify_between()
-                .children(TOOLS.iter().take(4).enumerate().map(|(i, (t, icon, zh, en, key))| { let t = *t; self.tool_button(("studio-q-tool", i), icon, tr(zh, en), Some(key), self.tool == t, TipSide::Below).on_click(cx.listener(move |me, _, _, cx| { me.pop = None; me.set_tool(t, cx); })) }))
-                .child(self.tool_button("studio-q-undo", "arrow-undo", tr("撤销", "Undo"), Some("Ctrl+Z"), false, TipSide::Below).on_click(run(Do::Undo)))
-                .child(self.tool_button("studio-q-flip", "studio/flip-h", tr("镜像查看", "See it mirrored"), None, self.view.flip, TipSide::Below).on_click(run(Do::Flip))))
+                .children(TOOLS.iter().take(4).enumerate().map(|(i, (t, icon, name, key))| { let t = *t; self.tool_button(("studio-q-tool", i), icon, tr(name), Some(key), self.tool == t, TipSide::Below).on_click(cx.listener(move |me, _, _, cx| { me.pop = None; me.set_tool(t, cx); })) }))
+                .child(self.tool_button("studio-q-undo", "arrow-undo", tr("Undo"), Some("Ctrl+Z"), false, TipSide::Below).on_click(run(Do::Undo)))
+                .child(self.tool_button("studio-q-flip", "studio/flip-h", tr("See it mirrored"), None, self.view.flip, TipSide::Below).on_click(run(Do::Flip))))
             .into_any_element()
     }
     fn import_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let w = cx.weak_entity();
         let item = |id: &'static str, icon: &str, name: &str, say: &str, d: Do| design::MenuItem::new(id).icon(icon.to_string()).label(name.to_string()).description(say.to_string()).on_click(on(&w, move |me, _: &ClickEvent, window, cx| me.run(d, window, cx)));
         self.popup("studio-import-menu", 320., cx).menu()
-            .child(item("im-trace", "studio/trace", tr("描摹用图片…", "Picture to trace…"), tr("淡淡地垫在画下面，不会导出", "Faint under your drawing, never exported"), Do::Trace))
-            .child(item("im-ref", "studio/target", tr("参考窗口…", "Reference window…"), tr("浮在画布旁，可缩放和取色", "Floats by the canvas; zoom it, pick its colours"), Do::Reference))
-            .child(item("im-picture", "studio/picture", tr("图片…", "Picture…"), tr("作为图层放进画里", "Into the drawing, as a layer"), Do::Picture))
+            .child(item("im-trace", "studio/trace", tr("Picture to trace…"), tr("Faint under your drawing, never exported"), Do::Trace))
+            .child(item("im-ref", "studio/target", tr("Reference window…"), tr("Floats by the canvas; zoom it, pick its colours"), Do::Reference))
+            .child(item("im-picture", "studio/picture", tr("Picture…"), tr("Into the drawing, as a layer"), Do::Picture))
             .child(design::MenuSeparator::new())
-            .child(item("im-model", "studio/cube", tr("3D 模型…", "3D model…"), tr("PMX、VRM、GLB、FBX、OBJ 或 ZIP：摆好姿势照着画", "PMX, VRM, GLB, FBX, OBJ or a zip: pose it, draw over it"), Do::Model))
-            .child(item("im-doll", "studio/person", tr("3D 人偶", "3D figure"), tr("可以摆姿势的人偶", "A mannequin to pose"), Do::Doll))
+            .child(item("im-model", "studio/cube", tr("3D model…"), tr("PMX, VRM, GLB, FBX, OBJ or a zip: pose it, draw over it"), Do::Model))
+            .child(item("im-doll", "studio/person", tr("3D figure"), tr("A mannequin to pose"), Do::Doll))
             .child(design::MenuSeparator::new())
-            .child(item("im-pdf", "studio/pdf", tr("PDF…", "PDF…"), tr("在每一页上画", "Draw on each of its pages"), Do::Pdf))
+            .child(item("im-pdf", "studio/pdf", tr("PDF…"), tr("Draw on each of its pages"), Do::Pdf))
             .into_any_element()
     }
     fn canvas_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let w = cx.weak_entity();
         let item = |id: &'static str, icon: &str, name: &str, d: Do| design::MenuItem::new(id).icon(icon.to_string()).label(name.to_string()).on_click(on(&w, move |me, _: &ClickEvent, window, cx| me.run(d, window, cx)));
         self.popup("studio-page-menu", 250., cx).menu()
-            .child(item("cv-size", "studio/fit", tr("画布大小…", "Canvas size…"), Do::CanvasSize)).child(item("cv-scale", "studio/picture", tr("图像大小…", "Picture size…"), Do::PictureSize))
-            .when(self.s().selection.is_some(), |m| m.child(item("cv-crop", "studio/select", tr("裁剪到选区", "Crop to the selection"), Do::Crop)))
+            .child(item("cv-size", "studio/fit", tr("Canvas size…"), Do::CanvasSize)).child(item("cv-scale", "studio/picture", tr("Picture size…"), Do::PictureSize))
+            .when(self.s().selection.is_some(), |m| m.child(item("cv-crop", "studio/select", tr("Crop to the selection"), Do::Crop)))
             .child(design::MenuSeparator::new())
-            .child(item("cv-left", "studio/turn-left", tr("画布向左转 90°", "Turn the canvas left"), Do::TurnLeft)).child(item("cv-right", "studio/turn-right", tr("画布向右转 90°", "Turn the canvas right"), Do::TurnRight))
-            .child(item("cv-mirror", "studio/flip-h", tr("画布水平翻转", "Mirror the canvas"), Do::MirrorCanvas))
+            .child(item("cv-left", "studio/turn-left", tr("Turn the canvas left"), Do::TurnLeft)).child(item("cv-right", "studio/turn-right", tr("Turn the canvas right"), Do::TurnRight))
+            .child(item("cv-mirror", "studio/flip-h", tr("Mirror the canvas"), Do::MirrorCanvas))
             .child(design::MenuSeparator::new())
-            .child(item("cv-page", "plus", tr("添加一页", "Add a page"), Do::NewPage))
-            .when(self.pages.len() > 1, |m| m.child(item("cv-page-bin", "bin", tr("删除此页", "Delete this page"), Do::DeletePage)))
+            .child(item("cv-page", "plus", tr("Add a page"), Do::NewPage))
+            .when(self.pages.len() > 1, |m| m.child(item("cv-page-bin", "bin", tr("Delete this page"), Do::DeletePage)))
             .into_any_element()
     }
     fn export_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let w = cx.weak_entity();
         let item = |id: &'static str, icon: &str, name: &str, say: &str, d: Do| design::MenuItem::new(id).icon(icon.to_string()).label(name.to_string()).description(say.to_string()).on_click(on(&w, move |me, _: &ClickEvent, window, cx| me.run(d, window, cx)));
         self.popup("studio-export-menu", 300., cx).menu()
-            .child(item("ex-png", "studio/picture", "PNG…", tr("保留透明部分", "Keeps what is clear"), Do::ExportPng)).child(item("ex-jpg", "studio/picture", "JPG…", tr("更小，适合分享", "Smaller, to share"), Do::ExportJpg))
-            .child(item("ex-pdf", "studio/pdf", "PDF…", tr("所有页面", "Every page"), Do::ExportPdf)).child(item("ex-ora", "studio/layers", tr("OpenRaster 副本…", "OpenRaster copy…"), tr("带图层，可用 Krita 等打开", "With its layers, for Krita and others"), Do::ExportOra))
-            .child(design::MenuSeparator::new()).child(item("ex-copy", "copy", tr("复制到剪贴板", "Copy the picture"), tr("粘贴到任何地方", "To paste anywhere"), Do::CopyAll))
+            .child(item("ex-png", "studio/picture", "PNG…", tr("Keeps what is clear"), Do::ExportPng)).child(item("ex-jpg", "studio/picture", "JPG…", tr("Smaller, to share"), Do::ExportJpg))
+            .child(item("ex-pdf", "studio/pdf", "PDF…", tr("Every page"), Do::ExportPdf)).child(item("ex-ora", "studio/layers", tr("OpenRaster copy…"), tr("With its layers, for Krita and others"), Do::ExportOra))
+            .child(design::MenuSeparator::new()).child(item("ex-copy", "copy", tr("Copy the picture"), tr("To paste anywhere"), Do::CopyAll))
             .into_any_element()
     }
 }
-const FORMS: [(Form, &str, &str, &str); 7] = [(Form::Line, "shape-line", "直线", "Line"), (Form::Arrow, "studio/arrow", "箭头", "Arrow"), (Form::Rect, "shape-square", "矩形", "Rectangle"), (Form::Ellipse, "shape-circle", "椭圆", "Ellipse"), (Form::Triangle, "studio/triangle", "三角形", "Triangle"), (Form::Diamond, "diamond", "菱形", "Diamond"), (Form::Star, "star", "星形", "Star")];
+const FORMS: [(Form, &str, &str); 7] = [(Form::Line, "shape-line", "Line"), (Form::Arrow, "studio/arrow", "Arrow"), (Form::Rect, "shape-square", "Rectangle"), (Form::Ellipse, "shape-circle", "Ellipse"), (Form::Triangle, "studio/triangle", "Triangle"), (Form::Diamond, "diamond", "Diamond"), (Form::Star, "star", "Star")];
 fn hint(s: &str) -> Div { div().min_w_0().truncate().text_size(px(12.)).text_color(color::muted_foreground()).child(s.to_string()) }
 
 /// Zoom, turn and pages, floating at the bottom.
@@ -307,15 +307,15 @@ pub fn footer(me: &StudioView, cx: &mut Context<StudioView>) -> impl IntoElement
     let say = |id: &'static str, s: String, w: f32| div().id(id).min_w(px(w)).h(px(26.)).px(px(6.)).rounded(px(7.)).flex().items_center().justify_center().text_size(px(12.)).cursor_control().hover(|s| s.bg(design::alpha(color::foreground(), 0.08))).child(s);
     div().absolute().bottom(px(12.)).left_0().right_0().flex().justify_center().child(eat(div().id("studio-footer")).relative().occlude().h(px(36.)).px(px(5.)).flex().items_center().gap(px(1.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover())
         .child(me.hole())
-        .when(n > 1, |d| d.child(b("studio-prev", "chevron-left", tr("上一页 (PageUp)", "Previous page (PageUp)"), Do::PrevPage)).child(say("studio-page", format!("{} / {n}", me.at + 1), 44.)).child(b("studio-next", "chevron-right", tr("下一页 (PageDown)", "Next page (PageDown)"), Do::NextPage)).child(line()))
-        .child(b("studio-out", "minus", tr("缩小 (Ctrl −)", "Smaller (Ctrl −)"), Do::ZoomOut))
-        .child(say("studio-zoom", format!("{:.0}%", me.view.zoom * 100.), 50.).tip_label(tr("实际大小 (Ctrl+1)", "Real size (Ctrl+1)").to_string(), TipSide::Above).on_click(cx.listener(|me, _, window, cx| me.run(Do::Real, window, cx))))
-        .child(b("studio-in", "plus", tr("放大 (Ctrl +)", "Larger (Ctrl +)"), Do::ZoomIn))
-        .child(b("studio-fit", "studio/fit", tr("适合窗口 (Ctrl+0)", "Fit the window (Ctrl+0)"), Do::Fit))
+        .when(n > 1, |d| d.child(b("studio-prev", "chevron-left", tr("Previous page (PageUp)"), Do::PrevPage)).child(say("studio-page", format!("{} / {n}", me.at + 1), 44.)).child(b("studio-next", "chevron-right", tr("Next page (PageDown)"), Do::NextPage)).child(line()))
+        .child(b("studio-out", "minus", tr("Smaller (Ctrl −)"), Do::ZoomOut))
+        .child(say("studio-zoom", format!("{:.0}%", me.view.zoom * 100.), 50.).tip_label(tr("Real size (Ctrl+1)").to_string(), TipSide::Above).on_click(cx.listener(|me, _, window, cx| me.run(Do::Real, window, cx))))
+        .child(b("studio-in", "plus", tr("Larger (Ctrl +)"), Do::ZoomIn))
+        .child(b("studio-fit", "studio/fit", tr("Fit the window (Ctrl+0)"), Do::Fit))
         .child(line())
-        .child(me.mini("studio-view-flip", "studio/flip-h", tr("镜像查看 (Y)", "See it mirrored (Y)"), me.view.flip).on_click(cx.listener(|me, _, window, cx| me.run(Do::Flip, window, cx))))
-        .when(turned, |d| d.child(say("studio-angle", format!("{:.0}°", me.view.angle.to_degrees()), 40.).tip_label(tr("转正 (R)", "Turn it straight (R)").to_string(), TipSide::Above).on_click(cx.listener(|me, _, window, cx| me.run(Do::Straight, window, cx)))))
-        .when(me.alone, |d| d.child(line()).child(b("studio-back", "studio/full", tr("显示工具 (Tab)", "Show the tools (Tab)"), Do::Alone))))
+        .child(me.mini("studio-view-flip", "studio/flip-h", tr("See it mirrored (Y)"), me.view.flip).on_click(cx.listener(|me, _, window, cx| me.run(Do::Flip, window, cx))))
+        .when(turned, |d| d.child(say("studio-angle", format!("{:.0}°", me.view.angle.to_degrees()), 40.).tip_label(tr("Turn it straight (R)").to_string(), TipSide::Above).on_click(cx.listener(|me, _, window, cx| me.run(Do::Straight, window, cx)))))
+        .when(me.alone, |d| d.child(line()).child(b("studio-back", "studio/full", tr("Show the tools (Tab)"), Do::Alone))))
 }
 
 /// The popup that is open.

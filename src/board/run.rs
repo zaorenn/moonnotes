@@ -25,7 +25,7 @@ pub fn run(me: &mut BoardView, a: BoardAction, window: &mut Window, cx: &mut Con
     if me.app.view_mode_enabled && !a.in_view_mode() { return; }
     // a locked page's board is only looked at: view mode stays on
     if me.locked && matches!(a, BoardAction::ToggleViewMode) {
-        cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Info, crate::settings::tr("已锁定，解锁后才能编辑", "Locked. Unlock it to edit").into()));
+        cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Info, crate::settings::tr("Locked. Unlock it to edit").into()));
         return;
     }
     // the preferences kept in the app's (`prefs.rs`)
@@ -58,7 +58,7 @@ pub fn run(me: &mut BoardView, a: BoardAction, window: &mut Window, cx: &mut Con
         BoardAction::ExportImage => return super::chrome::export::open(me, window, cx),
         BoardAction::SaveToDisk => return super::chrome::export::save_scene(me, window, cx),
         BoardAction::LoadScene => return super::chrome::export::pick_scene(me, window, cx),
-        // `actionToggleTheme`: the app's 外观 (its own ⌘⇧D handler). Through the window, which hands it on
+        // `actionToggleTheme`: the app's Look (its own ⌘⇧D handler). Through the window, which hands it on
         // once this click is over: `cx.dispatch_action` wants the window at once, while the click holds it.
         BoardAction::ToggleAppearance => { window.dispatch_action(Box::new(crate::app::ToggleDarkMode), cx); return; }
         _ => {}
@@ -85,7 +85,7 @@ pub fn run(me: &mut BoardView, a: BoardAction, window: &mut Window, cx: &mut Con
         BoardAction::CopyAsPng => { copy_picture(me, true, cx); return; }
         BoardAction::Cut => { copy(me, cx); action_delete_selected(&els, &app, false) }
         BoardAction::Paste => { paste(me, false, window, cx); return; }
-        BoardAction::CopyStyles => { me.copied_styles = action_copy_styles(&els, &app); toast(Tone::Info, tr("样式已拷贝。", "Copied styles."), cx); return; }
+        BoardAction::CopyStyles => { me.copied_styles = action_copy_styles(&els, &app); toast(Tone::Info, tr("Copied styles."), cx); return; }
         BoardAction::PasteStyles => action_paste_styles(&els, &app, &me.copied_styles.clone(), &*m, &hooks),
         BoardAction::Group => action_group(&els, &app),
         BoardAction::Ungroup => action_ungroup(&els, &app),
@@ -229,12 +229,12 @@ pub fn run(me: &mut BoardView, a: BoardAction, window: &mut Window, cx: &mut Con
     let mut r = r;
     if me.sliding() { r.capture_update = CaptureUpdateAction::Eventually; }
     me.apply(r, cx);
-    if pref && let Err(e) = super::prefs::store(&me.app) { cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Error, format!("{}: {e}", crate::settings::tr("设置保存失败", "Saving settings failed")))); }
+    if pref && let Err(e) = super::prefs::store(&me.app) { cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Error, format!("{}: {e}", crate::settings::tr("Saving settings failed")))); }
     // the editor follows style changes
     if style && let Some(t) = &mut me.text { t.restyle = true; }
 }
 
-/// 锁定 (lock_ui.rs): a locked page's board goes into view mode and stays there; unlocked, back.
+/// Lock (lock_ui.rs): a locked page's board goes into view mode and stays there; unlocked, back.
 pub fn set_locked(me: &mut BoardView, on: bool, cx: &mut Context<BoardView>) {
     me.locked = on;
     if me.app.view_mode_enabled != on { let r = view_mode(me, cx); me.apply(r, cx); }
@@ -458,7 +458,7 @@ fn copy_picture(me: &mut BoardView, png: bool, cx: &mut Context<BoardView>) {
         let _ = this.update(cx, |me, cx| {
             write_picture(me, &bd, png, cx);
             if crate::font_downloads::font(XL).is_none() {
-                cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Info, crate::settings::tr("中文手写字体还没下载好，已用系统字体代替", "The CJK handwriting font isn't downloaded yet, so the system font was used.").into()));
+                cx.emit(super::BoardEvent::Toast(crate::design::ToastTone::Info, crate::settings::tr("The CJK handwriting font isn't downloaded yet, so the system font was used.").into()));
             }
         });
     }).detach();
@@ -484,14 +484,14 @@ fn write_picture(me: &mut BoardView, bd: &crate::whiteboard::Board, png: bool, c
     if !png {
         let svg = svg.replacen("<metadata></metadata>", &format!("<metadata>{}</metadata>", super::encode::encode_svg_base64_payload(&scene)), 1);
         write_clipboard(svg, cx);
-        toast(Tone::Info, if sel { tr("已将所选项作为 SVG 复制到剪贴板（浅色模式）", "Copied selection to clipboard as SVG (Light mode)") } else { tr("已将画布作为 SVG 复制到剪贴板（浅色模式）", "Copied canvas to clipboard as SVG (Light mode)") }, cx);
+        toast(Tone::Info, if sel { tr("Copied selection to clipboard as SVG (Light mode)") } else { tr("Copied canvas to clipboard as SVG (Light mode)") }, cx);
         return;
     }
     let Some(bytes) = rasterize(&svg, 2.).and_then(|p| super::encode::encode_png_metadata(&p, &scene).ok()) else {
         // `errors.copyToSystemClipboardFailed`
-        return toast(Tone::Error, tr("无法复制到剪贴板。", "Couldn't copy to clipboard."), cx);
+        return toast(Tone::Error, tr("Couldn't copy to clipboard."), cx);
     };
-    toast(Tone::Info, if sel { tr("已将所选项作为 PNG 复制到剪贴板（浅色模式）", "Copied selection to clipboard as PNG (Light mode)") } else { tr("已将画布作为 PNG 复制到剪贴板（浅色模式）", "Copied canvas to clipboard as PNG (Light mode)") }, cx);
+    toast(Tone::Info, if sel { tr("Copied selection to clipboard as PNG (Light mode)") } else { tr("Copied canvas to clipboard as PNG (Light mode)") }, cx);
     write_png_clipboard(bytes, cx);
 }
 
@@ -603,7 +603,7 @@ pub(crate) fn mermaid_scene(me: &BoardView, def: &str, quotes: bool) -> Result<(
     let parse = |d: &str| super::mermaid::parse_mermaid_to_excalidraw(d, m.clone());
     // the web: in Mermaid's own part, fetched with the dialog (`chrome::mermaid::open`)
     #[cfg(target_family = "wasm")]
-    let parse = |d: &str| crate::web_parts::mermaid_board(d, m.clone()).unwrap_or_else(|| Err(crate::settings::tr("正在载入 Mermaid…", "Loading Mermaid…").into()));
+    let parse = |d: &str| crate::web_parts::mermaid_board(d, m.clone()).unwrap_or_else(|| Err(crate::settings::tr("Loading Mermaid…").into()));
     let parsed = match parse(def) {
         Err(e) if quotes && def.contains('"') => parse(&def.replace('"', "'")).map_err(|_| e),
         r => r,
@@ -680,7 +680,7 @@ pub fn paste(me: &mut BoardView, plain: bool, window: &mut Window, cx: &mut Cont
                 crate::editor::image::clipboard_image_data(img).ok().map(|(b, ext)| (b.into_owned(), ext.to_string(), None))
             }).collect();
             // `errors.imageInsertError`: none of them could be read
-            if imgs.is_empty() && !ix.is_empty() { return toast(Tone::Error, tr("无法插入图像。请稍后再试……", "Couldn't insert image. Try again later..."), cx); }
+            if imgs.is_empty() && !ix.is_empty() { return toast(Tone::Error, tr("Couldn't insert image. Try again later..."), cx); }
             super::tools::image::insert_images(me, imgs, at, window, cx);
         }
         // the charts dialog (`openDialog: charts`)
@@ -743,7 +743,7 @@ fn paste_text(me: &mut BoardView, t: &str, plain: bool, at: [f64; 2], cx: &mut C
     // `toast.pasteAsSingleElement`, once a run (`PLAIN_PASTE_TOAST_SHOWN`)
     if !plain && ids.len() > 1 && !PLAIN_PASTE_TOAST_SHOWN.swap(true, std::sync::atomic::Ordering::Relaxed) {
         let k = super::chrome::shortcut("CtrlOrCmd+Shift+V");
-        cx.emit(super::BoardEvent::Toast(Tone::Info, crate::localized_format!("使用 {} 粘贴为单个元素，或粘贴到现有的文本编辑器里", "Use {} to paste as a single element, or paste into an existing text editor", k)));
+        cx.emit(super::BoardEvent::Toast(Tone::Info, crate::localized_format!("Use {} to paste as a single element, or paste into an existing text editor", k)));
     }
 }
 

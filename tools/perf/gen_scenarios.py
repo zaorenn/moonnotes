@@ -4,8 +4,8 @@ usage: python3 tools/perf/gen_scenarios.py <library dir> <work dir>
 Writes into the library:
   Data/Long document.md          1 MB of paragraphs under 2,000 headings, a table every tenth section
   Gallery/Many photos.md         the first 30 of Gallery's photos in one note
-  Gallery/Photo board.excalidraw the same 30 on a 画板
-and <work dir>/big.csv, 30,000 records of 30 columns. The 数据库 is made from it with the CLI (built with
+  Gallery/Photo board.excalidraw the same 30 on a Board
+and <work dir>/big.csv, 30,000 records of 30 columns. The Database is made from it with the CLI (built with
 `cargo build --release -p moonnotes_cli`), in a library of its own, then copied in:
   MOONNOTES_HOME=<work>/t moonnotes import <work>/big.csv
   MOONNOTES_HOME=<work>/t moonnotes table field add big Photo --type attachment

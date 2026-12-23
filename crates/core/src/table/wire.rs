@@ -1,4 +1,4 @@
-//! A base over the wire: the agent panel's 数据表 (integrations/codex/PANEL.md, "数据表"), whose
+//! A base over the wire: the agent panel's database (integrations/codex/PANEL.md, "database"), whose
 //! SQLite work the panel's server does on the real file. JSON of the tables as they are (a number
 //! JSON can't hold goes as text); the id generator stays behind: the reader's own learns every id
 //! in use.
@@ -16,7 +16,7 @@ pub fn encode(base: &Base, dirty: &Dirty) -> Vec<u8> { serde_json::to_vec(&Out {
 
 /// What `encode` wrote; the base's ids know every id in it.
 pub fn decode(bytes: &[u8]) -> anyhow::Result<(Base, Dirty)> {
-    let In { mut base, dirty } = serde_json::from_slice(bytes).map_err(|e| anyhow::anyhow!("数据表 over the wire: {e}"))?;
+    let In { mut base, dirty } = serde_json::from_slice(bytes).map_err(|e| anyhow::anyhow!("database over the wire: {e}"))?;
     let mut ids = IdGen::default();
     ids.take(base.all_ids());
     ids.take(base.tables.iter().flat_map(|t| t.records.iter().map(|r| r.id)));

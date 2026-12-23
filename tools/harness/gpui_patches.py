@@ -148,7 +148,7 @@ W = ["w1280", "w1000", "w760"]
 
 TEXT = {
     # 0001: big title glyphs keep their left edge (optical-size switch).
-    "title": ("0001", '<title>Wj fjord Typography</title>\n<h1>Wj Large Title 大标题 Typography</h1>\n'
+    "title": ("0001", '<title>Wj fjord Typography</title>\n<h1>Wj Large Title Large Title Typography</h1>\n'
               '<h2>fjord Ágape 副标题</h2>\n<p>Body text under the titles.</p>\n'),
     # 0002: KaTeX symbol faces without an "m".
     "katex": ("0002", '<title>Formulas</title>\n'
@@ -156,14 +156,14 @@ TEXT = {
               '<p><latex>\\left( \\sum_{i=1}^{n} \\frac{a_i}{b_i} \\right)^{2} = \\int_0^1 \\sqrt{x^2+1}\\,dx</latex></p>\n'
               '<p><latex>\\Bigg\\{ \\bigg[ \\Big( \\big( x \\big) \\Big) \\bigg] \\Bigg\\}</latex></p>\n'),
     # 0003 / 0016 / 0017: CJK fallback face and stem weight.
-    "cjk": ("0003 0016 0017", '<title>中文排版</title>\n'
+    "cjk": ("0003 0016 0017", '<title>Chinese typesetting</title>\n'
             '<p>这是一段中文正文，用来比较字形和笔画粗细：永和九年，岁在癸丑，暮春之初，会于会稽山阴之兰亭，修禊事也。</p>\n'
             '<p><b>加粗的中文正文，群贤毕至，少长咸集。</b></p>\n'
             '<p><span text-color="gray">灰色的中文正文：此地有崇山峻岭，茂林修竹。</span></p>\n'
-            '<h2>二级标题 中文</h2>\n'),
+            '<h2>Heading 2 Chinese</h2>\n'),
     # 0004: synthetic oblique for PingFang.
-    "italic": ("0004", '<title>Italic</title>\n<p><em>中文斜体文字与汉字</em></p>\n<p>中文斜体文字与汉字</p>\n'
-               '<p><b><em>粗斜体中文</em></b> <em>English italic</em></p>\n'),
+    "italic": ("0004", '<title>Italic</title>\n<p><em>Chinese Italic text and Han characters</em></p>\n<p>Chinese Italic text and Han characters</p>\n'
+               '<p><b><em>Bold Italic Chinese</em></b> <em>English italic</em></p>\n'),
     # 0005: explicit column widths.
     "table": ("0005", '<title>Table</title>\n<table><colgroup><col width="85"/><col width="300"/><col width="150"/></colgroup>'
               '<tbody><tr><td><p>A</p></td><td><p>B</p></td><td><p>C</p></td></tr>'

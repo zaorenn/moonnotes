@@ -1,5 +1,5 @@
 //! Three-way merge of two versions of a document that share an ancestor, by
-//! block (docs/design/sync.md §3.2). Sync calls it with the base it last saw
+//! block. Sync calls it with the base it last saw
 //! (iCloud) or the merge base (Git); nothing here knows where they came from.
 //!
 //! Blocks have no stable ids on disk, so each side is aligned with the base by
@@ -37,7 +37,7 @@ pub enum Conflict {
     Title,
     Icon,
     Cover,
-    /// 属性 both changed, the same one differently (`props::merge3`).
+    /// Attribute both changed, the same one differently (`props::merge3`).
     Props,
     /// `len` blocks from `start` among the children of the block at `parent`
     /// (indices from the top; empty: the document's own blocks), in the merged
@@ -47,9 +47,9 @@ pub enum Conflict {
 }
 
 pub fn merge3(base: &Document, ours: &Document, theirs: &Document) -> Merge {
-    // 评论: anchors come off as quotes so that a comment added on one side and
+    // Comments: anchors come off as quotes so that a comment added on one side and
     // the words edited on the other are not a clash; they go back on the merged
-    // text, ours first (comments.md 4).
+    // text, ours first.
     let commented = |d: &Document| !d.comments.is_empty() || !crate::comments::anchored(d).is_empty();
     if commented(base) || commented(ours) || commented(theirs) {
         let bare = |d: &Document| { let mut d = d.clone(); crate::comments::strip(&mut d, |_| true); d.comments.clear(); d };

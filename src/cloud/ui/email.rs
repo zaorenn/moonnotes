@@ -1,11 +1,11 @@
 //! Signing in with a code sent by email, in the app (the web client has moonnotes.invalid's own pages):
-//! the address, 发送验证码, then the six digits, which sign in as soon as all six are there (typed,
+//! the address, Send Code, then the six digits, which sign in as soon as all six are there (typed,
 //! pasted with the rest of the email's words, or full-width from a Chinese input method; the field
 //! keeps only digits). A wrong code says so and empties the field; a spent one asks for a new code,
-//! 重新发送 waits out the minute the service asks for. On the desktop and in Settings › Sync it is a
+//! Resend Code waits out the minute the service asks for. On the desktop and in Settings › Sync it is a
 //! dialog ([`Workspace::render_email_login`]); on iOS's sign-in page the same fields stand in for the
 //! buttons ([`Workspace::email_login_inline`]). `link`: the address is added to the account signed
-//! in (登录方式) instead of signing in.
+//! in (Ways to sign in) instead of signing in.
 
 use super::*;
 use crate::design::{Button, ButtonSize, Dialog, Field, Spinner, color};
@@ -19,7 +19,7 @@ pub struct EmailLogin {
     pub code: Entity<TextField>,
     /// The code was sent to this address: the second step.
     pub sent_to: Option<String>,
-    /// When 重新发送 may be pressed.
+    /// When Resend Code may be pressed.
     pub resend_at: Instant,
     pub busy: bool,
     pub error: Option<String>,
@@ -28,13 +28,13 @@ pub struct EmailLogin {
 /// Why it didn't go, in the person's words (`Cloud::email_send` / `email_verify`'s errors).
 fn error_text(e: &str) -> String {
     match e {
-        "bad_email" => tr("这不像是一个邮箱地址，请检查一下。", "That doesn’t look like an email address. Please check it.").to_string(),
-        "wrong" => tr("验证码不对，请对照邮件再输一次。", "That code isn’t right. Check the email and try again.").to_string(),
-        "expired" => tr("验证码已过期或已经用过，请重新发送。", "That code has expired or was already used. Send a new one.").to_string(),
-        "rate_limited" => tr("发送得太频繁了，请稍后再试。", "Too many codes asked for just now. Please try again later.").to_string(),
-        "unavailable" => tr("现在发不了邮件，请稍后再试。", "The email can’t be sent right now. Please try again later.").to_string(),
-        e if e == fdl_core::remote::cloud::api::CLOSED_BETA => tr("MoonNotes 云同步正在封闭测试，这个邮箱还不在测试名单里。", "MoonNotes sync is in a closed beta, and this email isn’t on the list yet.").to_string(),
-        e => crate::localized_format!("没能登录：{}", "Couldn’t sign in: {}", e),
+        "bad_email" => tr("That doesn’t look like an email address. Please check it.").to_string(),
+        "wrong" => tr("That code isn’t right. Check the email and try again.").to_string(),
+        "expired" => tr("That code has expired or was already used. Send a new one.").to_string(),
+        "rate_limited" => tr("Too many codes asked for just now. Please try again later.").to_string(),
+        "unavailable" => tr("The email can’t be sent right now. Please try again later.").to_string(),
+        e if e == fdl_core::remote::cloud::api::CLOSED_BETA => tr("MoonNotes sync is in a closed beta, and this email isn’t on the list yet.").to_string(),
+        e => crate::localized_format!("Couldn’t sign in: {}", e),
     }
 }
 
@@ -69,11 +69,11 @@ impl Workspace {
         cx.notify();
     }
 
-    /// 发送验证码 (or 重新发送): to the address typed, then the code field takes the keyboard.
+    /// Send Code (or Resend Code): to the address typed, then the code field takes the keyboard.
     fn email_send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(l) = &mut self.email_login else { return };
         if l.busy { return }
-        // with what an input method is still composing: an address typed with 拼音 on is its letters
+        // with what an input method is still composing: an address typed with pinyin on is its letters
         let email = l.sent_to.clone().unwrap_or_else(|| l.email.read(cx).text.trim().to_string());
         if !email.contains('@') || email.len() < 3 { l.error = Some(error_text("bad_email")); cx.notify(); return }
         l.busy = true;
@@ -91,7 +91,7 @@ impl Workspace {
                         l.code.update(cx, |f, cx| f.set_text("", cx));
                         let h = l.code.focus_handle(cx);
                         window.focus(&h, cx);
-                        // Android shows its keyboard only when asked: the address's went down with 发送 (#620)
+                        // Android shows its keyboard only when asked: the address's went down with Send (#620)
                         window.request_virtual_keyboard();
                         w.email_tick(window, cx);
                     }
@@ -103,7 +103,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Redraws once a second until 重新发送 can be pressed (its label counts down).
+    /// Redraws once a second until Resend Code can be pressed (its label counts down).
     fn email_tick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |this, cx| loop {
             cx.background_executor().timer(Duration::from_secs(1)).await;
@@ -118,7 +118,7 @@ impl Workspace {
         let Some(email) = l.sent_to.clone() else { return };
         if l.busy { return }
         let code = fdl_core::remote::cloud::local::clean_code(&l.code.read(cx).text);
-        if code.len() != 6 { l.error = Some(tr("请输入邮件里的 6 位验证码。", "Enter the 6-digit code from the email.").to_string()); cx.notify(); return }
+        if code.len() != 6 { l.error = Some(tr("Enter the 6-digit code from the email.").to_string()); cx.notify(); return }
         l.busy = true;
         l.error = None;
         let task = Cloud::email_verify(email, code, l.link, cx);
@@ -143,7 +143,7 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Back to the address (换一个邮箱).
+    /// Back to the address (Use Another Email).
     fn email_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(l) = &mut self.email_login else { return };
         l.sent_to = None;
@@ -156,13 +156,13 @@ impl Workspace {
     /// The step's sentence under the title.
     fn email_lede(l: &EmailLogin) -> String {
         match &l.sent_to {
-            Some(e) => crate::localized_format!("验证码已发到 {}，10 分钟内有效。没收到的话，看看垃圾邮件。", "We sent a code to {}. It works for 10 minutes; if it isn’t there, look in spam.", e),
-            None if l.link => tr("我们会给这个邮箱发一个验证码。添加后，用它也能登录这个账号。", "We’ll send a code to this address. Once it’s added, you can sign in to this account with it too.").to_string(),
-            None => tr("我们会给你的邮箱发一个 6 位验证码，不需要密码。", "We’ll send a 6-digit code to your email. No password needed.").to_string(),
+            Some(e) => crate::localized_format!("We sent a code to {}. It works for 10 minutes; if it isn’t there, look in spam.", e),
+            None if l.link => tr("We’ll send a code to this address. Once it’s added, you can sign in to this account with it too.").to_string(),
+            None => tr("We’ll send a 6-digit code to your email. No password needed.").to_string(),
         }
     }
 
-    /// The fields, the step's button, and under the code 重新发送 and 换一个邮箱: shared by the dialog and iOS's page.
+    /// The fields, the step's button, and under the code Resend Code and Use Another Email: shared by the dialog and iOS's page.
     fn email_body(&self, big: bool, window: &Window, cx: &mut Context<Self>) -> (Div, Div) {
         let l = self.email_login.as_ref().expect("open");
         let field = if l.sent_to.is_some() { l.code.clone() } else { l.email.clone() };
@@ -173,27 +173,27 @@ impl Workspace {
             .children(l.error.clone().map(|e| div().text_size(px(13.)).line_height(px(18.)).text_color(color::destructive()).child(crate::ui::ui_para(SharedString::from(e)))));
         let busy = l.busy;
         let primary = if l.sent_to.is_some() {
-            Button::primary("email-login-verify").label(if l.link { tr("添加", "Add") } else { tr("登录", "Sign In") })
+            Button::primary("email-login-verify").label(if l.link { tr("Add") } else { tr("Sign In") })
                 .on_click(cx.listener(|w, _, window, cx| w.email_verify(window, cx)))
         } else {
-            Button::primary("email-login-send").label(tr("发送验证码", "Send Code"))
+            Button::primary("email-login-send").label(tr("Send Code"))
                 .on_click(cx.listener(|w, _, window, cx| w.email_send(window, cx)))
         }.disabled(busy).when(big, |b| b.sized(ButtonSize::Lg).w_full());
         let wait = l.resend_at.saturating_duration_since(Instant::now()).as_secs();
         let more = l.sent_to.is_some().then(|| div().flex().flex_wrap().items_center().gap(px(4.))
             .child(Button::link("email-login-resend").sized(ButtonSize::Sm).disabled(busy || wait > 0)
-                .label(if wait > 0 { crate::localized_format!("{} 秒后可重新发送", "Resend in {}s", wait) } else { tr("重新发送", "Resend Code").to_string() })
+                .label(if wait > 0 { crate::localized_format!("Resend in {}s", wait) } else { tr("Resend Code").to_string() })
                 .on_click(cx.listener(|w, _, window, cx| w.email_send(window, cx))))
-            .child(Button::link("email-login-back").sized(ButtonSize::Sm).disabled(busy).label(tr("换一个邮箱", "Use Another Email"))
+            .child(Button::link("email-login-back").sized(ButtonSize::Sm).disabled(busy).label(tr("Use Another Email"))
                 .on_click(cx.listener(|w, _, window, cx| w.email_back(window, cx)))));
         let spin = busy.then(|| Spinner::new(16.).id("email-login-busy"));
         let actions = if big {
-            // a phone: the button full width, then the links, then 返回
+            // a phone: the button full width, then the links, then Back
             div().w_full().flex().flex_col().items_center().gap(px(8.)).child(primary).children(spin).children(more)
-                .child(Button::ghost("email-login-cancel").sized(ButtonSize::Default).label(tr("返回", "Back")).on_click(cx.listener(|w, _, window, cx| w.close_email_login(window, cx))))
+                .child(Button::ghost("email-login-cancel").sized(ButtonSize::Default).label(tr("Back")).on_click(cx.listener(|w, _, window, cx| w.close_email_login(window, cx))))
         } else {
             div().w_full().flex().items_center().gap(px(8.)).child(div().flex_1().children(more)).children(spin)
-                .child(Button::outline("email-login-cancel").label(tr("取消", "Cancel")).on_click(cx.listener(|w, _, window, cx| w.close_email_login(window, cx))))
+                .child(Button::outline("email-login-cancel").label(tr("Cancel")).on_click(cx.listener(|w, _, window, cx| w.close_email_login(window, cx))))
                 .child(primary)
         };
         (body, actions)
@@ -204,7 +204,7 @@ impl Workspace {
         let l = self.email_login.as_ref()?;
         // iOS's sign-in page has it in place of its buttons
         if self.sign_in_gate(cx) == Some(true) { return None }
-        let title = match (&l.sent_to, l.link) { (Some(_), _) => tr("输入验证码", "Enter the Code"), (None, true) => tr("添加邮箱", "Add an Email"), (None, false) => tr("用邮箱登录", "Sign in with Email") };
+        let title = match (&l.sent_to, l.link) { (Some(_), _) => tr("Enter the Code"), (None, true) => tr("Add an Email"), (None, false) => tr("Sign in with Email") };
         let lede = Self::email_lede(l);
         let (body, actions) = self.email_body(false, window, cx);
         let vw = f32::from(window.viewport_size().width);

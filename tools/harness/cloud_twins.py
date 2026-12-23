@@ -46,7 +46,7 @@ def case(name):
     # The first computer's 「MoonNotes Notes」, in the cloud.
     first = work / "first" / "MoonNotes Notes"
     (first / ".assets").mkdir(parents=True)
-    (first / "周报.md").write_text("# 周报\n\n本周\n")
+    (first / "Weekly.md").write_text("# Weekly\n\n This week\n")
     (first / ".assets" / "p.png").write_bytes(PNG)
     (work / "first-folders.json").write_text(json.dumps({"v": 1, "folders": [{"key": "k-first", "path": str(first), "added": 1}]}))
     (work / "first-home").mkdir()
@@ -58,7 +58,7 @@ def case(name):
     mine = docs / "MoonNotes Notes"
     (mine / ".moonnotes").mkdir(parents=True)
     (mine / ".moonnotes" / "preferences.json").write_text(PREFS)
-    (mine / "周报.md").write_text("# 周报\n\n本周\n")
+    (mine / "Weekly.md").write_text("# Weekly\n\n This week\n")
     if name == "differs": (mine / "只在这里.md").write_text("# 只在这里\n")
     folders = work / "folders.json"
     folders.write_text(json.dumps({"v": 1, "folders": [{"key": "k-mine", "path": str(mine), "added": 1}]}))
@@ -83,7 +83,7 @@ def case(name):
         assert tops == ["MoonNotes Notes"], tops
         assert "holds nothing" in log, [l for l in log.splitlines() if "cloud" in l][-10:]
         removed = list((work / "removed").iterdir())
-        assert len(removed) == 1 and (removed[0] / "周报.md").read_text() == "# 周报\n\n本周\n", removed
+        assert len(removed) == 1 and (removed[0] / "Weekly.md").read_text() == "# Weekly\n\n This week\n", removed
         # The cloud's folder, under the name: its picture, its link pointing here.
         assert (mine / ".assets" / "p.png").read_bytes() == PNG
         assert [(l["path"], l.get("paused", False)) for l in links if l["library"] == library] == [(str(mine), False)], links

@@ -1,11 +1,11 @@
-//! 导出为压缩包 (a folder's "…" menu): the folder as one `.zip` that opens anywhere with its
+//! Export as an archive (a folder's "…" menu): the folder as one `.zip` that opens anywhere with its
 //! pictures. Everything the folder holds on disk goes in as it is (not `.moonnotes/`, an asset
-//! folder kept hidden, the system's litter or a 数据表's journal), under a folder of its name;
+//! folder kept hidden, the system's litter or a database's journal), under a folder of its name;
 //! so do the pictures and attachments its documents use from outside it (the top-level
 //! folder's hidden `.assets/`, a folder above's `assets/`, a file elsewhere on the computer),
 //! copied into a visible `assets/` of the zip, and the documents naming them are rewritten
 //! there to point at the copy (docs/FORMAT.md, Links and images: DocxXML, a board and a
-//! 数据表 relative to the folder, now the library's top; Markdown relative to the file). A
+//! database relative to the folder, now the library's top; Markdown relative to the file). A
 //! picture already in the folder keeps its place; a DocxXML page's paths are written again
 //! from the folder, which is the top once unpacked. Nothing in the library is written.
 //!
@@ -27,7 +27,7 @@ pub struct Entry { pub name: String, pub data: Data }
 pub enum Data {
     /// A file copied as it is.
     File(PathBuf),
-    /// A document rewritten to point at the zip's own copies, or a 数据表 snapshot.
+    /// A document rewritten to point at the zip's own copies, or a database snapshot.
     Bytes(Vec<u8>),
 }
 
@@ -114,7 +114,7 @@ struct Planner {
     own: BTreeSet<String>,
     /// A file from outside, by its canonical path: its name in the zip.
     copies: BTreeMap<PathBuf, String>,
-    /// Copies still to look into (a 数据表 named by a page: its attachments).
+    /// Copies still to look into (a database named by a page: its attachments).
     tables: Vec<(String, PathBuf)>,
     missing: BTreeSet<String>,
 }
@@ -147,7 +147,7 @@ impl Planner {
     }
 
     /// The zip's name for a source a document at `doc` (relative to the folder) writes
-    /// relative to the library (DocxXML, a board, a 数据表): None to leave it as written.
+    /// relative to the library (DocxXML, a board, a database): None to leave it as written.
     fn library_src(&mut self, src: &str, doc: &str) -> Option<String> {
         if !is_file_ref(src) { return None }
         let dir = self.folder.join(doc).parent().map(Path::to_path_buf).unwrap_or_else(|| self.folder.clone());
@@ -193,7 +193,7 @@ pub fn plan(top: &Path, folder: &Path) -> Result<Plan> {
         };
         entries.push(Entry { name: rel.clone(), data: data.unwrap_or(Data::File(abs)) });
     }
-    // the copies, and a copied 数据表's own attachments (which may bring more)
+    // the copies, and a copied database's own attachments (which may bring more)
     let mut done = BTreeSet::new();
     while let Some((name, abs)) = p.tables.pop() {
         if !done.insert(name.clone()) { continue }
@@ -210,7 +210,7 @@ pub fn plan(top: &Path, folder: &Path) -> Result<Plan> {
 
 fn read_text(abs: &Path) -> Option<String> { crate::vfs::read(abs).ok().and_then(|b| String::from_utf8(b).ok()) }
 
-/// A DocxXML page with its sources (pictures, attachments, the cover, a board's pictures, a 数据表's file) named from the folder.
+/// A DocxXML page with its sources (pictures, attachments, the cover, a board's pictures, a database's file) named from the folder.
 fn docxml(p: &mut Planner, abs: &Path, rel: &str) -> Option<Data> {
     let text = read_text(abs)?;
     let mut doc = crate::docxml::parse(&text).ok()?;
@@ -308,7 +308,7 @@ fn board(p: &mut Planner, abs: &Path, rel: &str) -> Option<Data> {
     (out != text).then(|| Data::Bytes(out.into_bytes()))
 }
 
-/// A 数据表 file as it is now (a snapshot, SQLite's own), its attachments (`{"path": …}`) named from the folder.
+/// A database file as it is now (a snapshot, SQLite's own), its attachments (`{"path": …}`) named from the folder.
 fn table(p: &mut Planner, abs: &Path, rel: &str) -> Option<Data> {
     let text = crate::table::sqlite::all_text(abs).ok()?;
     let re = regex::Regex::new(r#""path"\s*:\s*("(?:[^"\\]|\\.)*")"#).ok()?;

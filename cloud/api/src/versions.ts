@@ -1,7 +1,7 @@
-// A library's history index (§5.2, docs/design/cloud-space.md): every path a commit changed, kept in
-// the library's own Durable Object beside its log since 2026-12 (history-and-sync.md §1.3), not in D1
+// A library's history index (§5.2): every path a commit changed, kept in
+// the library's own Durable Object beside its log since 2026-12, not in D1
 // — written with the log's row, one row a changed file instead of D1's three, and no write to the one
-// database every account shares. A file's history, 云端空间's figures and lists, and clearing read it here.
+// database every account shares. A file's history, Cloud storage's figures and lists, and clearing read it here.
 
 import type { Amount, LibrarySpace, SpaceFiles, SpaceSort, SpaceType, SpaceView } from "../../shared/api";
 
@@ -44,7 +44,7 @@ const KIND = `CASE WHEN path LIKE '.moonnotes/trash/%' THEN 'trash' WHEN path LI
 const LARGEST = 20;
 const ext = (es: string[]) => es.map((e) => `lower(path) LIKE '%.${e}'`).join(" OR ");
 const IN_ASSETS = "(path LIKE '.assets/%' OR path LIKE '%/.assets/%')";
-/** A file as people sort them (docs/design/cloud-space.md): the document kinds MoonNotes opens (`shown::LIBRARY_FILES`, 数据表 apart), pictures, the rest. */
+/** A file as people sort them: the document kinds MoonNotes opens (`shown::LIBRARY_FILES`, database apart), pictures, the rest. */
 const TYPE = `CASE WHEN path LIKE '.moonnotes/trash/%' THEN 'trash' WHEN path LIKE '.moonnotes/%' THEN 'internal'
   WHEN lower(path) LIKE '%.sqlite' THEN 'tables'
   WHEN ${ext(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "heic", "avif", "tif", "tiff"])} THEN 'pictures'
@@ -52,7 +52,7 @@ const TYPE = `CASE WHEN path LIKE '.moonnotes/trash/%' THEN 'trash' WHEN path LI
 /** A row of the history index that an older version only is (later rows at its path, or a removal). */
 const SUPERSEDED = "(f.sha IS NULL OR EXISTS (SELECT 1 FROM file_versions g WHERE g.path = f.path AND g.seq > f.seq))";
 const USER_PATH = "path NOT LIKE '.moonnotes/%'";
-/** `.moonnotes/`'s own files (索引和设置): metadata, comments, the format; not its 回收站, which holds pages. */
+/** `.moonnotes/`'s own files (Index and settings): metadata, comments, the format; not its Trash, which holds pages. */
 const INTERNAL = "(path LIKE '.moonnotes/%' AND path NOT LIKE '.moonnotes/trash/%')";
 
 const all = (sql: SqlStorage, q: string, ...args: unknown[]) => sql.exec(q, ...args).toArray() as any[];
@@ -71,7 +71,7 @@ function age(sql: SqlStorage, b: number, r: number): number {
     SELECT COALESCE(SUM(size), 0) AS bytes FROM (SELECT sha, MAX(size) AS size FROM gone WHERE sha NOT IN (SELECT sha FROM stay) GROUP BY sha)`, b, r).bytes ?? 0;
 }
 
-/** 云端空间's figures for one folder (all but its id, name and deletion); `cuts` where clearing older than a week, a month, three months would cut the log. */
+/** Cloud storage's figures for one folder (all but its id, name and deletion); `cuts` where clearing older than a week, a month, three months would cut the log. */
 export function space(sql: SqlStorage, cuts: { b: number; r: number }[]): Omit<LibrarySpace, "id" | "name" | "deleted"> {
   const zero = (): Amount => ({ bytes: 0, files: 0 });
   const k = { documents: zero(), attachments: zero(), trash: zero(), other: zero() };
@@ -115,7 +115,7 @@ const TYPES: SpaceType[] = ["all", "documents", "pictures", "files", "tables"];
 const SORTS: SpaceSort[] = ["size", "name", "time", "versions"];
 
 /**
- * 云端空间's list of one folder: its current files, what its history holds by file (deleted files too), or its
+ * Cloud storage's list of one folder: its current files, what its history holds by file (deleted files too), or its
  * duplicates (current files sharing contents, a group after another, the largest first); of one type, sorted, a
  * page at a time. `.moonnotes/` is never listed (the page shows it as one row).
  */
@@ -147,7 +147,7 @@ export function files(sql: SqlStorage, q: Record<string, string | null>): SpaceF
 }
 
 /**
- * 清除历史版本 by file: `paths`, every file no longer there (`deleted`), `.moonnotes/`'s own (`internal`). The index rows that
+ * Clear History by file: `paths`, every file no longer there (`deleted`), `.moonnotes/`'s own (`internal`). The index rows that
  * were only older versions of them go; the versions those rows named are returned, for the collection to pass over in
  * older commits.
  */

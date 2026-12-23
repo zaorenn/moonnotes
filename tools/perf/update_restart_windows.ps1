@@ -1,4 +1,4 @@
-# Times 重启以更新 on Windows, from the click to the new version's first frame, in phases, and checks
+# Times Restart to Update on Windows, from the click to the new version's first frame, in phases, and checks
 # the chain update → installer over it → uninstall. The Windows side of tools/perf/update_restart.py.
 #
 #   update_restart_windows.ps1 -Old <setup.exe> -New <moonnotes-9.9.9-windows-x64-setup.exe> -Out <dir>
@@ -8,7 +8,7 @@
 # Testing), the new one compiled with /DAppVersion=9.9.9 and signed with that key: <New>.minisig beside
 # it. Each run installs <Old> silently into a folder of its own under <Out> (the PATH left alone), serves
 # <New> on 127.0.0.1, starts the installed copy with its own library and plays the devtools step
-# `update`: 检查更新, wait for the package (and, with this change, its files unpacked), then the 重启
+# `update`: Check Now, wait for the package (and, with this change, its files unpacked), then the restart
 # button's path. `-Swap 0` sets MOONNOTES_UPDATE_SWAP=0: the installer runs as before the change.
 # Needs the signed-in desktop: run it from an Interactive scheduled task, not over ssh.
 #

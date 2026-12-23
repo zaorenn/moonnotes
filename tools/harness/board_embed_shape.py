@@ -1,13 +1,13 @@
-"""The 画板's web embeds and draw-to-shape tool, board-parity block P8b
-(docs/design/board-parity.md), in a disposable library, read back from `board-state` log lines
+"""The Board's web embeds and draw-to-shape tool, board-parity block P8b
+, in a disposable library, read back from `board-state` log lines
 and screenshots:
 
 - A YouTube link pasted (the simulated clipboard) becomes a web embed at the pointer, 560 × 315,
   selected, drawn as a card (no page loads; nothing is clicked on it, so nothing opens).
 - A link that can't embed (a plain page) pastes as text, as upstream's.
-- ⇧X picks 画出形状; a rough rectangle drawn with it becomes a rectangle, not selected, the tool
+- ⇧X picks Draw to shape; a rough rectangle drawn with it becomes a rectangle, not selected, the tool
   still on; a rough circle becomes an ellipse.
-- The 更多工具 menu lists 嵌入网页 and 画出形状 (⇧X). 嵌入网页 picked from it, an embed dragged
+- The More tools menu lists Web Embed and Draw to shape (⇧X). Web Embed picked from it, an embed dragged
   out opens the link field; a link that can't embed is set all the same and the embed keeps
   upstream's gray placeholder with its link.
 - The same in the dark look.
@@ -145,7 +145,7 @@ def main():
         check(f"{look}: the rough rectangle is a rectangle, not selected, the tool still on",
               "Rectangle/" in field("rect", "shapes") and field("rect", "selected") == "[]" and field("rect", "tool") == "Autoshape")
         check(f"{look}: the rough circle is an ellipse", "Ellipse/" in field("circle", "shapes"))
-        check(f"{look}: 嵌入网页 from the menu picks the tool", field("embed-tool", "tool") == "Embeddable")
+        check(f"{look}: Web Embed from the menu picks the tool", field("embed-tool", "tool") == "Embeddable")
         check(f"{look}: a dragged-out embed is selected, its link field open", field("embed-drawn", "shapes").count("Embeddable/") == 2 and field("embed-drawn", "link_popup").endswith(":Editor"))
         check(f"{look}: the page's link is set on it, nothing opened", "example.com/some/page" in field("placeholder", "links") and field("placeholder", "link_opened") == "-")
     print(outs[0], "— look at embeds (the card), shapes, more-tools, placeholder")

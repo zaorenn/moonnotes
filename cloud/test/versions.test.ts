@@ -1,4 +1,4 @@
-// The history index in the library's Durable Object (versions.ts, history-and-sync.md §1.3): copied once
+// The history index in the library's Durable Object (versions.ts): copied once
 // from D1, where it was before, and a version written once however many commits carry it.
 import { describe, expect, it } from "vitest";
 import * as versions from "../api/src/versions";

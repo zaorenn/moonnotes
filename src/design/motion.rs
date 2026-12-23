@@ -5,7 +5,7 @@
 //! out: GPUI transforms only glyph and icon sprites (`scene.rs`: `MonochromeSprite` and
 //! `SubpixelSprite` carry a `TransformationMatrix`; quads, shadows and paths don't), so a card can't
 //! be scaled. Going out (`animate-out`) is the caller's: a layer is drawn only while its owner's
-//! render returns it (DESIGN_SYSTEM.md, deviation C).
+//! render returns it.
 //!
 //! ```ignore
 //! motion::Enter::new((id, "enter"), popover, motion::MENU)            // the side from the pointer
@@ -25,7 +25,7 @@ pub const TOAST: Duration = Duration::from_millis(400);
 /// `slide-in-from-*-2`.
 pub const SLIDE: f32 = 8.;
 
-/// Whether layers move: not with the system's 减弱动态效果 (`prefers-reduced-motion`), nor under a
+/// Whether layers move: not with the system's reduce motion Effect (`prefers-reduced-motion`), nor under a
 /// UI script (a shot right after a click must not catch a layer halfway) unless `FDL_ANIMATE` asks
 /// for the frames.
 pub fn on() -> bool { !crate::reduce_motion::on() && (!crate::devtools::scripted() || std::env::var_os("FDL_ANIMATE").is_some()) }

@@ -1,23 +1,23 @@
-"""批量管理 with folders (docs/design/BATCH_FOLDERS.md): folders check like documents
-in a folder page's grid and list and in the sidebar, and 创建副本, 移动到 and 删除
+"""Manage with folders: folders check like documents
+in a folder page's grid and list and in the sidebar, and Duplicate, Move to and Delete
 take them along with everything in them, each undone in one step.
 
 Build with --release --features devtools, then run this file. Each case runs in
 a temporary library and checks the files on disk:
 
   grid      the grid: a folder card and a document card checked (the folder not
-            dimmed, its box where a card's is); 创建副本 copies the folder with its
+            dimmed, its box where a card's is); Duplicate copies the folder with its
             subfolders and pages beside it, in the background, the mentions between
             its pages pointing at the copies and the one out of it where it did;
             ⌘Z takes the copies away
-  list      the list: a folder and a document checked; 移动到 another folder takes
+  list      the list: a folder and a document checked; Move to another folder takes
             the folder's pages along, its links following; ⌘Z puts them back
-  sidebar   the sidebar: a folder and a page inside it checked (Shift-click); 删除
-            asks with 「包括其中的 2 篇文档」 and trashes the folder once, as a whole;
+  sidebar   the sidebar: a folder and a page inside it checked (Shift-click); Delete
+            asks with “with what is in it 2 pages document” and trashes the folder once, as a whole;
             ⌘Z brings it all back
   sidebar_copy  the same pick duplicated: the page inside is copied once, with its
-            folder (上层优先), not again beside itself
-  emptied   the list: Other's only page moved out with 移动到; Other, empty now, still
+            folder (nearest folder first), not again beside itself
+  emptied   the list: Other's only page moved out with Move to; Other, empty now, still
             shows in the sidebar and on Project's folder page, also after a relaunch
 
 Everything happens in a temporary library; no system clipboard or user
@@ -67,7 +67,7 @@ def names(d):
     return sorted(p.name for p in d.iterdir() if not p.name.startswith("."))
 
 
-# Into a folder page, shown as `view`, and into 批量管理.
+# Into a folder page, shown as `view`, and into Manage.
 OPEN = "row Project\nwait 800\nanchor page-view\nwait 300\nrow {view}\nwait 500\nanchor tb-more\nwait 300\nrow Manage\nwait 400\n"
 
 
@@ -104,13 +104,13 @@ def list_():
     assert 'href="../../Outside.xml"' in (project / "Sub" / "Inner.xml").read_text()
 
 
-# Sub opened (so its pages show in the sidebar), then Sub and Inner, a page inside it, Shift-clicked into 批量管理.
+# Sub opened (so its pages show in the sidebar), then Sub and Inner, a page inside it, Shift-clicked into Manage.
 PICK = "row Project\nwait 600\nrow Sub\nwait 600\nmods shift\nrow Sub\nwait 200\nrow Inner\nwait 200\nmods none\nrow Alpha\nwait 400\nshot checked\n"
 
 
 def sidebar():
     ask = PICK + "rrow Alpha\nwait 300\nrow Delete\nwait 400\nshot confirm\n"
-    # ↩ on a delete's confirmation is 取消 (Radix's AlertDialog focuses Cancel): nothing goes
+    # ↩ on a delete's confirmation is Cancel (Radix's AlertDialog focuses Cancel): nothing goes
     lib, log = run("sidebar-enter", ask + "key enter\nwait 1500\nshot kept\n")
     assert (lib / "Project" / "Sub" / "Inner.xml").is_file() and (lib / "Project" / "Alpha.xml").is_file(), names(lib / "Project")
     script = ask + "anchor confirm-ok\nwait 2500\nshot deleted\n"
@@ -118,7 +118,7 @@ def sidebar():
     project = lib / "Project"
     assert not (project / "Sub").exists() and not (project / "Alpha.xml").exists(), names(project)
     trash = lib / ".moonnotes" / "trash"
-    # The 回收站 keeps entries by id: Alpha, Inner and Leaf, Sub and Deep, each once.
+    # The Trash keeps entries by id: Alpha, Inner and Leaf, Sub and Deep, each once.
     kept = sorted(p.suffix or "dir" for p in trash.iterdir())
     assert kept == [".xml", ".xml", ".xml", "dir", "dir"], f"the folder did not go to the Trash with what was in it: {kept}"
     lib, log = run("sidebar-undo", script + "row Project\nwait 400\nkey cmd-z\nwait 2500\nshot undone\n")

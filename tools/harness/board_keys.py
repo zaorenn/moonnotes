@@ -1,4 +1,4 @@
-"""The 画板's shortcuts and details of board-parity block P1 (docs/design/board-parity.md),
+"""The Board's shortcuts and details of board-parity block P1,
 in a disposable library, read back from `board-state` log lines and screenshots:
 
 - ⇧2 zooms to the selection inside the viewport, ⇧3 fits it (a larger zoom for a small shape);
@@ -6,7 +6,7 @@ in a disposable library, read back from `board-state` log lines and screenshots:
 - A with the arrow tool cycles sharp → round → elbow; X is the pen; Q locks the tool and,
   unlocked, goes back to the selection tool; V is the selection tool.
 - In the line editor ⌘D duplicates the selected point, and Delete selects the point before it;
-  the right-click menu there has no 编辑线条.
+  the right-click menu there has no Edit line.
 - ⌘D on a shape makes one more; ⌥H distributes three shapes.
 - A right drag pans with no menu; a right click with no drag opens it; the middle button pans.
 - ⌘⌥C (copy styles) shows a toast; the pen's Pressure row shows.
@@ -214,7 +214,7 @@ def main():
     check("→ the next one", head("head-right") == "Some(TriangleOutline)")
     check("A a hidden one (More options opens)", head("head-a") == "Some(Circle)" and s["head-a"]["tool"] == "Selection")
     check("Enter closes it: E is the eraser again", s["head-closed"]["tool"] == "Eraser")
-    print(out, "— look at line-menu (no 编辑线条 / Edit line), distributed, copy-styles (toast), rclick-menu, pen-panel (Pressure), head-picker")
+    print(out, "— look at line-menu (no Edit line / Edit line), distributed, copy-styles (toast), rclick-menu, pen-panel (Pressure), head-picker")
     sys.exit(1 if bad else 0)
 
 

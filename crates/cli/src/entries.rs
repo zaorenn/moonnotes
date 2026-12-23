@@ -2,7 +2,7 @@
 //! whole: rename, move (into a folder of any top-level folder, or to a place
 //! among its siblings, as a drag does), move to the trash, pin, copy. A
 //! folder is named by its path or name (a trailing `/` says it is one); a
-//! folder's 正文 stands for its folder, as the two are one row in the app.
+//! folder's body text stands for its folder, as the two are one row in the app.
 //! Each is kept until commit, as every write is.
 
 use serde_json::{Value, json};
@@ -28,7 +28,7 @@ impl Session {
         let doc = if folder_only { None } else if self.docs.iter().any(|d| d.key == s || d.path == s.trim_matches('/')) { Some(Ok(String::new())) } else { Some(self.find_entry(s)) };
         match doc {
             Some(Ok(id)) => {
-                // A folder's 正文 is its folder's row.
+                // A folder's body text is its folder's row.
                 if let Some(f) = self.entries.iter().find(|e| !id.is_empty() && e.note.as_deref() == Some(id.as_str())).cloned() { return Ok(self.item_of(&f)); }
                 let mut a = json!({ "doc": s });
                 if let Some(r) = rev { a["rev"] = json!(r); }
@@ -41,7 +41,7 @@ impl Session {
             doc => match self.locate(Some(s.trim_end_matches('/'))) {
                 Ok(Some((_, Some(id)))) => { let e = self.entry_by_id(&id).cloned().ok_or_else(|| fail("not_found", format!("no folder {s:?}")))?; Ok(self.item_of(&e)) }
                 Ok(Some((k, None))) => Err(fail("top_folder", format!("{} is a top-level folder", self.top_name(&k))).hint("`moonnotes folders rename|remove|order` changes the top-level folders")),
-                Ok(None) => Err(fail("bad_args", "主页 itself is no document or folder")),
+                Ok(None) => Err(fail("bad_args", "Home itself is no document or folder")),
                 Err(f) => Err(match doc { Some(Err(e)) => e, _ => f }),
             },
         }
@@ -67,8 +67,8 @@ impl Session {
             "trash" => { v["trash"] = json!(true); self.pending.push(Pending::Trash { id: it.id }); }
             "pin" | "unpin" => { v["pinned"] = json!(op == "pin"); self.pending.push(Pending::Pin { id: it.id, on: op == "pin" }); }
             "duplicate" => {
-                // As the app names it: "<标题> 副本".
-                let title = arg(a, "title").map(str::to_string).unwrap_or_else(|| format!("{} 副本", it.title));
+                // As the app names it: "<Title> copy".
+                let title = arg(a, "title").map(str::to_string).unwrap_or_else(|| format!("{} copy", it.title));
                 v["duplicate"] = json!(title);
                 self.pending.push(Pending::Duplicate { id: it.id, title });
             }
@@ -77,7 +77,7 @@ impl Session {
         Ok(v)
     }
 
-    /// `lock`/`unlock`: 锁定 / 解锁 a document or a folder, a top-level folder as a whole too
+    /// `lock`/`unlock`: Lock / Unlock a document or a folder, a top-level folder as a whole too
     /// (`Work/`). Locked, it is refused every change (`locked`) until unlocked.
     pub(crate) fn lock_op(&mut self, on: bool, a: &Value) -> R<Value> {
         let spec = need(a, "doc")?.to_string();
@@ -125,7 +125,7 @@ impl Session {
         }
     }
 
-    /// `moonnotes new [TITLE] --template NAME [--in FOLDER]`: 从模板新建.
+    /// `moonnotes new [TITLE] --template NAME [--in FOLDER]`: From Template.
     pub(crate) fn template_new(&mut self, a: &Value) -> R<Value> {
         let (top, folder) = self.landing(arg(a, "folder"))?;
         let it = self.template_at(need(a, "template")?, &top)?;
@@ -136,7 +136,7 @@ impl Session {
         Ok(json!({ "template": it.path, "to": self.full_path(&top, rel.as_deref().unwrap_or("")), "title": title, "kind": it.kind }))
     }
 
-    /// `moonnotes template save ITEM`: 存为模板.
+    /// `moonnotes template save ITEM`: Save as Template.
     pub(crate) fn template_save(&mut self, a: &Value) -> R<Value> {
         let it = self.item(a)?;
         self.pending.push(Pending::SaveTemplate { id: it.id.clone() });
@@ -145,7 +145,7 @@ impl Session {
 
     /// `mv ITEM FOLDER` into another folder (any top-level folder: the files go
     /// over, links follow), and/or among its siblings: `before`/`after` one,
-    /// `to: start|end`, as a drag in the sidebar or a folder page's 手动排序 does.
+    /// `to: start|end`, as a drag in the sidebar or a folder page's Manual order does.
     fn mv(&mut self, it: Item, a: &Value) -> R<Value> {
         let anchor = ["before", "after"].into_iter().find_map(|k| arg(a, k).map(|s| (k, s.to_string())));
         let sib = match &anchor { Some((_, s)) => Some(self.item_at(s, None)?), None => None };
@@ -183,11 +183,11 @@ impl Session {
         Ok(v)
     }
 
-    /// 新建子文档: where a new document under `spec` goes (checked now, made at commit).
+    /// New child page: where a new document under `spec` goes (checked now, made at commit).
     pub(crate) fn child_parent(&mut self, spec: &str) -> R<(String, String)> {
         let it = self.item_at(spec, None)?;
         let ok = self.lib(&it.top)?.can_have_children(&it.id);
-        if !ok { return Err(fail("bad_place", format!("{} cannot hold child pages", it.path)).hint("a MoonNotes document (not a Markdown file, 画板 or 数据库) or a folder with a 正文 can")); }
+        if !ok { return Err(fail("bad_place", format!("{} cannot hold child pages", it.path)).hint("a MoonNotes document (not a Markdown file, board or database) or a folder with a body text can")); }
         Ok((it.top, it.id))
     }
 }
@@ -203,7 +203,7 @@ fn switch(a: &Value, k: &str) -> R<Option<bool>> {
 }
 
 impl Session {
-    /// 文档信息 (a folder's too): where it is, its times, 字数 and 字符数, its size.
+    /// Document information (a folder's too): where it is, its times, words and char count, its size.
     pub(crate) fn doc_info(&mut self, a: &Value) -> R<Value> {
         let it = self.item(a)?;
         let e = self.entry_by_id(&it.id).cloned().ok_or_else(|| fail("not_found", it.path.clone()))?;
@@ -224,7 +224,7 @@ impl Session {
         let (words, chars, rev) = (fdl_core::doc_stats::word_count(&text), fdl_core::doc_stats::char_count(&text), self.docs[i].rev.clone());
         let doc = self.docs[i].doc.clone();
         let store = self.lib(&it.top)?;
-        // When it was made as the app's 文档信息 row says it: the front matter's date first (`doc_stats::created`).
+        // When it was made as the app's Document information row says it: the front matter's date first (`doc_stats::created`).
         v["created"] = json!(crate::session::date_ms(fdl_core::doc_stats::created(e.meta.created, doc.props.as_deref()) * 1000));
         v["words"] = json!(words);
         v["chars"] = json!(chars);
@@ -235,17 +235,17 @@ impl Session {
         Ok(v)
     }
 
-    /// A document's own settings the app keeps: 文档图标 and 封面 in the file; 页宽, 阅读模式,
-    /// 显示引用列表, the pinned 目录 and the 文档信息 row in the library's index. Read, or set at commit.
+    /// A document's own settings the app keeps: document icon and cover in the file; page width, Reading mode,
+    /// Show references, the pinned Outline and the Document information row in the library's index. Read, or set at commit.
     pub(crate) fn props(&mut self, a: &Value) -> R<Value> {
         let it = self.item(a)?;
         if it.kind == "folder" { return Err(fail("bad_args", format!("{} is a folder; these belong to a document", it.path))); }
         let i = self.doc_arg(&json!({ "doc": it.id }))?;
         let width = match arg(a, "width") {
             None => None,
-            Some("standard" | "default" | "默认") => Some(fdl_core::store::PageWidth::Standard),
-            Some("wide" | "较宽") => Some(fdl_core::store::PageWidth::Wide),
-            Some("full" | "全宽") => Some(fdl_core::store::PageWidth::Full),
+            Some("standard" | "default") => Some(fdl_core::store::PageWidth::Standard),
+            Some("wide") => Some(fdl_core::store::PageWidth::Wide),
+            Some("full") => Some(fdl_core::store::PageWidth::Full),
             Some(w) => return Err(fail("bad_args", format!("width {w:?}: use standard, wide or full"))),
         };
         let (reading, refs, outline) = (switch(a, "reading")?, switch(a, "refs")?, switch(a, "outline")?);
@@ -278,7 +278,7 @@ impl Session {
                 Some(Some(fdl_core::model::Cover { src: to.to_string_lossy().into_owned(), x: 0., y: 0. }))
             }
         };
-        // 属性 (front matter): what the panel under the title does, one change after another
+        // Attribute (front matter): what the panel under the title does, one change after another
         let edits = props_edits(a)?;
         if !edits.is_empty() {
             let kind = self.docs[i].kind;
@@ -316,7 +316,7 @@ impl Session {
             "properties": properties_json(d.doc.props.as_deref().unwrap_or_default()) }))
     }
 
-    /// 转换为 Markdown / 转换为 MoonNotes 文档: what would be lost is listed first, and `force` goes ahead.
+    /// Turn into Markdown / Turn into MoonNotes document: what would be lost is listed first, and `force` goes ahead.
     pub(crate) fn convert(&mut self, a: &Value) -> R<Value> {
         let it = self.item(a)?;
         let markdown = match arg(a, "to") { Some("md" | "markdown") => true, Some("doc" | "moonnotes" | "xml") => false, x => return Err(fail("usage", format!("to: {x:?}; use md or doc"))) };
@@ -333,12 +333,12 @@ impl Session {
     }
 }
 
-/// One change to a page's 属性, as `moonnotes props` takes them.
+/// One change to a page's Attribute, as `moonnotes props` takes them.
 enum PropEdit { Yaml(String), Rename(String, String), Unset(String), Type(String, Kind), Set(String, String), Add(String, String), Remove(String, String) }
 
 use fdl_core::props::{self, Kind, Value as PV};
 
-/// The 属性 changes `a` asks for, in the order they apply: the YAML whole, renames, removals,
+/// The Attribute changes `a` asks for, in the order they apply: the YAML whole, renames, removals,
 /// types, values, list items added, list items removed.
 fn props_edits(a: &Value) -> R<Vec<PropEdit>> {
     let strs = |k: &str| -> Vec<String> { match a.get(k) { Some(Value::Array(v)) => v.iter().filter_map(|x| x.as_str().map(String::from)).collect(), Some(Value::String(s)) => vec![s.clone()], _ => vec![] } };
@@ -402,7 +402,7 @@ impl PropEdit {
     }
 }
 
-/// A page's 属性 for `moonnotes props`: name, type, value (a list's items, a checkbox's bool, a
+/// A page's Attribute for `moonnotes props`: name, type, value (a list's items, a checkbox's bool, a
 /// number as written; what the panel doesn't edit as `yaml`, its lines as they are).
 fn properties_json(yaml: &str) -> Value {
     let mut seen = std::collections::HashSet::new();
@@ -424,8 +424,8 @@ fn flag_of(a: &Value, k: &str) -> bool { a.get(k).and_then(Value::as_bool).unwra
 fn snake(s: &str) -> String { let mut o = String::new(); for (i, c) in s.chars().enumerate() { if c.is_uppercase() { if i > 0 { o.push('_'); } o.extend(c.to_lowercase()); } else { o.push(c); } } o }
 
 impl Session {
-    /// 下载为 → Markdown (仅文本, or 所有内容 with `all`: pictures, files and 画板 beside it in
-    /// `assets/`); a 画板 as SVG or `.excalidraw`. Writes outside the library at once.
+    /// Download as → Markdown (only Text, or All content with `all`: pictures, files and Board beside it in
+    /// `assets/`); a Board as SVG or `.excalidraw`. Writes outside the library at once.
     pub(crate) fn export(&mut self, a: &Value) -> R<Value> {
         if self.sandbox { return Err(fail("sandbox", "a script cannot write files outside the library").hint("export from the shell: moonnotes export DOC --to FILE")); }
         let it = self.item(a)?;
@@ -450,9 +450,9 @@ impl Session {
                 fdl_core::vfs::write(&to, text).map_err(|e| io(e.into()))?;
                 v["format"] = json!(ext);
             }
-            ("board", _) => return Err(fail("bad_args", "a 画板 exports to FILE.svg or FILE.excalidraw")),
+            ("board", _) => return Err(fail("bad_args", "a board exports to FILE.svg or FILE.excalidraw")),
             (_, "md" | "markdown") => {
-                // 子页面列表 shows the pages under it: a folder's 正文 lists the folder's.
+                // subpage lists shows the pages under it: a folder's body text lists the folder's.
                 let folder = self.entries.iter().find(|e| e.note.as_deref() == Some(it.id.as_str())).map(|e| e.id.clone());
                 let mut subs: Vec<&fdl_core::store::Entry> = folder.as_deref().map(|f| self.entries.iter().filter(|e| e.top == it.top && e.meta.parent.as_deref() == Some(f) && e.id != it.id).collect()).unwrap_or_default();
                 subs.sort_by(|a, b| (a.meta.place(), &a.id).cmp(&(b.meta.place(), &b.id)));
@@ -463,7 +463,7 @@ impl Session {
                 v["missing"] = json!(missing);
                 if all { v["assets"] = json!(to.with_file_name(fdl_core::markdown::EXPORT_ASSETS).display().to_string()); }
             }
-            _ => return Err(fail("bad_args", format!("export to FILE.md: {ext:?} is not one MoonNotes writes")).hint("PDF and printing need the app (下载为 → PDF)")),
+            _ => return Err(fail("bad_args", format!("export to FILE.md: {ext:?} is not one MoonNotes writes")).hint("PDF and printing need the app (Download as → PDF)")),
         }
         Ok(v)
     }

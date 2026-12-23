@@ -1,4 +1,4 @@
-// Signing in with a code sent by email (docs/design/cloud-sync.md §4.6). `start` sends a six-digit
+// Signing in with a code sent by email. `start` sends a six-digit
 // code through Cloudflare Email Service (the EMAIL binding) and answers the same for every address,
 // whether or not it has an account, so the API never says who has one. The code is kept only as an
 // HMAC under the EMAIL_CODE_SECRET secret, works once, for ten minutes and five tries; asking for
@@ -103,17 +103,11 @@ export async function check(env: Env, email: string, code: unknown): Promise<voi
   fail("unauthorized", EMAIL_CODE_WRONG);
 }
 
-// ---- The email: Chinese, then English; the code in the subject too, for a phone's notification ----
+// ---- The email; the code in the subject too, for a phone's notification ----
 
-const subject = (code: string) => `${code} 是你的 MoonNotes 验证码 · Your MoonNotes code`;
+const subject = (code: string) => `${code} is your MoonNotes code`;
 
-const text = (code: string) => `你的 MoonNotes 登录验证码：
-
-    ${code}
-
-10 分钟内有效，只能用一次。如果不是你本人在登录，忽略这封邮件即可。
-
-Your MoonNotes sign-in code:
+const text = (code: string) => `Your MoonNotes sign-in code:
 
     ${code}
 
@@ -124,11 +118,9 @@ MoonNotes · https://github.com/zaorenn/moonnotes
 
 const html = (code: string) => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"></head>
 <body style="margin:0;padding:0;background:#ffffff">
-<div style="max-width:480px;margin:0 auto;padding:40px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:#1f2329;font-size:15px;line-height:1.6">
-<p style="margin:0 0 4px">你的 MoonNotes 登录验证码</p>
+<div style="max-width:480px;margin:0 auto;padding:40px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1f2329;font-size:15px;line-height:1.6">
 <p style="margin:0 0 20px;color:#646a73">Your MoonNotes sign-in code</p>
 <p style="margin:0 0 24px;font-size:32px;line-height:1.2;font-weight:600;letter-spacing:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">${code}</p>
-<p style="margin:0 0 4px">10 分钟内有效，只能用一次。如果不是你本人在登录，忽略这封邮件即可。</p>
 <p style="margin:0 0 32px;color:#646a73">It works once, for 10 minutes. If you didn't try to sign in, you can ignore this email.</p>
 <p style="margin:0;font-size:13px;color:#8f959e"><a href="https://github.com/zaorenn/moonnotes" style="color:#8f959e">MoonNotes</a></p>
 </div></body></html>`;

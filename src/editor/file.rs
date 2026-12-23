@@ -1,4 +1,4 @@
-//! 视频或文件 (`<figure><source/></figure>`): the file card, the preview
+//! Video or file (`<figure><source/></figure>`): the file card, the preview
 //! (the first page or frame from Quick Look's thumbnailer, the inline audio
 //! player), its toolbar, and inserting picked or dropped files.
 
@@ -26,7 +26,7 @@ use crate::design::Pointer;
 
 /// `.docx-width-mode .preview-wrap:not(audio):not(video) { max-width: 818px }`.
 const PREVIEW_MAX_W: f32 = 818.;
-/// New attachments open as 预览视图 under these sizes (documents, video).
+/// New attachments open as Preview view under these sizes (documents, video).
 const DOC_PREVIEW_MAX: u64 = 10 << 20;
 /// Cards in the page stay crisp: radius 5 with a 1pt hairline.
 const RADIUS: f32 = 5.;
@@ -67,7 +67,7 @@ pub fn kind_of(name: &str) -> Kind {
     }
 }
 
-/// What 预览视图 can show: a first page / frame, or the audio player for
+/// What Preview view can show: a first page / frame, or the audio player for
 /// the formats AVFoundation plays.
 fn preview_of(name: &str) -> Option<Kind> {
     let k = kind_of(name);
@@ -381,9 +381,9 @@ fn file_block_from_path(p: &Path) -> Option<Block> {
 }
 
 /// What a video's play does, on its button: the system's player.
-fn play_hint() -> &'static str { crate::settings::tr("点击用系统播放器播放", "Click to play in your video player") }
+fn play_hint() -> &'static str { crate::settings::tr("Click to play in your video player") }
 
-/// Previews the attachment right away (the card's 预览, the video's play).
+/// Previews the attachment right away (the card's Preview, the video's play).
 fn open_listener(p: Option<PathBuf>, cx: &mut Context<Editor>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
     cx.listener(move |e: &mut Editor, _: &MouseDownEvent, window, cx| {
         cx.stop_propagation();
@@ -477,10 +477,10 @@ impl R<'_> {
                     .flex()
                     .items_center()
                     .child(div().flex_1().min_w_0().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::text()).text_ellipsis().whitespace_nowrap().overflow_hidden().child(f.name.clone()))
-                    .child(div().ml(px(8.)).flex_none().text_size(px(12.)).text_color(Theme::text_caption()).child(if ok { format!("{} / {}", clock(t), clock(d)) } else { crate::settings::text("无法播放").into() }));
+                    .child(div().ml(px(8.)).flex_none().text_size(px(12.)).text_color(Theme::text_caption()).child(if ok { format!("{} / {}", clock(t), clock(d)) } else { crate::settings::text("Cannot play").into() }));
                 let icon_c = if ok { Theme::icon() } else { Theme::text_disabled() };
                 let play = shell_btn((if playing { "file-pause" } else { "file-play" }, id.0))
-                    .tip_above(if playing { crate::settings::text("暂停") } else { crate::settings::text("播放") }, None)
+                    .tip_above(if playing { crate::settings::text("Pause") } else { crate::settings::text("Play") }, None)
                     .child(icon(if playing { "pause-filled" } else { "play-filled" }, 18., icon_c))
                     .on_mouse_down(
                         MouseButton::Left,
@@ -492,7 +492,7 @@ impl R<'_> {
                     );
                 let muted = ed.file.muted;
                 let volume = shell_btn((if muted { "file-unmute" } else { "file-mute" }, id.0))
-                    .tip_above(if muted { crate::settings::text("取消静音") } else { crate::settings::text("静音") }, None)
+                    .tip_above(if muted { crate::settings::text("Unmute") } else { crate::settings::text("Mute") }, None)
                     .child(icon(if muted { "volume-x" } else { "volume-2" }, 18., icon_c))
                     .on_mouse_down(
                         MouseButton::Left,
@@ -664,7 +664,7 @@ impl R<'_> {
                 let missing = size.is_none();
                 let desc = match size {
                     Some(n) => format_size(n),
-                    None => crate::settings::text("文件不存在").into(),
+                    None => crate::settings::text("File not found").into(),
                 };
                 let av = matches!(kind, Kind::Video | Kind::Audio);
                 let l = open_listener(path.clone(), cx);
@@ -678,7 +678,7 @@ impl R<'_> {
                     .rounded(px(RADIUS))
                     .cursor_control()
                     .hover(|s| s.bg(Theme::fill_hover()))
-                    .tip_above(if kind == Kind::Video { play_hint() } else if av { crate::settings::text("播放") } else { crate::settings::text("预览") }, None)
+                    .tip_above(if kind == Kind::Video { play_hint() } else if av { crate::settings::text("Play") } else { crate::settings::text("Preview") }, None)
                     .child(icon(if av { "circle-play" } else { "eye-open" }, 20., if missing { Theme::text_disabled() } else { Theme::icon() }))
                     .on_mouse_down(MouseButton::Left, l);
                 // The file card: white, hairline, crisp radius 5, the button drop.
@@ -750,7 +750,7 @@ impl Editor {
         .then_some(h)
     }
 
-    /// 打开: a file MoonNotes edits (`local_files::opens_here`) in a window of
+    /// Open: a file MoonNotes edits (`local_files::opens_here`) in a window of
     /// its own, where it is; any other as `preview_file`.
     pub(super) fn open_file(&mut self, p: Option<&Path>, cx: &mut Context<Self>) {
         match p.filter(|p| p.fs_is_file()) {
@@ -759,7 +759,7 @@ impl Editor {
         }
     }
 
-    /// 预览 (the eye, 全屏, a video's play): Quick Look, or the system's player for a video.
+    /// Preview (the eye, Full screen, a video's play): Quick Look, or the system's player for a video.
     pub(super) fn preview_file(&mut self, p: Option<&Path>, cx: &mut Context<Self>) {
         // (a picture the web build hasn't read yet counts: it is read as it opens)
         match p.filter(|p| p.fs_is_file() || fdl_core::vfs::lazy(p)) {
@@ -771,7 +771,7 @@ impl Editor {
             Some(p) if cfg!(target_os = "macos") || crate::devtools::scripted() || cfg!(target_family = "wasm") => quick_look(p),
             Some(p) if crate::local_files::runs_program(p) => cx.reveal_path(p),
             Some(p) => cx.open_with_system(p),
-            None => self.toast(crate::settings::tr("文件已移走或删除", "The file was moved or deleted"), cx),
+            None => self.toast(crate::settings::tr("The file was moved or deleted"), cx),
         }
     }
 
@@ -786,9 +786,9 @@ impl Editor {
         cx.notify();
     }
 
-    /// 下载: a copy where the save panel says (Downloads first).
+    /// Downloads: a copy where the save panel says (Downloads first).
     pub(super) fn download_file(&mut self, f: &FileBlock, cx: &mut Context<Self>) {
-        let Some(src) = local_path(f).filter(|p| p.fs_is_file() || fdl_core::vfs::lazy(p)) else { return self.toast(crate::settings::tr("文件已移走或删除", "The file was moved or deleted"), cx) };
+        let Some(src) = local_path(f).filter(|p| p.fs_is_file() || fdl_core::vfs::lazy(p)) else { return self.toast(crate::settings::tr("The file was moved or deleted"), cx) };
         // The web build: the browser saves it (to its downloads, or where it asks).
         #[cfg(target_family = "wasm")]
         if !crate::devtools::scripted() { return crate::web::show_file(&src, Some(&f.name)) }
@@ -818,7 +818,7 @@ impl Editor {
     }
 
     fn toggle_audio(&mut self, id: BlockId, cx: &mut Context<Self>) {
-        let Some(pl) = self.audio_player(id) else { return self.toast(crate::settings::tr("播放音频失败", "Playing the audio failed"), cx) };
+        let Some(pl) = self.audio_player(id) else { return self.toast(crate::settings::tr("Playing the audio failed"), cx) };
         if pl.playing() {
             pl.pause();
         } else {
@@ -898,7 +898,7 @@ impl Editor {
 
     // ---- toolbar
 
-    /// 全屏 · 下载 | 文本视图 · 卡片视图 · 预览视图 above the selected attachment.
+    /// Full screen · Downloads | Text view · Card view · Preview view above the selected attachment.
     pub(super) fn file_toolbar(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let id = self.active_file(self.focus.is_focused(window))?;
         if self.read_only || self.menu.is_some() || self.slash.is_some() || self.dragging || self.block_drag.is_some() {
@@ -929,7 +929,7 @@ impl Editor {
         if preview.is_some_and(|k| k != Kind::Audio) {
             let p = path.clone();
             bar = bar.child(
-                tool_btn("ftb-full").editor_icon("maximize").tip_above(crate::settings::text("全屏"), None).on_mouse_down(
+                tool_btn("ftb-full").editor_icon("maximize").tip_above(crate::settings::text("Full screen"), None).on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |e, _, window, cx| {
                         cx.stop_propagation();
@@ -941,7 +941,7 @@ impl Editor {
             widths.push(tw::BUTTON);
         }
         bar = bar
-            .child(tool_btn("ftb-download").editor_icon("download").tip_above(crate::settings::text("下载"), None).on_mouse_down(
+            .child(tool_btn("ftb-download").editor_icon("download").tip_above(crate::settings::text("Download"), None).on_mouse_down(
                 MouseButton::Left,
                 act(|e, id, _, cx| {
                     if let Some(BlockKind::File(f)) = e.core.kind_of(id).cloned() {
@@ -950,7 +950,7 @@ impl Editor {
                 }),
             ))
             .child(sep())
-            .child(tool_btn("ftb-text").editor_icon("view-text").tip_above(crate::settings::text("文本视图"), None).on_mouse_down(
+            .child(tool_btn("ftb-text").editor_icon("view-text").tip_above(crate::settings::text("Text view"), None).on_mouse_down(
                 MouseButton::Left,
                 act(|e, id, window, cx| {
                     e.core.file_to_inline(id);
@@ -959,9 +959,9 @@ impl Editor {
             ));
         widths.extend([tw::BUTTON, tw::SEPARATOR, tw::BUTTON]);
         let views: &[(&'static str, &'static str, &'static str, FileView)] = if preview.is_some() {
-            &[("ftb-card", "view-card", "卡片视图", FileView::Card), ("ftb-preview", "view-preview", "预览视图", FileView::Preview)]
+            &[("ftb-card", "view-card", "Card view", FileView::Card), ("ftb-preview", "view-preview", "Preview view", FileView::Preview)]
         } else {
-            &[("ftb-card", "view-card", "卡片视图", FileView::Card)]
+            &[("ftb-card", "view-card", "Card view", FileView::Card)]
         };
         for &(key, ic, tip, v) in views {
             let on = view == v || preview.is_none();
@@ -989,18 +989,18 @@ impl Editor {
         Some(at(self.rel(point(px(x), px(y))), Anchor::TopLeft, bar))
     }
 
-    /// The hover card of an inline attachment: 下载 | 文本视图 · 卡片视图 ·
-    /// 预览视图, centred 4px above it.
+    /// The hover card of an inline attachment: Downloads | Text view · Card view ·
+    /// Preview view, centred 4px above it.
     pub(super) fn file_card(&self, p: Pos, f: &FileBlock, cx: &mut Context<Self>) -> Option<AnyElement> {
         let r = self.probed(Probe::Button(p))?;
         let preview = previewable(&f.name);
-        // 下载 | 文本视图 卡片视图 (预览视图): the views are toggles, this one pressed
+        // Downloads | Text view Card view (Preview view): the views are toggles, this one pressed
         let n = if preview { 3 } else { 2 };
         let (_, w) = toolbar_layout(&[&[tw::BUTTON, tw::SEPARATOR][..], &vec![tw::TOGGLE; n]].concat());
         let file = f.clone();
         let sep = ButtonGroupSeparator::new();
         let mut bar = Toolbar::new("file-card-pop")
-            .child(tool_btn("fcard-download").editor_icon("download").tip_above(crate::settings::text("下载"), None).on_mouse_down(
+            .child(tool_btn("fcard-download").editor_icon("download").tip_above(crate::settings::text("Download"), None).on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |e, _, window, cx| {
                     cx.stop_propagation();
@@ -1010,11 +1010,11 @@ impl Editor {
                 }),
             ))
             .child(sep)
-            .child(Toggle::tool("fcard-text").editor_icon("view-text").pressed(true).tip_above(crate::settings::text("文本视图"), None));
+            .child(Toggle::tool("fcard-text").editor_icon("view-text").pressed(true).tip_above(crate::settings::text("Text view"), None));
         let views: &[(&'static str, &'static str, &'static str, FileView)] = if preview {
-            &[("fcard-card", "view-card", "卡片视图", FileView::Card), ("fcard-preview", "view-preview", "预览视图", FileView::Preview)]
+            &[("fcard-card", "view-card", "Card view", FileView::Card), ("fcard-preview", "view-preview", "Preview view", FileView::Preview)]
         } else {
-            &[("fcard-card", "view-card", "卡片视图", FileView::Card)]
+            &[("fcard-card", "view-card", "Card view", FileView::Card)]
         };
         for &(key, ic, tip, v) in views {
             bar = bar.child(Toggle::tool(key).editor_icon(ic).tip_above(tip, None).on_mouse_down(
@@ -1044,10 +1044,10 @@ impl Editor {
 
     // ---- inserting
 
-    /// 视频或文件: the picked files become attachments at the caret.
+    /// Video or file: the picked files become attachments at the caret.
     pub(super) fn pick_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let picked = crate::devtools::take_pick();
-        let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: true, prompt: Some(crate::settings::text("插入视频或文件").into()), extensions: None }));
+        let rx = picked.is_none().then(|| cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: true, prompt: Some(crate::settings::text("Insert video or file").into()), extensions: None }));
         cx.spawn_in(window, async move |this, cx| {
             let paths = match rx {
                 Some(rx) => rx.await.ok().and_then(Result::ok).flatten(),
@@ -1071,7 +1071,7 @@ impl Editor {
                 let failed = blocks.iter().any(Option::is_none);
                 let blocks: Vec<Block> = blocks.into_iter().flatten().collect();
                 if failed {
-                    e.toast(crate::settings::text("文件读取失败"), cx);
+                    e.toast(crate::settings::text("Could not read file"), cx);
                 }
                 let Some(last) = blocks.last().map(|b| b.id) else { return };
                 e.core.clear_block_sel();

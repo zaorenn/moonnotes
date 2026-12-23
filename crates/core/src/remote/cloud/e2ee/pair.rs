@@ -1,4 +1,4 @@
-//! Pairing a new device (cloud-e2ee.md §6.3). Both ways end in a [`Channel`]: a key the
+//! Pairing a new device. Both ways end in a [`Channel`]: a key the
 //! service, which relays every message, can't know.
 //!
 //! - QR code: the device showing it puts its ephemeral X25519 key and a 16-byte secret in
@@ -7,7 +7,7 @@
 //! - Typed code (`7-tiger-ocean-lamp`): SPAKE2 over the code; the service gets one online
 //!   guess per pairing, and a pairing takes one attempt.
 //!
-//! - Allow (`Request` / `Answer`): the new device asks, a device with the keys taps 允许. No
+//! - Allow (`Request` / `Answer`): the new device asks, a device with the keys taps Allow. No
 //!   secret is shared, so the four digits are what keeps the service out: the newcomer first
 //!   commits to its key (a hash), so a service in between can't try keys until the digits match.
 //!

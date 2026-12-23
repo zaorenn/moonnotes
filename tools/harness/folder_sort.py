@@ -1,18 +1,18 @@
-"""文件夹级排序: a folder's own sort, under the global one.
+"""folder level Sort: a folder's own sort, under the global one.
 
 Build with --release --features devtools, then run this file. One temporary library
 (lib: folder Alpha with folder Sub inside and pages Apple/Banana/Cherry and
 Kiwi/Lemon, folder Beta with Mango/Avocado, pages Delta/Echo at the top) gets the
 global Title·descending; Alpha then gets Title·ascending for itself from its row's
-right-click menu (排序 › Title), and follows the global again from its page's 显示 menu
-(仅此文件夹 › Follow global) and from the row's menu. The sidebar's rows are read back from
+right-click menu (Sort › Title), and follows the global again from its page's View menu
+(This folder only › Follow global) and from the row's menu. The sidebar's rows are read back from
 the `row` step's list (the last step asks for a row that is not there, so the run
 ends with exit code 3), and the library's settings.json is read on disk:
 
   set        Alpha's row menu: Sort › Title — Alpha and Sub ascending, everything
              else descending; folder_sorts keeps {alpha: title/asc} beside the global
   restart    a second run on the same library: the same rows, from the settings alone
-  follow     显示 › This folder only › Follow global removes the entry: every folder
+  follow     View › This folder only › Follow global removes the entry: every folder
              descending again
   menu-set   Sort › Title again: the setting is saved
   menu-clear Sort › Follow global: the entry is gone
@@ -92,10 +92,10 @@ def expected(ascending_in_alpha):
 
 def case_set():
     script = ("row Alpha\nwait 900\n"
-              # global: Title picked twice (the second pick flips 降序)
+              # global: Title picked twice (the second pick flips descending)
               "anchor page-view\nwait 400\nrow Title\nwait 500\n"
               "anchor page-view\nwait 400\nrow Title\nwait 500\n"
-              # Alpha alone: Sort › Title (first pick: 升序)
+              # Alpha alone: Sort › Title (first pick: ascending)
               "rrow Alpha\nwait 600\nhoverrow Sort\nwait 500\nrow Title\nwait 600\n"
               "shot 01-alpha-page\nrow Sub\nwait 800\nshot 02-sub-page\nrow Beta\nwait 800\nshot 03-beta-page\n")
     rows, _ = run("set", script)
@@ -137,7 +137,7 @@ def case_menu_clear():
 
 
 def case_shots(dest):
-    """Alpha set on its own; its row's menu and its page's 显示 menu with the submenu open, both looks."""
+    """Alpha set on its own; its row's menu and its page's View menu with the submenu open, both looks."""
     import shutil
     for look in ["light", "dark"]:
         (work / "lib" / ".moonnotes" / "preferences.json").write_text(PREFS(look))

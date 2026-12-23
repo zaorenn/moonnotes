@@ -1,4 +1,4 @@
-//! 发版自检: `moonnotes --self-test <empty dir> [report.json]` checks a shipped
+//! release self-check: `moonnotes --self-test <empty dir> [report.json]` checks a shipped
 //! build end to end. Unlike `devtools` (FDL_SCRIPT, development builds only) it
 //! takes no script: the scenarios are compiled in, so a release can run them
 //! and nothing else. See tools/harness/README.md › Release self-test.
@@ -27,10 +27,10 @@ const DIR_ENV: &str = "MOONNOTES_SELF_TEST_DIR";
 const TIMEOUT_ENV: &str = "MOONNOTES_SELF_TEST_TIMEOUT";
 
 /// Words the scenarios look for; unique enough not to occur in the guides.
-const TITLE: &str = "Self-test 自检";
-const BODY: &str = "Quick brown fox 敏捷的狐狸 selftestneedle";
-/// What 复制为 Markdown makes of that document.
-const MARKDOWN: &str = "# Self-test 自检\n\nQuick brown fox 敏捷的狐狸 selftestneedle\n";
+const TITLE: &str = "Self-test İnceleme";
+const BODY: &str = "Quick brown fox çevik tilki selftestneedle";
+/// What Copy as Markdown makes of that document.
+const MARKDOWN: &str = "# Self-test İnceleme\n\nQuick brown fox çevik tilki selftestneedle\n";
 
 /// This run's launch (1 or 2), when it is one.
 fn phase() -> Option<u8> {
@@ -86,7 +86,7 @@ fn drive(dir: &Path, report: &Path) -> anyhow::Result<bool> {
     std::fs::create_dir_all(dir)?;
     let dir = std::path::absolute(dir)?;
     // A library path with spaces and CJK, as users' folders have.
-    let library = dir.join("文档库 Library");
+    let library = dir.join("Belgelik Library");
     let exe = std::env::current_exe()?;
     let timeout = std::env::var(TIMEOUT_ENV).ok().and_then(|s| s.parse().ok()).unwrap_or(180);
     let start = Instant::now();
@@ -278,7 +278,7 @@ impl Run {
 
     // ---- the scenarios
 
-    /// An empty library is seeded with 开始指南, and the window draws.
+    /// An empty library is seeded with Getting started, and the window draws.
     async fn first_launch(&mut self) -> Step {
         self.until("the guides in the list", 30, |w, _, _| !w.entries.is_empty()).await?;
         let root = crate::store::Store::active_dir();
@@ -311,7 +311,7 @@ impl Run {
         Ok(())
     }
 
-    /// 复制为 Markdown of the whole document, through the system clipboard
+    /// Copy as Markdown of the whole document, through the system clipboard
     /// (put back afterwards).
     async fn copy_markdown(&mut self) -> Step {
         let kept = self.cx.update(|cx| cx.read_from_clipboard());
@@ -332,7 +332,7 @@ impl Run {
     /// Latin and in CJK.
     async fn search(&mut self) -> Step {
         let doc = self.carry.doc.clone();
-        for q in ["selftestneedle", "敏捷的狐狸"] {
+        for q in ["selftestneedle", "çevik tilki"] {
             self.ws(move |w, window, cx| { w.open_search(window, cx); w.search.update(cx, |s, cx| s.set_text(q, cx)); })?;
             let d = doc.clone();
             self.until(&format!("a hit for {q}"), 5, move |w, _, cx| w.search_results(cx).iter().any(|e| e.id == d)).await?;
@@ -343,13 +343,13 @@ impl Run {
 
     /// A Markdown file and a folder of them (spaces and CJK in every name).
     async fn import(&mut self) -> Step {
-        let src = self.dir.join("导入 素材 Import");
-        let file = src.join("单个 笔记.md");
-        let folder = src.join("文件夹 Folder");
+        let src = self.dir.join("İçe aktarılan Import");
+        let file = src.join("tek başına not.md");
+        let folder = src.join("Klasör ğüş Folder");
         let write = |p: &Path, s: &str| { std::fs::create_dir_all(p.parent().unwrap()).and_then(|_| std::fs::write(p, s)).map_err(|e| e.to_string()) };
-        write(&file, "# 单个 笔记\n\nimportedfilemarker with **bold** and `code`.\n\n- one\n- two\n")?;
-        write(&folder.join("甲 a.md"), "importedfoldermarkerA\n")?;
-        write(&folder.join("子目录 Sub").join("乙 b.md"), "importedfoldermarkerB\n")?;
+        write(&file, "# tek başına not\n\nimportedfilemarker with **bold** and `code`.\n\n- one\n- two\n")?;
+        write(&folder.join("ı a.md"), "importedfoldermarkerA\n")?;
+        write(&folder.join("Alt klasör Sub").join("ö b.md"), "importedfoldermarkerB\n")?;
         let find = |marker: &'static str| move |w: &mut Workspace| w.entries.iter().find(|e| e.body.contains(marker)).map(|e| e.id.clone());
         self.ws(|w, window, cx| w.import_paths(std::slice::from_ref(&file), None, false, window, cx))?;
         self.until("the imported file", 15, move |w, _, _| find("importedfilemarker")(w).is_some()).await?;
@@ -357,9 +357,9 @@ impl Run {
         self.until("the imported folder", 15, move |w, _, _| find("importedfoldermarkerA")(w).is_some() && find("importedfoldermarkerB")(w).is_some()).await?;
         let (one, a, b, dir) = self.ws(move |w, _, _| (
             find("importedfilemarker")(w), find("importedfoldermarkerA")(w), find("importedfoldermarkerB")(w),
-            w.entries.iter().find(|e| e.meta.folder.as_deref() == Some("文件夹 Folder")).map(|e| e.id.clone()),
+            w.entries.iter().find(|e| e.meta.folder.as_deref() == Some("Klasör ğüş Folder")).map(|e| e.id.clone()),
         ))?;
-        let dir = dir.ok_or("no folder 文件夹 Folder in the library")?;
+        let dir = dir.ok_or("no folder Klasör ğüş Folder in the library")?;
         for (id, marker) in [(one.clone(), "importedfilemarker"), (a, "importedfoldermarkerA"), (b.clone(), "importedfoldermarkerB")] {
             let id = id.ok_or(marker)?;
             let f = self.file_of(&id)?;
@@ -368,20 +368,20 @@ impl Run {
         }
         // The sub-folder came along: b sits two folders down.
         let bf = self.file_of(&b.unwrap())?;
-        if !bf.parent().is_some_and(|p| p.ends_with(Path::new("文件夹 Folder").join("子目录 Sub"))) { return Err(format!("{} is not under 文件夹 Folder/子目录 Sub", bf.display())) }
+        if !bf.parent().is_some_and(|p| p.ends_with(Path::new("Klasör ğüş Folder").join("Alt klasör Sub"))) { return Err(format!("{} is not under Klasör ğüş Folder/Alt klasör Sub", bf.display())) }
         if !self.entry_text(one.as_deref().unwrap())?.contains("bold") { return Err("the imported file lost its text".into()) }
         self.carry.folder = dir;
         Ok(())
     }
 
-    /// 移到回收站, then 恢复: the file leaves its place and comes back.
+    /// Move to trash, then Restore: the file leaves its place and comes back.
     async fn trash_restore(&mut self) -> Step {
         let id = self.ws(|w, _, _| w.entries.iter().find(|e| e.body.contains("importedfilemarker")).map(|e| e.id.clone()))?.ok_or("no imported file")?;
         let file = self.file_of(&id)?;
         let i = id.clone();
         self.ws(move |w, window, cx| w.delete_docs(std::slice::from_ref(&i), window, cx))?;
         let i = id.clone();
-        self.until("the document in 回收站", 10, move |w, _, _| w.trash.iter().any(|t| t.id == i) && !w.entries.iter().any(|e| e.id == i)).await?;
+        self.until("the document in the Trash", 10, move |w, _, _| w.trash.iter().any(|t| t.id == i) && !w.entries.iter().any(|e| e.id == i)).await?;
         if file.exists() { return Err(format!("{} is still in place after deleting", file.display())) }
         let i = id.clone();
         self.ws(move |w, _, cx| w.restore_doc(&i, cx))?;
@@ -392,12 +392,12 @@ impl Run {
         Ok(())
     }
 
-    /// The folder page in front deleted (子目录 Sub, its page in it): the folder it was in shows
+    /// The folder page in front deleted (child Outline Sub, its page in it): the folder it was in shows
     /// after, not another top-level folder (the web went to the first row's).
     async fn delete_open_folder(&mut self) -> Step {
         let parent = self.carry.folder.clone();
         let p = parent.clone();
-        let sub = self.ws(move |w, _, _| w.entries.iter().find(|e| e.meta.folder.as_deref() == Some("子目录 Sub") && e.meta.parent.as_deref() == Some(&p)).map(|e| e.id.clone()))?.ok_or("no 子目录 Sub")?;
+        let sub = self.ws(move |w, _, _| w.entries.iter().find(|e| e.meta.folder.as_deref() == Some("Alt klasör Sub") && e.meta.parent.as_deref() == Some(&p)).map(|e| e.id.clone()))?.ok_or("no Alt klasör Sub")?;
         let s = sub.clone();
         self.ws(move |w, window, cx| w.open_folder(&s, window, cx))?;
         let s = sub.clone();
@@ -409,7 +409,7 @@ impl Run {
         Ok(())
     }
 
-    /// 新建 › 画板 opens into the board, which draws.
+    /// New › Board opens into the board, which draws.
     async fn board(&mut self) -> Step {
         self.ws(|w, window, cx| w.create_board(None, window, cx))?;
         self.until("the board to open", 10, |w, _, cx| w.editor.as_ref().is_some_and(|e| { let e = e.read(cx); e.board_file && e.board_open() })).await?;
@@ -430,7 +430,7 @@ impl Run {
         }
     }
 
-    /// 检查更新 against a local server: the manifest is read and validated,
+    /// Check Now against a local server: the manifest is read and validated,
     /// the package downloads at once, and the release key turns down its
     /// signature (made with a throwaway key, which does verify it), so nothing
     /// is staged.

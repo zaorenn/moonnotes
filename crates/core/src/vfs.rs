@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 pub use std::fs::*;
 
 // The calls that change a library tell `writers` who changed what (shadowing `std::fs`'s).
-// A file with 锁定's mark (`lock_flag`) is MoonNotes's own to change: what decides whether it may
+// A file with Lock's mark (`lock_flag`) is MoonNotes's own to change: what decides whether it may
 // is the library (`store::Locked`); here the mark is lifted for the change and put back after.
 #[cfg(not(target_family = "wasm"))]
 pub fn write<P: AsRef<Path>, C: AsRef<[u8]>>(p: P, contents: C) -> io::Result<()> {
@@ -76,7 +76,7 @@ pub fn remove_dir_all<P: AsRef<Path>>(p: P) -> io::Result<()> {
     Ok(())
 }
 
-/// Takes 锁定's mark off every file under `dir`; whether there was one.
+/// Takes Lock's mark off every file under `dir`; whether there was one.
 #[cfg(not(target_family = "wasm"))]
 fn unmark_under(dir: &Path) -> bool {
     let mut any = false;
@@ -89,8 +89,8 @@ fn unmark_under(dir: &Path) -> bool {
     any
 }
 
-/// 锁定's mark on a file as the system keeps it, the one other programs go by: macOS's
-/// user-immutable flag (`chflags uchg`, the Finder's 已锁定, which also refuses renaming and
+/// Lock's mark on a file as the system keeps it, the one other programs go by: macOS's
+/// user-immutable flag (`chflags uchg`, the Finder's Locked, which also refuses renaming and
 /// deleting it); Windows' read-only attribute; elsewhere no write permission at all. Folders
 /// never carry it here (a locked folder is the library's to keep, `store::Locked`). The web
 /// build has none.
@@ -107,11 +107,11 @@ pub fn lock_flag_of(m: &Metadata) -> bool {
 #[cfg(target_os = "macos")]
 const UF_IMMUTABLE: u32 = 0x2;
 
-/// Whether the file at `path` carries 锁定's mark (`lock_flag_of`).
+/// Whether the file at `path` carries Lock's mark (`lock_flag_of`).
 #[cfg(not(target_family = "wasm"))]
 pub fn lock_flag(path: &Path) -> bool { std::fs::symlink_metadata(path).is_ok_and(|m| lock_flag_of(&m)) }
 
-/// Puts 锁定's mark on the file at `path`, or takes it off.
+/// Puts Lock's mark on the file at `path`, or takes it off.
 #[cfg(not(target_family = "wasm"))]
 pub fn set_lock_flag(path: &Path, on: bool) -> io::Result<()> {
     let m = std::fs::symlink_metadata(path)?;

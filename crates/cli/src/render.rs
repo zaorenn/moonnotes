@@ -1,4 +1,4 @@
-//! `moonnotes render DOC[#REF] --png`: a document, a block of it, a 画板 (or part of one) as MoonNotes
+//! `moonnotes render DOC[#REF] --png`: a document, a block of it, a Board (or part of one) as MoonNotes
 //! draws it, into a PNG, for an agent to look at what it wrote. The app draws it: this starts
 //! `moonnotes --render REQUEST` (src/render.rs), which opens no window on screen, takes no focus,
 //! writes nothing in the library and quits once the picture is saved.
@@ -41,8 +41,8 @@ pub fn render(a: &Args, out: &mut String) -> R<()> {
     if a.has("section") && input["block"].is_null() { return Err(fail("usage", "--section goes with a heading: moonnotes render 'DOC#HEADING' --section")); }
     let kind = input["kind"].as_str().unwrap_or("doc");
     let board_only = region.is_some() || !elements.is_empty() || frame.is_some();
-    if board_only && kind != "board" { return Err(fail("bad_args", format!("--region, --elements and --frame are for a 画板; {} is a {kind}", input["path"].as_str().unwrap_or(spec)))); }
-    if board_only && !input["block"].is_null() { return Err(fail("bad_args", "a 画板 has no blocks: --region, --elements or --frame pick a part of it")); }
+    if board_only && kind != "board" { return Err(fail("bad_args", format!("--region, --elements and --frame are for a board; {} is a {kind}", input["path"].as_str().unwrap_or(spec)))); }
+    if board_only && !input["block"].is_null() { return Err(fail("bad_args", "a board has no blocks: --region, --elements or --frame pick a part of it")); }
 
     let file = match a.get("out").or(a.get("o")) {
         Some(f) => {

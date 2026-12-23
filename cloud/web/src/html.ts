@@ -1,5 +1,4 @@
-// The pages' frame: one stylesheet in the app's design system (docs/design/DESIGN_SYSTEM.md,
-// src/design/mod.rs): shadcn Nova's neutral colours, Vega's sizes, R = 12 and its steps, cards
+// The pages' frame: one stylesheet in the app's design system (src/design/mod.rs): shadcn Nova's neutral colours, Vega's sizes, R = 12 and its steps, cards
 // edged the affectUI way (a 0.5px ring and a soft drop, `shadow::frame`), on the app's window grey
 // as the note sits on the sidebar. Light and dark, phone width up. No scripts at all: forms post,
 // the server redirects.
@@ -145,7 +144,7 @@ export function page(o: PageOpts, body: string, headers: Record<string, string> 
 /**
  * The web client's page (/) and files: its own scripts and wasm (instantiated: 'wasm-unsafe-eval'),
  * its sync worker, requests and the live feed to this origin, or to a server of the person's own
- * (docs/design/cloud-self-host.md §1.3: any https/wss address, or one on this computer while
+ * (any https/wss address, or one on this computer while
  * developing). No inline script. A file
  * opened in a tab is shown in a frame of its blob (src/web.rs, show_file), titled by its name.
  */
@@ -162,8 +161,8 @@ export const APP_SECURITY: Record<string, string> = {
  * The new web client's page (webapp/, WEB_NEXT): its scripts and wasm, the library worker its page
  * starts inline (allowed by its hash, index.ts nextClient), workers of its own and blob ones
  * (Excalidraw's, Mermaid's); requests and the live feed to this origin or a server of the person's
- * own (cloud-self-host.md §1.3); pictures, video and sound a document links from anywhere (shown
- * unless 设置 › 自动下载网络图片 is off); a PDF in a frame of its blob. Nothing frames it. What it
+ * own; pictures, video and sound a document links from anywhere (shown
+ * unless Settings › Download web images automatically is off); a PDF in a frame of its blob. Nothing frames it. What it
  * stops is reported to /csp-report, which the Worker logs (index.ts).
  */
 export const NEXT_SECURITY: Record<string, string> = {

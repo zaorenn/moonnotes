@@ -1,5 +1,5 @@
 //! What a cell shows, by field type: tags, people, stars, a progress bar,
-//! link chips, plain text. `value_view` is the still picture (cards, 记录详情
+//! link chips, plain text. `value_view` is the still picture (cards, Record details
 //! reuse it); `content` adds what can be clicked in the grid itself.
 
 use super::style::*;
@@ -29,7 +29,7 @@ fn value_view_cut(base: &Base, f: &Field, v: &Value, wrap: bool, cut: Option<Rc<
             let other = f.opts.link_table.and_then(|t| base.table(t));
             chips().children(ids.iter().map(|id| {
                 let title = other.and_then(|t| t.record(*id).map(|r| t.title(r))).unwrap_or_default();
-                link_chip(if title.is_empty() { crate::settings::text("未命名记录") } else { &title })
+                link_chip(if title.is_empty() { crate::settings::text("Untitled record") } else { &title })
             })).into_any_element()
         }
         Value::Files(fs) => chips().children(fs.iter().map(|a| div().flex_none().h(px(22.)).max_w(px(160.)).px(px(6.)).rounded(px(4.)).border_1().border_color(line()).flex().items_center().gap(px(4.))
@@ -47,7 +47,7 @@ fn value_view_cut(base: &Base, f: &Field, v: &Value, wrap: bool, cut: Option<Rc<
 }
 
 /// A grid cell's content: `value_view`, with the checkbox and the stars taking clicks.
-/// `wrap`: text wraps (a tall row, 自动换行 on); else it keeps to a line, telling `cut` whether it was cut.
+/// `wrap`: text wraps (a tall row, Wrap lines on); else it keeps to a line, telling `cut` whether it was cut.
 pub(crate) fn content(v: &TableView, base: &Base, _t: &Table, f: &Field, r: &Record, wrap: bool, cut: Option<Rc<std::cell::Cell<bool>>>, cx: &Context<TableView>) -> AnyElement {
     let val = r.get(f.id);
     let cell: CellId = (r.id, f.id);

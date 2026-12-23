@@ -1,4 +1,4 @@
-// A self-hosted server (docs/design/cloud-self-host.md), for the tests (the
+// A self-hosted server, for the tests (the
 // vitest project `selfhost`) and `npm run dev:selfhost`. What people deploy is
 // cloud/selfhost/wrangler.jsonc (the same bindings, the code prebuilt), or what
 // the app's deployer uploads (crates/core/src/remote/cloud/deploy.rs).

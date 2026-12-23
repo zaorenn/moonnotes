@@ -127,7 +127,7 @@ Physical footprint at the end of the run and its lifetime peak (`proc_pid_rusage
 
 - **75 MB of graphics memory comes with an open document, in both builds.** The guides and folder pages have only 2.7 MB of it; a note, the 100 MB file and the 10,000-row sidebar with a note have 75 MB. MoonNotes's own Metal allocations account for none of it: logged with `run.py --allocs`, they are a 1 MB glyph atlas, a 2 MB instance buffer and the layer's three 15.6 MB drawables (counted under IOSurface). It is something set up for the open document outside the renderer; not yet identified.
 - The first baseline batch's footprints came from runs with frame read-back. Metal kept the read-back buffers' memory in 0.2.1's graphics footprint: 1,000 notes read 267 MiB with read-back against 199 without. Those columns were dropped. Read-back runs now record memory under separate fields.
-- The large-library breakdown by owner is in [MEMORY.md](../MEMORY.md#large-libraries-大库内存).
+- The large-library breakdown by owner is in [MEMORY.md](../MEMORY.md#large-libraries-Large library Memory).
 
 ## Targets
 
@@ -141,7 +141,7 @@ Ordered by what a user meets first and by how far 0.2.1 is behind 0.1.14.
 2. **Memory on large libraries: 0.2.1's store takes about twice 0.1.14's malloc.**
    - 10,000 notes opened again: 281 against 202 MiB. Malloc's small blocks are 128 against 60 MB, and idle CPU is a third higher (1.15% against 0.84%).
    - The 1,000-note launch (199 against 106 MiB) is mostly not that: 75 MB of it is the graphics memory any open document brings in both builds (0.2.1 starts on a note there, 0.1.14 on a folder page).
-   - Two things to work on: the store's per-note data, by owner as in [MEMORY.md](../MEMORY.md#large-libraries-大库内存); and what the 75 MB per open document is.
+   - Two things to work on: the store's per-note data, by owner as in [MEMORY.md](../MEMORY.md#large-libraries-Large library Memory); and what the 75 MB per open document is.
 3. **The first open of a large library: the content comes 0.5 s later than in 0.1.14.**
    - 10,000 notes seen for the first time: the home page shows at 2.17 s against 1.67 s, peak footprint 334 against 291 MiB.
    - 0.2.1 already shows a window ("Loading the library") at 0.53 s, 1.1 s before 0.1.14's.
@@ -205,7 +205,7 @@ Every parsed note looked up the libraries above it (`library_tops`, a `stat` per
   - A pin, a move or a rename (one or two shards) stays ordered only.
   - The FORMAT 5 to 6 migration's temporary folder is ordered too; the folder that receives it is still fully flushed after the rename.
 - **What it guarantees.** Each shard is old or new. A write of several stopped part way can leave some shards new and others old: it is not the whole write or nothing. The merged view reads that as it reads another device's half-arrived files. Test: `a_shard_write_stopped_part_way_leaves_each_shard_old_or_new`.
-- **Unchanged.** Documents, the 回收站, history, the FORMAT marker and migration plans keep `F_FULLFSYNC`. They are what a user would lose, and a library would be misread without them.
+- **Unchanged.** Documents, the Trash, history, the FORMAT marker and migration plans keep `F_FULLFSYNC`. They are what a user would lose, and a library would be misread without them.
 
 | First open of 10,000 notes | Before | After |
 |---|---:|---:|

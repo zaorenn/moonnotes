@@ -23,7 +23,7 @@ inside the MoonNotes app:
 
 - **macOS:** the app is at `/Applications/MoonNotes.app`. Ask the user to open
   MoonNotes and click **Settings › Agent › Install Command**
-  (设置 › Agent › 安装命令行工具; called Agent Connector / 连接 Agent in 0.2.0), or link it yourself (no administrator password needed):
+  (called Agent Connector in 0.2.0), or link it yourself (no administrator password needed):
 
   ```sh
   mkdir -p ~/.local/bin
@@ -39,7 +39,7 @@ inside the MoonNotes app:
   Link it into a folder on `PATH`, e.g. `ln -sf <package>/bin/moonnotes ~/.local/bin/moonnotes`.
 
 If MoonNotes is not installed, its app has no `moonnotes` inside, or `moonnotes
---version` is below 0.2.0 (versions without 连接 Agent / Agent Connector in
+--version` is below 0.2.0 (versions without Agent Connector in
 Settings, which also lack commands the skill uses), tell the user to update to
 the latest MoonNotes from https://github.com/zaorenn/moonnotes and open it once, then continue.
 

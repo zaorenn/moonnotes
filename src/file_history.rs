@@ -9,7 +9,7 @@ struct Record { token: u64, label: &'static str, changes: Vec<FileDelta>, entrie
     /// Top-level folders this step took off the sidebar with their folder (deleted through the one
     /// holding them): back on it when undone, off again when redone.
     tops: Vec<fdl_core::top_folders::TopFolderEntry>,
-    /// Places only, no file touched: 置顶's (id, `pin_order` before, after) and the top-level folders'
+    /// Places only, no file touched: Pinned's (id, `pin_order` before, after) and the top-level folders'
     /// order (keys before, after), dragged by hand.
     places: Places }
 
@@ -35,7 +35,7 @@ impl Workspace {
         self.remember_file_changes(journal.take(), label)
     }
 
-    /// `remember_files` for changes written by a background store (导入文件夹).
+    /// `remember_files` for changes written by a background store (Import folder).
     pub(crate) fn remember_file_changes(&mut self, changes: Vec<FileDelta>, label: &'static str) -> u64 {
         let entries = self.file_record_entries(&changes);
         self.push_file_record(changes, entries, label)
@@ -62,7 +62,7 @@ impl Workspace {
         }
     }
 
-    /// `confirm_tree_history` for one of several moves under one record (移动到): what
+    /// `confirm_tree_history` for one of several moves under one record (Move to): what
     /// this one wrote replaces what the rows recorded for the same pages; the rest stands.
     pub(crate) fn join_tree_history(&mut self, token: u64, changes: Vec<FileDelta>) {
         let Some(mut merged) = self.file_history.undo.iter().chain(self.file_history.redo.iter()).find(|r| r.token == token).map(|r| r.changes.clone()) else { return };
@@ -114,7 +114,7 @@ impl Workspace {
         self.push_file_record(changes, entries, label)
     }
 
-    /// 重命名 shown before it is written (`rename_ahead`): the record as the rows have it,
+    /// Rename shown before it is written (`rename_ahead`): the record as the rows have it,
     /// replaced by what was written once it lands (`confirm_tree_history`).
     pub(crate) fn remember_title(&mut self, old: Entry, new: Option<Entry>, label: &'static str) -> u64 {
         let change = FileDelta { id: old.id.clone(), before: Some(FileState::of(&old)), after: new.as_ref().map(FileState::of) };
@@ -181,8 +181,8 @@ impl Workspace {
         self.file_history.redo.retain(|r| r.token != token);
     }
 
-    /// 撤销 / 重做 in the Edit menu: the folders' next steps by name while ⌘Z is theirs (`capture_file_history`);
-    /// none (plain 撤销 / 重做) while it is a page's, whose steps have no names.
+    /// Undo / Redo in the Edit menu: the folders' next steps by name while ⌘Z is theirs (`capture_file_history`);
+    /// none (plain Undo / Redo) while it is a page's, whose steps have no names.
     pub(crate) fn undo_menu_names(&self, window: &Window, cx: &App) -> (Option<String>, Option<String>) {
         let doc_keys = self.view == View::Doc && self.editor.as_ref().is_some_and(|e| e.read(cx).holds_focus(window, cx));
         if !files_take_undo(self.rename.is_some() || self.search_open || self.move_dlg.is_some(), doc_keys) { return (None, None) }
@@ -190,18 +190,18 @@ impl Workspace {
             // one page or folder: its title too
             let title = match &r.entries[..] { [(a, b)] => b.as_ref().or(a.as_ref()).map(|e| crate::settings::display_title(&e.title)), _ => None };
             match (title, redo) {
-                (Some(t), false) => crate::localized_format!("撤销{}「{}」", "Undo {} “{}”", r.label, t),
-                (Some(t), true) => crate::localized_format!("重做{}「{}」", "Redo {} “{}”", r.label, t),
-                (None, false) => crate::localized_format!("撤销{}", "Undo {}", r.label),
-                (None, true) => crate::localized_format!("重做{}", "Redo {}", r.label),
+                (Some(t), false) => crate::localized_format!("Undo {} “{}”", r.label, t),
+                (Some(t), true) => crate::localized_format!("Redo {} “{}”", r.label, t),
+                (None, false) => crate::localized_format!("Undo {}", r.label),
+                (None, true) => crate::localized_format!("Redo {}", r.label),
             }
         };
         (self.file_history.undo.last().map(|r| name(r, false)), self.file_history.redo.last().map(|r| name(r, true)))
     }
 
-    /// ⌘Z / ⌘⇧Z, caught on the way down: the folders' history (创建副本, 移动, 删除…) only while the keys are
+    /// ⌘Z / ⌘⇧Z, caught on the way down: the folders' history (Duplicate, Move, Delete…) only while the keys are
     /// in the sidebar or a folder's page. With the open document holding them it is that document's own, even
-    /// with nothing left to undo there (as in Notion and 飞书: undo in a page never undoes the sidebar).
+    /// with nothing left to undo there (as in Notion and Feishu: undo in a page never undoes the sidebar).
     pub(crate) fn capture_file_history(&mut self, redo: bool, window: &mut Window, cx: &mut Context<Self>) {
         let doc_keys = (self.view == View::Doc && self.editor.as_ref().is_some_and(|e| e.read(cx).holds_focus(window, cx))) || self.folder_table_focused(window, cx);
         if !files_take_undo(self.rename.is_some() || self.search_open || self.move_dlg.is_some(), doc_keys) { return; }
@@ -232,7 +232,7 @@ impl Workspace {
             if redo { self.file_history.redo.pop(); self.file_history.undo.push(record.clone()); }
             else { self.file_history.undo.pop(); self.file_history.redo.push(record.clone()); }
             match done {
-                Ok(()) => self.show_toast(&format!("{}{}", if redo { crate::settings::tr("已重做：", "Redone: ") } else { crate::settings::tr("已撤销：", "Undone: ") }, record.label), cx),
+                Ok(()) => self.show_toast(&format!("{}{}", if redo { crate::settings::tr("Redone: ") } else { crate::settings::tr("Undone: ") }, record.label), cx),
                 Err(e) => { self.file_history.requests.clear(); self.show_toast_kind(crate::ui::ToastKind::Error, &e.to_string(), cx); }
             }
             self.sort();
@@ -243,7 +243,7 @@ impl Workspace {
         for c in &record.changes {
             let content = c.before.is_none() || c.after.is_none() || c.before.as_ref().zip(c.after.as_ref()).is_some_and(|(a,b)| a.title != b.title);
             if content && !self.document_peers(&c.id, window, cx).is_empty() {
-                self.show_toast_kind(crate::ui::ToastKind::Error, crate::settings::tr("请先关闭正在编辑这些文档的其他窗口", "Close other windows editing these documents first"), cx);
+                self.show_toast_kind(crate::ui::ToastKind::Error, crate::settings::tr("Close other windows editing these documents first"), cx);
                 self.file_history.requests.clear(); return;
             }
         }
@@ -327,7 +327,7 @@ impl Workspace {
                         w.trash = w.store.list_trash();
                         w.batch = None; w.row_menu = None;
                         w.sync_sub_pages(cx);
-                        w.show_toast(&format!("{}{}", if redo { crate::settings::tr("已重做：", "Redone: ") } else { crate::settings::tr("已撤销：", "Undone: ") }, record.label), cx);
+                        w.show_toast(&format!("{}{}", if redo { crate::settings::tr("Redone: ") } else { crate::settings::tr("Undone: ") }, record.label), cx);
                     }
                     Err(e) => {
                         w.entries.set(if entries.is_empty() && !previous.is_empty() { previous } else { entries });
@@ -343,7 +343,7 @@ impl Workspace {
     }
 }
 
-/// Whose ⌘Z it is: the folders', unless a field of the workspace's own (重命名, 搜索, 移动到) or the open
+/// Whose ⌘Z it is: the folders', unless a field of the workspace's own (Rename, Search, Move to) or the open
 /// document has the keys.
 fn files_take_undo(field: bool, doc_keys: bool) -> bool { !field && !doc_keys }
 
@@ -352,13 +352,13 @@ mod tests {
     // (`test` here is GPUI's, through the glob)
     use super::*;
 
-    /// The report (2026-11-27): 创建副本 of a 数据库 on a folder's page, the copy opened and a cell edited,
-    /// ⌘Z undid the 创建副本. Whatever the folders did last, the document's keys keep its ⌘Z, its own
+    /// The report (2026-11-27): Duplicate of a Database on a folder's page, the copy opened and a cell edited,
+    /// ⌘Z undid the Duplicate. Whatever the folders did last, the document's keys keep its ⌘Z, its own
     /// history spent or not; back in the sidebar or a folder's page, ⌘Z is the folders' again.
     #[core::prelude::v1::test]
     fn the_folders_undo_only_without_the_document() {
         let mut h = FileHistory::default();
-        h.undo.push(Record { token: 1, label: "创建副本", changes: vec![], entries: vec![], across: vec![], tops: vec![], places: Places::default() });
+        h.undo.push(Record { token: 1, label: "Duplicate", changes: vec![], entries: vec![], across: vec![], tops: vec![], places: Places::default() });
         let mut table = fdl_core::table::Doc::new(fdl_core::table::Base::blank_seeded(0, 2));
         let (t, f) = (table.base.tables[0].id, table.base.tables[0].fields[0].id);
         let r = table.base.tables[0].records[0].id;

@@ -1,4 +1,4 @@
--- Accounts, sign-ins and indexes (docs/design/cloud-sync.md §4.1). Files
+-- Accounts, sign-ins and indexes. Files
 -- themselves live in R2; heads and commit logs in each library's Durable Object.
 
 CREATE TABLE users (

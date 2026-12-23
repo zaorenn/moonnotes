@@ -85,13 +85,13 @@ pub struct Worker {
     /// Names given here the service hasn't taken yet (offline): asked again, and not undone by
     /// the account's list still saying the old one ([`Worker::follow_names`]).
     naming: HashMap<String, String>,
-    /// This browser asking a device with the keys to let it in (允许), and the digits it showed.
+    /// This browser asking a device with the keys to let it in (Allow), and the digits it showed.
     asking: Option<(Asking, Option<String>)>,
     /// Encrypted libraries' names, opened (by id, with the sealed name they came from).
     names: RefCell<HashMap<String, (String, String)>>,
 }
 
-/// Where this browser stands on end-to-end encryption, for the page (cloud-e2ee.md §6.3: every
+/// Where this browser stands on end-to-end encryption, for the page (every
 /// browser is let in by a device that has the keys, or by a phone scanning the page's code).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "state", rename_all = "snake_case")]
@@ -103,7 +103,7 @@ pub enum Unlock {
     NeedsApp,
     /// This browser has the keys.
     Ready,
-    /// Waiting for 允许 on a device with the keys (`pairing`: the request, for the code to scan);
+    /// Waiting for Allow on a device with the keys (`pairing`: the request, for the code to scan);
     /// `digits` once the other device answered, to compare with its screen.
     Asking { pairing: String, digits: Option<String> },
 }
@@ -115,7 +115,7 @@ fn other(e: impl std::fmt::Display) -> Error { Error::Local(e.to_string()) }
 /// own origin (`origin`) with its cookie.
 pub fn server_base(data: &Path, origin: &str) -> String { local::selected(data).unwrap_or_else(|| origin.to_string()) }
 
-/// Connects this browser to a server of the person's own (cloud-self-host.md §1.3) with a connection
+/// Connects this browser to a server of the person's own with a connection
 /// link (`https://<server>/pair#<key or code>`): pairs, keeps the session token beside the copies
 /// (`<data>/cloud/<host>/session`, in OPFS) and syncs with it from now on. The worker starts over
 /// on it. `http` reaches the server across origins; nothing goes through MoonNotes.
@@ -139,7 +139,7 @@ impl Worker {
     }
 
     /// The account's calls with the browser's session: a cookie for MoonNotes's service (moonnotes.invalid's
-    /// own `/v1`), the token kept here for a server of the person's own (cloud-self-host.md §1.3).
+    /// own `/v1`), the token kept here for a server of the person's own.
     pub fn api(&self) -> Api { Api { http: self.http.clone(), base: self.home.base.clone(), token: self.home.token(), app: local::app_header("web") } }
 
     fn run(&self) -> Result<Run<'_>> {
@@ -209,7 +209,7 @@ impl Worker {
     }
 
     /// One look at the request (the script, every few seconds while it's open). The digits are
-    /// answered here at once: the device with the keys is where they are compared, and 允许 there
+    /// answered here at once: the device with the keys is where they are compared, and Allow there
     /// is what lets this browser in. A request that failed (stopped there, run out) goes: `keys` asks again.
     pub fn ask_step(&mut self) -> Result<Unlock> {
         let api = self.api();
@@ -232,7 +232,7 @@ impl Worker {
         }
     }
 
-    /// 用恢复码找回 (cloud-e2ee.md §9.3, the fallback): the recovery code (or an older one's 24 words), or the recovery password
+    /// Use a Recovery Code: the recovery code (or an older one's 24 words), or the recovery password
     /// (`password`), let this browser in without another device; the request it had open goes.
     /// The errors start `recovery: ` / `password: `, as the apps' do (what the page says of them).
     pub fn recover(&mut self, text: &str, password: bool) -> Result<Unlock> {
@@ -397,7 +397,7 @@ impl Worker {
         Ok(())
     }
 
-    /// What this browser would lose with its copies (cloud-security-review.md D1): files in the
+    /// What this browser would lose with its copies: files in the
     /// libraries open here that haven't reached the cloud, and those in the folders only here,
     /// the guides aside. Read from the folders alone: it's asked when the service has said no.
     pub fn unsynced(&self) -> Vec<PathBuf> { self.unsynced_in(Path::new(LOCAL)) }
@@ -412,7 +412,7 @@ impl Worker {
                 Err(_) => out.extend(files_under(&o.path)),
             }
         }
-        let guides = [false, true].map(fdl_core::guides::folder_name);
+        let guides = [fdl_core::guides::FOLDER];
         for top in vfs::read_dir(local).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.fs_is_dir()) {
             if top.file_name().is_some_and(|n| guides.iter().any(|g| n == *g)) { continue }
             out.extend(files_under(&top));

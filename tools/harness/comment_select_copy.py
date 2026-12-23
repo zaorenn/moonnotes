@@ -1,5 +1,5 @@
 """Words in a comment card selected with the pointer and copied (0.2.6): a drag over a reply selects its
-words without picking the card or moving it, ⌘C copies them, the card's right-click menu offers 复制 and copies
+words without picking the card or moving it, ⌘C copies them, the card's right-click menu offers Copy and copies
 the same, a double click selects a word, and a plain click still picks the card (it grows its reply box in
 place). The simulated clipboard (`clip`) is read back with `clip save`. Build with --release --features
 devtools, then run this file. FDL_BIN selects another build. Only a scratch library is used.
@@ -48,8 +48,8 @@ assert len(boxes) == 3, boxes
 assert boxes[1] == boxes[0], f"dragging over its words moved or picked the card: {boxes[0]} -> {boxes[1]}"
 got = copied.read_text()
 assert got and got in REPLY and len(got) >= 3, f"⌘C copied {got!r}, not some of the reply's words"
-assert menu_copied.read_text() == got, f"复制 in the card's menu copied {menu_copied.read_text()!r}, ⌘C {got!r}"
+assert menu_copied.read_text() == got, f"Copy in the card's menu copied {menu_copied.read_text()!r}, ⌘C {got!r}"
 w = word.read_text()
 assert w and w in REPLY and len(w) <= 2, f"a double click selected {w!r}, not a word"
 assert boxes[2][1] == boxes[0][1] and boxes[2][3] > boxes[0][3], f"a click didn't pick the card in place: {boxes[0]} -> {boxes[2]}"
-print(f"comment words: dragged {got!r} copied by ⌘C and 复制, a double click {w!r}, a click picks the card ({out})")
+print(f"comment words: dragged {got!r} copied by ⌘C and Copy, a double click {w!r}, a click picks the card ({out})")

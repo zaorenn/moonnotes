@@ -4,7 +4,7 @@
 //! the top left of its bounds; clicked, it selects those elements and unlocks
 //! them (`actions::action_unlock_popup`). Looks: a one-button
 //! `design::Toolbar` with a ghost `Button` and the open lock (Nucleo's, as
-//! board-parity.md asks; the tool lock's), tooltip 解除锁定, where upstream draws an island around its
+//! parity asks; the tool lock's), tooltip release Lock, where upstream draws an island around its
 //! filled lock. It moves with the view, inside the board.
 
 use super::*;
@@ -21,7 +21,7 @@ pub(crate) fn render(me: &BoardView, cx: &mut Context<BoardView>) -> Option<Div>
     if els.is_empty() { return None; }
     let [x, y, ..] = get_common_bounds(els.iter().copied(), &me.scene);
     let (p, o) = (me.view().to_screen([x, y]), me.bounds.get().origin);
-    let b = bar("board-unlock-bar").child(Button::ghost("board-unlock").sized(ButtonSize::Sm).icon("lock-open").ex_tip(tr("解除锁定", "Unlock"), None)
+    let b = bar("board-unlock-bar").child(Button::ghost("board-unlock").sized(ButtonSize::Sm).icon("lock-open").ex_tip(tr("Unlock"), None)
         .on_click(cx.listener(move |me, _, _, cx| { let r = action_unlock_popup(me.elements(), &me.app, &id); me.apply(r, cx); })));
     Some(div().absolute().left(p.x - o.x).top(p.y - o.y - px(12. + TOOLBAR_H)).child(b))
 }

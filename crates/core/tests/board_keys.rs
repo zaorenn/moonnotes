@@ -1,5 +1,4 @@
-//! The board's keyboard, wheel and panel helpers in core (the P1 block of
-//! docs/design/board-parity.md): upstream Excalidraw tests @ 3a317b5
+//! The board's keyboard, wheel and panel helpers in core: upstream Excalidraw tests @ 3a317b5
 //! translated where there are some, own tests otherwise.
 //!
 //! - excalidraw/tests/wheel.test.tsx: "pans on plain wheel, horizontally

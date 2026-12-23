@@ -64,7 +64,7 @@ mod host {
 pub struct Doc {
     pub title: String,
     /// Its path as the `moonnotes` CLI takes it: the top-level folder's name, then the path in it
-    /// without the extension (`工作/周报`).
+    /// without the extension (`Work/Weekly report`).
     pub path: String,
 }
 
@@ -102,9 +102,9 @@ pub fn doc_of(ws: &Workspace, id: &str) -> Option<Doc> {
     Some(Doc { title: crate::settings::display_title(&e.title), path: cli_path(&top, &e.meta.rel) })
 }
 
-/// Where a quote is: `工作/周报#3~k7f2`, more blocks after `、`.
+/// Where a quote is: `Work/Weekly report#3~k7f2`, more blocks after `、`.
 fn place(path: &str, refs: &[String]) -> String {
-    match refs { [] => path.to_string(), [one] => format!("{path}{one}"), [first, rest @ ..] => format!("{path}{first}、{}", rest.join("、")) }
+    match refs { [] => path.to_string(), [one] => format!("{path}{one}"), [first, rest @ ..] => format!("{path}{first}, {}", rest.join(", ")) }
 }
 
 /// At most `n` characters of `s`, `…` when cut.
@@ -117,10 +117,10 @@ fn quote(s: &str) -> String { s.trim_end().lines().map(|l| if l.is_empty() { ">"
 
 /// `localized_format!` in language `l` (the tests pick one).
 macro_rules! say {
-    ($l:expr, $zh:literal, $en:literal $(, $arg:expr)* $(,)?) => { crate::settings::localized($l, $zh, || format!($zh $(, $arg)*), || format!($en $(, $arg)*)) };
+    ($l:expr, $en:literal $(, $arg:expr)* $(,)?) => { crate::settings::localized_text($l, $en, format!($en $(, $arg)*)) };
 }
 
-/// The quote's label: `MoonNotes · 周报 #3` (block numbers, without their fingerprints).
+/// The quote's label: `MoonNotes · Weekly report #3` (block numbers, without their fingerprints).
 fn label(doc: &Doc, p: &Picked) -> String {
     let refs: Vec<&str> = p.refs.iter().map(|r| r.split('~').next().unwrap_or(r)).collect();
     if refs.is_empty() { format!("MoonNotes · {}", doc.title) } else { format!("MoonNotes · {} {}", doc.title, refs.join(" ")) }
@@ -129,75 +129,74 @@ fn label(doc: &Doc, p: &Picked) -> String {
 /// The selection as one titled item: the quote and where it is.
 fn quoted(l: Lang, doc: &Doc, p: &Picked) -> Block {
     let (at, q) = (place(&doc.path, &p.refs), quote(&cut(&p.text, QUOTE_CHARS)));
-    Block { title: Some(label(doc, p)), text: say!(l, "《{}》中的这段：\n\n{}\n\n位置：{}", "This passage of “{}”:\n\n{}\n\nLocation: {}", doc.title, q, at) }
+    Block { title: Some(label(doc, p)), text: say!(l, "This passage of “{}”:\n\n{}\n\nLocation: {}", doc.title, q, at) }
 }
 
-/// 问 Codex / 问 Claude: the quote alone, for the user to ask about.
+/// Ask Codex / Ask Claude: the quote alone, for the user to ask about.
 pub fn ask_blocks(doc: &Doc, p: &Picked) -> Vec<Block> { ask_in(crate::settings::lang(), doc, p) }
 fn ask_in(l: Lang, doc: &Doc, p: &Picked) -> Vec<Block> { vec![quoted(l, doc, p)] }
 
-/// A 数据表's selection, as 问 Codex quotes it: the table's name, the columns picked (their names) and
+/// A database's selection, as Ask Codex quotes it: the table's name, the columns picked (their names) and
 /// each row picked, by id, with those columns' text.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TablePick { pub table: String, pub header: Vec<String>, pub rows: Vec<(u64, Vec<String>)> }
 
-/// A quote of a 数据表 or 画板 holds this many rows or elements at most.
+/// A quote of a database or Board holds this many rows or elements at most.
 const PICK_MAX: usize = 50;
 /// A cell's or an element's text is cut here.
 const CELL_CHARS: usize = 200;
 
-/// `工作/书单#5~ab12`: the document, and the block when the table or board is one in a page.
+/// `Work/Books#5~ab12`: the document, and the block when the table or board is one in a page.
 fn at(doc: &Doc, block: Option<&str>) -> String { format!("{}{}", doc.path, block.unwrap_or("")) }
 
-/// 问 Codex from a 数据表 (`block`: its block's ref in a page; None for a table file): the rows as a
-/// Markdown table, titled `MoonNotes · 书单 · 2 行`, with where they are, row ids as the CLI takes them (`r12`).
+/// Ask Codex from a database (`block`: its block's ref in a page; None for a table file): the rows as a
+/// Markdown table, titled `MoonNotes · Books · 2 rows`, with where they are, row ids as the CLI takes them (`r12`).
 pub fn table_blocks(doc: &Doc, block: Option<&str>, p: &TablePick) -> Vec<Block> { table_in(crate::settings::lang(), doc, block, p) }
 fn table_in(l: Lang, doc: &Doc, block: Option<&str>, p: &TablePick) -> Vec<Block> {
     let n = p.rows.len();
     let rows = &p.rows[..n.min(PICK_MAX)];
     let grid: Vec<Vec<String>> = std::iter::once(p.header.clone()).chain(rows.iter().map(|(_, r)| r.iter().map(|c| cut(c, CELL_CHARS)).collect())).collect();
-    let ids = rows.iter().map(|(id, _)| format!("r{id}")).collect::<Vec<_>>().join(if l == Lang::Zh { "、" } else { ", " });
-    let title = if l == Lang::Zh { format!("MoonNotes · {} · {n} 行", p.table) } else { format!("MoonNotes · {} · {n} {}", p.table, if n == 1 { "row" } else { "rows" }) };
-    let more = if n > rows.len() { say!(l, "\n（共 {} 行，这里只引用了前 {} 行）", "\n({} rows; only the first {} are quoted)", n, rows.len()) } else { String::new() };
+    let ids = rows.iter().map(|(id, _)| format!("r{id}")).collect::<Vec<_>>().join(", ");
+    let title = format!("MoonNotes · {} · {}", p.table, if n == 1 { say!(l, "1 row") } else { say!(l, "{} rows", n) });
+    let more = if n > rows.len() { say!(l, "\n({} rows; only the first {} are quoted)", n, rows.len()) } else { String::new() };
     let table = fdl_core::table::csv::markdown_grid(&grid);
-    let text = say!(l, "《{}》中数据表「{}」的这些行：\n\n{}{}\n位置：{} · 表「{}」· 行 {}", "These rows of the table “{}” in “{}”:\n\n{}{}\nLocation: {} · table “{}” · rows {}",
-        doc.title, p.table, table.trim_end(), more, at(doc, block), p.table, ids);
+    let text = say!(l, "These rows of the table “{}” in “{}”:\n\n{}\nLocation: {} · table “{}” · rows {}",
+        p.table, doc.title, format!("{}{more}", table.trim_end()), at(doc, block), p.table, ids);
     vec![Block { title: Some(title), text }]
 }
 
-/// A 画板's selection, as 问 Codex quotes it: each element's id, kind (`rectangle`, `text`…) and
+/// A Board's selection, as Ask Codex quotes it: each element's id, kind (`rectangle`, `text`…) and
 /// words (a text's, a shape's label, a frame's name; empty when it has none).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct BoardItem { pub id: String, pub kind: String, pub text: String }
 
-/// 问 Codex from a 画板 (`block`: its block's ref in a page; None for a board file): the elements'
-/// words first, then each element by kind and id, titled `MoonNotes · 草图 · 3 个元素`.
+/// Ask Codex from a Board (`block`: its block's ref in a page; None for a board file): the elements'
+/// words first, then each element by kind and id, titled `MoonNotes · Sketch · 3 Elements`.
 pub fn board_blocks(doc: &Doc, block: Option<&str>, items: &[BoardItem]) -> Vec<Block> { board_in(crate::settings::lang(), doc, block, items) }
 fn board_in(l: Lang, doc: &Doc, block: Option<&str>, items: &[BoardItem]) -> Vec<Block> {
     let n = items.len();
     let shown = &items[..n.min(PICK_MAX)];
     let one_line = |s: &str| cut(&s.split_whitespace().collect::<Vec<_>>().join(" "), CELL_CHARS);
     let words: Vec<String> = shown.iter().filter(|e| !e.text.trim().is_empty()).map(|e| cut(e.text.trim(), CELL_CHARS)).collect();
-    let colon = if l == Lang::Zh { "：" } else { ": " };
-    let list = shown.iter().map(|e| if e.text.trim().is_empty() { format!("- {} `{}`", e.kind, e.id) } else { format!("- {} `{}`{colon}{}", e.kind, e.id, one_line(&e.text)) }).collect::<Vec<_>>().join("\n");
-    let title = if l == Lang::Zh { format!("MoonNotes · {} · {n} 个元素", doc.title) } else { format!("MoonNotes · {} · {n} {}", doc.title, if n == 1 { "element" } else { "elements" }) };
+    let list = shown.iter().map(|e| if e.text.trim().is_empty() { format!("- {} `{}`", e.kind, e.id) } else { format!("- {} `{}`: {}", e.kind, e.id, one_line(&e.text)) }).collect::<Vec<_>>().join("\n");
+    let title = format!("MoonNotes · {} · {}", doc.title, if n == 1 { say!(l, "1 element") } else { say!(l, "{} elements", n) });
     let quote_words = if words.is_empty() { String::new() } else { format!("{}\n\n", quote(&words.join("\n\n"))) };
-    let more = if n > shown.len() { say!(l, "\n（共 {} 个，这里只列了前 {} 个）", "\n({} in all; only the first {} are listed)", n, shown.len()) } else { String::new() };
-    let ids = shown.iter().map(|e| e.id.as_str()).collect::<Vec<_>>().join(if l == Lang::Zh { "、" } else { ", " });
-    let text = say!(l, "《{}》画板中选中的这些元素：\n\n{}{}{}\n位置：{} · 元素 {}", "These elements of the board in “{}”:\n\n{}{}{}\nLocation: {} · elements {}",
-        doc.title, quote_words, list, more, at(doc, block), ids);
+    let more = if n > shown.len() { say!(l, "\n({} in all; only the first {} are listed)", n, shown.len()) } else { String::new() };
+    let ids = shown.iter().map(|e| e.id.as_str()).collect::<Vec<_>>().join(", ");
+    let text = say!(l, "These elements of the board in “{}”:\n\n{}\nLocation: {} · elements {}",
+        doc.title, format!("{quote_words}{list}{more}"), at(doc, block), ids);
     vec![Block { title: Some(title), text }]
 }
 
 /// The model context: which document is open, under a label naming it. Not the selection: that
-/// goes with 问 Codex, as the user picks it.
+/// goes with Ask Codex, as the user picks it.
 #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
 pub fn context_block(doc: Option<&Doc>) -> Block { context_in(crate::settings::lang(), doc) }
 #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
 fn context_in(l: Lang, doc: Option<&Doc>) -> Block {
     match doc {
-        None => Block { title: Some("MoonNotes".into()), text: say!(l, "MoonNotes：没有打开文档", "MoonNotes: no document open") },
-        Some(doc) => Block { title: Some(say!(l, "MoonNotes：{}", "MoonNotes: {}", doc.title)), text: say!(l, "正在 MoonNotes 里看《{}》\n文档（moonnotes CLI 路径）：{}", "Open in MoonNotes: “{}”\nDocument (moonnotes CLI path): {}", doc.title, doc.path) },
+        None => Block { title: Some("MoonNotes".into()), text: say!(l, "MoonNotes: no document open") },
+        Some(doc) => Block { title: Some(say!(l, "MoonNotes: {}", doc.title)), text: say!(l, "Open in MoonNotes: “{}”\nDocument (moonnotes CLI path): {}", doc.title, doc.path) },
     }
 }
 
@@ -219,17 +218,17 @@ pub fn with_doc(editor: Entity<crate::editor::view::Editor>, cx: &mut App, f: im
 /// Who answers the page: Claude's MCP Apps host, else Codex (the panel's first host).
 pub fn host_name() -> &'static str { if host::call("isClaude", None).is_some_and(|v| v) { "Claude" } else { "Codex" } }
 
-/// The width the toolbar lays out for 问 Codex / 问 Claude (`design::toolbar::w`): wide enough for
+/// The width the toolbar lays out for Ask Codex / Ask Claude (`design::toolbar::w`): wide enough for
 /// either name in either language.
 pub const ASK_W: f32 = 104.;
 
-/// 问 Codex / 问 Claude: the toolbar's one primary button, at its right end.
+/// Ask Codex / Ask Claude: the toolbar's one primary button, at its right end.
 pub fn ask_button(id: impl Into<ElementId>, host: &str) -> crate::design::Button {
     crate::design::Button::primary(id).sized(crate::design::ButtonSize::Sm).editor_icon("ask-agent")
-        .label(say!(crate::settings::lang(), "问 {}", "Ask {}", host)).w(px(ASK_W)).justify_center()
+        .label(say!(crate::settings::lang(), "Ask {}", host)).w(px(ASK_W)).justify_center()
 }
 
-/// Cells or columns picked in a 数据表, in the panel: what they are | 问 Codex, floating over the grid's
+/// Cells or columns picked in a database, in the panel: what they are | Ask Codex, floating over the grid's
 /// foot as the bar for ticked rows does (table/menus.rs, the gallery).
 pub fn table_ask_bar(id: impl Into<ElementId>, what: String, ask: crate::design::Button) -> crate::design::Popover {
     use crate::design::color;
@@ -303,13 +302,13 @@ fn take_asks(cx: &mut App) {
     for t in OPEN.with(|o| std::mem::take(&mut *o.borrow_mut())) {
         let _ = h.update(cx, |ws, window, cx| match link_for(ws, &t) {
             Some(url) => ws.open_link(&url, window, cx),
-            None => { ws.show_toast_kind(crate::ui::ToastKind::Error, crate::settings::tr("找不到这篇文档：它可能已被移走或删除，或者所在的文件夹不在侧栏里", "Document not found: it may have been moved or deleted, or its folder isn't in the sidebar"), cx); cx.notify(); }
+            None => { ws.show_toast_kind(crate::ui::ToastKind::Error, crate::settings::tr("Document not found: it may have been moved or deleted, or its folder isn't in the sidebar"), cx); cx.notify(); }
         });
     }
 }
 
 /// `target` as a `moonnotes://` link: one already, or a document path as the CLI takes it
-/// (`工作/周报`, `工作/周报.xml#3~k7f2`, a title), resolved the way session.rs `find_entry` does.
+/// (`Work/Weekly report`, `Work/Weekly report.xml#3~k7f2`, a title), resolved the way session.rs `find_entry` does.
 #[cfg_attr(not(target_family = "wasm"), allow(dead_code))]
 pub fn link_for(ws: &Workspace, target: &str) -> Option<String> {
     use fdl_core::app_url::{SCHEME, Target};
@@ -397,7 +396,7 @@ mod tests {
         let p = TablePick { table: "书单".into(), header: vec!["书名".into(), "作者".into()], rows: vec![(12, vec!["三体".into(), "刘|慈欣".into()]), (15, vec!["球状闪电".into(), String::new()])] };
         let b = table_in(Lang::Zh, &doc, Some("#5~ab12"), &p);
         assert_eq!(b[0].title.as_deref(), Some("MoonNotes · 书单 · 2 行"));
-        assert_eq!(b[0].text, "《读书》中数据表「书单」的这些行：\n\n| 书名 | 作者 |\n| --- | --- |\n| 三体 | 刘\\|慈欣 |\n| 球状闪电 | |\n位置：生活/读书#5~ab12 · 表「书单」· 行 r12、r15");
+        assert_eq!(b[0].text, "《读书》中数据表「书单」的这些行：\n\n| 书名 | 作者 |\n| --- | --- |\n| 三体 | 刘\\|慈欣 |\n| 球状闪电 | |\n位置：生活/读书#5~ab12 · 表「书单」· 行 r12, r15");
         let en = table_in(Lang::En, &doc, None, &TablePick { rows: p.rows[..1].to_vec(), ..p.clone() });
         assert_eq!(en[0].title.as_deref(), Some("MoonNotes · 书单 · 1 row"));
         assert!(en[0].text.ends_with("Location: 生活/读书 · table “书单” · rows r12"), "{}", en[0].text);
@@ -414,7 +413,7 @@ mod tests {
         let items = vec![BoardItem { id: "a1".into(), kind: "text".into(), text: "第一\n第二".into() }, BoardItem { id: "b2".into(), kind: "rectangle".into(), text: String::new() }, BoardItem { id: "f3".into(), kind: "frame".into(), text: "流程".into() }];
         let b = board_in(Lang::Zh, &doc, None, &items);
         assert_eq!(b[0].title.as_deref(), Some("MoonNotes · 草图 · 3 个元素"));
-        assert_eq!(b[0].text, "《草图》画板中选中的这些元素：\n\n> 第一\n> 第二\n>\n> 流程\n\n- text `a1`：第一 第二\n- rectangle `b2`\n- frame `f3`：流程\n位置：工作/草图 · 元素 a1、b2、f3");
+        assert_eq!(b[0].text, "《草图》画板中选中的这些元素：\n\n> 第一\n> 第二\n>\n> 流程\n\n- text `a1`: 第一 第二\n- rectangle `b2`\n- frame `f3`: 流程\n位置：工作/草图 · 元素 a1, b2, f3");
         let en = board_in(Lang::En, &doc, Some("#2~cd34"), &items[1..2]);
         assert_eq!(en[0].title.as_deref(), Some("MoonNotes · 草图 · 1 element"));
         assert_eq!(en[0].text, "These elements of the board in “草图”:\n\n- rectangle `b2`\nLocation: 工作/草图#2~cd34 · elements b2");

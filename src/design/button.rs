@@ -1,8 +1,8 @@
 //! Buttons (shadcn's `Button`): five variants in four sizes, a label and / or a glyph.
 //!
 //! ```ignore
-//! Button::primary("ok").label("确定").on_click(…)
-//! Button::ghost("undo").icon("undo").sized(ButtonSize::Tool).tip("撤销", None)
+//! Button::primary("ok").label("OK").on_click(…)
+//! Button::ghost("undo").icon("undo").sized(ButtonSize::Tool).tip("Undo", None)
 //! ```
 
 use super::base::{element, icon, label, under};
@@ -35,7 +35,7 @@ pub enum ButtonSize {
     Default,
     /// h-8: panels.
     Sm,
-    /// 28: toolbars, a panel's tools (ours: shadcn has 24 and 32, see DESIGN_SYSTEM.md).
+    /// 28: toolbars, a panel's tools (ours: shadcn has 24 and 32).
     Tool,
     /// h-6 (`xs` / `icon-xs`): the small ✕ and arrows inside a field or a bar; text-xs, 12pt glyphs.
     Xs,
@@ -112,7 +112,7 @@ impl Button {
     pub fn has_popup(mut self) -> Self { self.has_popup = true; self }
     /// A ghost on a sidebar row that has its own hover wash: under the pointer and when on it takes
     /// `background` instead of `muted`, which on the wash over the glass sidebar reads as no step at
-    /// all (docs/design/SHADCN_AUDIT.md).
+    /// all.
     pub fn on_wash(mut self) -> Self { self.on_wash = true; self }
     /// Keeps its face under the pointer: the editor's block handle, white beside the white card
     /// it lifts (maintainer 2026-11-25: the hover grey read as a different control).

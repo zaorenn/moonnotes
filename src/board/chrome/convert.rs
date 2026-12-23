@@ -13,7 +13,7 @@
 //! is one tab stop whose arrows switch the type, as the tool bar's; Tab
 //! keeps cycling the type while the popup is open, as upstream.
 //! Differs: Tab with nothing to switch walks the focus on (upstream keeps
-//! it on the canvas), so the chrome stays reachable (docs/design/FOCUS.md).
+//! it on the canvas), so the chrome stays reachable.
 
 use super::*;
 use super::tip::ExTip;
@@ -69,13 +69,13 @@ pub(crate) fn has_keys(window: &Window) -> bool { window.context_stack().iter().
 
 fn label(t: ConvertibleType) -> &'static str {
     match t {
-        ConvertibleType::Rectangle => tr("矩形", "Rectangle"),
-        ConvertibleType::Diamond => tr("菱形", "Diamond"),
-        ConvertibleType::Ellipse => tr("椭圆", "Ellipse"),
-        ConvertibleType::Line => tr("线条", "Line"),
-        ConvertibleType::SharpArrow => tr("直箭头", "Sharp arrow"),
-        ConvertibleType::CurvedArrow => tr("曲线箭头", "Curved arrow"),
-        ConvertibleType::ElbowArrow => tr("拐角箭头", "Elbow arrow"),
+        ConvertibleType::Rectangle => tr("Rectangle"),
+        ConvertibleType::Diamond => tr("Diamond"),
+        ConvertibleType::Ellipse => tr("Ellipse"),
+        ConvertibleType::Line => tr("Line"),
+        ConvertibleType::SharpArrow => tr("Sharp arrow"),
+        ConvertibleType::CurvedArrow => tr("Curved arrow"),
+        ConvertibleType::ElbowArrow => tr("Elbow arrow"),
     }
 }
 

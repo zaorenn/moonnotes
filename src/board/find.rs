@@ -9,9 +9,9 @@
 //!   names; the focus goes to the first match in view, and a match that
 //!   isn't wholly in view (or is too small to read) is brought into it.
 //! - ↓ / ↩ the next match, ↑ / ⇧↩ the one before (⇧↩ is ours), around the
-//!   ends; a click on a row focuses it. The count reads "2 / 5 个结果".
+//!   ends; a click on a row focuses it. The count reads "2 / 5 results".
 //!   Esc (in the field or on the canvas) closes it; so does its ✕.
-//! - The results: 画框 then 文本, each row a few words around the match, the
+//! - The results: Frame then Text, each row a few words around the match, the
 //!   query in bold. The scene changing while it is open searches again.
 //! - The window's library search, opening a board for a hit in its text,
 //!   opens this with the query and the first match focused (`find_on_open`).
@@ -71,7 +71,7 @@ fn open(me: &mut BoardView, q: &str, cx: &mut Context<BoardView>) {
     // the sidebar's other tab
     me.library = None;
     let field = cx.new(|cx| {
-        let mut t = TextField::new(tr("在画布上查找文本…", "Find text on canvas..."), cx);
+        let mut t = TextField::new(tr("Find text on canvas..."), cx);
         t.size = 14.;
         t.line_height = 16.;
         t.placeholder_color = design::color::placeholder();
@@ -207,7 +207,7 @@ fn preview(m: &SearchMatch, qlen: usize) -> (String, std::ops::Range<usize>) {
 }
 
 /// The panel on the right: the title and ✕, the field, the count and its
-/// arrows (or 无匹配项), the results.
+/// arrows (or None match), the results.
 pub(crate) fn panel(me: &BoardView, window: &mut Window, cx: &mut Context<BoardView>) -> Option<AnyElement> {
     let s = me.search.as_ref()?;
     let g = design::geo();
@@ -220,13 +220,13 @@ pub(crate) fn panel(me: &BoardView, window: &mut Window, cx: &mut Context<BoardV
         .child(design::icon("search", 16., muted)).child(div().flex_1().min_w_0().child(s.field.clone()));
     let n = s.items.len();
     let count = if n > 0 {
-        let results = if n == 1 && crate::settings::lang() == crate::settings::Lang::En { "result" } else { tr("个结果", "results") };
+        let results = if n == 1 && crate::settings::lang() == crate::settings::Lang::En { "result" } else { tr("results") };
         let text = match s.focus { Some(f) if f > -1 => format!("{} / {n} {results}", f + 1), _ => format!("{n} {results}") };
         let nav = |id: &'static str, icon: &'static str, fwd: bool| Button::ghost(id).sized(ButtonSize::Xs).icon(icon).on_click(cx.listener(move |me, _, _, cx| step(me, fwd, cx)));
         Some(div().flex().items_center().justify_between().text_size(px(g.text_xs)).text_color(muted).child(text)
             .child(div().flex().gap(px(2.)).child(nav("board-search-next", "excalidraw/collapse-down", true)).child(nav("board-search-prev", "excalidraw/collapse-up", false))).into_any_element())
     } else if !q.is_empty() && s.searched.is_some() {
-        Some(div().py(px(16.)).flex().justify_center().text_color(muted).child(tr("无匹配项…", "No matches found...")).into_any_element())
+        Some(div().py(px(16.)).flex().justify_center().text_color(muted).child(tr("No matches found...")).into_any_element())
     } else { None };
     // the results: frames, then texts (`MatchList`)
     let mut list = div().id("board-search-results").flex_1().min_h_0().overflow_y_scroll().track_scroll(&s.scroll).flex().flex_col().mx(px(-design::menu::PAD));
@@ -243,10 +243,10 @@ pub(crate) fn panel(me: &BoardView, window: &mut Window, cx: &mut Context<BoardV
         list
     };
     if frames > 0 {
-        list = group(list, tr("画框", "Frames"), "excalidraw/frame", 0, frames, cx);
+        list = group(list, tr("Frames"), "excalidraw/frame", 0, frames, cx);
         if frames < n { list = list.child(MenuSeparator::new()); }
     }
-    if frames < n { list = group(list, tr("文本", "Texts"), "excalidraw/text", frames, n, cx); }
+    if frames < n { list = group(list, tr("Texts"), "excalidraw/text", frames, n, cx); }
     let top = super::chrome::style::TOP_PADDING + design::toolbar::TOOLBAR_H + 12.;
     let bottom = super::chrome::style::PADDING + design::toolbar::TOOLBAR_H + 12.;
     let body = super::chrome::panel("board-search").padded().w(px(PANEL_W)).h_full().flex().flex_col().gap(px(12.))

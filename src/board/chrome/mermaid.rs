@@ -1,12 +1,12 @@
 //! The Mermaid dialog, after Excalidraw `components/TTDDialog/TTDDialog.tsx`
-//! (its Mermaid tab, titled "Mermaid 至 Excalidraw" as without AI),
+//! (its Mermaid tab, titled "Mermaid to Excalidraw" as without AI),
 //! `MermaidToExcalidraw.tsx`, `TTDDialogPanels`, `TTDDialogOutput`,
 //! `TTDDialogSubmitShortcut` and `common.ts` @ 3a317b5: a line on what is
 //! converted, the definition on the left (upstream's example until one is
-//! inserted), the preview on the right with 插入 and ⌘↩ under it. Every
+//! inserted), the preview on the right with Insert and ⌘↩ under it. Every
 //! change draws the preview anew (`convertMermaidToExcalidraw`: a failure
 //! tried again with `"` as `'`, the first error shown in place of the
-//! preview); 插入 or ⌘↩ puts the elements in at the view's center, one undo
+//! preview); Insert or ⌘↩ puts the elements in at the view's center, one undo
 //! step, the view fit to them if they don't fit (`insertToEditor`:
 //! `fit: "scale-down"`), and keeps the definition for next time.
 //! Opened from the more-tools menu (Generate) and the command palette.
@@ -55,7 +55,7 @@ pub(crate) fn open(me: &mut BoardView, window: &mut Window, cx: &mut Context<Boa
     set_pop(None, cx);
     let text = LAST.with(|l| l.borrow().clone()).unwrap_or_else(|| EXAMPLE.into());
     let field = cx.new(|cx| {
-        let mut t = TextField::new(tr("在此处输入 Mermaid 图定义……", "Write Mermaid diagram definition here..."), cx);
+        let mut t = TextField::new(tr("Write Mermaid diagram definition here..."), cx);
         t.multiline = true;
         t.wrap = true;
         t.mono = true;
@@ -135,7 +135,7 @@ pub(crate) fn render(me: &mut BoardView, window: &mut Window, cx: &mut Context<B
     };
     let can = matches!(&d.preview, Ok(Some((els, _, _))) if !els.is_empty());
     let actions = div().flex().items_center().gap(px(12.))
-        .child(Button::primary("board-mermaid-insert").label(tr("插入", "Insert")).icon_end("arrow-right").disabled(!can).relative()
+        .child(Button::primary("board-mermaid-insert").label(tr("Insert")).icon_end("arrow-right").disabled(!can).relative()
             .children(crate::devtools::anchor_probe("board-mermaid-insert"))
             .on_click(cx.listener(|me, _, _, cx| insert(me, cx))))
         .child(KbdGroup::new(vec![vec![shortcut("CtrlOrCmd"), shortcut("Enter")]]));
@@ -144,8 +144,8 @@ pub(crate) fn render(me: &mut BoardView, window: &mut Window, cx: &mut Context<B
         .child(div().flex_1().min_w_0().flex().flex_col().gap(px(12.)).child(output).child(actions));
     let board = cx.entity().downgrade();
     let scope = me.mermaid_focus.as_ref().unwrap();
-    let dialog = Dialog::new("board-mermaid").title(tr("Mermaid 至 Excalidraw", "Mermaid to Excalidraw"))
-        .description(tr("流程图会转换成画板元素，其他类型的图以图片插入。", "Flowcharts are converted to board elements. Other types are inserted as an image."))
+    let dialog = Dialog::new("board-mermaid").title(tr("Mermaid to Excalidraw"))
+        .description(tr("Flowcharts are converted to board elements. Other types are inserted as an image."))
         .w(px(1000.)).max_w_full().max_h_full()
         .keys(scope, move |_, cx| { let _ = board.update(cx, close); }, None::<fn(&mut Window, &mut App)>)
         .closable(cx.listener(|me, _, _, cx| close(me, cx)))

@@ -132,7 +132,7 @@ fn a_librarys_writes_are_noted_by_who_made_them() {
     // Your save over it: yours too, and no longer the agent's alone (`last_writer`); an agent's save makes it theirs again.
     s.save_editor(&a, &doc("月报", "你写的")).unwrap();
     assert!(load(&lib)[&r3].yours && last_writer(&lib, &r3).is_none(), "{:?}", load(&lib));
-    assert_eq!(parse(&trailer(&load(&lib), std::slice::from_ref(&r3))).into_iter().map(|l| l.0).collect::<Vec<_>>(), ["Claude Code", "你"]);
+    assert_eq!(parse(&trailer(&load(&lib), std::slice::from_ref(&r3))).into_iter().map(|l| l.0).collect::<Vec<_>>(), ["Claude Code", "You"]);
     as_actor(Actor::new(ActorKind::Mcp, "Codex"), || s.save_editor(&a, &doc("月报", "Codex 写的"))).unwrap();
     assert_eq!(last_writer(&lib, &r3).as_deref(), Some("Codex"));
     let t = trailer(&load(&lib), std::slice::from_ref(&r3));

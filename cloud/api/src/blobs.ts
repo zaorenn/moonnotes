@@ -1,4 +1,4 @@
-// Files without R2 (docs/design/cloud-self-host.md §3.3): a server deployed on
+// Files without R2: a server deployed on
 // someone's own Cloudflare account keeps blobs in one Durable Object's SQLite,
 // because turning R2 on asks for a payment method and Durable Objects' storage
 // is on the free plan. `doBucket` answers the part of R2Bucket the service uses

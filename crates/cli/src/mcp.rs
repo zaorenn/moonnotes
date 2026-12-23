@@ -17,7 +17,7 @@ fn tools() -> Value {
     json!([
         {
             "name": "moonnotes",
-            "description": "Run one `moonnotes` command on the MoonNotes library and get its output, e.g. [\"outline\", \"周报\"], [\"find\", \"budget\"], [\"insert\", \"周报\", \"--after\", \"#3~k7f2\", \"--md\", \"- [ ] item\"]. [\"help\"] lists commands; [\"skill\"] prints the full guide. An option value of \"-\" reads `stdin`.",
+            "description": "Run one `moonnotes` command on the MoonNotes library and get its output, e.g. [\"outline\", \"Weekly\"], [\"find\", \"budget\"], [\"insert\", \"Weekly\", \"--after\", \"#3~k7f2\", \"--md\", \"- [ ] item\"]. [\"help\"] lists commands; [\"skill\"] prints the full guide. An option value of \"-\" reads `stdin`.",
             "inputSchema": { "type": "object", "properties": {
                 "args": { "type": "array", "items": { "type": "string" }, "description": "The command line after `moonnotes`, one argument per item" },
                 "stdin": { "type": "string", "description": "Text for an option given as -, e.g. --md -" }

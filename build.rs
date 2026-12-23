@@ -7,6 +7,9 @@ use std::path::Path;
 // The interface's other languages (src/l10n/): compiled in everywhere but the web, where each is a
 // file of its own beside the page, fetched for the language in use (src/l10n.rs `load`).
 #[allow(dead_code)]
+#[path = "src/l10n/zh.rs"]
+mod zh;
+#[allow(dead_code)]
 #[path = "src/l10n/zh_tw.rs"]
 mod zh_tw;
 #[allow(dead_code)]
@@ -42,7 +45,7 @@ fn main() {
     // site's live demo never has it: boards there draw CJK with the fallbacks.
     let web = std::env::var("CARGO_CFG_TARGET_FAMILY").is_ok_and(|f| f.split(',').any(|f| f == "wasm"));
     let xiaolai = std::env::var_os("CARGO_FEATURE_EMBED_XIAOLAI").is_some() && !web;
-    // Fluent Emoji (表情样式, src/emoji_style.rs) is for the desktops; phones and the web draw the system's.
+    // Fluent Emoji (Emoji style, src/emoji_style.rs) is for the desktops; phones and the web draw the system's.
     let desktop = !web && matches!(std::env::var("CARGO_CFG_TARGET_OS").as_deref(), Ok("macos" | "windows" | "linux" | "freebsd"));
     let skip: Vec<&str> = SKIP.iter().copied().chain((!linux).then_some("fonts/emoji/NotoColorEmoji.ttf")).chain((!linux).then_some("fonts/emoji/OFL.txt")).chain((!desktop).then_some("fonts/emoji/fluent/")).chain((!xiaolai).then_some("fonts/excalidraw/Xiaolai-Regular.ttf.zlib")).collect();
     // On the web the heavy files that the first screen doesn't draw (boards' and math's fonts,
@@ -51,7 +54,7 @@ fn main() {
     let late: &[&str] = if web { LATE } else { &[] };
     // …and so do the guides' pictures, which core embeds everywhere else (crates/core/build.rs);
     // their words come in guides.bin, all a first visit waits for (`guides`).
-    let guides: Vec<(String, String)> = if web { [("shared-mock/library", "guides/"), ("shared-mock/library-zh", "guides-zh/")].iter().flat_map(|(dir, prefix)| {
+    let guides: Vec<(String, String)> = if web { [("shared-mock/library", "guides/")].iter().flat_map(|(dir, prefix)| {
         let root = Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join(dir);
         println!("cargo:rerun-if-changed={}", root.display());
         let mut files = vec![];
@@ -64,7 +67,7 @@ fn main() {
     if web { guides_bundle(words, &pictures); }
     embed("assets", "assets.rs", &skip, late, pictures);
     println!("cargo:rerun-if-changed=src/l10n");
-    if web { languages(&[("zh-TW", zh_tw::STRINGS), ("ja", ja::STRINGS), ("ko", ko::STRINGS), ("fr", fr::STRINGS), ("es", es::STRINGS), ("ar", ar::STRINGS), ("tr", tr::STRINGS), ("vi", vi::STRINGS)]); }
+    if web { languages(&[("zh", zh::STRINGS), ("zh-TW", zh_tw::STRINGS), ("ja", ja::STRINGS), ("ko", ko::STRINGS), ("fr", fr::STRINGS), ("es", es::STRINGS), ("ar", ar::STRINGS), ("tr", tr::STRINGS), ("vi", vi::STRINGS)]); }
     // rc.exe comes with the MSVC toolchain; the windows-gnu target is only type-checked (CI's quick job), never shipped.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") { windows_resources(); }
 }
@@ -117,7 +120,7 @@ END
 /// used by the installer), themes (`include_str!` in src/themes.rs) and notes.
 /// What the web build loads after its first screen (prefixes ending in `/`, or whole paths).
 /// Boards' own icons come with boards' fonts (an icon not here yet draws once it is: GPUI's atlas keeps
-/// no misses); 设置 › 更新日志 reads the notes at each frame, so it fills in as they come.
+/// no misses); Settings › Changelog reads the notes at each frame, so it fills in as they come.
 const LATE: &[&str] = &["fonts/excalidraw/", "fonts/katex/", "covers/", "branding/app-icon-352.png", "icons/excalidraw/", "releases/", "icons/LICENSE-lucide", "editor-icons/LICENSE-lucide"];
 
 const SKIP: &[&str] = &["branding/hamster-source.png", "branding/quiet-q/", "branding/app-icon-dev.png", "branding/app-icon.png", "branding/app-icon.ico", "themes/"];

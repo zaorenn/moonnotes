@@ -111,7 +111,7 @@ impl RenderOnce for Separator {
 /// `muted-foreground`; `ItemActions` gap-2): the control on the right, a wrapped one 14 under the
 /// words (`flex-wrap gap-3.5`). The title keeps to one line (`line-clamp-1`); the description is
 /// not cut at two (`line-clamp-2`): it is all a setting says of itself, and a settings page has no
-/// other place to read the rest (COMPONENTS.md, 卡片).
+/// other place to read the rest.
 #[derive(IntoElement)]
 pub struct Item { base: Div, title: SharedString, description: Option<SharedString>, actions: Vec<AnyElement>, stacked: bool }
 impl Styled for Item { fn style(&mut self) -> &mut StyleRefinement { self.base.style() } }

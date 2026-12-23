@@ -1,10 +1,10 @@
-//! The web client's sync worker (docs/design/cloud-sync.md §12): cloud sync
+//! The web client's sync worker: cloud sync
 //! for moonnotes.invalid, run in a Web Worker (`web/sync-worker.js`) beside the
 //! editor so the engine keeps its blocking shape. HTTP is the worker's
 //! synchronous XMLHttpRequest to the page's own origin, which carries the
 //! session cookie (`fetch` can't be waited on without SharedArrayBuffer and
 //! cross-origin isolation), or across origins to a server of the person's
-//! own with a bearer token (docs/design/cloud-self-host.md §1.3); the folders are kept in memory (`fdl_core::vfs`)
+//! own with a bearer token; the folders are kept in memory (`fdl_core::vfs`)
 //! and, by the script, in the origin private file system. [`core`] is the
 //! logic; the rest is the binding the script calls.
 
@@ -128,7 +128,7 @@ mod bind {
         /// Where the worker syncs: the page's origin, or a server of the person's own.
         #[wasm_bindgen(getter)]
         pub fn base(&self) -> String { self.w.home.base.clone() }
-        /// A server of the person's own is connected (cloud-self-host.md §1.3).
+        /// A server of the person's own is connected.
         #[wasm_bindgen(getter)]
         pub fn own(&self) -> bool { fdl_core::remote::cloud::local::selected(&self.w.home.data).is_some() }
         /// The session's token on a server of one's own (the live feed offers it as a subprotocol,
@@ -141,7 +141,7 @@ mod bind {
         /// here): those go first, by signing out.
         pub fn connect(&self, link: &str) -> String {
             if self.had_account() { return json!({ "error": { "kind": "signed_in", "message": "sign out first" } }).to_string() }
-            // Listed on the server (已连接的设备) by this browser's name, as in its commits.
+            // Listed on the server (already Connect 's device) by this browser's name, as in its commits.
             fdl_core::store::set_device_name(&self.w.device.name);
             match super::core::connect(&self.w.home.data, Arc::new(Xhr { device: String::new() }), link) { Ok(base) => json!({ "base": base }).to_string(), Err(e) => err(&e).to_string() }
         }
@@ -280,7 +280,7 @@ mod bind {
         pub fn keys(&mut self) -> String { match self.w.keys() { Ok(u) => serde_json::to_string(&u).expect("encodes"), Err(e) => err(&e).to_string() } }
         pub fn ask_step(&mut self) -> String { match self.w.ask_step() { Ok(u) => serde_json::to_string(&u).expect("encodes"), Err(e) => err(&e).to_string() } }
         pub fn stop_asking(&mut self) { self.w.stop_asking() }
-        /// 用恢复码找回: the recovery code, or the recovery password. As `keys`.
+        /// Use a Recovery Code: the recovery code, or the recovery password. As `keys`.
         pub fn recover(&mut self, text: &str, password: bool) -> String { match self.w.recover(text, password) { Ok(u) => serde_json::to_string(&u).expect("encodes"), Err(e) => err(&e).to_string() } }
         /// Let in: the encrypted libraries that waited for it open (`Worker::open_waiting`), with the
         /// account's list as `account` has it. `[opened]`.

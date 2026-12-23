@@ -1,4 +1,4 @@
-//! The recovery key and the optional recovery password (cloud-e2ee.md §6.2, §6.4).
+//! The recovery key and the optional recovery password.
 //!
 //! The recovery key is shown as a code of 28 Crockford Base32 characters in 7 groups of four
 //! (`ABCD-EFGH-…`), the same in every interface language: 128 random bits and a 12-bit check.

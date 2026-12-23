@@ -1,6 +1,6 @@
-//! 数据库 block: the table drawn in the page itself (`crate::table::TableView`,
-//! editable where it is, as tall as its rows), and 全屏 over
-//! the whole note pane the way a 画板 opens. The block only names its file;
+//! Database block: the table drawn in the page itself (`crate::table::TableView`,
+//! editable where it is, as tall as its rows), and Full screen over
+//! the whole note pane the way a Board opens. The block only names its file;
 //! the view reads and writes it (`crate::table::BaseState`). A standalone
 //! `.sqlite` file opens straight into the full view.
 
@@ -14,13 +14,13 @@ use std::collections::HashMap;
 
 #[derive(Default)]
 pub struct DataTablesUi {
-    /// A view per 数据库 block of the page.
+    /// A view per Database block of the page.
     views: HashMap<BlockId, (Entity<TableView>, Subscription)>,
     /// The block shown over the whole pane.
     open: Option<BlockId>,
     /// A side being dragged: the block, where the press was, the width then, which side (+1 right, −1 left), the width now.
     resize: Option<(BlockId, f32, f32, f32, f32)>,
-    /// The page was swapped under a standalone file's full view (版本历史): open its table again.
+    /// The page was swapped under a standalone file's full view (Version history): open its table again.
     reopen: bool,
     /// Obsidian `.base` blocks whose views are being read (`obsidian_base::views_for`, off the main thread).
     reading: std::collections::HashSet<BlockId>,
@@ -39,7 +39,7 @@ impl R<'_> {
         let Some(view) = self.ed.datatables.views.get(&id).map(|v| v.0.clone()).filter(|_| !self.ghost) else {
             return frame().h(px(t.height.min(160.))).border_1().border_color(Theme::line_border()).flex().items_center().justify_center()
                 .text_size(px(13.)).text_color(Theme::text_placeholder())
-                .child(crate::settings::label("数据库")).into_any_element();
+                .child(crate::settings::label("Database")).into_any_element();
         };
         let covered = self.ed.datatables.open == Some(id);
         // the view is as tall as its rows (`TableView::render`); while it is full-pane, a gap of its height stays
@@ -84,9 +84,9 @@ impl R<'_> {
 use gpui::prelude::FluentBuilder;
 
 impl Editor {
-    /// A view for every 数据库 block of the page; views of blocks that are gone are dropped.
+    /// A view for every Database block of the page; views of blocks that are gone are dropped.
     pub(super) fn sync_tables(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // a build without 数据库: no view ever opens its file; the block stays a placeholder
+        // a build without Database: no view ever opens its file; the block stays a placeholder
         let mut blocks: Vec<(BlockId, TableRef)> = vec![];
         self.core.doc.for_each_block(|b| if let BlockKind::DataTable(t) = &b.kind { blocks.push((b.id, t.clone())) });
         if blocks.is_empty() && self.datatables.views.is_empty() { return; }
@@ -101,7 +101,7 @@ impl Editor {
             if self.datatables.views.contains_key(&id) { continue; }
             if fdl_core::table::obsidian_base::is_base_name(&t.src) { self.read_base(id, root.join(&t.src), window, cx); continue; }
             let state = BaseState::open(&root.join(&t.src), cx);
-            // 锁定: a locked 数据库 file takes no edits
+            // Lock: a locked Database file takes no edits
             if self.table_file && self.locked { state.update(cx, |s, _| s.read_only = true); }
             let standalone = self.table_file;
             let view = cx.new(|cx| TableView::new(state, &t, standalone, standalone, window, cx));
@@ -115,7 +115,7 @@ impl Editor {
                     let new = TableRef { table, view: shown, height: view.read(cx).height, ..old };
                     if !e.table_file && e.core.set_table_ref(id, new) { e.changed_preserving_viewport(window, cx); }
                 }
-                // 笔记 cells: the workspace opens, lists and keeps the notes
+                // Note cells: the workspace opens, lists and keeps the notes
                 TableEvent::OpenNote(doc) => cx.emit(EditorEvent::OpenDoc(doc.clone())),
                 // a block shows a file's table, never a folder's
                 TableEvent::OpenPage(_) => {}
@@ -143,7 +143,7 @@ impl Editor {
                 match r {
                     Ok((dir, views, skipped)) if still => e.open_base(id, &path, &dir, views, &skipped, window, cx),
                     Ok(_) => {}
-                    Err(err) => e.toast_kind(crate::ui::ToastKind::Error, &crate::localized_format!("无法读取 .base：{}", "Could not read the .base: {}", crate::settings::diagnostic(&err.to_string())), cx),
+                    Err(err) => e.toast_kind(crate::ui::ToastKind::Error, &crate::localized_format!("Could not read the .base: {}", crate::settings::diagnostic(&err.to_string())), cx),
                 }
             });
         }).detach();
@@ -177,9 +177,9 @@ impl Editor {
         self.datatables.views.insert(id, (view, sub));
         // what the file says that the table can't: said, not dropped without a word (Obsidian would show fewer rows)
         if !skipped.is_empty() {
-            let some = skipped.iter().take(3).cloned().collect::<Vec<_>>().join("、");
+            let some = skipped.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
             let more = if skipped.len() > 3 { "…" } else { "" };
-            self.toast_kind(crate::ui::ToastKind::Info, &crate::localized_format!(".base 里有 {} 项没有用上：{}{}", "Not used from the .base ({}): {}{}", skipped.len(), some, more), cx);
+            self.toast_kind(crate::ui::ToastKind::Info, &crate::localized_format!("Not used from the .base ({}): {}{}", skipped.len(), some, more), cx);
         }
         if self.table_file { self.open_table(id, window, cx); }
         cx.notify();
@@ -199,19 +199,19 @@ impl Editor {
         self.set_table_width(id, ((w - content).abs() > 4.).then_some(w.round()), window, cx);
     }
 
-    /// A 数据库 block's width (None: the text column's), as one undo step.
+    /// A Database block's width (None: the text column's), as one undo step.
     fn set_table_width(&mut self, id: BlockId, width: Option<f32>, window: &mut Window, cx: &mut Context<Self>) {
         let Some(BlockKind::DataTable(old)) = self.core.block(id).map(|b| b.kind.clone()) else { return };
         if self.core.set_table_ref(id, TableRef { width, ..old }) { self.changed(window, cx); }
         cx.notify();
     }
 
-    /// 锁定 a 数据库 file: its table takes no edits (or again does).
+    /// Lock a Database file: its table takes no edits (or again does).
     pub(super) fn lock_tables(&self, on: bool, cx: &mut Context<Self>) {
         for (view, _) in self.datatables.views.values() { let st = view.read(cx).state.clone(); st.update(cx, |s, cx| { s.read_only = on; cx.notify(); }); }
     }
 
-    /// A standalone 数据库: its one table fills the pane at once.
+    /// A standalone Database: its one table fills the pane at once.
     pub fn open_table_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.table_file || self.datatables.open.is_some() { return }
         self.sync_tables(window, cx);
@@ -236,7 +236,7 @@ impl Editor {
         cx.notify();
     }
 
-    /// A standalone 数据库 opened from a note's 反向引用: its table full-pane, the `index`th record of
+    /// A standalone Database opened from a note's Backlinks: its table full-pane, the `index`th record of
     /// the table shown selected and in sight.
     pub fn reveal_record(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         if !self.table_file { return }
@@ -260,7 +260,7 @@ impl Editor {
         for (view, _) in self.datatables.views.values() { view.update(cx, crate::table::save_notes); }
     }
 
-    /// ⌘F with a 数据库 in front: its own 查找 (the table full-pane, a database file's page, or a table
+    /// ⌘F with a Database in front: its own Find (the table full-pane, a database file's page, or a table
     /// in the page holding the keys), as the page's is for its text. False: the page's find is meant.
     pub fn find_in_table(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let view = self.datatables.open.and_then(|id| self.datatables.views.get(&id))
@@ -284,7 +284,7 @@ impl Editor {
         self.datatables.views.values().any(|v| v.0.focus_handle(cx).contains_focused(window, cx))
     }
 
-    /// The page has the keys: its text, a 数据库 in it or full-pane, its 画板, or anything open over them
+    /// The page has the keys: its text, a Database in it or full-pane, its Board, or anything open over them
     /// (a cell being edited, a dialog). ⌘Z / ⌘⇧Z are then this document's own, never the folders'.
     pub fn holds_focus(&self, window: &Window, cx: &App) -> bool {
         self.focus.contains_focused(window, cx) || self.tables_focused(window, cx)

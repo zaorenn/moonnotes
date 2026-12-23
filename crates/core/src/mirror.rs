@@ -1,5 +1,4 @@
-//! The one-way mirror of a folder's history to a Git remote (docs/design/
-//! history-and-sync.md §6.2): the history is exported (`git_export`) into a
+//! The one-way mirror of a folder's history to a Git remote: the history is exported (`git_export`) into a
 //! bare repository kept on this computer, then its branch pushed (`git_push`).
 //! The cloud stays the truth; nothing comes back from the mirror. The export is
 //! the same on every device, so two devices mirroring one library push the same
@@ -103,7 +102,7 @@ impl Place {
 
     /// Export what is new and push it. `force`: overwrite a remote branch something else pushed to.
     pub fn run(&self, key: &str, src: &dyn Source, http: &dyn Http, force: bool) -> Result<Report> {
-        let mut m = self.get(key).context("这个文件夹没有设镜像")?;
+        let mut m = self.get(key).context("This folder has no mirror set")?;
         let repo_dir = self.folder(key).join("repo.git");
         let o = git_export::Options { branch: m.branch.clone(), checkout: false, max_file: github(&m.url).then_some(GITHUB_MAX_FILE) };
         // The folder's history changed (another library, local history to the cloud's): `force` starts the mirror over.
@@ -138,7 +137,7 @@ pub fn github(url: &str) -> bool { url.starts_with("https://github.com/") }
 /// `https://host/owner/name(.git)`, made to end in `.git` (what smart HTTP wants on GitHub, harmless elsewhere).
 pub fn normalize(url: &str) -> Result<String> {
     let u = url.trim().trim_end_matches('/');
-    anyhow::ensure!(u.starts_with("https://") || u.starts_with("http://"), "要 https:// 开头的仓库地址（不支持 SSH）");
+    anyhow::ensure!(u.starts_with("https://") || u.starts_with("http://"), "The repository's address has to begin with https:// (SSH isn't supported)");
     Ok(if u.ends_with(".git") { u.to_string() } else { format!("{u}.git") })
 }
 

@@ -3,12 +3,12 @@
 Some fonts are not in the packages. `src/font_downloads.rs` fetches them when they are first needed, from `https://moonnotes.invalid/fonts/`. `packaging/fonts.json` lists them; the app compiles it in.
 
 - **Xiaolai**, the handwriting face boards draw Chinese, Japanese and Korean with (14 MB). It is fetched the first time a board needs it: an Excalifont text with CJK characters Excalifont lacks, or a copy as SVG / PNG of such text. With the interface in Chinese, Japanese or Korean, opening a board fetches it at once, so it is usually there before the first such text. Until then boards draw CJK with the system fonts. The download says nothing; only a failed one says so, once per run, at the foot of the board, with Retry (`src/board/font_hint.rs`, #618).
-- **Document fonts** in Settings › Appearance › Document font, under the system's fonts: 霞鹜文楷 (LXGW WenKai, Regular and Medium), 朱雀仿宋 (Zhuque Fangsong) and Xiaolai. Each shows its size; picking one downloads it with progress in the list, then makes it the document font. A failed download leaves the font in use and says why. A downloaded font has a delete button. Deleting the document font in use goes back to the theme's. Deleting Xiaolai leaves the boards open now as they are; boards fetch it again when they need it.
+- **Document fonts** in Settings › Appearance › Document font, under the system's fonts: LXGW WenKai (Regular and Medium), Zhuque Fangsong and Xiaolai. Each shows its size; picking one downloads it with progress in the list, then makes it the document font. A failed download leaves the font in use and says why. A downloaded font has a delete button. Deleting the document font in use goes back to the theme's. Deleting Xiaolai leaves the boards open now as they are; boards fetch it again when they need it.
 - Nothing is fetched before it is needed, and nothing is sent besides the request for the file.
 
 ## The font lists
 
-Settings › Appearance › Document font and Interface font share one list (`settings::font_choices`): the reset, 收藏 (starred, shared by both lists) and 最近使用 (the last 5 picked for that list), then a section per class: 黑体, 宋体, 楷体·手写, 圆体, 等宽, 西文衬线, 西文无衬线, 其他. The CJK sections come first in Chinese, Japanese and Korean interfaces, the Latin ones otherwise; within a section, faces that suit the interface language lead (full simplified Chinese for 简体中文). Symbol faces and faces made for another script are folded under 其他语言和符号. `src/font_classes.rs` reads what each installed family is from its file (fontdb's scan, about 0.2 s off the main thread when the list first opens): coverage of 通用规范汉字表's first-level characters, monospace from `post` or the ASCII advances, serif or sans from OS/2 `sFamilyClass` and PANOSE, else from the names; `KNOWN` fixes common system families those get wrong. Each row draws a sample in its face; hovering or arrowing to a row shows the page in it after a short pause, Return or a click saves it, Esc or a click outside puts the saved font back.
+Settings › Appearance › Document font and Interface font share one list (`settings::font_choices`): the reset, Favorites (starred, shared by both lists) and Recently used (the last 5 picked for that list), then a section per class: Chinese sans, Chinese serif, Kai·Hand-drawn, Rounded, Monospace, Serif, Sans serif, Other. The CJK sections come first in Chinese, Japanese and Korean interfaces, the Latin ones otherwise; within a section, faces that suit the interface language lead (full simplified Chinese for Simplified Chinese). Symbol faces and faces made for another script are folded under Other language and Symbols. `src/font_classes.rs` reads what each installed family is from its file (fontdb's scan, about 0.2 s off the main thread when the list first opens): coverage of the standard character list's first-level characters, monospace from `post` or the ASCII advances, serif or sans from OS/2 `sFamilyClass` and PANOSE, else from the names; `KNOWN` fixes common system families those get wrong. Each row draws a sample in its face; hovering or arrowing to a row shows the page in it after a short pause, Return or a click saves it, Esc or a click outside puts the saved font back.
 
 ## Trust and cache
 
@@ -20,13 +20,13 @@ Settings › Appearance › Document font and Interface font share one list (`se
 
 ## Trial fonts
 
-Entries marked `trial` are being tried out. Release builds leave them out of the list (`TRIAL_FONTS` in `src/font_downloads.rs`); preview builds (`scripts/preview.sh`) and `MOONNOTES_TRIAL_FONTS=1` list them. Chinese fonts in the catalog cover simplified Chinese in full (see below). `"group"` is `cjk`, `latin` (labelled 西文; CJK falls back to the system font) or `mono` (等宽).
+Entries marked `trial` are being tried out. Release builds leave them out of the list (`TRIAL_FONTS` in `src/font_downloads.rs`); preview builds (`scripts/preview.sh`) and `MOONNOTES_TRIAL_FONTS=1` list them. Chinese fonts in the catalog cover simplified Chinese in full (see below). `"group"` is `cjk`, `latin` (labelled Latin; CJK falls back to the system font) or `mono` (Monospace).
 
 ## Adding or updating a font
 
 1. Add or edit its entry in `packaging/fonts.json`: `id`, `family` (as the font's name table says), `zh` / `en` names, `group`, `trial`, provenance (`version`, `license`, `home`, `license_from`) and `files` with `stem` and `from` (a URL, `URL#member` of a zip, or `repo:<path>`).
 2. `python3 tools/fonts/stage.py --fill` builds the files from upstream and writes `name`, `sha256` and `size`. With fontTools installed it also checks the family name.
-3. A Chinese font (`"group": "cjk"`) must cover all 3500 first-level characters of 通用规范汉字表: `stage.py` refuses it otherwise (with fontTools installed; `python3 tools/fonts/coverage.py <file>` shows the coverage and the missing characters).
+3. A Chinese font (`"group": "cjk"`) must cover all 3500 first-level characters of the standard character list: `stage.py` refuses it otherwise (with fontTools installed; `python3 tools/fonts/coverage.py <file>` shows the coverage and the missing characters).
 4. A font offered to everyone (not `trial`) goes in THIRD_PARTY.md.
 
 ## Release order

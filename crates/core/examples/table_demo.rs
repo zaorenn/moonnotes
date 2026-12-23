@@ -1,5 +1,5 @@
-//! Writes a sample 数据表 file: `cargo run -p fdl_core --example table_demo -- <file.sqlite> [rows]`.
-//! With `rows`, the large table of `sample::large` (性能测试); else the demo base.
+//! Writes a sample database file: `cargo run -p fdl_core --example table_demo -- <file.sqlite> [rows]`.
+//! With `rows`, the large table of `sample::large` (performance test); else the demo base.
 
 use fdl_core::table::{field, sample, sqlite};
 

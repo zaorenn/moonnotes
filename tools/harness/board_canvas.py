@@ -1,14 +1,14 @@
-"""The 画板's canvas aids, board-parity block P2 (docs/design/board-parity.md), in a disposable
+"""The Board's canvas aids, board-parity block P2, in a disposable
 library, read back from `board-state` log lines and screenshots:
 
 - The welcome screen on a board that never had an element, gone once one is drawn.
 - The grid (⌘'): screenshots at 100%, zoomed in and out (no thin lines under 50%), light and dark.
-- A new shape starts at the snapped point: on the grid, and with 吸附至对象 (⌥S) on an edge
+- A new shape starts at the snapped point: on the grid, and with Snap to objects (⌥S) on an edge
   of another shape (the snap lines show while hovering with the tool).
-- Scroll bars (off by default, as on excalidraw.com; the run sets `FDL_BOARD_SCROLL_BARS=1`), a dragged scroll bar moving the view, and 滚动回到内容 when nothing is in view.
-- 显示提示 off by default (no hint line, no cursor hint); ticked in the main menu's Preferences, the arrow
+- Scroll bars (off by default, as on excalidraw.com; the run sets `FDL_BOARD_SCROLL_BARS=1`), a dragged scroll bar moving the view, and Scroll back to content when nothing is in view.
+- Toolbar hints off by default (no hint line, no cursor hint); ticked in the main menu's Preferences, the arrow
   tool's hint line and, with A again, the arrow type by the cursor, gone after 0.8 s.
-- A click on a locked shape floats 解除锁定 over it; clicked, the shape is unlocked and selected.
+- A click on a locked shape floats release Lock over it; clicked, the shape is unlocked and selected.
 
 Build with --release --features devtools, then run this file (FDL_BIN selects another build).
 Screenshots stay in the work folder printed at the end (or BOARD_CANVAS_OUT).
@@ -186,12 +186,12 @@ def main():
     g = box("on-grid")
     check(f"on the grid a new shape starts on a grid point {g[:2]}", g[0] % 20 == 0 and g[1] % 20 == 0)
     a, b = box("a"), box("snapped")
-    check(f"with 吸附至对象 it starts on the other's edge (x {b[0]} = {a[0]})", b[0] == a[0])
+    check(f"with Snap to objects it starts on the other's edge (x {b[0]} = {a[0]})", b[0] == a[0])
     check("scrolled away: nothing in view, a scroll bar", s["far"]["outside"] == "true" and s["far"]["vbar"] == "true")
     check("dragging the scroll bar moves the view", s["bar-dragged"]["scroll"] != s["far"]["scroll"])
-    check("滚动回到内容 brings it back", s["back"]["outside"] == "false")
+    check("Scroll back to content brings it back", s["back"]["outside"] == "false")
     check("hints are off by default: no cursor hint for A again", s["hints-off"]["hints"] == "false" and s["hints-off"]["cursor_hint"] == "-")
-    check("显示提示 turns them on", s["hints-on"]["hints"] == "true")
+    check("Toolbar hints turns them on", s["hints-on"]["hints"] == "true")
     check(f"A again shows the arrow type by the cursor ({s['cursor']['cursor_hint']})", s["cursor"]["cursor_hint"].startswith("Arrow("))
     check("… and it goes", s["cursor-gone"]["cursor_hint"] == "-")
     check("a click on a locked shape floats the unlock button", s["locked"]["locked_id"] != "-" and s["locked"]["selected"] == "[]")

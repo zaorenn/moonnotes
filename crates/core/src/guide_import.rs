@@ -1,15 +1,15 @@
-//! 导入最新的开始指南: the guides built into this binary (`crate::guides`) as a
+//! Import latest Getting started: the guides built into this binary (`crate::guides`) as a
 //! folder of their own at a library's top, beside what is there; nothing in the
 //! library is overwritten or merged into.
 //!
 //! The guides are a library on their own (build.py): files where they go,
-//! links between them as paths relative to the file, the 数据库's 笔记 cells
+//! links between them as paths relative to the file, the Database's Note cells
 //! as paths from the table's folder, pictures and attachments under
 //! `.assets/guides/` from the library's top. Put whole into one folder, the
 //! relative paths still meet; what names `.assets/` does too, as long as the
 //! pictures are where it says. Those of an earlier copy (the first launch's
 //! guides) may be there already: the same file is used again, and when one
-//! there is another (an older picture, a 数据库 the user edited) this
+//! there is another (an older picture, a Database the user edited) this
 //! import's go to `.assets/guides-2/` and what names them says so.
 //!
 //! Only the files and the order come from the bundle: every entry gets an id
@@ -21,9 +21,9 @@ use super::*;
 impl Store {
     /// `files` (`guides::files`, the documents as this system reads them) into a new
     /// folder `title` at this library's top, numbered when taken, in the guides'
-    /// order. Every entry made is in the file journal (撤销 takes them back). The folder's id.
+    /// order. Every entry made is in the file journal (Undo takes them back). The folder's id.
     pub fn import_guides(&mut self, files: &[(&str, std::borrow::Cow<'_, [u8]>)], title: &str) -> Result<String> {
-        anyhow::ensure!(!self.flat, "旧格式的文档库没有真实文件夹");
+        anyhow::ensure!(!self.flat, "Move the library to real folders first");
         self.begin_batch()?;
         let mut made = vec![];
         let r = self.put_guides(files, title, &mut made);
@@ -39,9 +39,9 @@ impl Store {
         for id in &ids { self.record_file_change(id, None); }
         // First at the top, where a new folder shows; placed by hand there (the others numbered
         // with it, as a drag does) so a folder page's first opening has no order of its own to
-        // write: 撤销 then takes back the import, not that.
+        // write: Undo then takes back the import, not that.
         let first = self.index.iter().filter(|(k, m)| m.parent.is_none() && !m.local() && **k != folder).min_by(|a, b| (a.1.place(), a.0).cmp(&(b.1.place(), b.0))).map(|(k, _)| k.clone());
-        if let Err(e) = self.move_in_tree_with(&folder, None, first.as_deref(), self.place_by_hand) { self.warnings.push(format!("未能排列导入的指南：{e}")); }
+        if let Err(e) = self.move_in_tree_with(&folder, None, first.as_deref(), self.place_by_hand) { self.warnings.push(format!("Could not put the imported guides in order: {e}")); }
         Ok(folder)
     }
 
@@ -76,7 +76,7 @@ impl Store {
                 _ => self.write_file(&p, b)?,
             }
         }
-        // The 数据库 that name a picture (an attachment cell, an image of its own), here and among the pictures.
+        // The Database that name a picture (an attachment cell, an image of its own), here and among the pictures.
         if renamed && crate::table::sqlite::available() {
             for (n, _) in pages.iter().filter(|(n, _)| n.ends_with(".sqlite")) { crate::table::sqlite::replace_text(&top.join(n), from, &to)?; }
             for p in made.iter().filter(|p| p.extension().is_some_and(|e| e == "sqlite")) { crate::table::sqlite::replace_text(p, from, &to)?; }
@@ -131,7 +131,7 @@ mod tests {
     use super::*;
     use std::borrow::Cow;
 
-    fn bundle(chinese: bool) -> Vec<(&'static str, Cow<'static, [u8]>)> { crate::guides::files(chinese).into_iter().map(|(n, b)| (n, Cow::Borrowed(b))).collect() }
+    fn bundle() -> Vec<(&'static str, Cow<'static, [u8]>)> { crate::guides::files().into_iter().map(|(n, b)| (n, Cow::Borrowed(b))).collect() }
 
     fn library() -> crate::vfs::TestDir {
         let root = crate::vfs::TestDir::new("qmd-guide-import");
@@ -141,17 +141,17 @@ mod tests {
     }
 
     /// Imported into a library that has pages of its own, twice: two folders beside them,
-    /// the second numbered, every link of each (mentions, 笔记 cells, pictures and
+    /// the second numbered, every link of each (mentions, Note cells, pictures and
     /// attachments) reaching a file of its own copy, as a fresh opening reads them.
     #[test]
     fn imported_guides_link_within_their_folder() {
-        for chinese in [false, true] {
+        {
             let root = library();
             let mut s = Store::open_at(root.to_path_buf()).unwrap();
             let (mine, _) = s.create().unwrap();
-            let name = crate::guides::folder_name(chinese);
-            let a = s.import_guides(&bundle(chinese), name).unwrap();
-            let b = s.import_guides(&bundle(chinese), name).unwrap();
+            let name = crate::guides::FOLDER;
+            let a = s.import_guides(&bundle(), name).unwrap();
+            let b = s.import_guides(&bundle(), name).unwrap();
             let mut s = Store::open_at(root.to_path_buf()).unwrap();
             let list = s.list();
             assert!(s.warnings.is_empty(), "{:?}", s.warnings);
@@ -164,23 +164,23 @@ mod tests {
             let mut tops: Vec<&Entry> = list.iter().filter(|e| e.meta.parent.is_none()).collect();
             tops.sort_by_key(|e| e.meta.top_order);
             assert!(tops.iter().all(|e| e.meta.top_order.is_some()) && tops[0].id == b, "{:?}", tops.iter().map(|e| (&e.title, e.meta.top_order)).collect::<Vec<_>>());
-            for folder in [&a, &b] { check_folder(&mut s, &list, folder, chinese, "guides"); }
+            for folder in [&a, &b] { check_folder(&mut s, &list, folder, "guides"); }
             crate::vfs::remove_dir_all(&root).unwrap();
         }
     }
 
     /// What `folder` holds: every guide, in the bundle's order, each link resolved
     /// inside it; pictures and attachments under `.assets/<pictures>/`.
-    fn check_folder(s: &mut Store, list: &[Entry], folder: &str, chinese: bool, pictures: &str) {
+    fn check_folder(s: &mut Store, list: &[Entry], folder: &str, pictures: &str) {
         let rel = list.iter().find(|e| e.id == folder).unwrap().meta.rel.clone();
         let inside = |e: &&Entry| e.meta.rel.starts_with(&format!("{rel}/"));
         let docs: Vec<&Entry> = list.iter().filter(inside).filter(|e| e.meta.folder.is_none()).collect();
-        let bundle = bundle(chinese);
+        let bundle = bundle();
         assert_eq!(docs.len(), bundle.iter().filter(|(n, _)| !n.starts_with('.') && crate::store::DocKind::of_name(n).is_some()).count());
         // The new folder's own order is the bundle's top level: Welcome, then the folders.
         let mut kids: Vec<&Entry> = list.iter().filter(|e| e.meta.parent.as_deref() == Some(folder)).collect();
         kids.sort_by_key(|e| e.meta.order);
-        assert_eq!(kids[0].title, if chinese { "欢迎使用 MoonNotes" } else { "Welcome to MoonNotes" });
+        assert_eq!(kids[0].title, "Welcome to MoonNotes");
         assert!(kids[1..].iter().all(|e| e.meta.folder.is_some()) && kids.len() > 3);
         let ids: HashSet<&str> = list.iter().filter(inside).map(|e| e.id.as_str()).collect();
         let links: Vec<_> = docs.iter().flat_map(|e| e.links.iter()).collect();
@@ -199,7 +199,7 @@ mod tests {
                 assert!(crate::store::image_path_in(&top, &at).is_some_and(|p| p.fs_is_file()), "{}: {at} is missing", e.meta.rel);
                 pics += 1;
             }
-            // The 数据库's 笔记 cells: a guide in this folder.
+            // The Database's Note cells: a guide in this folder.
             #[cfg(not(target_family = "wasm"))]
             if e.meta.kind == crate::store::DocKind::Table {
                 use crate::table::{field, FieldType, Value};
@@ -216,9 +216,9 @@ mod tests {
         for e in docs.iter().filter(|e| e.meta.kind.is_doc() && !e.meta.markdown) { s.load(&e.id).unwrap(); }
     }
 
-    /// A library whose guide pictures were changed (an older first launch's, a 数据库
+    /// A library whose guide pictures were changed (an older first launch's, a Database
     /// edited): nothing of it overwritten, the new guides' pictures beside it in
-    /// `.assets/guides-2/`, and their pages (the 数据库 and 画板 too) naming those.
+    /// `.assets/guides-2/`, and their pages (the Database and Board too) naming those.
     #[test]
     fn other_pictures_of_the_same_name_stay() {
         let root = library();
@@ -226,13 +226,13 @@ mod tests {
         crate::vfs::create_dir_all(old.parent().unwrap()).unwrap();
         crate::vfs::write(&old, b"an older picture").unwrap();
         let mut s = Store::open_at(root.to_path_buf()).unwrap();
-        let a = s.import_guides(&bundle(false), "MoonNotes Guide").unwrap();
+        let a = s.import_guides(&bundle(), "MoonNotes Guide").unwrap();
         assert_eq!(crate::vfs::read(&old).unwrap(), b"an older picture");
         let mut s = Store::open_at(root.to_path_buf()).unwrap();
         let list = s.list();
-        check_folder(&mut s, &list, &a, false, "guides-2");
+        check_folder(&mut s, &list, &a, "guides-2");
         let all = |dir: &Path| { let mut v = vec![]; fn walk(d: &Path, v: &mut Vec<PathBuf>) { for e in crate::vfs::read_dir(d).unwrap().flatten() { let p = e.path(); if p.fs_is_dir() { walk(&p, v) } else { v.push(p) } } } walk(dir, &mut v); v };
-        // Nothing the import wrote still names `.assets/guides/` (a 数据库's attachment, the 画板's picture).
+        // Nothing the import wrote still names `.assets/guides/` (a Database's attachment, the Board's picture).
         for p in all(&root.join("MoonNotes Guide")).into_iter().chain(all(&root.join(".assets/guides-2"))) {
             let bytes = crate::vfs::read(&p).unwrap();
             assert!(!bytes.windows(15).any(|w| w == b".assets/guides/"), "{} names the old pictures", p.display());
@@ -240,13 +240,13 @@ mod tests {
         crate::vfs::remove_dir_all(&root).unwrap();
     }
 
-    /// 撤销 sends the whole import to the 回收站 as one step, and 重做 brings it back.
+    /// Undo sends the whole import to the Trash as one step, and Redo brings it back.
     #[test]
     fn an_import_undoes_and_redoes() {
         let root = library();
         let mut s = Store::open_at(root.to_path_buf()).unwrap();
         let journal = s.track_file_changes();
-        let a = s.import_guides(&bundle(false), "MoonNotes Guide").unwrap();
+        let a = s.import_guides(&bundle(), "MoonNotes Guide").unwrap();
         let changes = journal.take();
         assert!(changes.len() > 15 && changes.iter().all(|c| c.before.is_none() && c.after.is_some()), "{}", changes.len());
         s.list();
@@ -255,13 +255,13 @@ mod tests {
         assert!(!root.join("MoonNotes Guide").fs_exists());
         s.apply_file_history(&changes, true).unwrap();
         let list = s.list();
-        check_folder(&mut s, &list, &a, false, "guides");
+        check_folder(&mut s, &list, &a, "guides");
         // Imported again after an undo: other ids, the trash's left alone.
         s.apply_file_history(&changes, false).unwrap();
-        let b = s.import_guides(&bundle(false), "MoonNotes Guide").unwrap();
+        let b = s.import_guides(&bundle(), "MoonNotes Guide").unwrap();
         assert_ne!(a, b);
         let list = s.list();
-        check_folder(&mut s, &list, &b, false, "guides");
+        check_folder(&mut s, &list, &b, "guides");
         crate::vfs::remove_dir_all(&root).unwrap();
     }
 }

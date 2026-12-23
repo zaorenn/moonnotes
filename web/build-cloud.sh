@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Build the web client (docs/design/cloud-sync.md §12) into the web Worker's static files,
+# Build the web client into the web Worker's static files,
 # cloud/web/public/ by default: the editor as for the demo (web/build.sh), the editor again
 # without the WebGL2 fallback for browsers with WebGPU (moonnotes_webgpu.js, boot.js picks one),
 # the sync worker (crates/web-sync, as quiet_sync.js), and web/cloud.html as the page.

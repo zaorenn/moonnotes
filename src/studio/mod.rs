@@ -1,4 +1,4 @@
-//! The drawing studio: an `.ora` drawing over the whole note pane (as a 画板 or a 数据库 file
+//! The drawing studio: an `.ora` drawing over the whole note pane (as a Board or a Database file
 //! opens), with layers, a pen's pressure, references to draw after, a PDF's pages to draw on and
 //! 3D figures to pose. What a drawing is and how it is drawn is `moon_draw` (`crates/draw`,
 //! without a window); here is what one sees and touches:
@@ -59,7 +59,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// A new drawing's file: a clear sheet with white paper and one empty layer.
-pub fn blank() -> anyhow::Result<Vec<u8>> { Ok(ora::write(&ora::blank(2400, 1700, 200, Some([255; 3]), &format!("{} 1", tr("绘画层", "Layer"))))?) }
+pub fn blank() -> anyhow::Result<Vec<u8>> { Ok(ora::write(&ora::blank(2400, 1700, 200, Some([255; 3]), &format!("{} 1", tr("Layer"))))?) }
 
 pub enum StudioEvent {
     /// Out of the drawing.
@@ -223,10 +223,10 @@ impl StudioView {
     fn toast(&self, tone: crate::design::ToastTone, s: impl Into<String>, cx: &mut Context<Self>) { cx.emit(StudioEvent::Toast(tone, s.into())); }
     fn refused(&self, no: No, cx: &mut Context<Self>) {
         let s = match no {
-            No::Hidden => tr("图层已隐藏，先显示它再画", "The layer is hidden: show it to draw on it"),
-            No::Locked => tr("图层已锁定", "The layer is locked"),
-            No::NotPaint => tr("这种图层不能直接画", "This kind of layer can't be drawn on"),
-            No::Nothing => tr("这里没有可用的内容", "There is nothing here"),
+            No::Hidden => tr("The layer is hidden: show it to draw on it"),
+            No::Locked => tr("The layer is locked"),
+            No::NotPaint => tr("This kind of layer can't be drawn on"),
+            No::Nothing => tr("There is nothing here"),
         };
         self.toast(crate::design::ToastTone::Info, s, cx);
     }

@@ -82,9 +82,9 @@ pub fn render(me: &mut StudioView, window: &mut Window, cx: &mut Context<StudioV
         .child(Field::new(id).focused(f.focus_handle(cx).is_focused(window)).invalid(number(f, cx).is_none()).child(div().flex_1().child(f.clone())).child(div().text_size(px(12.)).text_color(color::muted_foreground()).child("px")));
     let cm = |v: i32| v as f32 / d.dpi.max(1) as f32 * 2.54;
     let mut body = div().flex().flex_col().gap(px(14.))
-        .child(div().flex().gap(px(12.)).child(field("size-w", tr("宽度", "Width"), &d.w, cx)).child(field("size-h", tr("高度", "Height"), &d.h, cx)))
-        .child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(match asked { Some((w, h)) => format!("{:.1} × {:.1} cm · {} dpi", cm(w), cm(h), d.dpi), None => tr("1 到 20000 像素之间", "Between 1 and 20000 pixels").to_string() }))
-        .child(me.switch("size-even", tr("保持比例", "Keep the proportions"), d.even, cx, |me, on, _| if let Some(d) = &mut me.dialog { d.even = on; }));
+        .child(div().flex().gap(px(12.)).child(field("size-w", tr("Width"), &d.w, cx)).child(field("size-h", tr("Height"), &d.h, cx)))
+        .child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(match asked { Some((w, h)) => format!("{:.1} × {:.1} cm · {} dpi", cm(w), cm(h), d.dpi), None => tr("Between 1 and 20000 pixels").to_string() }))
+        .child(me.switch("size-even", tr("Keep the proportions"), d.even, cx, |me, on, _| if let Some(d) = &mut me.dialog { d.even = on; }));
     if !d.scale {
         let hold = d.hold;
         body = body.child(div().flex().gap(px(6.)).flex_wrap().children(PAPERS.iter().enumerate().map(|(i, p)| Button::outline(("size-paper", i)).sized(design::ButtonSize::Sm).label(p.0).on_click(cx.listener(move |me, _, _, cx| me.paper(i, cx))))))
@@ -93,15 +93,15 @@ pub fn render(me: &mut StudioView, window: &mut Window, cx: &mut Context<StudioV
                     let on = hold == (x, y);
                     div().id(("size-hold", (y * 3 + x) as usize)).size(px(22.)).rounded(px(6.)).cursor_control().bg(if on { color::primary() } else { design::alpha(color::foreground(), 0.08) }).on_click(cx.listener(move |me, _, _, cx| { if let Some(d) = &mut me.dialog { d.hold = (x, y); } cx.notify(); }))
                 })))))
-                .child(div().flex_1().text_size(px(12.5)).text_color(color::muted_foreground()).child(tr("选择画面哪一部分保持不动", "Which part of the drawing stays where it is"))));
+                .child(div().flex_1().text_size(px(12.5)).text_color(color::muted_foreground()).child(tr("Which part of the drawing stays where it is"))));
     }
     let shut = cx.weak_entity();
     let go = cx.weak_entity();
     let footer = design::dialog::footer_buttons(window, false, [
-        Button::outline("size-cancel").label(tr("取消", "Cancel")).on_click(cx.listener(|me, _, window, cx| me.shut(window, cx))).into_any_element(),
-        Button::primary("size-ok").label(tr("应用", "Apply")).disabled(asked.is_none()).on_click(cx.listener(|me, _, window, cx| me.sized(window, cx))).into_any_element(),
+        Button::outline("size-cancel").label(tr("Cancel")).on_click(cx.listener(|me, _, window, cx| me.shut(window, cx))).into_any_element(),
+        Button::primary("size-ok").label(tr("Apply")).disabled(asked.is_none()).on_click(cx.listener(|me, _, window, cx| me.sized(window, cx))).into_any_element(),
     ]);
-    let dialog = design::Dialog::new("studio-dialog").title(if d.scale { tr("图像大小", "Picture size") } else { tr("画布大小", "Canvas size") }).w(px(400.)).max_w_full()
+    let dialog = design::Dialog::new("studio-dialog").title(if d.scale { tr("Picture size") } else { tr("Canvas size") }).w(px(400.)).max_w_full()
         .keys(me.dialog_focus.as_ref().unwrap(), move |window, cx| { let _ = shut.update(cx, |me, cx| me.shut(window, cx)); }, Some(move |window: &mut Window, cx: &mut App| { let _ = go.update(cx, |me, cx| me.sized(window, cx)); }))
         .closable(cx.listener(|me, _, window, cx| me.shut(window, cx))).child(body).footer(footer);
     Some(deferred(design::scrim().id("studio-scrim").occlude().p(px(40.)).on_mouse_down(MouseButton::Left, cx.listener(|me, _, window, cx| me.shut(window, cx))).on_scroll(|_, _, cx| cx.stop_propagation())

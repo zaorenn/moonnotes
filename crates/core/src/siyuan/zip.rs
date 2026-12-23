@@ -1,4 +1,4 @@
-//! Unpacking a `.sy.zip` (思源's 导出 › SiYuan .sy.zip) without a zip crate:
+//! Unpacking a `.sy.zip` (SiYuan's Export › SiYuan .sy.zip) without a zip crate:
 //! the central directory at the end lists each entry, whose data is stored
 //! or raw deflate (`miniz_oxide`). No Zip64: an export that large is refused.
 
@@ -12,32 +12,32 @@ fn u32_at(b: &[u8], at: usize) -> Option<usize> { Some(u32::from_le_bytes(b.get(
 pub fn files(zip: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
     // End of central directory: 22 bytes plus a comment of up to 64 KiB.
     let low = zip.len().saturating_sub(22 + 65_535);
-    let end = (low..zip.len().saturating_sub(21)).rev().find(|&i| zip[i..i + 4] == [0x50, 0x4b, 0x05, 0x06]).ok_or("不是 zip 文件")?;
-    let (count, mut at) = (u16_at(zip, end + 10).ok_or("zip 文件已损坏")?, u32_at(zip, end + 16).ok_or("zip 文件已损坏")?);
-    if count == 0xffff || at == 0xffff_ffff { return Err("不支持 Zip64 格式的压缩包".into()) }
+    let end = (low..zip.len().saturating_sub(21)).rev().find(|&i| zip[i..i + 4] == [0x50, 0x4b, 0x05, 0x06]).ok_or("Not a zip file")?;
+    let (count, mut at) = (u16_at(zip, end + 10).ok_or("The zip file is damaged")?, u32_at(zip, end + 16).ok_or("The zip file is damaged")?);
+    if count == 0xffff || at == 0xffff_ffff { return Err("Zip64 archives aren't supported".into()) }
     let mut out = vec![];
     for _ in 0..count {
-        let head = zip.get(at..at + 46).ok_or("zip 文件已损坏")?;
-        if head[..4] != [0x50, 0x4b, 0x01, 0x02] { return Err("zip 文件已损坏".into()) }
+        let head = zip.get(at..at + 46).ok_or("The zip file is damaged")?;
+        if head[..4] != [0x50, 0x4b, 0x01, 0x02] { return Err("The zip file is damaged".into()) }
         let method = u16_at(head, 10).unwrap_or(0);
         let (size, full) = (u32_at(head, 20).unwrap_or(0), u32_at(head, 24).unwrap_or(0));
         let (name_len, extra, comment, local) = (u16_at(head, 28).unwrap_or(0), u16_at(head, 30).unwrap_or(0), u16_at(head, 32).unwrap_or(0), u32_at(head, 42).unwrap_or(0));
-        let raw = zip.get(at + 46..at + 46 + name_len).ok_or("zip 文件已损坏")?;
+        let raw = zip.get(at + 46..at + 46 + name_len).ok_or("The zip file is damaged")?;
         at += 46 + name_len + extra + comment;
-        if size == 0xffff_ffff || full == 0xffff_ffff { return Err("不支持 Zip64 格式的压缩包".into()) }
-        // 思源 writes UTF-8 names (flag bit 11); anything else is read the same, lossily.
+        if size == 0xffff_ffff || full == 0xffff_ffff { return Err("Zip64 archives aren't supported".into()) }
+        // SiYuan writes UTF-8 names (flag bit 11); anything else is read the same, lossily.
         let name = String::from_utf8_lossy(raw).replace('\\', "/");
         if name.ends_with('/') { continue }
         let rel = PathBuf::from(&name);
         if !rel.components().all(|c| matches!(c, Component::Normal(_))) { continue }
-        let lh = zip.get(local..local + 30).ok_or("zip 文件已损坏")?;
-        if lh[..4] != [0x50, 0x4b, 0x03, 0x04] { return Err("zip 文件已损坏".into()) }
+        let lh = zip.get(local..local + 30).ok_or("The zip file is damaged")?;
+        if lh[..4] != [0x50, 0x4b, 0x03, 0x04] { return Err("The zip file is damaged".into()) }
         let start = local + 30 + u16_at(lh, 26).unwrap_or(0) + u16_at(lh, 28).unwrap_or(0);
-        let data = zip.get(start..start + size).ok_or("zip 文件已损坏")?;
+        let data = zip.get(start..start + size).ok_or("The zip file is damaged")?;
         let bytes = match method {
             0 => data.to_vec(),
-            8 => miniz_oxide::inflate::decompress_to_vec_with_limit(data, full.max(1)).map_err(|e| format!("解压失败：{e:?}"))?,
-            m => return Err(format!("不支持的压缩方式 {m}")),
+            8 => miniz_oxide::inflate::decompress_to_vec_with_limit(data, full.max(1)).map_err(|e| format!("Could not unzip it: {e:?}"))?,
+            m => return Err(format!("Unsupported compression method {m}")),
         };
         out.push((rel, bytes));
     }

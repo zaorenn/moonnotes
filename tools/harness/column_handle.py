@@ -1,4 +1,4 @@
-"""A block's handle in a 分栏 column after the first stays in the column gap (group report, 2026-12-07:
+"""A block's handle in a Columns column after the first stays in the column gap (group report, 2026-12-07:
 「分栏模式下，这个功能小按钮被遮挡了」).
 
 The full handle (type glyph and grip, 42 wide at −48) of a block in the second or third column lay over
@@ -21,7 +21,7 @@ here = Path(__file__).resolve().parent
 work = scratch_dir("quiet-column-handle-")
 source = work / "source"
 source.mkdir()
-(source / "分栏.xml").write_text(
+(source / "Columns.xml").write_text(
     "<title>分栏</title>\n<p>正文第一段，用来对照手柄的位置。</p>\n"
     '<grid><column width-ratio="0.5"><p>左栏第一段文字，左栏文字比较长一点会换行，看看手柄在哪里。</p><ul><li><p>左栏列表</p></li></ul></column>'
     '<column width-ratio="0.5"><p>右栏第一段文字，右栏手柄应该完整显示。</p><h2>右栏标题</h2><ul><li><p>右栏列表</p></li></ul></column></grid>\n'
@@ -30,7 +30,7 @@ source.mkdir()
 script = work / "script.txt"
 # At 1280 × 800: the right column's text starts at x 793 (its first line at y 221), the left column's
 # first line ends near 762; the third column's text starts at 932 (y 342).
-script.write_text("resize 1280 800\nwait 2500\nrow 分栏\nwait 1500\nmove 1260 780\nwait 400\nshot plain\n"
+script.write_text("resize 1280 800\nwait 2500\nrow Columns\nwait 1500\nmove 1260 780\nwait 400\nshot plain\n"
                   "move 900 221\nwait 400\nshot right\nmove 781 221\nwait 400\nshot on_grip\nclick 781 221\nwait 500\nshot menu\n"
                   "key escape\nwait 300\nmove 1000 342\nwait 400\nshot third\nquit\n")
 out = work / "run"
@@ -52,7 +52,7 @@ for name, im in [("right", right), ("on_grip", on_grip)]:
 # The grip in the gap (its dots, muted), nothing there without the hover.
 assert not ink(plain, 771, 792, 208, 234, 200), f"something in the gap unhovered: {out}/plain.png"
 assert ink(right, 771, 792, 208, 234, 200), f"no grip in the gap: {out}/right.png"
-# A click on it opens the block menu below it (the rows of 转换为).
+# A click on it opens the block menu below it (the rows of Turn into).
 assert len(changed(menu, plain, 771, 1100, 240, 300)) > 2000, f"no block menu: {out}/menu.png"
 # Three columns: the third column's grip in its gap, the second column's text untouched.
 assert ink(third, 910, 931, 330, 354, 200), f"no grip before the third column: {out}/third.png"

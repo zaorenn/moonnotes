@@ -1,10 +1,10 @@
-"""设置 › 同步 › a folder's ⋯ › 检查未使用资源 no longer aborts the app (Akase, 2026-12-07).
+"""Settings › Sync › a folder's ⋯ › Check for Unused Assets no longer aborts the app (Akase, 2026-12-07).
 
 The sweep gathered the pictures open documents use by reading every window through its handle,
 this one included; from the menu's click this window is on GPUI's stack, and reading it panicked
 ("attempted to read a window that is already on the stack"), which aborts. Signed out (sync off)
 and signed in (MOONNOTES_CLOUD_FAKE=synced) alike: the check must list the unused picture, ↩ must move
-it to .moonnotes/removed-assets (移出 at 777, 460), and the app must quit by itself. Build with --release --features
+it to .moonnotes/removed-assets (Move out at 777, 460), and the app must quit by itself. Build with --release --features
 devtools, then run this file. FDL_BIN selects another build. Only a scratch library is used.
 """
 from pathlib import Path
@@ -15,7 +15,7 @@ import sys
 from hlib import scratch_dir
 
 here = Path(__file__).resolve().parent
-# the folder's ⋯ in 设置 › 同步 at 1440×900, by state: below the sign-in card, or the account's cards
+# the folder's ⋯ in Settings › Sync at 1440×900, by state: below the sign-in card, or the account's cards
 states = {"signed-out": (1025, 570), "synced": (1025, 695)}
 for state, (x, y) in states.items():
     work = scratch_dir(f"quiet-unused-{state}-")
@@ -35,4 +35,4 @@ for state, (x, y) in states.items():
     assert not any((lib / d / "unused.png").exists() for d in ("assets", ".assets")), f"{state}: the unused picture is still in assets ({out}/confirm.png)"
     moved = [p.name for p in lib.rglob("unused*.png") if "removed-assets" in str(p)]
     assert moved, f"{state}: the unused picture isn't in removed-assets ({out})"
-    print(f"unused assets from 设置 › 同步, {state}: checked, moved out, no crash ({out})")
+    print(f"unused assets from Settings › Sync, {state}: checked, moved out, no crash ({out})")

@@ -1,4 +1,4 @@
-//! The live feed (cloud-sync.md §3, §6.3): one WebSocket per synced library,
+//! The live feed: one WebSocket per synced library,
 //! `GET /v1/libraries/:id/live`, on which the service says when another
 //! device moved the head. Blocking, read with a short timeout so the thread
 //! holding it can check whether to stop; the runtime reconnects and polls.

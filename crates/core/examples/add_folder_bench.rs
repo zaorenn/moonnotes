@@ -1,4 +1,4 @@
-//! Time the core steps of 添加文件夹 on a big folder (docs/PERFORMANCE.md, "Adding a code folder"):
+//! Time the core steps of Add a folder on a big folder (docs/PERFORMANCE.md, "Adding a code folder"):
 //!   TMPDIR=<dir's parent> cargo run --release -p fdl_core --example add_folder_bench -- <dir> [rounds]
 //! The folder must be under `$TMPDIR`, so what this computer keeps about it goes there too.
 use std::time::Instant;

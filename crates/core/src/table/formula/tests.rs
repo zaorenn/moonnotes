@@ -172,20 +172,20 @@ fn deps_are_the_fields_read_once_each() {
 #[test]
 fn compile_errors_say_what_is_wrong() {
     for (src, msg) in [
-        ("{不存在}", "未知字段：不存在"), ("[不存在]", "未知字段：不存在"), ("foo", "未知字段：foo"), ("1+foo*2", "未知字段：foo"),
-        ("FOO(1)", "未知函数：FOO"), ("foo(1)", "未知函数：FOO"), ("SUM", "函数 SUM 后面缺少括号"),
-        ("(1+2", "缺少右括号"), ("SUM(1,2", "缺少右括号"), ("SUM(1,", "缺少右括号"), ("SUM(", "缺少右括号"), ("IF((1,2,3)", "缺少右括号"),
-        ("1+2)", "多余的右括号"), ("\"abc", "字符串缺少结束引号"), ("“abc", "字符串缺少结束引号"), ("{数量", "字段引用缺少 }"), ("[数量", "字段引用缺少 ]"),
-        ("1 +", "公式不完整：缺少运算数"), ("* 2", "缺少运算数"), ("1 + * 2", "缺少运算数"), ("()", "括号里是空的"), ("1 2", "缺少运算符"), ("{数量} {单价}", "缺少运算符"),
-        ("1, 2", "逗号只能用在函数的参数之间"), ("", "公式为空"), ("   ", "公式为空"), ("=", "公式为空"), ("1 # 2", "无法识别的字符：#"), ("1 ! 2", "无法识别的字符：!"),
-        ("IF(1)", "IF 至少需要 2 个参数"), ("IF(1,2,3,4)", "IF 最多接受 3 个参数"), ("PI(1)", "PI 不需要参数"), ("MID(\"a\",1)", "MID 需要 3 个参数"),
-        ("IFS(1,2,3)", "IFS 的参数要成对出现（条件, 值）"), ("not()", "NOT 需要 1 个参数"), ("SUM()", "SUM 至少需要 1 个参数"), ("SUM(1 2)", "缺少逗号或右括号"),
-        ("1e999", "数字无效"),
+        ("{不存在}", "Unknown field: 不存在"), ("[不存在]", "Unknown field: 不存在"), ("foo", "Unknown field: foo"), ("1+foo*2", "Unknown field: foo"),
+        ("FOO(1)", "Unknown function: FOO"), ("foo(1)", "Unknown function: FOO"), ("SUM", "The function SUM needs brackets after it"),
+        ("(1+2", "A closing bracket is missing"), ("SUM(1,2", "A closing bracket is missing"), ("SUM(1,", "A closing bracket is missing"), ("SUM(", "A closing bracket is missing"), ("IF((1,2,3)", "A closing bracket is missing"),
+        ("1+2)", "A closing bracket too many"), ("\"abc", "A text lacks its closing quote"), ("“abc", "A text lacks its closing quote"), ("{数量", "A field reference lacks its }"), ("[数量", "A field reference lacks its ]"),
+        ("1 +", "The formula is not complete: a value is missing"), ("* 2", "A value is missing"), ("1 + * 2", "A value is missing"), ("()", "The brackets are empty"), ("1 2", "An operator is missing"), ("{数量} {单价}", "An operator is missing"),
+        ("1, 2", "A comma goes only between a function's arguments"), ("", "The formula is empty"), ("   ", "The formula is empty"), ("=", "The formula is empty"), ("1 # 2", "Unknown character: #"), ("1 ! 2", "Unknown character: !"),
+        ("IF(1)", "IF needs 2 arguments at least"), ("IF(1,2,3,4)", "IF takes 3 arguments at most"), ("PI(1)", "PI takes no arguments"), ("MID(\"a\",1)", "MID needs 3 arguments exactly"),
+        ("IFS(1,2,3)", "The arguments of IFS go in pairs (condition, value)"), ("not()", "NOT needs 1 arguments exactly"), ("SUM()", "SUM needs 1 arguments at least"), ("SUM(1 2)", "A comma or a closing bracket is missing"),
+        ("1e999", "The number is not valid"),
     ] {
         assert_eq!(bad(src), msg, "{src}");
     }
-    assert_eq!(bad(&format!("{}1{}", "(".repeat(100), ")".repeat(100))), "公式嵌套太深");
-    assert_eq!(bad(&format!("{}1", "-".repeat(100))), "公式嵌套太深");
+    assert_eq!(bad(&format!("{}1{}", "(".repeat(100), ")".repeat(100))), "The formula is nested too deep");
+    assert_eq!(bad(&format!("{}1", "-".repeat(100))), "The formula is nested too deep");
     assert!(compile(&format!("{}1{}", "(".repeat(30), ")".repeat(30)), &base().tables[0]).is_ok());
 }
 
@@ -194,12 +194,12 @@ fn check_points_at_the_fault() {
     let b = base();
     let t = &b.tables[0];
     assert_eq!(check("1 + {数量}", t), None);
-    assert_eq!(check("1 + foo", t), Some((4, 7, "未知字段：foo".into())));
-    assert_eq!(check("1 + 中文 + 2", t), Some((4, 10, "未知字段：中文".into())));
-    assert_eq!(check("1 + (2", t), Some((4, 5, "缺少右括号".into())));
-    assert_eq!(check("1 +", t), Some((3, 3, "公式不完整：缺少运算数".into())));
-    assert_eq!(check("1 + IF(1) + 2", t), Some((4, 9, "IF 至少需要 2 个参数".into())));
-    assert_eq!(check("1 + \"abc", t), Some((4, 8, "字符串缺少结束引号".into())));
+    assert_eq!(check("1 + foo", t), Some((4, 7, "Unknown field: foo".into())));
+    assert_eq!(check("1 + 中文 + 2", t), Some((4, 10, "Unknown field: 中文".into())));
+    assert_eq!(check("1 + (2", t), Some((4, 5, "A closing bracket is missing".into())));
+    assert_eq!(check("1 +", t), Some((3, 3, "The formula is not complete: a value is missing".into())));
+    assert_eq!(check("1 + IF(1) + 2", t), Some((4, 9, "IF needs 2 arguments at least".into())));
+    assert_eq!(check("1 + \"abc", t), Some((4, 8, "A text lacks its closing quote".into())));
 }
 
 #[test]
@@ -292,7 +292,7 @@ fn text_formats_numbers_and_dates() {
         ("TEXT(1.005,\"0.00\")", s("1.01")), ("TEXT(\"abc\",\"0\")", s("abc")), ("TEXT({备注},\"0\")", s("")), ("TEXT(5,\"\")", s("5")),
         ("TEXT({日期},\"YYYY-MM-DD\")", s("2026-03-15")), ("TEXT({日期},\"YYYY/MM/DD\")", s("2026/03/15")), ("TEXT({日期},\"YYYY年M月D日\")", s("2026年3月15日")),
         ("TEXT({日期},\"HH:mm\")", s("09:30")), ("TEXT({日期},\"YYYY-MM-DD HH:mm\")", s("2026-03-15 09:30")), ("TEXT({日期},\"MM-DD\")", s("03-15")),
-        ("TEXT({日期},\"yyyy-mm-dd hh:mm:ss\")", s("2026-03-15 09:30:00")), ("TEXT({日期},\"YY/M/D H:m\")", s("26/3/15 9:30")), ("TEXT({日期},\"DDDD\")", s("星期日")), ("TEXT({日期},\"DDD\")", s("周日")),
+        ("TEXT({日期},\"yyyy-mm-dd hh:mm:ss\")", s("2026-03-15 09:30:00")), ("TEXT({日期},\"YY/M/D H:m\")", s("26/3/15 9:30")), ("TEXT({日期},\"DDDD\")", s("Sunday")), ("TEXT({日期},\"DDD\")", s("Sun")),
         ("TEXT({日期},\"mm:ss\")", s("30:00")), ("TEXT(DATE(2026,11,7),\"M/D\")", s("11/7")),
     ]);
 }
@@ -315,7 +315,7 @@ fn date_functions() {
         ("DAYS(DATE(2026,3,15), DATE(2026,3,1))", n(14.)), ("DAYS({日期}, \"2026-03-16\")", n(-1.)),
         ("DATEADD(DATE(2026,1,31),1,\"months\")", d(2026, 2, 28)), ("DATEADD(DATE(2026,1,31),10,\"days\")", d(2026, 2, 10)), ("DATEADD(DATE(2026,1,31),1,\"weeks\")", d(2026, 2, 7)),
         ("DATEADD(DATE(2026,1,31),1,\"years\")", d(2027, 1, 31)), ("DATEADD(DATE(2026,1,31),5,\"hours\")", dt(2026, 1, 31, 5, 0)), ("DATEADD(DATE(2026,1,31),90,\"minutes\")", dt(2026, 1, 31, 1, 30)),
-        ("DATEADD(DATE(2024,2,29),1,\"Year\")", d(2025, 2, 28)), ("DATEADD(DATE(2026,1,31),-1,\"天\")", d(2026, 1, 30)), ("DATEADD(DATE(2026,1,31),1,\"eons\")", e("#VALUE!")),
+        ("DATEADD(DATE(2024,2,29),1,\"Year\")", d(2025, 2, 28)), ("DATEADD(DATE(2026,1,31),-1,\"day\")", d(2026, 1, 30)), ("DATEADD(DATE(2026,1,31),1,\"eons\")", e("#VALUE!")),
         ("EDATE(DATE(2026,1,31),1)", d(2026, 2, 28)), ("EDATE(DATE(2026,1,31),-2)", d(2025, 11, 30)), ("EDATE({日期},12)", dt(2027, 3, 15, 9, 30)),
         ("EOMONTH(DATE(2026,1,15),1)", d(2026, 2, 28)), ("EOMONTH(DATE(2026,1,15),0)", d(2026, 1, 31)), ("EOMONTH(DATE(2024,3,31),-1)", d(2024, 2, 29)),
         ("WORKDAY(DATE(2026,11,17), 5)", d(2026, 11, 24)), ("WORKDAY(DATE(2026,11,17), 4)", d(2026, 11, 23)), ("WORKDAY(DATE(2026,11,17), -2)", d(2026, 11, 13)), ("WORKDAY(DATE(2026,11,17), 0)", d(2026, 11, 17)),
@@ -344,7 +344,7 @@ fn every_listed_function_compiles_and_runs() {
     let fs = functions();
     assert!(fs.len() >= 100);
     for (i, f) in fs.iter().enumerate() {
-        assert!(["逻辑", "数字", "文本", "日期", "其它"].contains(&f.group), "{}", f.name);
+        assert!(["Logic", "Numbers", "Text", "Dates", "Other"].contains(&f.group), "{}", f.name);
         assert!(f.sig.starts_with(&format!("{}(", f.name)) && f.sig.ends_with(')'), "{}", f.sig);
         assert!(!f.desc.is_empty());
         assert!(!fs[..i].iter().any(|g| g.name == f.name), "{} twice", f.name);

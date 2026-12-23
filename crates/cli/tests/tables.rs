@@ -1,4 +1,4 @@
-//! `moonnotes table …`: 数据表 read through views and conditions, and their
+//! `moonnotes table …`: database read through views and conditions, and their
 //! fields, views and tables changed, against libraries in temporary folders.
 
 use std::io::Write;
@@ -46,11 +46,11 @@ fn col(t: &Value, name: &str) -> Vec<String> { t["rows"].as_array().unwrap().ite
 
 const BOOKS: &str = "书名,作者,状态,页数,评分,读完\n三体,刘慈欣,在读,302,9.5,2026-11-20\n活着,余华,读完,191,9.1,2026-10-01\n百年孤独,马尔克斯,想读,360,9.3,\n围城,钱锺书,读完,359,8.9,2026-11-25\n红楼梦,曹雪芹,想读,1600,9.6,\n平凡的世界,路遥,在读,1200,9.0,\n";
 
-/// 书单: six books, 状态 a 单选.
+/// Books: six books, Status a Single select.
 fn books() -> TestDir {
     let lib = library();
     ok(&lib, &["new", "书单", "--kind", "table", "--csv", BOOKS]);
-    ok(&lib, &["table", "field", "change", "书单", "状态", "--type", "单选"]);
+    ok(&lib, &["table", "field", "change", "书单", "状态", "--type", "single select"]);
     lib
 }
 
@@ -63,7 +63,7 @@ fn reads_a_view_filtered_sorted_and_grouped() {
     let t = json(&lib, &["table", "书单", "--view", "书架"]);
     assert_eq!((t["view"].as_str(), t["total"].as_u64(), t["records"].as_u64()), (Some("书架"), Some(4), Some(6)));
     assert!(!t["fields"].as_array().unwrap().contains(&Value::from("作者")), "hidden in the view");
-    // groups in the options' order, each sorted by 评分 descending
+    // groups in the options' order, each sorted by Rating descending
     let groups: Vec<(String, Vec<String>)> = t["groups"].as_array().unwrap().iter().map(|g| (g["value"].as_str().unwrap().into(), g["rows"].as_array().unwrap().iter().map(|r| r["书名"].as_str().unwrap().into()).collect())).collect();
     assert_eq!(groups, [("在读".into(), vec!["三体".to_string()]), ("读完".into(), vec!["活着".into(), "围城".into()]), ("想读".into(), vec!["百年孤独".into()])]);
     assert_eq!(t["views"][1], serde_json::json!({ "name": "书架", "kind": "grid" }));
@@ -82,13 +82,13 @@ fn conditions_lay_over_a_view() {
     ok(&lib, &["table", "view", "add", "书单", "好书"]);
     ok(&lib, &["table", "view", "set", "书单", "好书", "--where", "评分 >= 9.5", "--any", "--where", "状态 = 读完"]);
     assert_eq!(col(&json(&lib, &["table", "书单", "--view", "好书"]), "书名"), ["三体", "活着", "围城", "红楼梦"]);
-    // the view's 或 stays whole, the new condition must hold as well
+    // the view's or stays whole, the new condition must hold as well
     let t = json(&lib, &["table", "书单", "--view", "好书", "--where", "页数 < 1000", "--sort", "页数"]);
     assert_eq!(col(&t, "书名"), ["活着", "三体", "围城"]);
     assert_eq!(t["where"], "(评分 >= 9.5 or 状态 = 读完) and 页数 < 1000");
     // --any joins the given ones with or; Chinese operators read too
-    assert_eq!(col(&json(&lib, &["table", "书单", "--where", "作者 包含 余", "--any", "--where", "书名 等于 围城"]), "书名"), ["活着", "围城"]);
-    assert_eq!(col(&json(&lib, &["table", "书单", "--where", "读完 为空", "--where", "状态 != 在读"]), "书名"), ["百年孤独", "红楼梦"]);
+    assert_eq!(col(&json(&lib, &["table", "书单", "--where", "作者 contains 余", "--any", "--where", "书名 = 围城"]), "书名"), ["活着", "围城"]);
+    assert_eq!(col(&json(&lib, &["table", "书单", "--where", "读完 empty", "--where", "状态 != 在读"]), "书名"), ["百年孤独", "红楼梦"]);
     // and in a script, as objects
     let o = moonnotes(&lib, &["run", "-e", "return lib.doc('书单').table({ view: '好书', where: { field: '页数', op: '>', value: 1000 } }).rows.map(r => r.书名)"]);
     assert_eq!(String::from_utf8_lossy(&o.stdout).trim(), "[\"红楼梦\"]", "{}", String::from_utf8_lossy(&o.stderr));
@@ -102,11 +102,11 @@ fn dates_filter_by_days_relative_to_today() {
     ok(&lib, &["new", "日程", "--kind", "table", "--csv", &csv]);
     let rows = |w: &str| col(&json(&lib, &["table", "日程", "--where", w]), "事");
     assert_eq!(rows("日期 = today"), ["今天的"]);
-    assert_eq!(rows("日期 = 昨天"), ["昨天的"]);
+    assert_eq!(rows("日期 = yesterday"), ["昨天的"]);
     assert_eq!(rows("日期 = past_7"), ["今天的", "昨天的"]);
     assert_eq!(rows("日期 = past_1"), ["今天的", "昨天的"]);
-    assert_eq!(rows("日期 = 过去 0 天内"), ["今天的"]);
-    assert_eq!(rows("日期 = 过去 30 天内"), ["今天的", "昨天的"]);
+    assert_eq!(rows("日期 = past 0 days"), ["今天的"]);
+    assert_eq!(rows("日期 = past 30 days"), ["今天的", "昨天的"]);
     assert_eq!(rows("日期 before today"), ["昨天的", "上月的"]);
     assert_eq!(rows("日期 < yesterday"), ["上月的"]);
     assert_eq!(rows(&format!("日期 = {}", day(-1))), ["昨天的"]);
@@ -145,13 +145,13 @@ fn stats_by_type_or_as_asked() {
     let t = json(&lib, &["table", "书单", "--stats", "sum,max"]);
     assert_eq!(st(&t, "页数"), serde_json::json!({ "field": "页数", "sum": "4012", "max": "1600" }));
     assert_eq!(st(&t, "书名"), Value::Null, "a text field has no sum");
-    // a view's own 统计
-    ok(&lib, &["table", "view", "set", "书单", "表格视图", "--stats", "页数=average"]);
-    assert_eq!(st(&json(&lib, &["table", "书单", "--view", "表格视图", "--stats"]), "页数"), serde_json::json!({ "field": "页数", "average": "668.67" }));
+    // a view's own Summary
+    ok(&lib, &["table", "view", "set", "书单", "Grid view", "--stats", "页数=average"]);
+    assert_eq!(st(&json(&lib, &["table", "书单", "--view", "Grid view", "--stats"]), "页数"), serde_json::json!({ "field": "页数", "average": "668.67" }));
     let text = ok(&lib, &["table", "书单", "--stats", "sum", "--limit", "0"]);
     assert!(text.contains("stats:\n  页数: sum 4012\n"), "{text}");
     fails(&lib, &["table", "书单", "--stats", "median"], "bad_args", 2);
-    fails(&lib, &["table", "view", "set", "书单", "表格视图", "--stats", "书名=sum"], "bad_args", 2);
+    fails(&lib, &["table", "view", "set", "书单", "Grid view", "--stats", "书名=sum"], "bad_args", 2);
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn exports_csv_and_markdown_as_the_view_shows() {
 fn values_read_as_the_app_shows_them() {
     let lib = books();
     ok(&lib, &["table", "field", "add", "书单", "价格", "--type", "currency", "--format", "$,1"]);
-    ok(&lib, &["table", "field", "add", "书单", "进度", "--type", "进度"]);
+    ok(&lib, &["table", "field", "add", "书单", "进度", "--type", "progress"]);
     ok(&lib, &["table", "field", "change", "书单", "读完", "--format", "cn"]);
     ok(&lib, &["table", "update", "书单", "--where", "书名 = 三体", "--set", "价格=1234.5", "--set", "进度=40"]);
     let t = json(&lib, &["table", "书单"]);
@@ -193,7 +193,7 @@ fn fields_of_every_kind_are_added() {
     ok(&lib, &["table", "import", "书单", "--table", "作者", "--rows", r#"[{"姓名":"刘慈欣","国家":"中国"},{"姓名":"余华","国家":"中国"},{"姓名":"马尔克斯","国家":"哥伦比亚"}]"#]);
     let a = json(&lib, &["table", "field", "add", "书单", "标签", "--type", "multi_select", "--options", "科幻,经典", "--after", "书名"]);
     assert_eq!(a["added"], "标签");
-    ok(&lib, &["table", "field", "add", "书单", "每百页", "--type", "公式", "--formula", "ROUND({页数} / 100, 1)", "--format", "1"]);
+    ok(&lib, &["table", "field", "add", "书单", "每百页", "--type", "formula", "--formula", "ROUND({页数} / 100, 1)", "--format", "1"]);
     let l = json(&lib, &["table", "field", "add", "书单", "作家", "--type", "link", "--link", "作者", "--two-way"]);
     assert_eq!(l["mirror"], "作者.书单");
     ok(&lib, &["table", "field", "add", "书单", "国家", "--type", "lookup", "--lookup", "作家.国家"]);
@@ -215,7 +215,7 @@ fn fields_of_every_kind_are_added() {
     // the mirror holds the books back
     let back = json(&lib, &["table", "书单", "--table", "作者", "--where", "姓名 = 余华"]);
     assert_eq!(back["rows"][0]["书单"], "百年孤独");
-    // a 关联 value no row has, or two rows have, is refused
+    // a Relation value no row has, or two rows have, is refused
     let e = fails(&lib, &["table", "update", "书单", "--where", "书名 = 活着", "--set", "作家=莫言"], "not_found", 3);
     assert!(e.contains("no row \"莫言\" in 作者"), "{e}");
     ok(&lib, &["table", "add", "书单", "--table", "作者", "--set", "姓名=余华"]);
@@ -287,7 +287,7 @@ fn options_are_renamed_added_and_removed() {
 #[test]
 fn views_are_added_set_renamed_and_deleted() {
     let lib = books();
-    let v = json(&lib, &["table", "view", "add", "书单", "看板", "--kind", "看板"]);
+    let v = json(&lib, &["table", "view", "add", "书单", "看板", "--kind", "kanban"]);
     assert_eq!((v["added"]["kind"].as_str(), v["added"]["stack"].as_str()), (Some("kanban"), Some("状态")));
     fails(&lib, &["table", "view", "add", "书单", "看板"], "exists", 1);
     fails(&lib, &["table", "view", "add", "书单", "x", "--kind", "pie"], "bad_args", 2);
@@ -303,7 +303,7 @@ fn views_are_added_set_renamed_and_deleted() {
     assert!(list.contains("看板 (kanban) 6 rows · stack 状态") && list.contains("日历 (calendar) 6 rows · sort 页数:desc"), "{list}");
     ok(&lib, &["table", "view", "rename", "书单", "日历", "读完日历"]);
     fails(&lib, &["table", "view", "rename", "书单", "读完日历", "看板"], "exists", 1);
-    ok(&lib, &["table", "view", "delete", "书单", "表格视图"]);
+    ok(&lib, &["table", "view", "delete", "书单", "Grid view"]);
     ok(&lib, &["table", "view", "delete", "书单", "看板"]);
     let e = fails(&lib, &["table", "view", "delete", "书单", "读完日历"], "bad_args", 2);
     assert!(e.contains("only view"), "{e}");
@@ -347,7 +347,7 @@ fn rows_are_imported_by_column_name() {
     assert_eq!((i["added"].as_array().unwrap().len(), i["created_fields"].clone()), (2, serde_json::json!([{ "name": "出版社", "type": "text" }])));
     let t = json(&lib, &["table", "书单", "--where", "页数 >= 800", "--fields", "书名,出版社"]);
     assert_eq!((col(&t, "书名"), col(&t, "出版社")), (vec!["红楼梦".to_string(), "平凡的世界".into(), "三国演义".into(), "水浒传".into()], vec!["".to_string(), "".into(), "人民文学".into(), "".into()]));
-    // JSON rows, and CSV on standard input with a new 单选 option
+    // JSON rows, and CSV on standard input with a new Single select option
     ok(&lib, &["table", "import", "书单", "--rows", r#"[{"书名":"西游记","状态":"弃读","_id":"r1"}]"#]);
     let mut child = Command::new(env!("CARGO_BIN_EXE_moonnotes")).env("MOONNOTES_NO_TELEMETRY", "1").args(["--library", lib.to_str().unwrap(), "table", "import", "书单", "--csv", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     child.stdin.take().unwrap().write_all("书名\t评分\n聊斋\t8.8\n".as_bytes()).unwrap();
@@ -430,18 +430,18 @@ return { updated: updated.length, gone, views, big, csv, tables: b.table().table
     let first: Value = serde_json::from_str(out.lines().next().unwrap()).unwrap();
     assert_eq!(first["updated"], 2);
     assert!(first["gone"][0].as_str().unwrap().ends_with(" 活着"));
-    assert_eq!(first["views"], serde_json::json!(["表格视图::", "大部头:页数 >= 1000:sum"]));
+    assert_eq!(first["views"], serde_json::json!(["Grid view::", "大部头:页数 >= 1000:sum"]));
     assert_eq!(first["big"], serde_json::json!(["红楼梦", "平凡的世界"]));
     assert_eq!(first["csv"], "书名\n百年孤独\n红楼梦\n新书\n");
     assert_eq!(first["tables"], serde_json::json!(["书单"]));
     assert!(out.contains("saved 书单.sqlite") && out.contains("+ field 标签 (multi_select)"), "{out}");
     // the same through `moonnotes call`, which reaches every operation by name
-    let c = json(&lib, &["call", "table_field_add", r#"{"doc":"书单","name":"备注","type":"文本"}"#]);
+    let c = json(&lib, &["call", "table_field_add", r#"{"doc":"书单","name":"备注","type":"text"}"#]);
     assert_eq!((c["added"].as_str(), c["committed"].as_bool()), (Some("备注"), Some(true)));
     let v = json(&lib, &["call", "table", r#"{"doc":"书单","where":[{"field":"页数","op":">","value":1000}],"sort":["页数:desc"],"fields":["书名"]}"#]);
     assert_eq!(col(&v, "书名"), ["红楼梦", "平凡的世界"]);
     let e = fails(&lib, &["call", "table_view_delete", r#"{"doc":"书单","view":"没有"}"#], "not_found", 3);
-    assert!(e.contains("views: 表格视图, 大部头"), "{e}");
+    assert!(e.contains("views: Grid view, 大部头"), "{e}");
 }
 
 #[test]

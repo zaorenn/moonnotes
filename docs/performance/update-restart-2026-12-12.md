@@ -1,4 +1,4 @@
-# 重启以更新: from the click to the new version (2026-12-12)
+# Restart to Update: from the click to the new version (2026-12-12)
 
 A user compared MoonNotes's restart after an update (about 10 s) with apps that are back at once. Measured on an M5 Pro with `tools/perf/update_restart.py`: a devtools build with a throwaway update key restarts itself into a staged copy served from 127.0.0.1, its own library, HOME, cloud home and update folder; nothing of the user's is read. Phases on the wall clock: **quit** (click → old process gone), **swap** (→ new bundle in place), **launch** (→ new process exec'd), **start** (→ first frame), **list** (→ the library's listing in, 0 when it came before the first frame).
 

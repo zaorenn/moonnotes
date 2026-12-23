@@ -1,4 +1,4 @@
-//! 阅读模式 and the 文档信息 row under the title.
+//! Reading mode and the Document information row under the title.
 //!
 //! Reading mode: no handles, toolbars or header entries, no caret, and
 //! nothing typed reaches the document, while selecting and copying still
@@ -16,38 +16,38 @@ use gpui::{prelude::FluentBuilder, *};
 
 
 impl Editor {
-    /// 版本历史: the document on screen is a snapshot, not the live one. The
-    /// read-only rules are 阅读模式's; only the hint differs.
+    /// Version history: the document on screen is a snapshot, not the live one. The
+    /// read-only rules are Reading mode's; only the hint differs.
     pub fn set_preview(&mut self, on: bool, cx: &mut Context<Self>) {
         if self.preview == on { return }
         self.preview = on;
         cx.notify();
     }
 
-    /// A change asked for while the page is read-only: 阅读模式 offers 编辑 (as the "E" key does); a
-    /// 版本历史 snapshot has no editing to switch to, only 返回当前.
+    /// A change asked for while the page is read-only: Reading mode offers Edit (as the "E" key does); a
+    /// Version history snapshot has no editing to switch to, only Back to now.
     pub(super) fn read_only_toast(&mut self, cx: &mut Context<Self>) {
         let t = if let Some(path) = self.html_file.clone() {
-            crate::design::Toast::new(ToastKind::Info, crate::settings::tr("HTML 文件只能阅读", "HTML files are read-only"))
-                .action(crate::settings::tr("在浏览器中打开", "Open in Browser"), move |_, cx| cx.open_with_system(&path))
+            crate::design::Toast::new(ToastKind::Info, crate::settings::tr("HTML files are read-only"))
+                .action(crate::settings::tr("Open in Browser"), move |_, cx| cx.open_with_system(&path))
         } else if self.locked {
             let me = cx.entity().downgrade();
-            crate::design::Toast::new(ToastKind::Info, crate::settings::tr("已锁定", "Locked"))
-                .description(crate::settings::tr("解锁后才能编辑", "Unlock it to edit"))
-                .action(crate::settings::tr("解锁", "Unlock"), move |_, cx| { let _ = me.update(cx, |_, cx| cx.emit(EditorEvent::Unlock)); })
+            crate::design::Toast::new(ToastKind::Info, crate::settings::tr("Locked"))
+                .description(crate::settings::tr("Unlock it to edit"))
+                .action(crate::settings::tr("Unlock"), move |_, cx| { let _ = me.update(cx, |_, cx| cx.emit(EditorEvent::Unlock)); })
         } else if self.preview {
-            crate::design::Toast::new(ToastKind::Info, crate::settings::tr("正在查看历史版本", "Viewing an earlier version"))
-                .description(crate::settings::tr("返回当前版本后可以编辑", "Return to the current version to edit"))
+            crate::design::Toast::new(ToastKind::Info, crate::settings::tr("Viewing an earlier version"))
+                .description(crate::settings::tr("Return to the current version to edit"))
         } else {
             let me = cx.entity().downgrade();
-            crate::design::Toast::new(ToastKind::Info, crate::settings::tr("当前为阅读模式", "Reading mode is on"))
-                .action(crate::settings::tr("开始编辑", "Edit"), move |_, cx| { let _ = me.update(cx, |_, cx| cx.emit(EditorEvent::Mode(false))); })
+            crate::design::Toast::new(ToastKind::Info, crate::settings::tr("Reading mode is on"))
+                .action(crate::settings::tr("Edit@@start"), move |_, cx| { let _ = me.update(cx, |_, cx| cx.emit(EditorEvent::Mode(false))); })
         };
         self.toast_with(t, cx);
     }
 
-    /// 锁定: read-only (with its own reminder) and, for a 画板 or a 数据库 file, its board in view mode
-    /// or its table taking no edits; unlocked, read-only only in 阅读模式 (`reading`).
+    /// Lock: read-only (with its own reminder) and, for a Board or a Database file, its board in view mode
+    /// or its table taking no edits; unlocked, read-only only in Reading mode (`reading`).
     pub fn set_locked(&mut self, on: bool, reading: bool, cx: &mut Context<Self>) {
         self.locked = on;
         if !self.whole_file() { self.set_read_only(on || reading, cx); }
@@ -113,7 +113,7 @@ impl Editor {
     }
 
     /// Keys nothing is bound to in reading mode: a plain E switches to
-    /// editing (the 编辑模式 shortcut "E"), typing gets the reminder.
+    /// editing (the Edit mode shortcut "E"), typing gets the reminder.
     pub(super) fn read_only_key(&mut self, ev: &KeyDownEvent, cx: &mut Context<Self>) {
         let k = &ev.keystroke;
         let m = k.modifiers;
@@ -137,7 +137,7 @@ impl Editor {
         }
     }
 
-    // ---- 文档信息 row
+    // ---- Document information row
 
     fn set_info(&mut self, info: InfoRow, cx: &mut Context<Self>) {
         self.info = info;
@@ -146,7 +146,7 @@ impl Editor {
     }
 
     pub(super) fn show_info(&mut self, cx: &mut Context<Self>) {
-        // nothing picked (`moonnotes props --info-row off`): back with the default, 修改时间
+        // nothing picked (`moonnotes props --info-row off`): back with the default, Date modified
         let info = InfoRow { hidden: false, modified: self.info.modified || !self.info.created, ..self.info };
         self.set_info(info, cx);
     }
@@ -154,8 +154,8 @@ impl Editor {
     /// When the document was made: its front matter's date, else the library's record (`doc_stats::created`).
     pub fn made_at(&self) -> u64 { fdl_core::doc_stats::created(self.created, self.core.doc.props.as_deref()) }
 
-    /// What the row says, as Feishu's under a title (「今天修改」): 创建 then 修改, each when picked and
-    /// known. Nothing while 设置 › 外观 › 文档信息 is off or this document hid it.
+    /// What the row says, as Feishu's under a title (“Modified today”): Created then Modified, each when picked and
+    /// known. Nothing while Settings › Look › Document information is off or this document hid it.
     fn info_parts(&self) -> Vec<String> {
         if !crate::settings::doc_info() || self.info.hidden || self.whole_file() { return vec![] }
         let made = self.made_at();
@@ -163,10 +163,10 @@ impl Editor {
             .into_iter().flatten().collect()
     }
 
-    /// The 文档信息 row under the title, as Feishu's (measured 2026-12-10, `.doc-info-wrapper`):
+    /// The Document information row under the title, as Feishu's (measured 2026-12-10, `.doc-info-wrapper`):
     /// 12px under the title and 8px over the header's own 22px, items 14px on a 22px line with 2px
     /// above and below, their texts 20px apart (4px padding and 12px between); a click opens
-    /// 选择要展示的文档信息 (not in 阅读模式, which has no menus but the right-click one).
+    /// Show in the info row (not in Reading mode, which has no menus but the right-click one).
     pub(super) fn info_row_el(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let parts = self.info_parts();
         if parts.is_empty() { return None }
@@ -186,20 +186,20 @@ impl Editor {
     }
 
     /// An `.html` page's line under its title: it is read here as a page (no styles, no scripts,
-    /// nothing from the web), and 在浏览器中打开 shows it as it is.
+    /// nothing from the web), and Open in Browser shows it as it is.
     pub(super) fn html_bar_el(&self, _cx: &mut Context<Self>) -> Option<AnyElement> {
         let path = self.html_file.clone()?;
         Some(div().pt(px(12.)).pb(px(8.)).flex().items_center().gap(px(12.))
             .text_size(px(14.)).line_height(px(22.)).text_color(Theme::text_caption())
-            .child(crate::settings::tr("HTML 页面，只能阅读：样式和脚本不显示", "HTML page, read-only: styles and scripts aren't shown"))
+            .child(crate::settings::tr("HTML page, read-only: styles and scripts aren't shown"))
             .child(crate::design::Button::outline("html-open-browser").sized(crate::design::ButtonSize::Sm).icon("globe")
-                .label(crate::settings::tr("在浏览器中打开", "Open in Browser"))
+                .label(crate::settings::tr("Open in Browser"))
                 .on_click(move |_, _, cx| cx.open_with_system(&path)))
             .into_any_element())
     }
 
-    /// 选择要展示的文档信息 (创建时间, 修改时间: one stays picked) and 隐藏文档信息, which the
-    /// header's 展示文档信息 undoes.
+    /// Show in the info row (Date created, Date modified: one stays picked) and Hide document info, which the
+    /// header's Show document information undoes.
     pub(super) fn info_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let b = self.info_bounds.get()?;
         let info = self.info;
@@ -209,11 +209,11 @@ impl Editor {
                 .on_click(cx.listener(move |e, _, _, cx| { let mut i = e.info; flip(&mut i); e.set_info(i, cx) }))
         };
         let menu = Popover::new("doc-info-menu").menu().w(px(crate::design::menu_w::SM)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(MenuLabel::new(crate::settings::tr("选择要展示的文档信息", "Show in the info row")))
-            .child(pick("doc-info-created", crate::settings::text("创建时间"), info.created, info.modified, |i| i.created = !i.created))
-            .child(pick("doc-info-modified", crate::settings::text("修改时间"), info.modified, info.created, |i| i.modified = !i.modified))
+            .child(MenuLabel::new(crate::settings::tr("Show in the info row")))
+            .child(pick("doc-info-created", crate::settings::text("Date created"), info.created, info.modified, |i| i.created = !i.created))
+            .child(pick("doc-info-modified", crate::settings::text("Date modified"), info.modified, info.created, |i| i.modified = !i.modified))
             .child(MenuSeparator::new())
-            .child(stop(MenuItem::new("doc-info-hide").label(crate::settings::tr("隐藏文档信息", "Hide document info")))
+            .child(stop(MenuItem::new("doc-info-hide").label(crate::settings::tr("Hide document info")))
                 .on_click(cx.listener(|e, _, _, cx| { e.menu = None; let i = InfoRow { hidden: true, ..e.info }; e.set_info(i, cx) })));
         let (pos, corner) = crate::design::hang(b, crate::design::Align::Start, None);
         Some(super::overlays::at(self.rel(pos), corner, menu))
@@ -221,23 +221,23 @@ impl Editor {
 
 }
 
-/// 「今天创建」, 「12月3日创建」, 「2024年12月3日创建」.
+/// “Created today”, 「12 month 3 Sun Created”, 「2024 year 12 month 3 Sun Created”.
 fn made_on(secs: u64) -> String {
     match day_of(secs) {
-        Day::Today => crate::settings::tr("今天创建", "Created today").into(),
-        Day::Yesterday => crate::settings::tr("昨天创建", "Created yesterday").into(),
-        Day::ThisYear(mo, d) => { let m = MONTHS[mo as usize - 1]; crate::localized_format!("{mo}月{d}日创建", "Created {m} {d}") },
-        Day::Before(y, mo, d) => { let m = MONTHS[mo as usize - 1]; crate::localized_format!("{y}年{mo}月{d}日创建", "Created {m} {d}, {y}") }
+        Day::Today => crate::settings::tr("Created today").into(),
+        Day::Yesterday => crate::settings::tr("Created yesterday").into(),
+        Day::ThisYear(mo, d) => { let m = MONTHS[mo as usize - 1]; crate::settings::localized(crate::settings::lang(), "Created on {mo}/{d}", || format!("Created on {mo}/{d}"), || format!("Created {m} {d}")) },
+        Day::Before(y, mo, d) => { let m = MONTHS[mo as usize - 1]; crate::settings::localized(crate::settings::lang(), "Created on {y}-{mo}-{d}", || format!("Created on {y}-{mo}-{d}"), || format!("Created {m} {d}, {y}")) }
     }
 }
 
-/// 「今天修改」 (Feishu's words), 「昨天修改」, 「12月3日修改」, 「2024年12月3日修改」.
+/// “Modified today” (Feishu's words), “Modified yesterday”, 「12 month 3 Sun Modified”, 「2024 year 12 month 3 Sun Modified”.
 fn changed_on(secs: u64) -> String {
     match day_of(secs) {
-        Day::Today => crate::settings::tr("今天修改", "Modified today").into(),
-        Day::Yesterday => crate::settings::tr("昨天修改", "Modified yesterday").into(),
-        Day::ThisYear(mo, d) => { let m = MONTHS[mo as usize - 1]; crate::localized_format!("{mo}月{d}日修改", "Modified {m} {d}") },
-        Day::Before(y, mo, d) => { let m = MONTHS[mo as usize - 1]; crate::localized_format!("{y}年{mo}月{d}日修改", "Modified {m} {d}, {y}") }
+        Day::Today => crate::settings::tr("Modified today").into(),
+        Day::Yesterday => crate::settings::tr("Modified yesterday").into(),
+        Day::ThisYear(mo, d) => { let m = MONTHS[mo as usize - 1]; crate::settings::localized(crate::settings::lang(), "Modified on {mo}/{d}", || format!("Modified on {mo}/{d}"), || format!("Modified {m} {d}")) },
+        Day::Before(y, mo, d) => { let m = MONTHS[mo as usize - 1]; crate::settings::localized(crate::settings::lang(), "Modified on {y}-{mo}-{d}", || format!("Modified on {y}-{mo}-{d}"), || format!("Modified {m} {d}, {y}")) }
     }
 }
 

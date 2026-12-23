@@ -156,7 +156,7 @@ fn step(c: &mut Core, rng: &mut Rng, vim: &mut super::vim::VimState, base: &mut 
         0..=2 => {
             let s = *rng.pick(TEXTS);
             c.insert_text(s);
-            // 中英文之间自动加空格, as typing does with it on.
+            // Space between Chinese and English, as typing does with it on.
             if rng.chance(30) && c.space_typed(s.len()) { return format!("insert_text({s:?})+space_typed"); }
             format!("insert_text({s:?})")
         }
@@ -350,7 +350,7 @@ fn step(c: &mut Core, rng: &mut Rng, vim: &mut super::vim::VimState, base: &mut 
         }
         27 if c.cell_sel.is_none() => vim_step(c, rng, vim),
         28 => {
-            // 全部替换 (`find::replace_all`): a letter or a short pattern, in either mode.
+            // Replace all (`find::replace_all`): a letter or a short pattern, in either mode.
             let (q, with, regex) = *rng.pick(&[("a", "xy", false), ("e", "", false), ("[a-c]+", "$0$0", true), ("(\\w)(\\w)", "$2$1", true), ("\\n", " ", true)]);
             let n = crate::find::replace_all(c, q, with, regex).unwrap_or(0);
             format!("replace_all({q:?}, {with:?}, {regex}) = {n}")
@@ -399,7 +399,7 @@ fn step(c: &mut Core, rng: &mut Rng, vim: &mut super::vim::VimState, base: &mut 
             format!("format_json_selection({format:?}) = {:?}", c.format_json_selection(format))
         }
         34 => {
-            // 设置 › 编辑's typing options flipped, then brackets, quotes and dashes typed as the view
+            // Settings › Edit's typing options flipped, then brackets, quotes and dashes typed as the view
             // types them (`pair_before`, then `insert_text`, `smart_typed`, `pair_typed`), maybe over a selection.
             c.typing = super::core::Typing { md_shortcuts: rng.chance(70), auto_pair: rng.chance(60), smart_punct: rng.chance(60), calc: rng.chance(60), code_indent: *rng.pick(&[0, 2, 4]) };
             let s = *rng.pick(&["(", ")", "\"", "'", "`", "「", "」", "[", "]", "-", ".", "x", "=", "1+2=", "3*"]);
@@ -470,7 +470,7 @@ fn more_step(c: &mut Core, rng: &mut Rng, base: &mut Core) -> String {
     match rng.below(37) {
         35 | 36 => comment_step(c, rng),
         33 => {
-            // 属性 panel: set, rename, move, remove one, or write the YAML by hand.
+            // Attribute panel: set, rename, move, remove one, or write the YAML by hand.
             use crate::props::{self, Value};
             let src = c.doc.props.clone().unwrap_or_default();
             let keys = ["a", "tags", "评分", "x y"];
@@ -812,7 +812,7 @@ fn more_step(c: &mut Core, rng: &mut Rng, base: &mut Core) -> String {
             "delete_selection".into()
         }
         32 => {
-            // 转换为 from the block's own menu (a callout's acts on what it holds; 高亮块 unwraps it).
+            // Turn into from the block's own menu (a callout's acts on what it holds; callouts unwraps it).
             let id = any(rng);
             if id == TITLE { return "block menu turn(title)".into() }
             let kind = random_kind(rng);
@@ -835,7 +835,7 @@ fn more_step(c: &mut Core, rng: &mut Rng, base: &mut Core) -> String {
     }
 }
 
-/// Vim 编辑模式: a few random Normal / Visual keys (operators, counts, text objects, `.`, `u`, ⌃R,
+/// Vim Edit mode: a few random Normal / Visual keys (operators, counts, text objects, `.`, `u`, ⌃R,
 /// `j` / `k` as the view moves them, Flash jumps), with typing while they leave it in Insert, then
 /// Esc. The state lasts the run, so the register and `.` carry over from earlier keys.
 fn vim_step(c: &mut Core, rng: &mut Rng, vim: &mut super::vim::VimState) -> String {
@@ -989,7 +989,7 @@ fn group_step(c: &mut Core, rng: &mut Rng) -> String {
     format!("group[{}]", names.join(", "))
 }
 
-/// 画板: a random board block gets a changed scene (what leaving the
+/// Board: a random board block gets a changed scene (what leaving the
 /// full-window board writes back).
 fn board_step(c: &mut Core, rng: &mut Rng) -> String {
     let mut boards = vec![];
@@ -1055,7 +1055,7 @@ fn board_step(c: &mut Core, rng: &mut Rng) -> String {
 }
 
 /// Block mode takes only block commands (the view ignores text ones).
-/// 评论: start one on the selection or the page, reply, solve or reopen, delete one or a reply.
+/// Comments: start one on the selection or the page, reply, solve or reopen, delete one or a reply.
 fn comment_step(c: &mut Core, rng: &mut Rng) -> String {
     let ids: Vec<String> = c.doc.comments.iter().map(|t| t.id.clone()).collect();
     match rng.below(8) {
@@ -1076,7 +1076,7 @@ fn comment_step(c: &mut Core, rng: &mut Rng) -> String {
             let id = rng.pick(&ids).clone();
             let kept = c.comment_snapshot(&id);
             c.delete_comment(&id);
-            // 撤销 now and then: the thread back where it was
+            // Undo now and then: the thread back where it was
             if rng.below(2) == 0 && let Some(k) = kept { c.restore_comment(k); return format!("delete_comment({id}) + restore_comment") }
             format!("delete_comment({id})")
         }
@@ -1253,7 +1253,7 @@ fn table_step(c: &mut Core, rng: &mut Rng) -> String {
             "grip_move"
         }
         18 => {
-            // 填充柄: a range dragged by its corner to another slot, as a series or copied
+            // Filled handle: a range dragged by its corner to another slot, as a series or copied
             let (a, b) = ((rng.below(nr), rng.below(nc)), (rng.below(nr), rng.below(nc)));
             c.select_cells(CellSel { table, anchor: a, head: b, kind: CellSelKind::Range });
             let mode = if rng.chance(50) { crate::table::fill::Fill::Series } else { crate::table::fill::Fill::Copy };
@@ -1261,7 +1261,7 @@ fn table_step(c: &mut Core, rng: &mut Rng) -> String {
             "fill"
         }
         15 => {
-            // 自动换行 for some columns
+            // Wrap lines for some columns
             let (a, b) = (rng.below(nc), rng.below(nc + 2));
             c.table_set_nowrap(table, a..b, rng.chance(60));
             "set_nowrap"
@@ -1284,7 +1284,7 @@ fn table_step(c: &mut Core, rng: &mut Rng) -> String {
             "toggle_header"
         }
         12 => {
-            // 表注 typed in its field: a typing checkpoint, then the table's caption (empty is none).
+            // Table captions typed in its field: a typing checkpoint, then the table's caption (empty is none).
             c.checkpoint(EditKind::Typing);
             let cap = *rng.pick(&["", "表注", "材料 $x^2$ & <b>\"引\"</b>", " 前后空格 ", "😀"]);
             if let Some(BlockKind::Table(t)) = c.block_mut(table).map(|b| &mut b.kind) {
@@ -1523,7 +1523,7 @@ pub(super) fn check(c: &Core) -> Result<(), String> {
     Ok(())
 }
 
-/// 评论: every anchor names a thread of the page, thread ids are unique, and
+/// Comments: every anchor names a thread of the page, thread ids are unique, and
 /// marks are only on text that takes them (not code), no anchor on a block kept verbatim.
 fn check_comments(doc: &crate::model::Document) -> Result<(), String> {
     let known: HashSet<&str> = doc.comments.iter().map(|t| t.id.as_str()).collect();
@@ -1589,7 +1589,7 @@ fn unfolded(doc: &Document) -> String {
     serialize(&doc)
 }
 
-/// `unfolded` with the 评论 the history doesn't hold set aside: threads, and the
+/// `unfolded` with the Comments the history doesn't hold set aside: threads, and the
 /// anchors of every thread but the seed's that are still there (`live`).
 fn uncommented(doc: &Document, live: &HashSet<String>) -> String {
     let mut doc = doc.clone();

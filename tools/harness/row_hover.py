@@ -30,7 +30,7 @@ INNER = "调研"
 
 def library(src, look):
     (src / ".moonnotes").mkdir(parents=True)
-    (src / ".moonnotes" / "preferences.json").write_text(json.dumps({"theme": "feishu", "feishu": True, "appearance": look, "english": False, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False, "remote_images": False}))
+    (src / ".moonnotes" / "preferences.json").write_text(json.dumps({"theme": "feishu", "feishu": True, "appearance": look, "english": True, "language": "zh", "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False, "remote_images": False}))
     (src / ".moonnotes" / "settings.json").write_text(json.dumps({"sidebar_width": 274.48438, "folders_first": True}))
     (src / INNER).mkdir()
     for n in NAMES: (src / INNER / f"{n}.md").write_text(f"# {n}\n")

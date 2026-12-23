@@ -35,14 +35,14 @@ work.mkdir(parents=True, exist_ok=True)
 NUNITO, SHARP, ZOOM_IN = "84 509", "43 442", "130 718"
 # (name, steps that make the text, where to double-click it)
 CASES = [
-    ("rrect-zh", "key r\ndrag 300 200 600 340\nkey enter\ntype 画板里的一行中文", "450 270"),
+    ("rrect-zh", "key r\ndrag 300 200 600 340\nkey enter\ntype Board in 's Mon rows Chinese", "450 270"),
     ("rect-en", f"key r\ndrag 300 200 600 340\nkey enter\ntype Hello board text\nkey escape\nclick {SHARP}", "450 270"),
-    ("ellipse-lines", "key o\ndrag 300 180 660 380\nkey enter\ntype 第一行 line one\nkey enter\ntype second 第二行", "480 280"),
+    ("ellipse-lines", "key o\ndrag 300 180 660 380\nkey enter\ntype no. Mon rows line one\nkey enter\ntype second no. Tue rows", "480 280"),
     ("diamond-zh", "key d\ndrag 300 160 660 400\nkey enter\ntype 菱形里的字", "480 280"),
     ("text-lines", "key t\nclick 320 250\ntype Standalone 独立文本\nkey enter\ntype line two", "340 262"),
-    ("arrow-label", "key a\ndrag 300 300 800 300\nkey enter\ntype label 标签", "550 300"),
+    ("arrow-label", "key a\ndrag 300 300 800 300\nkey enter\ntype label label", "550 300"),
     ("wrap", "key r\ndrag 300 200 480 380\nkey enter\ntype A longer sentence that wraps inside the box 中文也换行", "390 290"),
-    ("zoom", f"click {ZOOM_IN}\nclick {ZOOM_IN}\nwait 300\nkey r\ndrag 300 200 600 340\nkey enter\ntype 缩放后编辑 zoomed", "450 270"),
+    ("zoom", f"click {ZOOM_IN}\nclick {ZOOM_IN}\nwait 300\nkey r\ndrag 300 200 600 340\nkey enter\ntype Zoom after Edit zoomed", "450 270"),
     ("nunito", f"key r\ndrag 300 200 600 340\nkey enter\ntype 普通字体 Normal font\nkey escape\nclick {NUNITO}", "450 270"),
 ]
 

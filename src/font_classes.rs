@@ -19,14 +19,14 @@ impl Class {
     pub fn label(self) -> &'static str {
         use crate::settings::tr;
         match self {
-            Class::Hei => tr("黑体", "Chinese sans"),
-            Class::Song => tr("宋体", "Chinese serif"),
-            Class::Kai => tr("楷体·手写", "Kai & handwriting"),
-            Class::Yuan => tr("圆体", "Rounded"),
-            Class::Mono => tr("等宽", "Monospace"),
-            Class::LatinSerif => tr("西文衬线", "Serif"),
-            Class::LatinSans => tr("西文无衬线", "Sans serif"),
-            Class::Other => tr("其他", "Other"),
+            Class::Hei => tr("Chinese sans"),
+            Class::Song => tr("Chinese serif"),
+            Class::Kai => tr("Kai & handwriting"),
+            Class::Yuan => tr("Rounded"),
+            Class::Mono => tr("Monospace"),
+            Class::LatinSerif => tr("Serif"),
+            Class::LatinSans => tr("Sans serif"),
+            Class::Other => tr("Other"),
         }
     }
     pub fn cjk(self) -> bool { matches!(self, Class::Hei | Class::Song | Class::Kai | Class::Yuan) }

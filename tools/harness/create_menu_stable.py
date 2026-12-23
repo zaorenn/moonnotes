@@ -1,6 +1,6 @@
-"""The 新建 menu of a folder's "+" (its page's header) keeps its rows while it stays open.
+"""The New menu of a folder's "+" (its page's header) keeps its rows while it stays open.
 
-Every 新建 menu ends with 从模板新建 and a 导入 row and its submenu. The import rows once depended on how many
+Every New menu ends with From Template and a Import row and its submenu. The import rows once depended on how many
 top-level folders there were and on where the "+" sat, worked out again every
 frame, so a refresh behind the open menu could take them away under the
 pointer. Here the menu is opened, a file appears in the library while it is
@@ -50,12 +50,12 @@ while not (run_dir / "open.png").exists():
 (run_dir / "lib" / "Inbox" / "Added while the menu is open.md").write_text("# Added while the menu is open\n")
 assert app.wait() == 0, f"the run failed; see {run_dir / 'log'}"
 
-# The menu and its 导入 submenu alone (the menu hangs under the header's "+", right-aligned; the
-# submenu opens on its left, levelled with 导入), at 2x: inside their rounded edges and shadows,
+# The menu and its Import submenu alone (the menu hangs under the header's "+", right-aligned; the
+# submenu opens on its left, levelled with Import), at 2x: inside their rounded edges and shadows,
 # where a card arriving under them shows through.
 for box in [(1910, 100, 2330, 560), (1390, 500, 1870, 840)]:
     open_, later = (Image.open(run_dir / f"{n}.png").convert("RGB").crop(box) for n in ("open", "later"))
-    assert open_.tobytes() == later.tobytes(), f"the 新建 menu changed while open: {run_dir}/open.png vs later.png"
+    assert open_.tobytes() == later.tobytes(), f"the New menu changed while open: {run_dir}/open.png vs later.png"
 # The new document reached the sidebar while the menu stayed open (the refresh did happen).
 assert (run_dir / "lib" / "Inbox" / "Added while the menu is open.md").exists()
 print(f"create menu: stable while open ({run_dir})")

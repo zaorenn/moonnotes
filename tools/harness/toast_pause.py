@@ -22,14 +22,14 @@ work = scratch_dir("quiet-toast-pause-")
 W, H = 1300, 850
 # The toast: 356 wide, centred, 32 below the window's top.
 BOX = (W // 2 - 178, 32, W // 2 + 178, 84)
-# 添加到“置顶” on a page's row menu says so in a toast.
-SHOW = "rrow Loose\nwait 300\nrow 添加到“置顶”\nwait 300\n"
+# Add to“Pinned” on a page's row menu says so in a toast.
+SHOW = "rrow Loose\nwait 300\nrow Add to“Pinned”\nwait 300\n"
 
 
 def run(name, steps, appearance="light"):
     src = work / (name + "-src")
     (src / ".moonnotes").mkdir(parents=True)
-    (src / ".moonnotes" / "preferences.json").write_text(json.dumps({"appearance": appearance, "english": False, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
+    (src / ".moonnotes" / "preferences.json").write_text(json.dumps({"appearance": appearance, "english": True, "seen_version": "9.9.9", "auto_update": False, "quick_hotkey": False}))
     (src / "Loose.xml").write_text("<title>Loose</title>\n<p>text</p>\n")
     out = work / name
     (work / (name + ".txt")).write_text(f"resize {W} {H}\nwait 300\nmove 1290 840\nwait 1200\nshot none\n" + steps)

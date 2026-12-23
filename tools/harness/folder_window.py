@@ -1,12 +1,12 @@
-"""在新窗口中打开 for folders, and the 导入文件夹 / 添加文件夹 wording (scratch library).
+"""Open in new window for folders, and the Import folder / Add a folder wording (scratch library).
 
 Build with --release --features devtools, then run this file. The library is a top-level folder
 Notes holding a folder Project (a page Alpha inside) and a page Beta.
 
-  window   Project's right-click menu › 在新窗口中打开: a second window, the main window's size and
+  window   Project's right-click menu › Open in new window: a second window, the main window's size and
            sidebar, showing Project's page; Notes' (the top-level folder's) the same, showing Notes;
            Project's page header 「…」 the same once more (four windows then)
-  shots    Project's "+" menu with its 导入 submenu open (导入文件夹… with its line), Project's and Notes' 「…」 menus, in
+  shots    Project's "+" menu with its Import submenu open (Import folder… with its line), Project's and Notes' 「…」 menus, in
            English and Chinese, light and dark
 
 Pass case names to run only those. Screenshots are left in the printed folder (SHOTS_DIR: copied there too).
@@ -95,7 +95,7 @@ def case_shots():
 wait 800
 anchor create-folder
 wait 600
-hoverrow {"Import" if lang == "en" else "导入"}
+hoverrow {"Import" if lang == "en" else "Import"}
 wait 600
 shot plus-menu
 key escape

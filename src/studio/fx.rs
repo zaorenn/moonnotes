@@ -7,41 +7,41 @@ use moon_draw::effects::{Dots, Effect, Fx, Side as Rim};
 use moon_draw::tile::Px;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Value { Number(f32, Span), Color(Px), Choice(usize, &'static [(&'static str, &'static str)]) }
+pub enum Value { Number(f32, Span), Color(Px), Choice(usize, &'static [&'static str]) }
 pub struct Set1 { pub name: &'static str, pub value: Value }
 
 enum Slot<'a> { N(&'a mut f32, Span), C(&'a mut Px), Rim(&'a mut Rim), Dots(&'a mut Dots) }
 
 const TURN: Span = Span::new(0., 360., "°");
 const LEN: Span = Span::new(0., 200., " px").fine(2.).digits(1);
-const RIMS: &[(&str, &str)] = &[("外侧", "Outside"), ("居中", "Centre"), ("内侧", "Inside")];
-const DOTS: &[(&str, &str)] = &[("圆点", "Dots"), ("方块", "Squares"), ("线条", "Lines"), ("交叉", "Crossed")];
+const RIMS: &[&str] = &["Outside", "Centre", "Inside"];
+const DOTS: &[&str] = &["Dots", "Squares", "Lines", "Crossed"];
 
 /// Every setting of an effect, in the order it is shown.
 fn each<'a>(fx: &'a mut Fx) -> Vec<(&'static str, Slot<'a>)> {
     use Slot::*;
-    let (size, angle, far, soft, colour, strength, amount) = (tr("大小", "Size"), tr("角度", "Angle"), tr("距离", "Distance"), tr("柔和", "Softness"), tr("颜色", "Colour"), tr("强度", "Strength"), tr("数量", "Amount"));
+    let (size, angle, far, soft, colour, strength, amount) = (tr("Size"), tr("Angle"), tr("Distance"), tr("Softness"), tr("Colour"), tr("Strength"), tr("Amount"));
     let both = Span { min: -1., ..Span::PERCENT };
     let p = Span::PERCENT;
     match fx {
-        Fx::Outline { size: s, color: c, side } => vec![(size, N(s, Span { min: 0.5, ..LEN })), (colour, C(c)), (tr("位置", "Place"), Rim(side))],
-        Fx::Shadow { angle: a, far: f, blur, grow, color: c } => vec![(colour, C(c)), (angle, N(a, TURN)), (far, N(f, LEN)), (soft, N(blur, LEN)), (tr("扩大", "Spread"), N(grow, LEN))],
+        Fx::Outline { size: s, color: c, side } => vec![(size, N(s, Span { min: 0.5, ..LEN })), (colour, C(c)), (tr("Place"), Rim(side))],
+        Fx::Shadow { angle: a, far: f, blur, grow, color: c } => vec![(colour, C(c)), (angle, N(a, TURN)), (far, N(f, LEN)), (soft, N(blur, LEN)), (tr("Spread"), N(grow, LEN))],
         Fx::InnerShadow { angle: a, far: f, blur, color: c } => vec![(colour, C(c)), (angle, N(a, TURN)), (far, N(f, LEN)), (soft, N(blur, LEN))],
         Fx::Glow { size: s, color: c } | Fx::InnerGlow { size: s, color: c } => vec![(colour, C(c)), (size, N(s, LEN))],
         Fx::Bevel { size: s, angle: a, strength: k } => vec![(size, N(s, LEN)), (angle, N(a, TURN)), (strength, N(k, p))],
-        Fx::LayerColor { dark, light } => vec![(tr("深色变为", "Dark becomes"), C(dark)), (tr("浅色变为", "Light becomes"), C(light))],
+        Fx::LayerColor { dark, light } => vec![(tr("Dark becomes"), C(dark)), (tr("Light becomes"), C(light))],
         Fx::Overlay { color: c } => vec![(colour, C(c))],
-        Fx::GradientOverlay { from, to, angle: a, strength: k } => vec![(tr("起点", "From"), C(from)), (tr("终点", "To"), C(to)), (angle, N(a, TURN)), (strength, N(k, p))],
-        Fx::Blur { radius } => vec![(tr("半径", "Radius"), N(radius, LEN))],
+        Fx::GradientOverlay { from, to, angle: a, strength: k } => vec![(tr("From"), C(from)), (tr("To"), C(to)), (angle, N(a, TURN)), (strength, N(k, p))],
+        Fx::Blur { radius } => vec![(tr("Radius"), N(radius, LEN))],
         Fx::MotionBlur { angle: a, far: f } => vec![(far, N(f, LEN)), (angle, N(a, TURN))],
-        Fx::Tone { size: s, angle: a, dots, color: c } => vec![(tr("图案", "Pattern"), Dots(dots)), (size, N(s, Span::new(3., 60., " px").fine(1.5).digits(1))), (angle, N(a, TURN)), (colour, C(c))],
+        Fx::Tone { size: s, angle: a, dots, color: c } => vec![(tr("Pattern"), Dots(dots)), (size, N(s, Span::new(3., 60., " px").fine(1.5).digits(1))), (angle, N(a, TURN)), (colour, C(c))],
         Fx::WaterEdge { size: s, strength: k } => vec![(size, N(s, LEN)), (strength, N(k, p))],
-        Fx::Paper { strength: k, scale } => vec![(strength, N(k, p)), (tr("纹理大小", "Grain size"), N(scale, Span::new(0.3, 6., "×").fine(1.6).digits(1)))],
-        Fx::Lines { width, amount: a, color: c } => vec![(tr("线宽", "Line width"), N(width, Span::new(0.5, 8., " px").digits(1))), (tr("细节", "Detail"), N(a, p)), (colour, C(c))],
-        Fx::Adjust { bright, contrast, gamma, hue, sat, warm } => vec![(tr("亮度", "Brightness"), N(bright, both)), (tr("对比度", "Contrast"), N(contrast, both)), (tr("中间调", "Midtones"), N(gamma, Span::new(0.2, 4., "").fine(1.6).digits(2))), (tr("色相", "Hue"), N(hue, Span::new(-180., 180., "°"))), (tr("饱和度", "Saturation"), N(sat, both)), (tr("色温", "Warmth"), N(warm, both))],
-        Fx::Posterize { levels } => vec![(tr("色阶", "Levels"), N(levels, Span::new(2., 16., "")))],
+        Fx::Paper { strength: k, scale } => vec![(strength, N(k, p)), (tr("Grain size"), N(scale, Span::new(0.3, 6., "×").fine(1.6).digits(1)))],
+        Fx::Lines { width, amount: a, color: c } => vec![(tr("Line width"), N(width, Span::new(0.5, 8., " px").digits(1))), (tr("Detail"), N(a, p)), (colour, C(c))],
+        Fx::Adjust { bright, contrast, gamma, hue, sat, warm } => vec![(tr("Brightness"), N(bright, both)), (tr("Contrast"), N(contrast, both)), (tr("Midtones"), N(gamma, Span::new(0.2, 4., "").fine(1.6).digits(2))), (tr("Hue"), N(hue, Span::new(-180., 180., "°"))), (tr("Saturation"), N(sat, both)), (tr("Warmth"), N(warm, both))],
+        Fx::Posterize { levels } => vec![(tr("Levels"), N(levels, Span::new(2., 16., "")))],
         Fx::Invert => vec![],
-        Fx::Threshold { at } => vec![(tr("界限", "Limit"), N(at, p))],
+        Fx::Threshold { at } => vec![(tr("Limit"), N(at, p))],
         Fx::Pixelate { size: s } => vec![(size, N(s, Span::new(2., 200., " px").fine(2.)))],
         Fx::Shift { far: f, angle: a } => vec![(far, N(f, LEN)), (angle, N(a, TURN))],
         Fx::Noise { amount: a } => vec![(amount, N(a, p))],
@@ -62,11 +62,11 @@ pub fn set(fx: &mut Fx, field: usize, v: Value) {
     }
 }
 /// The menu's groups.
-const GROUPS: [(&str, &str, &[&str]); 4] = [
-    ("边缘与光", "Edges and light", &["outline", "shadow", "glow", "inner-shadow", "inner-glow", "bevel"]),
-    ("颜色", "Colour", &["layer-color", "overlay", "gradient-overlay", "adjust", "posterize", "threshold", "invert"]),
-    ("绘画", "Drawing", &["tone", "lines", "water-edge", "paper"]),
-    ("滤镜", "Filters", &["blur", "motion-blur", "pixelate", "shift", "noise"]),
+const GROUPS: [(&str, &[&str]); 4] = [
+    ("Edges and light", &["outline", "shadow", "glow", "inner-shadow", "inner-glow", "bevel"]),
+    ("Colour", &["layer-color", "overlay", "gradient-overlay", "adjust", "posterize", "threshold", "invert"]),
+    ("Drawing", &["tone", "lines", "water-edge", "paper"]),
+    ("Filters", &["blur", "motion-blur", "pixelate", "shift", "noise"]),
 ];
 
 impl StudioView {
@@ -80,9 +80,9 @@ impl StudioView {
     pub(super) fn effects_menu(&self, id: Id, cx: &mut Context<Self>) -> AnyElement {
         let adjust = self.s().doc.get(id).is_some_and(|l| matches!(l.kind, Kind::Adjust));
         let all = Fx::all();
-        self.popup("studio-effects", 372., cx).padded().children(GROUPS.iter().map(|(zh, en, names)| {
+        self.popup("studio-effects", 372., cx).padded().children(GROUPS.iter().map(|(title, names)| {
             let names: Vec<&&str> = names.iter().filter(|n| !adjust || all.iter().any(|f| f.name() == **n && f.adjusts())).collect();
-            div().flex().flex_col().gap(px(6.)).when(names.is_empty(), |d| d.hidden()).child(heading(tr(zh, en))).child(div().flex().flex_wrap().gap(px(6.)).children(names.into_iter().map(|n| {
+            div().flex().flex_col().gap(px(6.)).when(names.is_empty(), |d| d.hidden()).child(heading(tr(title))).child(div().flex().flex_wrap().gap(px(6.)).children(names.into_iter().map(|n| {
                 let n: &'static str = n;
                 div().id(n).h(px(28.)).px(px(10.)).rounded(px(8.)).bg(design::alpha(color::foreground(), 0.06)).hover(|s| s.bg(design::alpha(color::primary(), 0.2))).flex().items_center().text_size(px(12.)).cursor_control().child(names::effect(n))
                     .on_click(cx.listener(move |me, _, _, cx| me.add_effect(id, n, cx)))
@@ -100,9 +100,9 @@ impl StudioView {
             let head = div().id(("studio-fx", i)).h(px(30.)).pl(px(8.)).pr(px(2.)).flex().items_center().gap(px(6.)).cursor_control()
                 .child(design::icon(if open { "chevron-down" } else { "chevron-right" }, 14., color::muted_foreground()))
                 .child(div().flex_1().truncate().text_size(px(12.5)).font_weight(FontWeight::MEDIUM).when(!e.on, |d| d.text_color(color::muted_foreground())).child(names::effect(e.fx.name())))
-                .when(n > 1 && i > 0, |d| d.child(self.mini(("studio-fx-up", i), "chevrons-up-down", tr("上移", "Earlier"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.fx_at = i - 1; me.edit(cx, |s| s.set(id, "effect", false, |l| l.effects.swap(i, i - 1))); }))))
-                .child(self.mini(("studio-fx-eye", i), if e.on { "eye-open" } else { "studio/eye-off" }, tr("显示或隐藏", "Show or hide"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.edit(cx, |s| s.set(id, "effect", false, |l| if let Some(e) = l.effects.get_mut(i) { e.on = !e.on; })); })))
-                .child(self.mini(("studio-fx-bin", i), "bin", tr("删除", "Delete"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.edit(cx, |s| s.set(id, "effect", false, |l| if i < l.effects.len() { l.effects.remove(i); })); })))
+                .when(n > 1 && i > 0, |d| d.child(self.mini(("studio-fx-up", i), "chevrons-up-down", tr("Earlier"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.fx_at = i - 1; me.edit(cx, |s| s.set(id, "effect", false, |l| l.effects.swap(i, i - 1))); }))))
+                .child(self.mini(("studio-fx-eye", i), if e.on { "eye-open" } else { "studio/eye-off" }, tr("Show or hide"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.edit(cx, |s| s.set(id, "effect", false, |l| if let Some(e) = l.effects.get_mut(i) { e.on = !e.on; })); })))
+                .child(self.mini(("studio-fx-bin", i), "bin", tr("Delete"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.edit(cx, |s| s.set(id, "effect", false, |l| if i < l.effects.len() { l.effects.remove(i); })); })))
                 .on_click(cx.listener(move |me, _, _, cx| { me.fx_at = if open { usize::MAX } else { i }; me.show(cx); }));
             let mut card = div().rounded(px(9.)).bg(design::alpha(color::foreground(), 0.035)).border_1().border_color(color::border()).child(head);
             if open {
@@ -114,16 +114,16 @@ impl StudioView {
                             .child(div().w(px(44.)).h(px(18.)).rounded(px(5.)).border_1().border_color(color::border()).bg(px_color(moon_draw::tile::premul(c))))
                             .child(self.mark(format!("fx-{i}-{k}")))
                             .on_click(cx.listener(move |me, _, _, cx| { me.pop_from = format!("fx-{i}-{k}").into(); me.ask_colour(picker::Target::Effect { layer: id, at: i, field: k }, cx); }))),
-                        Value::Choice(at, names) => { let items: Vec<(&str, &str)> = names.iter().map(|(zh, en)| ("", tr(zh, en))).collect(); body.child(self.choose("studio-fx-choice", &items, at, cx, move |me, to, cx| { me.edit(cx, |s| s.set(id, "effect", false, |l| if let Some(e) = l.effects.get_mut(i) { set(&mut e.fx, k, Value::Choice(to, names)); })); })) }
+                        Value::Choice(at, names) => { let items: Vec<(&str, &str)> = names.iter().map(|name| ("", tr(name))).collect(); body.child(self.choose("studio-fx-choice", &items, at, cx, move |me, to, cx| { me.edit(cx, |s| s.set(id, "effect", false, |l| if let Some(e) = l.effects.get_mut(i) { set(&mut e.fx, k, Value::Choice(to, names)); })); })) }
                     };
                 }
                 card = card.child(body);
             }
             list = list.child(card);
         }
-        let add = design::Button::outline("studio-fx-add").sized(design::ButtonSize::Sm).icon("plus").label(tr("添加效果", "Add an effect")).relative().child(self.mark("fx-add")).on_click(cx.listener(move |me, _, _, cx| { me.pop_from = "fx-add".into(); me.pop = Some(Pop::Effects(id)); me.show(cx); }));
+        let add = design::Button::outline("studio-fx-add").sized(design::ButtonSize::Sm).icon("plus").label(tr("Add an effect")).relative().child(self.mark("fx-add")).on_click(cx.listener(move |me, _, _, cx| { me.pop_from = "fx-add".into(); me.pop = Some(Pop::Effects(id)); me.show(cx); }));
         div().flex().flex_col().gap(px(8.))
-            .when(n == 0, |d| d.child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(tr("效果随图层实时变化，随时可以修改或删除。", "Effects follow the layer as it changes; alter or remove them at any time."))))
+            .when(n == 0, |d| d.child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(tr("Effects follow the layer as it changes; alter or remove them at any time."))))
             .child(list).child(div().flex().child(add))
     }
 }
@@ -145,7 +145,7 @@ mod tests {
     #[test]
     fn every_effect_is_in_the_menu() {
         let mut all: Vec<&str> = Fx::all().iter().map(|f| f.name()).collect();
-        let mut menu: Vec<&str> = GROUPS.iter().flat_map(|g| g.2.iter().copied()).collect();
+        let mut menu: Vec<&str> = GROUPS.iter().flat_map(|g| g.1.iter().copied()).collect();
         all.sort(); menu.sort();
         assert_eq!(all, menu);
     }

@@ -55,13 +55,13 @@ fn documents(env: &mut JNIEnv, activity: &JObject) {
 
 static DOCUMENTS: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-/// `path` as someone finds it on the phone: 「文件」 › MoonNotes › … for the app's own storage,
-/// 内部存储 › Documents › MoonNotes › … for the shared folder; None for a path elsewhere.
+/// `path` as someone finds it on the phone: “File” › MoonNotes › … for the app's own storage,
+/// internal storage › Documents › MoonNotes › … for the shared folder; None for a path elsewhere.
 pub fn shown(path: &std::path::Path) -> Option<String> {
     use crate::settings::tr;
     let docs = DOCUMENTS.lock().unwrap_or_else(|e| e.into_inner()).clone()?;
     let rest = path.strip_prefix(&docs).ok()?;
-    let start = if docs.starts_with("/storage/") || docs.starts_with("/sdcard") { tr("内部存储 › Documents › MoonNotes", "Internal storage › Documents › MoonNotes") } else { tr("「文件」› MoonNotes", "Files › MoonNotes") };
+    let start = if docs.starts_with("/storage/") || docs.starts_with("/sdcard") { tr("Internal storage › Documents › MoonNotes") } else { tr("Files › MoonNotes") };
     Some(rest.components().fold(start.to_string(), |s, c| format!("{s} › {}", c.as_os_str().to_string_lossy())))
 }
 
@@ -106,7 +106,7 @@ fn keystore(env: &mut JNIEnv, activity: &JObject) {
 
 /// End-to-end encryption's escrow key in Google's Block Store (QuietActivity.escrowGet / escrowPut /
 /// escrowAvailable, BlockStore.kt), the core's [`fdl_core::remote::cloud::local::Escrow`]: a new phone on the
-/// same Google account unlocks with nothing asked (cloud-e2ee.md §6.2). Only where Block Store's cloud copy is
+/// same Google account unlocks with nothing asked. Only where Block Store's cloud copy is
 /// end-to-end encrypted (a screen lock). What was read or written is remembered: the settings page asks whether it is there.
 #[derive(Default)]
 struct BlockStore { seen: Mutex<std::collections::HashMap<(String, String), String>> }
@@ -157,8 +157,8 @@ pub(crate) fn install_back() {
             if w.close_list_menus(window, cx) { return true }
             // A phone's drawer closes before the page goes back.
             if w.sidebar_open && w.drawer(window) { w.sidebar_open = false; cx.notify(); return true }
-            // 设置 and 回收站 aren't places on the page stack: 返回 as their own ← does (回收站 to 设置's
-            // list when opened from it, a page of 设置 to the list, the list to where it was opened from).
+            // Settings and Trash aren't places on the page stack: Back as their own ← does (Trash to Settings's
+            // list when opened from it, a page of Settings to the list, the list to where it was opened from).
             if matches!(w.view, crate::app::View::Settings | crate::app::View::Trash) { w.close_settings(cx); return true }
             if w.back_target().is_none() { return false }
             w.go_back(window, cx);
@@ -217,12 +217,12 @@ pub fn open_url(url: &str) {
     call("openUrl", "(Ljava/lang/String;)V", &[JValue::Object(&u)]);
 }
 
-/// 扫码 (QuietActivity.scanQr): Google's code scanner; a `moonnotes://` code read comes back as a link.
+/// Scan (QuietActivity.scanQr): Google's code scanner; a `moonnotes://` code read comes back as a link.
 pub fn scan_qr() -> bool {
     use crate::settings::tr;
     let Some((vm, _)) = HOST.get() else { return false };
     let Ok(env) = vm.attach_current_thread() else { return false };
-    let (Ok(d), Ok(f)) = (env.new_string(tr("扫码功能正在下载，请稍后再试。", "The scanner is still downloading. Try again in a moment.")), env.new_string(tr("没能打开扫码，可以用系统相机扫另一台设备上的二维码。", "The scanner didn’t open. Scan the code on your other device with the system camera instead."))) else { return false };
+    let (Ok(d), Ok(f)) = (env.new_string(tr("The scanner is still downloading. Try again in a moment.")), env.new_string(tr("The scanner didn’t open. Scan the code on your other device with the system camera instead."))) else { return false };
     call("scanQr", "(Ljava/lang/String;Ljava/lang/String;)V", &[JValue::Object(&d), JValue::Object(&f)])
 }
 

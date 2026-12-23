@@ -1,10 +1,10 @@
-//! A phone's folder pages, laid out as an iOS list app lays them out (备忘录,
-//! 文件): one 44pt bar (the drawer's button or 「‹」, then 显示 · 搜索 · … as a
+//! A phone's folder pages, laid out as an iOS list app lays them out (Notes,
+//! File): one 44pt bar (the drawer's button or 「‹」, then View · Search · … as a
 //! folder page's header has them) over one scrolling column — a search field
 //! that hides under the bar until the list is pulled down, a large title that
 //! the bar takes over once it scrolls away, then the cards or rows. A row
-//! swipes left for 置顶 / 删除, a long press lifts it over a menu with the
-//! page's preview, and 新建 floats at the bottom right, under the thumb.
+//! swipes left for Pinned / Delete, a long press lifts it over a menu with the
+//! page's preview, and New floats at the bottom right, under the thumb.
 //!
 //! Only `theme::compact` panes come here; every other window draws folder
 //! pages as before (`folders.rs`, `folder_page.rs`).
@@ -284,7 +284,7 @@ impl Workspace {
                 let actions = self.entries.iter().find(|e| e.id == id).map(|e| self.phone_actions(e)).unwrap_or(&[]);
                 let open = actions.len() as f32 * if drawer { DRAWER_ACTION_W } else { ACTION_W };
                 let s = self.phone.swipe.as_mut().unwrap();
-                // Pulled most of the way across: the last action (删除), as a full swipe does on iOS.
+                // Pulled most of the way across: the last action (Delete), as a full swipe does on iOS.
                 if s.x > full && actions.last() == Some(&Action::Delete) {
                     s.settle = Some((Instant::now(), s.x, 0.));
                     self.phone_act(&id, Action::Delete, cx);
@@ -457,11 +457,11 @@ impl Workspace {
         let mut strip = div().absolute().top_0().bottom_0().right_0().w(px(x)).flex().overflow_hidden();
         for a in actions {
             let (glyph, label, bg) = match a {
-                Action::Pin => (if e.meta.pinned { "pin-off" } else { "pin" }, if e.meta.pinned { tr("取消置顶", "Unpin") } else { tr("置顶", "Pin") }, Theme::pinned()),
-                Action::Delete => ("bin", tr("删除", "Delete"), Theme::danger()),
+                Action::Pin => (if e.meta.pinned { "pin-off" } else { "pin" }, if e.meta.pinned { tr("Unpin") } else { tr("Pin") }, Theme::pinned()),
+                Action::Delete => ("bin", tr("Delete"), Theme::danger()),
             };
             let (id, a) = (e.id.clone(), *a);
-            // A full swipe: 删除 alone, across the row.
+            // A full swipe: Delete alone, across the row.
             if full && a != Action::Delete { continue }
             strip = strip.child(div().id(SharedString::from(format!("phone-act-{label}-{}", e.id))).flex_1().min_w_0().h_full().overflow_hidden().bg(bg).occlude()
                 .flex().flex_col().items_center().justify_center().gap(px(3.))
@@ -495,10 +495,10 @@ impl Workspace {
         let folder = e.meta.folder.is_some() && e.note.is_none();
         let x = self.swiped(&e.id, false);
         // The title alone on the row's left; what tells rows apart (a folder's count, a page's date)
-        // at its right end, small and faint, before a folder's › (#643; the group's 「列表辅助信息影响阅读」).
+        // at its right end, small and faint, before a folder's › (#643; the group's “List secondary information Read”).
         let aux = if folder {
             let n = self.entries.iter().filter(|c| c.meta.parent.as_deref() == Some(e.id.as_str())).count();
-            crate::localized_count!(n, "{} 项", "{} item", "{} items", n)
+            crate::localized_count!(n, "{} item", "{} items", n)
         } else { crate::ui::format_visit(if e.meta.modified > 0 { e.meta.modified } else { e.meta.created }) };
         let (id, rec, key) = (e.id.clone(), self.phone.rows.clone(), e.id.clone());
         // Carried away: its place an empty row, as on a folder page's list.
@@ -539,16 +539,16 @@ impl Workspace {
             .child(div().absolute().left_0().right_0().bottom_0().h(px(0.5)).bg(list_line()).opacity(shown))
     }
 
-    /// A folder's page: the bar, then the column (search, large title, cards or rows) and 新建.
+    /// A folder's page: the bar, then the column (search, large title, cards or rows) and New.
     pub(crate) fn render_phone_list(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let insets = window.insets();
         let (top, bottom) = (f32::from(insets.safe_area.top), f32::from(insets.safe_area.bottom));
         let vh = f32::from(window.viewport_size().height);
         let fid = self.folder_current.clone().unwrap_or_default();
-        let title = self.entries.iter().find(|e| e.id == fid).map(|e| display_title(&e.title)).unwrap_or_else(|| tr("文件夹", "Folder").to_string());
+        let title = self.entries.iter().find(|e| e.id == fid).map(|e| display_title(&e.title)).unwrap_or_else(|| tr("Folder").to_string());
         let entries = self.level_entries(Some(&fid));
         // A top-level folder's page puts its pinned pages first, wherever in it they live, in the
-        // drawer's 置顶 order (#645: they showed only in the drawer).
+        // drawer's Pinned order (#645: they showed only in the drawer).
         let entries: Rc<Vec<Entry>> = if self.at_root(&crate::phone_nav::Place::Folder(fid.clone())) {
             let pins: Vec<Entry> = fdl_core::pins::sorted(self.entries.iter()).into_iter()
                 .filter(|e| e.id != fid && (e.meta.parent.as_deref() == Some(fid.as_str()) || self.ancestors(&e.id).iter().any(|a| a.id == fid))).cloned().collect();
@@ -588,16 +588,16 @@ impl Workspace {
             .child(div().h(px(SEARCH_H)).flex_none().px(px(16.))
                 .child(div().id("phone-search").h(px(36.)).px(px(8.)).flex().items_center().gap(px(6.)).rounded(px(crate::design::R)).bg(color::muted()).active(|s| s.opacity(0.6))
                     .child(icon("search", 17., color::muted_foreground()).flex_none())
-                    .child(div().text_size(px(17.)).text_color(color::muted_foreground()).child(tr("搜索", "Search")))
+                    .child(div().text_size(px(17.)).text_color(color::muted_foreground()).child(tr("Search")))
                     .on_click(cx.listener(|w, _, window, cx| w.open_search(window, cx)))))
             .child(div().h(px(TITLE_H)).flex_none().px(px(16.)).text_size(px(34.)).line_height(px(41.)).font_weight(FontWeight::BOLD).text_color(color::foreground()).truncate()
                 .child(ui_text(title.clone())))
             // end-to-end encryption needing the person: this device waiting to be let in, a new device asking
             .children(self.e2ee_banner(16., cx));
-        // Its folder still coming down (a first download): skeleton cards after what is here, not 还是空的.
+        // Its folder still coming down (a first download): skeleton cards after what is here, not still empty.
         let downloading = self.first_downloading(&fid, cx);
         if entries.is_empty() && !downloading {
-            column = column.child(div().h(px(vh - top - BAR_H - SEARCH_H - TITLE_H - 80.)).flex().child(crate::trash::empty_state("illus/empty-list.svg", tr("这个文件夹还是空的", "This folder is empty"))));
+            column = column.child(div().h(px(vh - top - BAR_H - SEARCH_H - TITLE_H - 80.)).flex().child(crate::trash::empty_state("illus/empty-list.svg", tr("This folder is empty"))));
         }
         let n = entries.len();
         self.phone.paged = true;
@@ -617,7 +617,7 @@ impl Workspace {
             let skel = self.skeleton_cards(count, n, 2, col_w, card_h, 20., window);
             (div().flex_none().child(rows).child(div().pt(px(if n == 0 { 8. } else { 0. })).px(px(16.)).child(skel)), rows_h + (count / 2) as f32 * (card_h + 20.) + 8.)
         } else { (rows, rows_h) };
-        // Tall enough to scroll the search field away however short the list; clear of 新建 and the home indicator.
+        // Tall enough to scroll the search field away however short the list; clear of New and the home indicator.
         let fill = (vh - top - BAR_H - TITLE_H - rows_h).max(FAB + 32. + bottom);
         column = column.child(rows).child(div().h(px(fill)).flex_none());
         // A top-level folder's page is the root: the drawer's button where 「‹」 would be.
@@ -634,7 +634,7 @@ impl Workspace {
             .bg(color::primary()).shadow(crate::design::shadow::popover()).flex().items_center().justify_center().active(|s| s.opacity(0.7))
             .child(icon("plus", 26., color::primary_foreground()))
             .child(self.folder_page.track("phone-new"))
-            // One tap: what to make (文档, Markdown, 数据表, 画板, 文件夹, then 导入), as a folder's "+" asks on the desktop.
+            // One tap: what to make (document, Markdown, database, Board, folder, then Import), as a folder's "+" asks on the desktop.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(move |w, ev: &ClickEvent, window, cx| {
                 haptic(Haptic::Light);
@@ -645,14 +645,14 @@ impl Workspace {
             .child(self.phone_bar(lead, title, shown, trail, window))
             // first, so its listener hears a pan before the rows' and the column's do
             .child(div().relative().flex_1().min_h_0().flex().flex_col().children(pull).child(column))
-            // Under the open drawer 新建 would straddle its edge, and under a dialog's scrim it sat by
+            // Under the open drawer New would straddle its edge, and under a dialog's scrim it sat by
             // the card's edge as if part of it: it goes until they close.
             .when(!self.sidebar_open && !self.scrim_open(), |d| d.child(fab))
             .into_any_element()
     }
 
-    /// The bar's right end, a folder page header's without its "+" (新建 is under the thumb):
-    /// 显示 (view and sort), 搜索, and the folder's "…" (批量管理 first).
+    /// The bar's right end, a folder page header's without its "+" (New is under the thumb):
+    /// View (view and sort), Search, and the folder's "…" (Manage first).
     fn phone_bar_buttons(&self, folder: &str, cx: &mut Context<Self>) -> Vec<AnyElement> {
         use crate::folder_page::header::TB_MORE;
         let view_open = self.folder_page.view_menu;
@@ -673,7 +673,7 @@ impl Workspace {
         vec![display.into_any_element(), search.into_any_element(), more.into_any_element()]
     }
 
-    /// A dialog over the page (its scrim): 恢复码, 登录, 确认, 移动, 导出, 导入, 文档信息, 头像, 搜索.
+    /// A dialog over the page (its scrim): Recovery code, Sign In, Confirm, Move, Export, Import, Document information, Picture, Search.
     fn scrim_open(&self) -> bool {
         self.e2ee_recover.is_some() || self.email_login.is_some() || self.confirm.is_some() || self.move_dlg.is_some()
             || self.export_md.is_some() || self.import_apps.is_some() || self.doc_info.is_some() || self.avatar_crop.is_some() || self.search_open
@@ -706,22 +706,22 @@ impl Workspace {
             cx.listener(move |w: &mut Workspace, _: &ClickEvent, window, cx| { w.phone.held = None; f(w, &id, window, cx); cx.notify(); })
         };
         let mut rows: Vec<AnyElement> = vec![];
-        rows.push(item("ph-pin", if pinned { "pin-off" } else { "pin" }, if pinned { crate::settings::text("从“置顶”移除") } else { crate::settings::text("添加到“置顶”") })
+        rows.push(item("ph-pin", if pinned { "pin-off" } else { "pin" }, if pinned { crate::settings::text("Unpin") } else { crate::settings::text("Pin") })
             .on_click(done(|w, id, _, cx| w.toggle_pin(id, cx), &doc)).into_any_element());
         rows.push(self.lock_row("ph-lock", &e.id, cx).into_any_element());
         rows.push(MenuSeparator::new().into_any_element());
         if !folder {
-            rows.push(item("ph-copy", "copy", crate::settings::text("创建副本")).on_click(done(|w, id, window, cx| w.duplicate_doc(id, window, cx), &doc)).into_any_element());
+            rows.push(item("ph-copy", "copy", crate::settings::text("Duplicate")).on_click(done(|w, id, window, cx| w.duplicate_doc(id, window, cx), &doc)).into_any_element());
         }
         if self.can_save_as_template(&e.id) {
-            rows.push(item("ph-template", "template", crate::settings::tr("存为模板", "Save as Template")).on_click(done(|w, id, _, cx| w.save_as_template(id, cx), &e.id)).into_any_element());
+            rows.push(item("ph-template", "template", crate::settings::tr("Save as Template")).on_click(done(|w, id, _, cx| w.save_as_template(id, cx), &e.id)).into_any_element());
         }
-        rows.push(item("ph-move", "folder-input", crate::settings::text("移动到")).on_click(done(|w, id, window, cx| w.open_move(vec![id.to_string()], window, cx), &e.id)).into_any_element());
-        rows.push(item("ph-rename", "pen-line", crate::settings::text("重命名")).on_click(done(|w, id, window, cx| w.start_rename(id, window, cx), &e.id)).into_any_element());
-        // 文件夹级排序, as a folder's row menu has it
-        if folder { rows.push(item("ph-sort", "sort-down", crate::settings::text("排序")).on_click(done(|w, id, _, cx| w.open_folder_sort(id, cx), &e.id)).into_any_element()); }
+        rows.push(item("ph-move", "folder-input", crate::settings::text("Move to")).on_click(done(|w, id, window, cx| w.open_move(vec![id.to_string()], window, cx), &e.id)).into_any_element());
+        rows.push(item("ph-rename", "pen-line", crate::settings::text("Rename")).on_click(done(|w, id, window, cx| w.start_rename(id, window, cx), &e.id)).into_any_element());
+        // folder level Sort, as a folder's row menu has it
+        if folder { rows.push(item("ph-sort", "sort-down", crate::settings::text("Sort")).on_click(done(|w, id, _, cx| w.open_folder_sort(id, cx), &e.id)).into_any_element()); }
         rows.push(MenuSeparator::new().into_any_element());
-        rows.push(item("ph-del", "bin", crate::settings::text("删除")).destructive(true).on_click(done(|w, id, _, cx| w.ask_delete(id, cx), &e.id)).into_any_element());
+        rows.push(item("ph-del", "bin", crate::settings::text("Delete")).destructive(true).on_click(done(|w, id, _, cx| w.ask_delete(id, cx), &e.id)).into_any_element());
         let menu_h = rows.len() as f32 * crate::design::T.tool_h + 16.;
         let menu = div().id("phone-held-menu").w(px(250.)).py(px(6.)).px(px(6.)).rounded(px(14.)).bg(color::popover()).shadow(crate::design::shadow::popover()).occlude()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).children(rows);
@@ -734,7 +734,7 @@ impl Workspace {
                 .child(crate::folder_page::entry_icon(&e))
                 .child(div().flex_1().min_w_0()
                     .child(div().text_size(px(text(17.))).line_height(px(text(22.))).text_color(Theme::text()).truncate().child(ui_text(display_title(&e.title))))
-                    .child(div().text_size(px(text(13.))).line_height(px(text(18.))).text_color(Theme::text_caption()).child(crate::localized_count!(n, "{} 项", "{} item", "{} items", n))))
+                    .child(div().text_size(px(text(13.))).line_height(px(text(18.))).text_color(Theme::text_caption()).child(crate::localized_count!(n, "{} item", "{} items", n))))
         } else {
             let w = (vw - 96.).min(300.);
             let h = (w * 1.2).min(room).max(120.);

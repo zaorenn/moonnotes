@@ -1,9 +1,9 @@
-"""新建 › 从模板新建 and 存为模板 (#603) in a scratch library, through the window.
+"""New › From Template and Save as Template (#603) in a scratch library, through the window.
 
-Empty: the submenu holds 打开模板文件夹 alone with its hint (not clicked: it opens the Finder).
-With templates: the keys open the submenu (↑ ↑ to 从模板新建, → into it) and ↩ copies a folder
+Empty: the submenu holds Open Templates Folder alone with its hint (not clicked: it opens the Finder).
+With templates: the keys open the submenu (↑ ↑ to From Template, → into it) and ↩ copies a folder
 template, its name and its page's {{date…}} filled; a click copies a document template, its
-{{title}} {{weekday}} {{date}} {{time}} filled, bold kept, an unknown placeholder left; 存为模板
+{{title}} {{weekday}} {{date}} {{time}} filled, bold kept, an unknown placeholder left; Save as Template
 from a row's right-click menu adds the page to the templates. Screens in the run folders.
 
 Needs a build with --features devtools and the `moonnotes` CLI beside it (FDL_BIN picks the build).
@@ -53,4 +53,4 @@ assert f"<h2>Weekly {today:%Y-%m-%d} ({today:%A})</h2>" in doc, doc
 assert re.search(rf"<b>{today:%Y-%m-%d}</b> at \d\d:\d\d, unknown {{{{nope}}}}", doc), doc
 assert (lib / "Templates" / "Notes.xml").exists() and (lib / "Notes.xml").exists()
 assert (lib / "Templates" / "Weekly {{date}}.xml").exists(), "the template itself changed"
-print(f"templates: menu, keys, placeholders, folder template and 存为模板 ok ({work})")
+print(f"templates: menu, keys, placeholders, folder template and Save as Template ok ({work})")

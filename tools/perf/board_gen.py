@@ -111,7 +111,7 @@ def showcase(lib):
         base("s2", "ellipse", 200, 520, 160, 100, backgroundColor="#b2f2bb", fillStyle="cross-hatch", strokeStyle="dashed", strokeWidth=4),
         base("s3", "diamond", 400, 520, 160, 100, backgroundColor="#ffec99", fillStyle="solid", strokeStyle="dotted", strokeColor="#e03131"),
         base("s4", "rectangle", 600, 520, 160, 100, backgroundColor="#d0bfff", fillStyle="zigzag", opacity=50),
-        text("tx", 800, 540, 200, 50, "Rotated text\n中文 文字", angle=0.35, align="left", valign="top", size=20),
+        text("tx", 800, 540, 200, 50, "Rotated text\n Chinese text", angle=0.35, align="left", valign="top", size=20),
         text("tx2", 1050, 540, 160, 25, "Upright 你好", align="left", valign="top"),
         base("st", "stickynote", 0, 680, 200, 200, backgroundColor="#ffdf6b", roundness={"type": 2}, baseHeight=200),
     ]

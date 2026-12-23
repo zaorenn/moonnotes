@@ -1,12 +1,12 @@
-// Quiet's sync server on your own Cloudflare account (docs/design/cloud-self-host.md).
+// Quiet's sync server on your own Cloudflare account.
 // The Deploy to Cloudflare button and `npx wrangler deploy` here make the D1
 // database on the first deploy; the server migrates it itself. Files are kept in
 // a Durable Object (free plan, no payment method needed). To use R2 instead,
 // add { "binding": "OBJECTS", "bucket_name": "quiet-sync-objects" } under
 // "r2_buckets" (R2 needs its subscription, with a payment method). No key to
-// type: open the Worker's address within an hour of the deploy and choose 设置这台
-// 服务器 (Set up this server); it makes the key and opens Quiet on it. With
-// wrangler you can instead set the secret QUIET_KEY (16+ characters) yourself.
+// type: open the Worker's address within an hour of the deploy and choose
+// Set up this server; it makes the key and opens MoonNotes on it. With
+// wrangler you can instead set the secret MOONNOTES_KEY (16+ characters) yourself.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "quiet-sync",

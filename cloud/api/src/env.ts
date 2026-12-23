@@ -45,12 +45,12 @@ export interface Env {
   PUBLIC_WEB?: string;
   /** `open`: anyone with a Google account may make one (dev). Otherwise only the allowlist's (the closed beta, staging and prod). */
   SIGNUP?: string;
-  /** End-to-end encrypted libraries (docs/design/cloud-e2ee.md §11): `off` (unset), `opt-in`, `default`. Off: encrypted objects are refused. */
+  /** End-to-end encrypted libraries: `off` (unset), `opt-in`, `default`. Off: encrypted objects are refused. */
   E2EE?: string;
   /** Apps older than this are asked to update. */
   MIN_APP?: string;
   /**
-   * `selfhost`: a server on someone's own Cloudflare account (docs/design/cloud-self-host.md):
+   * `selfhost`: a server on someone's own Cloudflare account:
    * one person, devices paired with the server key instead of Google or Apple. Unset: MoonNotes's service.
    */
   MODE?: string;

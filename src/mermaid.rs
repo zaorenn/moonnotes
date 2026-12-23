@@ -328,12 +328,12 @@ mod browser {
 fn message(f: Failure) -> String {
     use crate::settings::tr;
     let (syntax, line, column, raw, snippet) = match f {
-        Failure::Empty => return tr("图表还是空的", "The diagram is empty").into(),
-        Failure::TooMuchText => return tr("图表文字太多", "The diagram has too much text").into(),
-        Failure::NoSize => return tr("图表没有尺寸", "The diagram has no size").into(),
+        Failure::Empty => return tr("The diagram is empty").into(),
+        Failure::TooMuchText => return tr("The diagram has too much text").into(),
+        Failure::NoSize => return tr("The diagram has no size").into(),
         // The first line is all an unknown type has to point at.
-        Failure::Unsupported => return tr("暂不支持这种图表", "This kind of diagram isn't supported yet").into(),
-        Failure::NotMermaid => return tr("不是 Mermaid 图表", "Not a Mermaid diagram").into(),
+        Failure::Unsupported => return tr("This kind of diagram isn't supported yet").into(),
+        Failure::NotMermaid => return tr("Not a Mermaid diagram").into(),
         Failure::Error { syntax, line, column, message, snippet } => (syntax, line, column, message, snippet),
     };
     let what = if syntax { plain_syntax(&raw, &snippet, column) } else { raw };
@@ -361,10 +361,10 @@ fn plain_syntax(m: &str, snippet: &str, column: u32) -> String {
     let at: String = snippet.lines().next().unwrap_or("").chars().skip(column.saturating_sub(1) as usize).skip_while(|c| c.is_whitespace()).enumerate().take_while(|&(i, c)| !c.is_whitespace() && (i == 0 || !matches!(c, ',' | ';' | ':' | '[' | ']' | '(' | ')' | '{' | '}' | '"'))).map(|(_, c)| c).take(16).collect();
     let ended = matches!(got, "EOF" | "$end" | "EOF_IN_STRUCT" | "NEWLINE" | "NL" | "SPACELINE") || (got.is_empty() && !wanted.is_empty()) || at.is_empty();
     use crate::settings::tr;
-    if ended && wanted.contains("'STRUCT_STOP'") { tr("缺少 }", "Missing }").into() }
-    else if ended && wanted.contains("'end'") { tr("缺少 end", "Missing end").into() }
-    else if ended { tr("这一行没写完", "This line is unfinished").into() }
-    else { crate::localized_format!("看不懂「{}」", "Unexpected “{}”", at) }
+    if ended && wanted.contains("'STRUCT_STOP'") { tr("Missing }").into() }
+    else if ended && wanted.contains("'end'") { tr("Missing end").into() }
+    else if ended { tr("This line is unfinished").into() }
+    else { crate::localized_format!("Unexpected “{}”", at) }
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-//! MoonNotes's design system (settled 2026-11-22, docs/design/DESIGN_SYSTEM.md): shadcn/ui (MIT),
+//! MoonNotes's design system (settled 2026-11-22): shadcn/ui (MIT),
 //! **Nova's colours** — the Neutral theme, fields on a hairline, `accent` under the pointer, `muted`
 //! for what is selected — on **Vega's geometry**: 36pt controls at `rounded-md`, `rounded-md` menus
 //! over `rounded-sm` rows of 32, popovers padded 16, a 40pt table head over 8pt cell padding; all
@@ -6,8 +6,8 @@
 //! `shadow::popover`, `shadow::frame`): one 0.5pt ring and a soft drop, not shadcn's 1px ring over a
 //! shadow.
 //!
-//! Tokens live here; the components built from them in the submodules (docs/design/COMPONENTS.md),
-//! all of them live in the 组件库 panel (`crate::gallery`, `moonnotes --components`). Every token reads `theme::dark()` when called.
+//! Tokens live here; the components built from them in the submodules,
+//! all of them live in the component gallery panel (`crate::gallery`, `moonnotes --components`). Every token reads `theme::dark()` when called.
 //! shadcn's colours are OKLCH; the hex here is their sRGB.
 
 // A token set: the whole of it is kept, ahead of the components that will use each token.
@@ -54,7 +54,7 @@ pub use status::{Avatar, Notice, Progress, Spinner, StatusDot};
 pub use menu::{Align, MenuItem, MenuLabel, MenuSeparator, Popover, beside, menu_has_focus, beside_in, hang, room, sub_hover, sub_move, submenu_area};
 pub use toolbar::{ButtonGroup, ButtonGroupSeparator, Toggle, ToggleGroup, ToggleSize, Toolbar};
 
-/// The pointer over a control (docs/design/DESIGN_SYSTEM.md「指针」): a button, a select's trigger, a
+/// The pointer over a control: a button, a select's trigger, a
 /// switch, a checkbox, a tab, a swatch, a card takes the pointing hand (maintainer 2026-12-05, after
 /// #538 had them all on the arrow). Rows in a menu or a list keep the arrow (Radix's items are
 /// `cursor-default`), as does anything disabled; text takes the I-beam, what drags `OpenHand`.
@@ -208,11 +208,11 @@ pub mod color {
     pub fn chart_5() -> Hsla { hex(N800) }
 }
 
-/// The option colours of 单选 / 多选 (shadcn has none; ours), the twenty slots files store by number:
+/// The option colours of Single select / Multiple select (shadcn has none; ours), the twenty slots files store by number:
 /// - 0–9, the design system's chips: Tailwind's 200 fill under its 800 text; in the dark its 950 at
 ///   60% under the 400 / 500.
-/// - 10–19, 飞书多维表格's deeper row (4cf23b9): its own fills and texts in the light; in the dark, as
-///   Notion and 飞书 do, a low, muted fill (Tailwind's 800 at 55%) under the 200 of the same hue. They
+/// - 10–19, Feishu Base's deeper row (4cf23b9): its own fills and texts in the light; in the dark, as
+///   Notion and Feishu do, a low, muted fill (Tailwind's 800 at 55%) under the 200 of the same hue. They
 ///   went through the page's mirror (`theme::adapt`) before, which keeps a vivid colour's lightness:
 ///   a mid purple under a mid purple, unreadable (group report, 2026-12-11).
 ///
@@ -235,7 +235,7 @@ pub mod chip {
     pub const CYAN: Chip = Chip(0xa2f4fd, 0x005f78, 0x053345, 0.6, 0x00d3f2);
     pub const SKY: Chip = Chip(0xb8e6fe, 0x00598a, 0x052f4a, 0.6, 0x00bcff);
     pub const ALL: [&Chip; 9] = [&BLUE, &LIME, &YELLOW, &ORANGE, &ROSE, &PINK, &PURPLE, &CYAN, &SKY];
-    /// Slots 10–19: 飞书's fills and texts (light); Tailwind 800 at 55% under its 200 (dark).
+    /// Slots 10–19: Feishu's fills and texts (light); Tailwind 800 at 55% under its 200 (dark).
     pub const DEEPER: [Chip; 10] = [
         Chip(0xbacefd, 0x0c296e, 0x193cb8, 0.55, 0xbedbff), // blue
         Chip(0xb7edb1, 0x124b0c, 0x016630, 0.55, 0xb9f8cf), // green
@@ -457,7 +457,7 @@ pub struct Geo {
     pub tip_r: f32,
     pub tip_px: f32,
     pub tip_py: f32,
-    /// The add-record line, the 统计 bar, a 分组 header.
+    /// The add-record line, the Summary bar, a Group header.
     pub add_row_h: f32,
     pub footer_h: f32,
     pub group_h: f32,
@@ -466,7 +466,7 @@ pub struct Geo {
 /// The base radius (`--radius`, 0.625rem). Our corners all hang off it by steps of 2 — `rounded-sm`
 /// R−4, `rounded-md` R−2, `rounded-lg` R, `rounded-xl` R+4, `rounded-2xl` R+8 — where shadcn's
 /// globals.css now multiplies (×0.6 / 0.8 / 1 / 1.4 / 1.8: the same at its R of 10, not at 12; kept
-/// for the maintainer: docs/design/DESIGN_SYSTEM.md, 圆角). To round the look (wanted in time), move a
+/// for the maintainer, Round corner). To round the look (wanted in time), move a
 /// component up a step, as Maia does (`R - 2.` → `R + 2.`), and what nests in it with it (a menu
 /// `rounded-md` round `rounded-sm` rows, 4 apart: shadcn steps them, it doesn't take off the
 /// padding); raising `R` only scales every corner alike.
@@ -505,7 +505,7 @@ pub const T: Geo = Geo {
 
 /// How far a page's own surface sits in from the pane under the header, on the sides and at the
 /// foot: the header's margin round its buttons, so the surface lines up with them. At the top it
-/// starts at the header's foot (that margin is already above it). The 数据库's sheet and the board's
+/// starts at the header's foot (that margin is already above it). The Database's sheet and the board's
 /// floating controls (menu, tool bar, styles panel, zoom, help) both keep to it.
 pub const PAGE_INSET: f32 = (crate::app::HEADER_H - crate::app::HEADER_ACTIONS_H) / 2.;
 
@@ -513,7 +513,7 @@ pub const PAGE_INSET: f32 = (crate::app::HEADER_H - crate::app::HEADER_ACTIONS_H
 pub fn geo() -> &'static Geo { if touch() { &T } else { &G } }
 
 /// Shadows (Tailwind's, and affectUI's for floating things), each heavier in the dark look so it
-/// still reads. One ladder of elevation (docs/design/DESIGN_SYSTEM.md, 阴影层级): 0 flat (`plane`'s
+/// still reads. One ladder of elevation: 0 flat (`plane`'s
 /// edge only), 1 resting (`xs`, `sm`, `rest`, `frame`, `sheet`), 2 lifted for a moment (`toast`),
 /// 3 floating (`popover`), 4 modal (`dialog`); `sticky` apart.
 pub mod shadow {
@@ -554,7 +554,7 @@ pub mod shadow {
         if dark() { return vec![ring(rgbaf(255, 255, 255, 0.12), 0.5), s(rgbaf(0, 0, 0, 0.4), 1., 2., 0.)]; }
         vec![ring(rgbaf(0, 0, 0, 0.10), 0.5), s(rgbaf(0, 0, 0, 0.1), 1., 1., -1.), s(rgbaf(0, 0, 0, 0.05), 1., 2., 0.)]
     }
-    /// Level 1, a card picked among cards edged at rest (the 评论 column's): the card's 0.5pt ring
+    /// Level 1, a card picked among cards edged at rest (the Comments column's): the card's 0.5pt ring
     /// over a tight drop, 2pt down and 6 soft (maintainer 2026-12-10: refined, not a menu's spread),
     /// so it stands a step above its neighbours without casting past them.
     pub fn picked() -> Vec<BoxShadow> {
@@ -573,7 +573,7 @@ pub mod shadow {
         if dark() { return vec![ring(rgbaf(255, 255, 255, 0.14), 0.5), s(rgbaf(0, 0, 0, 0.6), 12., 32., -8.)]; }
         vec![ring(rgbaf(0, 0, 0, 0.08), 0.5), s(rgbaf(0, 0, 0, 0.14), 8., 24., -6.), s(rgbaf(0, 0, 0, 0.06), 2., 6., -2.)]
     }
-    /// A frozen column's edge over the columns scrolled under it (飞书's): shadow-sm turned to the
+    /// A frozen column's edge over the columns scrolled under it (Feishu's): shadow-sm turned to the
     /// right (`0 1px 3px / 0 1px 2px -1px`, black 10%), on an element at that edge.
     pub fn sticky() -> Vec<BoxShadow> {
         let side = |a: f32, x: f32, blur: f32, spread: f32| { let mut d = drop(a, 0., blur, spread); d.offset.x = px(x); d };

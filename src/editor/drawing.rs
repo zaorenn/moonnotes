@@ -1,5 +1,5 @@
 //! A standalone drawing (an `.ora` file): the studio (`crate::studio`) fills the note pane, as a
-//! 画板 file's board does. The studio reads and writes the file itself; the page behind it holds
+//! Board file's board does. The studio reads and writes the file itself; the page behind it holds
 //! only the drawing's picture, shown while an older version is looked at.
 
 use super::view::{Editor, EditorEvent};
@@ -10,7 +10,7 @@ use std::path::Path;
 pub struct DrawingUi { view: Entity<StudioView>, _sub: Subscription }
 
 impl Editor {
-    /// The page is one file shown whole in its own view, with no text of its own: a 画板, a 数据库, a drawing.
+    /// The page is one file shown whole in its own view, with no text of its own: a Board, a Database, a drawing.
     pub fn whole_file(&self) -> bool { self.board_file || self.table_file || self.drawing_file.is_some() }
 
     /// The studio over the pane, made when it is first shown. None while an older version is looked at.

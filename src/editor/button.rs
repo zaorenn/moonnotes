@@ -1,5 +1,5 @@
-//! 按钮 (`<button>`): an inline object painted by `RichTextElement`, with
-//! a hover popover (编辑) and the 按钮设置 panel.
+//! Button (`<button>`): an inline object painted by `RichTextElement`, with
+//! a hover popover (Edit) and the Button Settings panel.
 
 use crate::editor_theme::{c, craft};
 use gpui::*;
@@ -101,7 +101,7 @@ pub fn metrics(size: f32, weight: FontWeight) -> (f32, f32, FontWeight, bool) {
     (fs, lh, FontWeight::SEMIBOLD, true)
 }
 
-// ---- UI: hover popover, 按钮设置 panel, clicks
+// ---- UI: hover popover, Button Settings panel, clicks
 
 use super::core::{EQUATION, Pos, Selection};
 use super::link::is_link_input;
@@ -126,7 +126,7 @@ const MAX_TEXT: usize = 200;
 /// The type submenu of the slash / "+" menu: the menu's padding, its
 /// label and two rows (`design::menu`).
 pub const TYPE_MENU_H: f32 = dmenu::PAD + dmenu::LABEL_H + dmenu::ROW_H * 2. + dmenu::PAD;
-/// The actions a new button can take (关注文档更新 needs the cloud).
+/// The actions a new button can take (Follow document updates needs the cloud).
 pub const ACTIONS: [ButtonAction; 2] = [ButtonAction::OpenLink, ButtonAction::DuplicatePage];
 
 fn action_icon(a: ButtonAction) -> &'static str {
@@ -143,7 +143,7 @@ pub(super) struct Panel {
     preview: InlineButton,
     text_err: Option<&'static str>,
     link_err: bool,
-    /// The 执行操作 list is open.
+    /// The Action list is open.
     drop: bool,
 }
 
@@ -159,7 +159,7 @@ pub(super) struct BtnUi {
     panel: Option<Panel>,
     text: Entity<TextField>,
     url: Entity<TextField>,
-    /// The 执行操作 select (its list hangs under it).
+    /// The Action select (its list hangs under it).
     select: Rc<Cell<Option<Bounds<Pixels>>>>,
 }
 
@@ -175,8 +175,8 @@ impl BtnUi {
                 f
             })
         };
-        let text = field("请输入按钮", cx);
-        let url = field("请输入链接地址", cx);
+        let text = field("Enter button text", cx);
+        let url = field("Enter link URL", cx);
         let subs = [(&text, true), (&url, false)]
             .into_iter()
             .map(|(f, is_text)| cx.subscribe_in(f, window, move |e: &mut Editor, _, ev: &TextFieldEvent, window, cx| e.on_button_field(ev, is_text, window, cx)))
@@ -188,9 +188,9 @@ impl BtnUi {
 
 fn text_error(t: &str) -> Option<&'static str> {
     if t.trim().is_empty() {
-        Some(crate::settings::text("按钮不能为空"))
+        Some(crate::settings::text("Button text is required"))
     } else if t.chars().count() > MAX_TEXT {
-        Some(crate::settings::text("按钮文字不能超过 200 个字"))
+        Some(crate::settings::text("Button text must be 200 characters or fewer"))
     } else {
         None
     }
@@ -260,11 +260,11 @@ impl Editor {
                 if is_link_input(src) {
                     if !crate::editor::link::follow(cx, src) { self.toast_kind(ToastKind::Info, crate::editor::link::not_opened(), cx); }
                 } else {
-                    self.toast_kind(ToastKind::Error, crate::settings::tr("请输入有效的链接", "Enter a valid link"), cx);
+                    self.toast_kind(ToastKind::Error, crate::settings::tr("Enter a valid link"), cx);
                 }
             }
             ButtonAction::DuplicatePage => cx.emit(EditorEvent::Duplicate),
-            ButtonAction::FollowPage => self.toast(crate::settings::text("当前位置暂不支持该功能"), cx),
+            ButtonAction::FollowPage => self.toast(crate::settings::text("This action is not available here."), cx),
         }
     }
 
@@ -298,7 +298,7 @@ impl Editor {
         } else {
             self.btn.target
         };
-        // A 日期提醒's card waits longer.
+        // A Date reminder's card waits longer.
         let delay = match want {
             Some(p) if self.core.reminder_at(p).is_some() => super::reminder::show_delay(),
             Some(_) => SHOW_DELAY,
@@ -334,7 +334,7 @@ impl Editor {
         }
     }
 
-    /// `.button-popover`: 编辑, centred 4px above the button.
+    /// `.button-popover`: Edit, centred 4px above the button.
     fn button_card(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let at_ = self.btn.card?;
         if self.read_only || self.menu.is_some() || !self.core.sel.is_collapsed() {
@@ -359,13 +359,13 @@ impl Editor {
             .child(
                 Button::ghost("btn-edit")
                     .icon("pen-line")
-                    .tip_above(crate::settings::text("编辑"), None)
+                    .tip_above(crate::settings::text("Edit"), None)
                     .on_click(cx.listener(move |e, _, window, cx| e.open_button_panel(at_, window, cx))),
             );
         Some(at(self.rel(point(r.center().x - px(w / 2.), r.top() - px(4.))), Anchor::BottomLeft, el))
     }
 
-    // ---- 按钮设置
+    // ---- Button Settings
 
     pub(super) fn insert_new_button(&mut self, action: ButtonAction, window: &mut Window, cx: &mut Context<Self>) {
         if self.markdown { return; }
@@ -565,11 +565,11 @@ impl Editor {
             .track_scroll(&btn_scroll)
             .pt(px(12.))
             .px(px(12.))
-            .child(item(false).child(label(crate::settings::text("按钮文字"))).child(input("btn-text", &self.btn.text, p.text_err.is_some())).children(p.text_err.map(error)))
-            .child(item(false).child(label(crate::settings::text("按钮颜色"))).child(swatches))
-            .child(item(!link).child(label(crate::settings::text("执行操作"))).child(select))
+            .child(item(false).child(label(crate::settings::text("Button text"))).child(input("btn-text", &self.btn.text, p.text_err.is_some())).children(p.text_err.map(error)))
+            .child(item(false).child(label(crate::settings::text("Button color"))).child(swatches))
+            .child(item(!link).child(label(crate::settings::text("Action"))).child(select))
             .when(link, |d| {
-                d.child(item(true).child(label(crate::settings::text("超链接地址"))).child(input("btn-url", &self.btn.url, p.link_err)).when(p.link_err, |d| d.child(error(crate::settings::text("超链接不合法，请重新输入")))))
+                d.child(item(true).child(label(crate::settings::text("Link URL"))).child(input("btn-url", &self.btn.url, p.link_err)).when(p.link_err, |d| d.child(error(crate::settings::text("Invalid link. Please enter a valid URL.")))))
             })
             .child(crate::design::scroll::bar("btn-panel-content", &btn_scroll, 0.));
         let footer = div()
@@ -579,8 +579,8 @@ impl Editor {
             .pb(px(12.))
             .flex()
             .justify_end()
-            .child(Button::outline("btn-cancel").sized(ButtonSize::Sm).label(crate::settings::text("取消")).on_click(cx.listener(|e, _, window, cx| e.close_button_panel(window, cx))))
-            .child(Button::primary("btn-ok").sized(ButtonSize::Sm).ml(px(8.)).label(crate::settings::text("确定")).on_click(cx.listener(|e, _, window, cx| e.submit_button(window, cx))));
+            .child(Button::outline("btn-cancel").sized(ButtonSize::Sm).label(crate::settings::text("Cancel")).on_click(cx.listener(|e, _, window, cx| e.close_button_panel(window, cx))))
+            .child(Button::primary("btn-ok").sized(ButtonSize::Sm).ml(px(8.)).label(crate::settings::text("OK")).on_click(cx.listener(|e, _, window, cx| e.submit_button(window, cx))));
         let el = Popover::new("btn-panel")
             .key_context("ButtonPanel")
             .w(px(PANEL_W))
@@ -609,7 +609,7 @@ impl Editor {
         Some(at(self.rel(pos), corner, el))
     }
 
-    /// The popover and the 执行操作 list.
+    /// The popover and the Action list.
     pub(super) fn button_layers(&self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut out: Vec<AnyElement> = self.button_card(window, cx).into_iter().collect();
         let Some(p) = self.btn.panel.as_ref().filter(|p| p.drop && matches!(self.menu, Some(Menu::Button { .. }))) else { return out };
@@ -643,7 +643,7 @@ impl Editor {
         out
     }
 
-    /// 选择按钮类型: the slash / "+" menu's submenu of 按钮.
+    /// Choose button type: the slash / "+" menu's submenu of Button.
     pub(super) fn button_type_menu(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         // A menu with a small title; kept in a plain box so it pairs with
         // the size picker in the slash menu.
@@ -651,7 +651,7 @@ impl Editor {
             .menu()
             .w(px(crate::design::menu_w::SM))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(MenuLabel::new(crate::settings::text("选择按钮类型")));
+            .child(MenuLabel::new(crate::settings::text("Choose button type")));
         for (i, act) in ACTIONS.into_iter().enumerate() {
             el = el.child(
                 MenuItem::new(("btn-type", i))

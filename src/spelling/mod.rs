@@ -146,7 +146,7 @@ pub fn guesses(text: &str, masked: &str, range: Range<usize>) -> Vec<String> {
 
 /// Settings › 语言's choices: (value, name), automatic first.
 pub fn language_choices() -> Vec<(String, String)> {
-    let mut v = vec![(String::new(), crate::settings::tr("自动识别", "Automatic").to_string())];
+    let mut v = vec![(String::new(), crate::settings::tr("Automatic").to_string())];
     let mut ls: Vec<(String, String)> = languages().iter().map(|l| (l.clone(), language_name(l))).collect();
     ls.sort_by_key(|a| a.1.to_lowercase());
     ls.dedup_by(|a, b| a.1 == b.1);

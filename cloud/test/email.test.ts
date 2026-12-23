@@ -33,7 +33,7 @@ describe("signing in with an email code", () => {
     expect(m.sent[0].from).toEqual({ email: "no-reply@MoonNotes", name: "MoonNotes" });
     expect(m.sent[0].text).toContain(code);
     expect(m.sent[0].html).toContain(code);
-    expect(m.sent[0].text).toContain("验证码");
+    expect(m.sent[0].text).toContain("sign-in code");
     expect(m.sent[0].text).toContain("sign-in code");
     const row = await E.DB.prepare("SELECT * FROM email_codes WHERE email = 'new.person@example.com'").first();
     expect(row.code_hash).toMatch(/^[0-9a-f]{64}$/);

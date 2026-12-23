@@ -1,4 +1,4 @@
-"""置顶's own order and the top-level folders' order, dragged by hand (crates/core/src/pins.rs, src/pin_drag.rs).
+"""Pinned's own order and the top-level folders' order, dragged by hand (crates/core/src/pins.rs, src/pin_drag.rs).
 
 Build with --release --features devtools, then run this file. Two top-level folders, One
 (Alpha, Beta) and Two (Gamma, Delta), listed in their own folders.json (`MOONNOTES_FOLDERS`):
@@ -9,7 +9,7 @@ Build with --release --features devtools, then run this file. Two top-level fold
   top_drag    Two's heading dragged above One's: folders.json lists Two first
   top_undo    the same, then ⌘Z: One first again
   legacy      a 0.1.14 library (FORMAT 4, one top-level folder): its pins first, last changed first,
-              then its 收藏, latest first, as it opens and is upgraded
+              then its Favorites, latest first, as it opens and is upgraded
 
 Everything happens in a temporary library; nothing else is touched. Pass case names to run
 only those. Screenshots are left in the printed folder.
@@ -56,7 +56,7 @@ def run(name, script, src, tops=True):
 
 
 def pins_on_disk(*tops):
-    """The pinned pages of top-level folders `tops` by title, in 置顶's order (their `pin_order` keys)."""
+    """The pinned pages of top-level folders `tops` by title, in Pinned's order (their `pin_order` keys)."""
     out = []
     for top in tops:
         fields = {}
@@ -74,7 +74,7 @@ def pins_on_disk(*tops):
 
 def on_screen(log, names, nth=-1):
     """`names` in the order the last (`nth`) `moveat` of each found them, top to bottom (the topmost
-    row of a title is its 置顶 row)."""
+    row of a title is its Pinned row)."""
     at = {n: float(m[nth]) for n in names if (m := re.findall(rf'devtools: moveat "{n}" at [\d.]+ ([\d.]+)', log))}
     return sorted(at, key=at.get)
 
@@ -87,7 +87,7 @@ PIN = "row Two\nwait 800\n" + "".join(f"rrow {t}\nwait 400\nrow Pin\nwait 600\n"
 
 def drag(src, to, fy, shot):
     """Pick row `src` up at its middle, carry it to `fy` of row `to`'s height and let go there. `to`
-    is a row that stays put while the others make room (置顶's heading), or the drop chases it."""
+    is a row that stays put while the others make room (Pinned's heading), or the drop chases it."""
     return (f"downat {src}\nwait 50\ndragby 0 6\nwait 50\ndragby 0 6\nwait 100\ndragat {to} 0.5 {fy}\nwait 120\ndragat {to} 0.5 {fy}\nwait 700\nshot {shot}\n"
             + f"upat {to} 0.5 {fy}\nwait 1200\n")
 
@@ -133,7 +133,7 @@ def top_undo():
 
 
 def legacy():
-    """0.1.14's `.moonnotes/index.json` (FORMAT 4): pinned P1 (changed earlier) and P2, 收藏 S1 and S2 (starred later)."""
+    """0.1.14's `.moonnotes/index.json` (FORMAT 4): pinned P1 (changed earlier) and P2, Favorites S1 and S2 (starred later)."""
     src = work / "src-legacy"
     (src / ".moonnotes").mkdir(parents=True)
     (src / ".moonnotes" / "preferences.json").write_text(PREFS)

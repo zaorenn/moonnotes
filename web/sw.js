@@ -1,4 +1,4 @@
-// The web client's service worker (docs/design/cloud-sync.md §12), at moonnotes.invalid/sw.js:
+// The web client's service worker, at moonnotes.invalid/sw.js:
 // a visit after the first opens at once, and offline, from what is kept here.
 //
 // - The page (`/`, the client, signed in or not) comes from here and is asked for again

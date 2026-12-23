@@ -3,7 +3,7 @@
 // compressed, and the CPU stays inside the free plan's limits), each
 // followed by a data descriptor because its CRC is known only after its
 // bytes went by. Offsets past 4 GiB get ZIP64 records; a single file never
-// needs them (at most 1 GB, docs/design/cloud-sync.md §5.3).
+// needs them (at most 1 GB).
 
 const enc = new TextEncoder();
 const MAX32 = 0xffffffff;

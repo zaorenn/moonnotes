@@ -1,4 +1,4 @@
-"""The board's local library, board-parity block P10b (docs/design/board-parity.md), in a
+"""The board's local library, board-parity block P10b, in a
 disposable library (its file, `board-library.excalidrawlib`, lands in the run's own settings
 folder: `MOONNOTES_HOME`), read back from `board-state` log lines, the files and screenshots:
 
@@ -11,7 +11,7 @@ folder: `MOONNOTES_HOME`), read back from `board-state` log lines, the files and
 - ⇧-click selects an item; Esc in the panel clears the selection, the panel stays; Esc again closes
   it. ⌘F while the library is open (its field not focused) goes to find (one sidebar tab at a time), the trigger shuts it.
 - An item dragged out onto the canvas goes in where it falls.
-- The command palette's 素材库 toggles it (open there, so it shuts); 添加到素材库 adds the selection.
+- The command palette's Library toggles it (open there, so it shuts); Add to library adds the selection.
 - Shot in light and dark (the panel with thumbnails, the … menu, the confirmation).
 
 Build with --release --features devtools, then run this file (FDL_BIN selects another build).

@@ -47,7 +47,7 @@ impl Thumbs {
 pub fn render(me: &mut StudioView, window: &mut Window, cx: &mut Context<StudioView>) -> impl IntoElement {
     let l = me.s().layer().cloned();
     let fx = l.as_ref().map_or(0, |l| l.effects.len());
-    let names = [(Tab::Color, "palette", tr("颜色", "Colour")), (Tab::Brush, "studio/brush", tr("画笔", "Brush")), (Tab::Effects, "studio/fx", tr("效果", "Effects")), (Tab::Pose, "studio/pose", tr("姿势", "Pose"))];
+    let names = [(Tab::Color, "palette", tr("Colour")), (Tab::Brush, "studio/brush", tr("Brush")), (Tab::Effects, "studio/fx", tr("Effects")), (Tab::Pose, "studio/pose", tr("Pose"))];
     let scene = me.scene().is_some();
     let tabs = div().flex_none().h(px(40.)).px(px(8.)).flex().items_center().gap(px(2.)).children(names.into_iter().filter(|n| scene || n.0 != Tab::Pose).enumerate().map(|(i, (t, icon, name))| {
         let on = me.tab == t;
@@ -74,11 +74,11 @@ impl StudioView {
     fn layers(&mut self, active: Option<Arc<Layer>>, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let button = |id: &'static str, icon: &str, tip: &str| self.mini(id, icon, tip, false);
         let head = div().flex_none().h(px(40.)).pl(px(12.)).pr(px(6.)).flex().items_center().gap(px(2.))
-            .child(div().flex_1().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).child(tr("图层", "Layers")))
-            .child(button("studio-new", "studio/layer-add", tr("新建图层 (Ctrl+Shift+N)", "New layer (Ctrl+Shift+N)")).on_click(cx.listener(|me, _, _, cx| me.new_layer(cx))))
-            .child(button("studio-new-group", "folder-plus", tr("把图层放进组 (Ctrl+G)", "Put the layer in a group (Ctrl+G)")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Group, window, cx))))
-            .child(button("studio-more", "plus", tr("更多图层类型", "More kinds of layers")).relative().child(self.mark("add-layer")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "add-layer".into(); me.pop = Some(Pop::AddLayer); me.show(cx); })))
-            .child(button("studio-bin", "bin", tr("删除图层", "Delete the layer")).on_click(cx.listener(|me, _, _, cx| { let id = me.s().active; me.edit(cx, |s| s.remove(id)); })));
+            .child(div().flex_1().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).child(tr("Layers")))
+            .child(button("studio-new", "studio/layer-add", tr("New layer (Ctrl+Shift+N)")).on_click(cx.listener(|me, _, _, cx| me.new_layer(cx))))
+            .child(button("studio-new-group", "folder-plus", tr("Put the layer in a group (Ctrl+G)")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Group, window, cx))))
+            .child(button("studio-more", "plus", tr("More kinds of layers")).relative().child(self.mark("add-layer")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "add-layer".into(); me.pop = Some(Pop::AddLayer); me.show(cx); })))
+            .child(button("studio-bin", "bin", tr("Delete the layer")).on_click(cx.listener(|me, _, _, cx| { let id = me.s().active; me.edit(cx, |s| s.remove(id)); })));
         let options = active.map(|l| self.layer_options(&l, cx));
         let rows = self.s().doc.rows(false);
         let mut list = div().flex().flex_col().pb(px(40.));
@@ -88,8 +88,8 @@ impl StudioView {
         list = list.child(div().id("studio-paper").h(px(34.)).mx(px(6.)).px(px(8.)).rounded(px(8.)).flex().items_center().gap(px(8.)).text_size(px(12.)).text_color(color::muted_foreground())
             .child(div().id("studio-paper-colour").relative().size(px(18.)).rounded(px(5.)).border_1().border_color(color::border()).cursor_control().map(|d| match paper { Some(c) => d.bg(hue_color(c)), None => d }).child(self.mark("paper"))
                 .on_click(cx.listener(|me, _, _, cx| { me.pop_from = "paper".into(); me.ask_colour(picker::Target::Paper, cx); })))
-            .child(div().flex_1().child(tr("纸张", "Paper")))
-            .child(self.mini("studio-paper-eye", if paper.is_some() { "eye-open" } else { "studio/eye-off" }, tr("透明背景", "Clear background"), false).on_click(cx.listener(|me, _, _, cx| { me.edit(cx, |s| s.change("crop", |s| { s.doc.paper = if s.doc.paper.is_some() { None } else { Some([255; 3]) }; true })); }))));
+            .child(div().flex_1().child(tr("Paper")))
+            .child(self.mini("studio-paper-eye", if paper.is_some() { "eye-open" } else { "studio/eye-off" }, tr("Clear background"), false).on_click(cx.listener(|me, _, _, cx| { me.edit(cx, |s| s.change("crop", |s| { s.doc.paper = if s.doc.paper.is_some() { None } else { Some([255; 3]) }; true })); }))));
         div().flex_1().min_h_0().flex().flex_col().child(head).children(options)
             .child(div().id("studio-layers").flex_1().min_h_0().overflow_y_scroll().on_drag_move::<Held>(cx.listener(|me, _: &DragMoveEvent<Held>, _, _| { let _ = me; })).child(list))
     }
@@ -104,15 +104,38 @@ impl StudioView {
                 .child(div().id("studio-blend").relative().h(px(28.)).w(px(112.)).flex_none().px(px(8.)).rounded(px(7.)).bg(design::alpha(color::foreground(), 0.06)).hover(|s| s.bg(design::alpha(color::foreground(), 0.09))).flex().items_center().justify_between().gap(px(4.)).text_size(px(12.)).cursor_control()
                     .child(div().truncate().child(names::blend(l.blend))).child(design::icon("chevron-down", 13., color::muted_foreground())).child(self.mark("blend"))
                     .on_click(cx.listener(move |me, _, _, cx| { me.pop_from = "blend".into(); me.pop = Some(Pop::Blend(id)); me.show(cx); })))
-                .child(div().flex_1().child(self.bar("studio-layer-opacity", tr("不透明度", "Opacity"), l.opacity, Span::PERCENT, cx, move |me, v, done, cx| { me.edit(cx, |s| { s.set(id, "opacity", true, |l| l.opacity = v); if done { s.settle(); } }); }))))
+                .child(div().flex_1().child(self.bar("studio-layer-opacity", tr("Opacity"), l.opacity, Span::PERCENT, cx, move |me, v, done, cx| { me.edit(cx, |s| { s.set(id, "opacity", true, |l| l.opacity = v); if done { s.settle(); } }); }))))
             .child(div().flex().items_center().justify_between()
-                .child(flag("studio-clip", "studio/clip", tr("剪贴到下方图层", "Clip to the layer under it"), l.clip).on_click(set(|l| l.clip = !l.clip)))
-                .child(flag("studio-alpha", "studio/alpha", tr("锁定透明像素", "Lock what is clear"), l.lock_alpha).on_click(set(|l| l.lock_alpha = !l.lock_alpha)))
-                .child(flag("studio-lock", if l.locked { "lock" } else { "lock-open" }, tr("锁定图层", "Lock the layer"), l.locked).on_click(set(|l| l.locked = !l.locked)))
-                .child(flag("studio-mask", "studio/mask", tr("图层蒙版（来自选区）", "Mask (from the selection)"), l.mask.is_some()).on_click(cx.listener(move |me, _, _, cx| { if me.s().doc.get(id).is_some_and(|l| l.mask.is_some()) { me.sm().on_mask ^= true; me.show(cx); } else { me.edit(cx, |s| s.add_mask(id)); } })))
-                .child(flag("studio-ref", "studio/target", tr("填充和魔棒只参考此图层", "The bucket and wand follow this layer"), l.reference).on_click(set(|l| l.reference = !l.reference)))
-                .child(flag("studio-draft", "studio/draft", tr("草稿：不会导出", "Draft: left out of exports"), l.draft).on_click(set(|l| l.draft = !l.draft)))
-                .child(flag("studio-layer-colour", "studio/adjust", tr("图层颜色（蓝色草稿）", "Layer colour (blue sketch)"), l.effects.iter().any(|e| e.fx.name() == "layer-color")).on_click(cx.listener(move |me, _, _, cx| { me.edit(cx, |s| s.set(id, "effect", false, |l| match l.effects.iter().position(|e| e.fx.name() == "layer-color") { Some(i) => { l.effects.remove(i); } None => l.effects.push(moon_draw::effects::Effect { fx: moon_draw::effects::Fx::LayerColor { dark: [43, 127, 255, 255], light: [255; 4] }, on: true }) })); }))))
+                .child(flag("studio-clip", "studio/clip", tr("Clip to the layer under it"), l.clip).on_click(set(|l| l.clip = !l.clip)))
+                .child(flag("studio-alpha", "studio/alpha", tr("Lock what is clear"), l.lock_alpha).on_click(set(|l| l.lock_alpha = !l.lock_alpha)))
+                .child(flag("studio-lock", if l.locked { "lock" } else { "lock-open" }, tr("Lock the layer"), l.locked).on_click(set(|l| l.locked = !l.locked)))
+                .child(flag("studio-mask", "studio/mask", tr("Mask (from the selection)"), l.mask.is_some()).on_click(cx.listener(move |me, _, _, cx| { if me.s().doc.get(id).is_some_and(|l| l.mask.is_some()) { me.sm().on_mask ^= true; me.show(cx); } else { me.edit(cx, |s| s.add_mask(id)); } })))
+                .child(flag("studio-ref", "studio/target", tr("The bucket and wand follow this layer"), l.reference).on_click(set(|l| l.reference = !l.reference)))
+                .child(flag("studio-draft", "studio/draft", tr("Draft: left out of exports"), l.draft).on_click(set(|l| l.draft = !l.draft)))
+                .child(flag("studio-layer-colour", "studio/adjust", tr("Layer colour (blue sketch)"), l.effects.iter().any(|e| e.fx.name() == "layer-color")).on_click(cx.listener(move |me, _, _, cx| { me.edit(cx, |s| s.set(id, "effect", false, |l| match l.effects.iter().position(|e| e.fx.name() == "layer-color") { Some(i) => { l.effects.remove(i); } None => l.effects.push(moon_draw::effects::Effect { fx: moon_draw::effects::Fx::LayerColor { dark: [43, 127, 255, 255], light: [255; 4] }, on: true }) })); }))))
+            .children(self.colour_options(l, cx))
+    }
+
+    /// A filled layer's colour, or a gradient's two, its angle and shape.
+    fn colour_options(&self, l: &Layer, cx: &mut Context<Self>) -> Option<Div> {
+        let id = l.id;
+        let swatch = |key: &'static str, tip: &str, c: [u8; 4], to: picker::Target, cx: &mut Context<Self>| div().id(key).relative().flex_1().h(px(24.)).rounded(px(7.)).border_1().border_color(color::border()).bg(pieces::px_color(moon_draw::tile::premul(c))).cursor_control()
+            .tip_label(tip.to_string(), crate::ui::TipSide::Above).child(self.mark(key)).on_click(cx.listener(move |me, _, _, cx| { me.pop_from = key.into(); me.ask_colour(to, cx); }));
+        let row = div().flex().items_center().gap(px(6.));
+        Some(match &l.kind {
+            Kind::Fill(c) => row.child(swatch("studio-fill", tr("Colour"), *c, picker::Target::Fill(id), cx)),
+            Kind::Gradient(g) => {
+                let (round, angle) = (g.round, g.angle);
+                let change = move |me: &mut Self, cx: &mut Context<Self>, f: fn(&mut Gradient)| { me.edit(cx, |s| s.set(id, "colour", false, |l| if let Kind::Gradient(g) = &mut l.kind { f(g) })); };
+                let row = row.child(swatch("studio-from", tr("First colour"), g.from, picker::Target::From(id), cx))
+                    .child(self.mini("studio-gradient-swap", "studio/swap", tr("Swap the two colours"), false).on_click(cx.listener(move |me, _, _, cx| change(me, cx, |g| std::mem::swap(&mut g.from, &mut g.to)))))
+                    .child(swatch("studio-to", tr("Second colour"), g.to, picker::Target::To(id), cx))
+                    .child(self.mini("studio-gradient-round", "studio/select-round", tr("Round"), round).on_click(cx.listener(move |me, _, _, cx| change(me, cx, |g| g.round = !g.round))));
+                div().flex().flex_col().gap(px(6.)).child(row)
+                    .when(!round, |d| d.child(self.bar("studio-gradient-angle", tr("Angle"), angle, Span::new(0., 360., "°"), cx, move |me, v, done, cx| { me.edit(cx, |s| { s.set(id, "colour", true, |l| if let Kind::Gradient(g) = &mut l.kind { g.angle = v }); if done { s.settle(); } }); })))
+            }
+            _ => return None,
+        })
     }
 
     fn row(&mut self, i: usize, l: &Arc<Layer>, depth: usize, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -140,7 +163,7 @@ impl StudioView {
             match me.s().doc.get(id).map(|l| l.kind.clone()) { Some(Kind::Group) => { me.edit(cx, |s| { if let Some(l) = s.doc.edit(id) { l.open ^= true; } s.version += 1; }); } Some(Kind::Fill(_)) => { me.pop_from = format!("layer-{id}").into(); me.ask_colour(picker::Target::Fill(id), cx); } Some(Kind::Gradient(_)) => { me.pop_from = format!("layer-{id}").into(); me.ask_colour(picker::Target::From(id), cx); } _ => {} }
         }));
         let mask = l.mask.is_some().then(|| div().id(("studio-row-mask", id)).size(px(20.)).flex_none().rounded(px(5.)).border_1().border_color(if on_mask { color::primary() } else { color::border() }).when(on_mask, |d| d.bg(design::alpha(color::primary(), 0.2))).when(!l.mask_on, |d| d.opacity(0.4)).flex().items_center().justify_center().cursor_control()
-            .child(design::icon("studio/mask", 12., color::foreground())).tip_label(tr("在蒙版上画：黑色隐藏，白色显示", "Draw on the mask: black hides, white shows").to_string(), crate::ui::TipSide::Above)
+            .child(design::icon("studio/mask", 12., color::foreground())).tip_label(tr("Draw on the mask: black hides, white shows").to_string(), crate::ui::TipSide::Above)
             .on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.choose_layer(id, cx); me.sm().on_mask = true; me.show(cx); })));
         let name: AnyElement = match self.renaming.as_ref().filter(|r| r.id == id) {
             Some(r) => div().flex_1().h(px(24.)).px(px(6.)).rounded(px(6.)).border_1().border_color(color::ring()).bg(color::field()).flex().items_center().child(r.field.clone()).into_any_element(),
@@ -148,21 +171,21 @@ impl StudioView {
                 let mut notes: Vec<String> = vec![];
                 if l.blend != Blend::Normal && l.blend != Blend::Through { notes.push(names::blend(l.blend).into()); }
                 if l.opacity < 0.995 { notes.push(Span::PERCENT.text(l.opacity)); }
-                if l.draft { notes.push(tr("草稿", "Draft").into()); }
+                if l.draft { notes.push(tr("Draft").into()); }
                 div().flex_1().min_w_0().flex().flex_col().justify_center()
                     .child(div().truncate().text_size(px(12.5)).when(on, |d| d.font_weight(FontWeight::MEDIUM)).when(!seen, |d| d.text_color(color::muted_foreground())).child(l.name.clone()))
                     .when(!notes.is_empty(), |d| d.child(div().truncate().text_size(px(10.5)).text_color(color::muted_foreground()).child(notes.join(" · "))))
                     .into_any_element()
             }
         };
-        let fx = l.has_effects().then(|| self.mini(("studio-row-fx", id), "studio/fx", tr("效果", "Effects"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.choose_layer(id, cx); me.tab = Tab::Effects; me.show(cx); })));
+        let fx = l.has_effects().then(|| self.mini(("studio-row-fx", id), "studio/fx", tr("Effects"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.choose_layer(id, cx); me.tab = Tab::Effects; me.show(cx); })));
         let held = Held { id, name: l.name.clone().into() };
         let _ = window;
         div().id(("studio-row", id)).relative().h(px(ROW)).mx(px(6.)).pl(px(4. + depth as f32 * 14.)).pr(px(4.)).rounded(px(9.)).flex().items_center().gap(px(7.))
             .when(on, |d| d.bg(design::alpha(color::primary(), 0.16))).when(!on, |d| d.hover(|s| s.bg(design::alpha(color::foreground(), 0.05))))
             .when(l.tag > 0, |d| d.child(div().absolute().left(px(-3.)).top(px(9.)).bottom(px(9.)).w(px(3.)).rounded_full().bg(rgb(TAGS[l.tag as usize % TAGS.len()]))))
             .when(l.clip, |d| d.child(div().w(px(3.)).h(px(30.)).flex_none().rounded_full().bg(color::primary())))
-            .child(self.mini(("studio-eye", id), if l.visible { "eye-open" } else { "studio/eye-off" }, tr("显示或隐藏（Alt：仅此图层）", "Show or hide (Alt: this one alone)"), false).when(!l.visible, |d| d.opacity(0.55)).on_click(cx.listener(move |me, ev: &ClickEvent, _, cx| { cx.stop_propagation(); if ev.modifiers().alt { me.alone_layer(id, cx) } else { me.edit(cx, |s| s.set(id, "layer", false, |l| l.visible = !l.visible)); } })))
+            .child(self.mini(("studio-eye", id), if l.visible { "eye-open" } else { "studio/eye-off" }, tr("Show or hide (Alt: this one alone)"), false).when(!l.visible, |d| d.opacity(0.55)).on_click(cx.listener(move |me, ev: &ClickEvent, _, cx| { cx.stop_propagation(); if ev.modifiers().alt { me.alone_layer(id, cx) } else { me.edit(cx, |s| s.set(id, "layer", false, |l| l.visible = !l.visible)); } })))
             .child(thumb).children(mask).child(name).children(fx)
             .when(l.locked, |d| d.child(design::icon("lock", 13., color::muted_foreground())))
             .when(l.reference, |d| d.child(design::icon("studio/target", 13., color::muted_foreground())))
@@ -227,7 +250,7 @@ impl StudioView {
         if keep && !name.is_empty() && self.s().doc.get(r.id).is_some_and(|l| l.name != name) { self.edit(cx, |s| s.set(r.id, "layer", false, |l| l.name = name)); }
         self.show(cx);
     }
-    pub(super) fn new_layer(&mut self, cx: &mut Context<Self>) { let n = self.next_name(tr("绘画层", "Layer")); self.add_layer(Kind::Paint, n, cx, |_| {}); }
+    pub(super) fn new_layer(&mut self, cx: &mut Context<Self>) { let n = self.next_name(tr("Layer")); self.add_layer(Kind::Paint, n, cx, |_| {}); }
 
     pub(super) fn blend_menu(&self, id: Id, cx: &mut Context<Self>) -> AnyElement {
         let Some(l) = self.s().doc.get(id) else { return div().into_any_element() };
@@ -245,20 +268,20 @@ impl StudioView {
     pub(super) fn add_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let item = |id: &'static str, icon: &str, name: &str| design::MenuItem::new(id).icon(icon.to_string()).label(name.to_string());
         self.popup("studio-add", 250., cx).menu()
-            .child(item("add-paint", "studio/layer-add", tr("绘画图层", "Drawing layer")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; me.new_layer(cx); })))
-            .child(item("add-group", "folder-plus", tr("空的组", "Empty group")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let n = me.next_name(tr("组", "Group")); me.add_layer(Kind::Group, n, cx, |_| {}); })))
+            .child(item("add-paint", "studio/layer-add", tr("Drawing layer")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; me.new_layer(cx); })))
+            .child(item("add-group", "folder-plus", tr("Empty group")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let n = me.next_name(tr("Group@@name")); me.add_layer(Kind::Group, n, cx, |_| {}); })))
             .child(design::MenuSeparator::new())
-            .child(item("add-trace", "studio/trace", tr("描摹用图片…", "Picture to trace…")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Trace, window, cx))))
-            .child(item("add-picture", "studio/picture", tr("图片…", "Picture…")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Picture, window, cx))))
+            .child(item("add-trace", "studio/trace", tr("Picture to trace…")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Trace, window, cx))))
+            .child(item("add-picture", "studio/picture", tr("Picture…")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Picture, window, cx))))
             .child(design::MenuSeparator::new())
-            .child(item("add-doll", "studio/person", tr("3D 人偶", "3D figure")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Doll, window, cx))))
-            .child(item("add-model", "studio/cube", tr("3D 模型…", "3D model…")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Model, window, cx))))
+            .child(item("add-doll", "studio/person", tr("3D figure")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Doll, window, cx))))
+            .child(item("add-model", "studio/cube", tr("3D model…")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Model, window, cx))))
             .child(design::MenuSeparator::new())
-            .child(item("add-fill", "studio/fill", tr("纯色填充", "One colour")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let c = me.prefs.color; let n = me.next_name(tr("纯色", "Colour")); me.add_layer(Kind::Fill([c[0], c[1], c[2], 255]), n, cx, |_| {}); })))
-            .child(item("add-gradient", "studio/gradient", tr("渐变填充", "Gradient")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let (a, b) = (me.prefs.color, me.prefs.back); let n = me.next_name(tr("渐变", "Gradient")); me.add_layer(Kind::Gradient(Gradient { from: [a[0], a[1], a[2], 255], to: [b[0], b[1], b[2], 255], angle: 90., round: false }), n, cx, |_| {}); })))
-            .child(item("add-adjust", "studio/adjust", tr("调整下方的颜色", "Adjust the colours under it")).on_click(cx.listener(|me, _, _, cx| {
+            .child(item("add-fill", "studio/fill", tr("One colour")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let c = me.prefs.color; let n = me.next_name(tr("Colour")); me.add_layer(Kind::Fill([c[0], c[1], c[2], 255]), n, cx, |_| {}); })))
+            .child(item("add-gradient", "studio/gradient", tr("Gradient@@layer")).on_click(cx.listener(|me, _, _, cx| { me.pop = None; let (a, b) = (me.prefs.color, me.prefs.back); let n = me.next_name(tr("Gradient")); me.add_layer(Kind::Gradient(Gradient { from: [a[0], a[1], a[2], 255], to: [b[0], b[1], b[2], 255], angle: 90., round: false }), n, cx, |_| {}); })))
+            .child(item("add-adjust", "studio/adjust", tr("Adjust the colours under it")).on_click(cx.listener(|me, _, _, cx| {
                 me.pop = None;
-                let n = me.next_name(tr("调整", "Adjustment"));
+                let n = me.next_name(tr("Adjustment"));
                 me.add_layer(Kind::Adjust, n, cx, |l| l.effects.push(moon_draw::effects::Effect { fx: moon_draw::effects::Fx::all().into_iter().find(|f| f.name() == "adjust").unwrap(), on: true }));
                 (me.tab, me.fx_at) = (Tab::Effects, 0);
                 me.show(cx);
@@ -273,21 +296,21 @@ impl StudioView {
         let tags = div().px(px(12.)).h(px(32.)).flex().items_center().justify_between().children(TAGS.iter().enumerate().map(|(i, c)| div().id(("studio-tag", i)).size(px(18.)).rounded_full().cursor_control().border_2().border_color(if l.tag as usize == i { color::foreground() } else { design::alpha(color::border(), 0.) })
             .map(|d| if i == 0 { d.border_color(color::border()) } else { d.bg(rgb(*c)) }).on_click(cx.listener(move |me, _, _, cx| { me.pop = None; me.edit(cx, |s| s.set(id, "layer", false, |l| l.tag = i as u8)); }))));
         self.popup("studio-layer-menu", 256., cx).menu()
-            .child(design::MenuItem::new("lm-rename").icon("pen-line").label(tr("重命名", "Rename")).on_click(cx.listener(move |me, _, window, cx| { me.pop = None; me.rename(id, window, cx); })))
-            .child(act("lm-copy", "copy", tr("复制图层", "Duplicate"), Some("Ctrl+J"), |me, id, cx| { let n = me.s().doc.get(id).map(|l| l.name.clone()).unwrap_or_default(); let n = me.next_name(&n); me.edit(cx, |s| s.duplicate(id, n)); }))
-            .child(act("lm-fx", "studio/fx", tr("添加效果…", "Add an effect…"), None, |me, id, _| { me.tab = Tab::Effects; me.pop_from = format!("layer-{id}").into(); me.pop = Some(Pop::Effects(id)); }))
-            .child(act("lm-select", "studio/select", tr("选择图层内容", "Select what it covers"), None, |me, id, cx| { me.edit(cx, |s| s.select_layer(id, Join::New)); }))
+            .child(design::MenuItem::new("lm-rename").icon("pen-line").label(tr("Rename")).on_click(cx.listener(move |me, _, window, cx| { me.pop = None; me.rename(id, window, cx); })))
+            .child(act("lm-copy", "copy", tr("Duplicate@@layer"), Some("Ctrl+J"), |me, id, cx| { let n = me.s().doc.get(id).map(|l| l.name.clone()).unwrap_or_default(); let n = me.next_name(&n); me.edit(cx, |s| s.duplicate(id, n)); }))
+            .child(act("lm-fx", "studio/fx", tr("Add an effect…"), None, |me, id, _| { me.tab = Tab::Effects; me.pop_from = format!("layer-{id}").into(); me.pop = Some(Pop::Effects(id)); }))
+            .child(act("lm-select", "studio/select", tr("Select what it covers"), None, |me, id, cx| { me.edit(cx, |s| s.select_layer(id, Join::New)); }))
             .when(l.mask.is_some(), |m| m
-                .child(act("lm-mask-off", "studio/mask", if l.mask_on { tr("停用蒙版", "Turn the mask off") } else { tr("启用蒙版", "Turn the mask on") }, None, |me, id, cx| { me.edit(cx, |s| s.set(id, "mask", false, |l| l.mask_on = !l.mask_on)); }))
-                .child(act("lm-mask-bin", "bin", tr("删除蒙版", "Remove the mask"), None, |me, id, cx| { me.edit(cx, |s| { s.on_mask = false; s.set(id, "mask", false, |l| l.mask = None) }); })))
+                .child(act("lm-mask-off", "studio/mask", if l.mask_on { tr("Turn the mask off") } else { tr("Turn the mask on") }, None, |me, id, cx| { me.edit(cx, |s| s.set(id, "mask", false, |l| l.mask_on = !l.mask_on)); }))
+                .child(act("lm-mask-bin", "bin", tr("Remove the mask"), None, |me, id, cx| { me.edit(cx, |s| { s.on_mask = false; s.set(id, "mask", false, |l| l.mask = None) }); })))
             .child(design::MenuSeparator::new())
-            .when(l.kind.is_group(), |m| m.child(act("lm-ungroup", "folder-open", tr("解散组", "Ungroup"), Some("Ctrl+Shift+G"), |me, id, cx| { me.edit(cx, |s| s.ungroup(id)); })))
-            .when(!l.kind.is_group(), |m| m.child(act("lm-group", "folder-plus", tr("放进组", "Put in a group"), Some("Ctrl+G"), |me, id, cx| { let n = me.next_name(tr("组", "Group")); me.edit(cx, |s| s.group(id, n)); })))
-            .when(under, |m| m.child(act("lm-merge", "studio/merge", tr("向下合并", "Merge with the one under it"), Some("Ctrl+E"), |me, id, cx| { me.edit(cx, |s| s.merge_down(id)); })))
-            .when(l.has_effects() || l.mask.is_some() || !l.kind.paintable(), |m| m.child(act("lm-flat", "studio/layers", tr("转为普通图层", "Turn into plain pixels"), None, |me, id, cx| { me.edit(cx, |s| s.flatten_layer(id)); })))
-            .child(act("lm-stamp", "studio/layer-add", tr("盖印可见图层", "All that shows as a new layer"), Some("Ctrl+Shift+E"), |me, _, cx| { let n = me.next_name(tr("合成", "Merged")); me.edit(cx, |s| s.stamp_all(n)); }))
+            .when(l.kind.is_group(), |m| m.child(act("lm-ungroup", "folder-open", tr("Ungroup"), Some("Ctrl+Shift+G"), |me, id, cx| { me.edit(cx, |s| s.ungroup(id)); })))
+            .when(!l.kind.is_group(), |m| m.child(act("lm-group", "folder-plus", tr("Put in a group"), Some("Ctrl+G"), |me, id, cx| { let n = me.next_name(tr("Group@@name")); me.edit(cx, |s| s.group(id, n)); })))
+            .when(under, |m| m.child(act("lm-merge", "studio/merge", tr("Merge with the one under it"), Some("Ctrl+E"), |me, id, cx| { me.edit(cx, |s| s.merge_down(id)); })))
+            .when(l.has_effects() || l.mask.is_some() || !l.kind.paintable(), |m| m.child(act("lm-flat", "studio/layers", tr("Turn into plain pixels"), None, |me, id, cx| { me.edit(cx, |s| s.flatten_layer(id)); })))
+            .child(act("lm-stamp", "studio/layer-add", tr("All that shows as a new layer"), Some("Ctrl+Shift+E"), |me, _, cx| { let n = me.next_name(tr("Merged")); me.edit(cx, |s| s.stamp_all(n)); }))
             .child(design::MenuSeparator::new()).child(tags).child(design::MenuSeparator::new())
-            .child(design::MenuItem::new("lm-bin").icon("bin").label(tr("删除", "Delete")).destructive(true).on_click(cx.listener(move |me, _, _, cx| { me.pop = None; me.edit(cx, |s| s.remove(id)); })))
+            .child(design::MenuItem::new("lm-bin").icon("bin").label(tr("Delete")).destructive(true).on_click(cx.listener(move |me, _, _, cx| { me.pop = None; me.edit(cx, |s| s.remove(id)); })))
             .into_any_element()
     }
 }

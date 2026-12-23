@@ -5,7 +5,7 @@
 //! device of its own), so the live feed doesn't echo its own commits. To a
 //! server of the person's own they go across origins (its CORS lets
 //! moonnotes.invalid in), without cookies, the session in `Authorization: Bearer`
-//! as the engine sets it for any token (cloud-self-host.md §1.3).
+//! as the engine sets it for any token.
 
 use fdl_core::remote::{Error, Http, Request, Response, Result};
 use wasm_bindgen::JsCast;

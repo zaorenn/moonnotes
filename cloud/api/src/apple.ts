@@ -1,4 +1,4 @@
-// Sign in with Apple (docs/design/cloud-sync.md §4.4; App Store Review 4.8): the iPhone and iPad
+// Sign in with Apple: the iPhone and iPad
 // app sends Apple's identity token and authorization code; we check the token against Apple's keys,
 // our client ids and the nonce, find or make the account, and hand back a session as for Google.
 // The code is traded for a refresh token, kept encrypted, so that deleting the account can revoke

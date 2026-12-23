@@ -1,5 +1,5 @@
-//! 文件夹表 (`显示 › 表格`): a folder page as a 数据表 of its pages, a column per property
-//! (`fdl_core::table::folder`). The table is the 数据表's own view over a `BaseState` whose rows
+//! folder table (`View › Table`): a folder page as a database of its pages, a column per property
+//! (`fdl_core::table::folder`). The table is the database's own view over a `BaseState` whose rows
 //! are the folder's pages; what only the library can do (a new page, a rename, the trash) comes
 //! back here as `FolderEvent::Ops` and goes the way the sidebar's own gestures go.
 
@@ -17,13 +17,13 @@ pub(crate) struct FolderTables(std::cell::RefCell<HashMap<String, Open>>);
 struct Open {
     dir: PathBuf,
     view: Entity<TableView>,
-    /// Rows deleted, their pages in the 回收站 by id: an undo that puts a row back brings its page back.
+    /// Rows deleted, their pages in the Trash by id: an undo that puts a row back brings its page back.
     trashed: HashMap<u64, String>,
     _subs: Vec<Subscription>,
 }
 
 impl Workspace {
-    /// A 文件夹表 has the keyboard: ⌘Z is its own (its cells, a column taken out of every page).
+    /// A folder table has the keyboard: ⌘Z is its own (its cells, a column taken out of every page).
     pub(crate) fn folder_table_focused(&self, window: &Window, cx: &App) -> bool {
         self.folder_page.tables.0.borrow().values().any(|o| o.view.read(cx).focus.contains_focused(window, cx))
     }
@@ -81,7 +81,7 @@ impl Workspace {
         let want = real(dir);
         let top = self.store.top_keys_dirs().into_iter().find(|(_, p)| real(p) == want).map(|(k, _)| crate::shared_store::top_row(&k));
         let folder = top.or_else(|| self.entries.iter().find(|e| e.meta.folder.is_some() && self.store.folder_dir(Some(&e.id)).is_some_and(|d| real(&d) == want)).map(|e| e.id.clone()));
-        let Some(folder) = folder else { return self.show_toast_kind(crate::ui::ToastKind::Error, crate::settings::tr("这个文件夹不在文档库里，不能在这里新建、改名或删除页面", "This folder isn't in the library: pages can't be added, renamed or deleted here"), cx) };
+        let Some(folder) = folder else { return self.show_toast_kind(crate::ui::ToastKind::Error, crate::settings::tr("This folder isn't in the library: pages can't be added, renamed or deleted here"), cx) };
         self.folder_table_ops(&folder, state, ops, window, cx);
     }
 
@@ -99,7 +99,7 @@ impl Workspace {
                             let file = self.store.file_path(&id).and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
                             state.update(cx, |s, _| s.folder_restored(rec, &file, &title));
                         }
-                        Err(e) => self.status = crate::app::SaveStatus::Failed(crate::localized_format!("恢复失败：{}", "Could not restore: {}", crate::settings::diagnostic(&e.to_string()))),
+                        Err(e) => self.status = crate::app::SaveStatus::Failed(crate::localized_format!("Could not restore: {}", crate::settings::diagnostic(&e.to_string()))),
                     }
                 }
                 Change::Create { rec, title, sets } => {
@@ -110,7 +110,7 @@ impl Workspace {
                             let file = self.store.file_path(&id).and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
                             state.update(cx, |s, cx| s.folder_created(rec, &file, &title, cx));
                         }
-                        Err(e) => self.status = crate::app::SaveStatus::Failed(crate::localized_format!("新建失败：{}", "Could not create document: {}", crate::settings::diagnostic(&e.to_string()))),
+                        Err(e) => self.status = crate::app::SaveStatus::Failed(crate::localized_format!("Could not create document: {}", crate::settings::diagnostic(&e.to_string()))),
                     }
                 }
                 Change::Rename { file, title } => {

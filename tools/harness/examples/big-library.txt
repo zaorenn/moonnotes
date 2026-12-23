@@ -3,7 +3,7 @@
 # the window opens on Inbox's page, Inbox open in the sidebar (about 3,500 rows).
 # Each `bench 60 noop` times frames once the view has settled (4 s after each step).
 wait 4000
-# Close the 更新说明 card a new library shows over the sidebar.
+# Close the Update description card a new library shows over the sidebar.
 click 251 372
 move 700 790
 wait 500
@@ -28,7 +28,7 @@ wait 1000
 move 700 790
 shot big-3-scrolled
 bench 60 noop
-# 主页, with the Inbox's folder card.
+# Home, with the Inbox's folder card.
 row Home
 wait 4000
 move 700 790

@@ -1,5 +1,5 @@
-//! What `moonnotes log / show / diff / blame / revert / restore --at` and the 版本历史
-//! drawer do with a folder's history (docs/design/history-and-sync.md §4), in one
+//! What `moonnotes log / show / diff / blame / revert / restore --at` and the Version history
+//! drawer do with a folder's history, in one
 //! place: over any [`Past`] (the cloud's history now, the folder's own objects
 //! with §5). The callers parse, print, sync; nothing here prints.
 
@@ -41,14 +41,14 @@ pub fn with_ext(root: &Path, rel: &str) -> String {
     EXTS.iter().map(|e| format!("{rel}.{e}")).find(|r| root.join(r).exists()).unwrap_or_else(|| rel.to_string())
 }
 
-/// A time: `2h`, `30m`, `3d`, `1w` ago, `yesterday`/`昨天`, `15:00` today, or a date (`2026-12-08 15:00`). Milliseconds.
+/// A time: `2h`, `30m`, `3d`, `1w` ago, `yesterday`/`Yesterday`, `15:00` today, or a date (`2026-12-08 15:00`). Milliseconds.
 pub fn when(s: &str) -> Option<u64> {
     let now = crate::time::now_ms();
     let s = s.trim();
     let unit = |u: &str| match u { "s" => Some(1_000), "m" | "min" => Some(60_000), "h" => Some(3_600_000), "d" => Some(86_400_000), "w" => Some(7 * 86_400_000), _ => None };
     let digits = s.find(|c: char| !c.is_ascii_digit()).unwrap_or(s.len());
     if digits > 0 && let (Ok(n), Some(u)) = (s[..digits].parse::<u64>(), unit(s[digits..].trim().trim_end_matches(" ago"))) { return Some(now.saturating_sub(n * u)) }
-    if matches!(s, "yesterday" | "昨天") { return Some(now - 86_400_000) }
+    if s == "yesterday" { return Some(now - 86_400_000) }
     if let Some((h, m)) = s.split_once(':') && let (Ok(h), Ok(m)) = (h.parse::<u32>(), m.parse::<u32>()) && h < 24 && m < 60 {
         let (y, mo, d, _, _) = crate::time::civil(now / 1000);
         return Some(crate::time::local_to_unix(y, mo, d, h, m) as u64 * 1000)
@@ -67,12 +67,12 @@ pub fn who_of(c: &Commit, path: &str) -> String { named(c, |ps| ps.iter().any(|p
 fn named(c: &Commit, mine: impl Fn(&[String]) -> bool) -> String {
     let mut w: Vec<String> = crate::writers::parse(&c.message).into_iter().filter(|l| mine(&l.2)).map(|l| l.0).collect();
     w.dedup();
-    // the person the device's saves were by (你的资料): for 你, or for the device alone
+    // the person the device's saves were by (Profile): for You, or for the device alone
     if let Some(p) = crate::writers::person(&c.message) {
         if w.is_empty() { w.push(p.to_string()) } else { for x in w.iter_mut().filter(|x| *x == crate::writers::YOU) { *x = p.to_string() } }
         w.dedup();
     }
-    if w.is_empty() { c.device_name.clone() } else { format!("{} · {}", w.join("、"), c.device_name) }
+    if w.is_empty() { c.device_name.clone() } else { format!("{} · {}", w.join(", "), c.device_name) }
 }
 
 /// The batches `c` names (an agent's rounds), with the paths each wrote.
@@ -292,13 +292,13 @@ mod tests {
 
     fn page(blocks: &[&str]) -> String { crate::docxml::serialize(&crate::model::Document { blocks: blocks.iter().map(|t| crate::model::Block::text(t)).collect(), ..Default::default() }) }
 
-    /// 你的资料's name on a commit (`MoonNotes-Person:`): it names the device's saves, and stands for 你 beside an agent.
+    /// Profile's name on a commit (`MoonNotes-Person:`): it names the device's saves, and stands for You beside an agent.
     #[test]
     fn a_person_names_their_saves() {
         let c = |m: &str| Commit { id: "a".into(), time_ms: 1, author: String::new(), device: "d".into(), device_name: "Mac".into(), message: m.into() };
         assert_eq!(who(&c("m")), "Mac");
-        assert_eq!(who(&c("m\n\nMoonNotes-Person: 韩梅梅\n")), "韩梅梅 · Mac");
-        assert_eq!(who(&c("m\n\nMoonNotes-By: Codex\tr1\ta.md\nMoonNotes-By: 你\t\ta.md\nMoonNotes-Person: 韩梅梅\n")), "Codex、韩梅梅 · Mac");
+        assert_eq!(who(&c("m\n\nMoonNotes-Person: Hannah\n")), "Hannah · Mac");
+        assert_eq!(who(&c("m\n\nMoonNotes-By: Codex\tr1\ta.md\nMoonNotes-By: You\t\ta.md\nMoonNotes-Person: Hannah\n")), "Codex, Hannah · Mac");
         assert_eq!(crate::writers::person("MoonNotes-Person:  \n"), None);
     }
 
@@ -379,6 +379,6 @@ mod tests {
         assert!(under("a/b.xml", "a/b") && under("a/b/c.md", "a/b") && !under("a/bc.md", "a/b") && under("x", ""));
         let now = crate::time::now_ms();
         assert!(when("2h").is_some_and(|t| now - t >= 7_199_000 && now - t <= 7_201_000));
-        assert!(when("昨天").is_some() && when("15:00").is_some() && when("2026-12-08 15:00").is_some() && when("soon").is_none());
+        assert!(when("yesterday").is_some() && when("15:00").is_some() && when("2026-12-08 15:00").is_some() && when("soon").is_none());
     }
 }

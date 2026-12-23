@@ -1,7 +1,7 @@
-//! 组件库查看面板: every component of the design system (`crate::design`, docs/design/COMPONENTS.md),
+//! component gallery view panel: every component of the design system (`crate::design`),
 //! live, one page each, like Storybook: the pages down the left, the open page's pieces on the right —
 //! first the ones to use (they click, toggle, type, open and close), then still states (hovered, open,
-//! disabled) to compare against. The bar on top switches 浅色 / 深色; 浅深对照 lays the page out
+//! disabled) to compare against. The bar on top switches Light / Dark; light and dark side by side lays the page out
 //! light and dark side by side.
 //!
 //! Its own launch mode, not a window of the app: `moonnotes --components` (or `MOONNOTES_COMPONENTS=1`,
@@ -42,7 +42,7 @@ fn open(cx: &mut App) {
     let bounds = Bounds::centered(None, size(px(1360.), px(900.)), cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
-        titlebar: Some(TitlebarOptions { title: Some("MoonNotes 组件库".into()), ..Default::default() }),
+        titlebar: Some(TitlebarOptions { title: Some("MoonNotes components".into()), ..Default::default() }),
         window_min_size: Some(size(px(720.), px(480.))),
         focus: !crate::devtools::scripted(),
         ..Default::default()
@@ -56,22 +56,22 @@ pub(crate) type K = (&'static str, usize);
 /// The pages: name, what is on it, how to draw it.
 type Page = fn(&mut Gallery, &mut Window, &mut Context<Gallery>) -> Div;
 const PAGES: [(&str, &str, Page); 16] = [
-    ("按钮", "Button：六种变体、五种尺寸、图标按钮、工具按钮", pages::buttons),
-    ("输入", "Field、Select、Textarea、Label", pages::fields),
-    ("选择控件", "Checkbox、Radio、Switch、Segmented、Swatch、Slider", pages::toggles),
-    ("标签", "Badge、Kbd、KbdGroup、关联、人员", pages::badges),
-    ("菜单", "Popover、MenuItem、MenuLabel、MenuSeparator；应用和数据库的菜单", pages::menus),
-    ("对话框", "Dialog；数据库的新增 / 修改字段", pages::dialogs),
-    ("卡片", "Card、Item、Separator、ScrollArea", pages::cards),
-    ("提示", "Toast：成功、出错、提示，带描述、带操作、带关闭按钮，长文案换行，堆叠", pages::toasts),
-    ("面板", "数据库的筛选、排序、字段配置、填色", pages::panels),
-    ("工具栏", "视图工具栏、勾选操作条、表内搜索", pages::bars),
-    ("表格", "表头、行、勾选、选区、填色、分组、添加记录、统计", pages::grid),
-    ("记录详情", "展开一条记录", pages::record),
-    ("单元格编辑器", "日期、关联、编辑选项", pages::editors),
-    ("编辑器工具条", "Toggle、ButtonGroup、Toolbar；选中文字工具条、块手柄；Agent 面板的问 Codex", pages::toolbars),
-    ("同步", "云同步：设置 › 同步的各状态、文件夹行、侧栏标记、冲突提示条；Progress、Avatar、Spinner、StatusDot、Notice", sync::sync),
-    ("版本历史", "版本历史抽屉的行：云端版本、Agent 的一轮、文件夹的改动和文件；设置 › 同步的 Git 镜像", history::history),
+    ("Button", "Button: six variants, five sizes, icon buttons, tool buttons", pages::buttons),
+    ("Field, Select, Textarea, Label", "Field, Select, Textarea, Label", pages::fields),
+    ("Checkbox, Radio, Switch, Segmented, Swatch, Slider", "Checkbox, Radio, Switch, Segmented, Swatch, Slider", pages::toggles),
+    ("Tags", "Badge, Kbd, KbdGroup, relation, person", pages::badges),
+    ("Menus", "Popover, MenuItem, MenuLabel, MenuSeparator; the app's and databases' menus", pages::menus),
+    ("Dialogs", "Dialog; a database's new / edit field", pages::dialogs),
+    ("Card, Item, Separator, ScrollArea", "Card, Item, Separator, ScrollArea", pages::cards),
+    ("Toasts", "Toast: success, error, info, with a description, an action, a close button, long text wrapped, stacked", pages::toasts),
+    ("Panels", "A database's filter, sort, fields, color", pages::panels),
+    ("Toolbars", "View toolbar, bar for ticked rows, search in the table", pages::bars),
+    ("Table", "Header, rows, ticks, selection, color, groups, add record, summary", pages::grid),
+    ("Record details", "A record opened", pages::record),
+    ("Cell editors", "Date, relation, edit options", pages::editors),
+    ("Editor toolbars", "Toggle, ButtonGroup, Toolbar; the selection toolbar, block handles; Ask Codex in the agent panel", pages::toolbars),
+    ("Sync", "Cloud sync: every state of Settings › Sync, folder rows, sidebar marks, conflict bars; Progress, Avatar, Spinner, StatusDot, Notice", sync::sync),
+    ("Version history", "Rows of the version history drawer: cloud versions, an agent's round, a folder's changes and files; the Git mirror in Settings › Sync", history::history),
 ];
 
 /// The text inputs the pages type into.
@@ -87,7 +87,7 @@ impl Inputs {
 pub struct Gallery {
     focus: FocusHandle,
     page: usize,
-    /// 浅深对照: the page light and dark side by side.
+    /// light and dark side by side: the page light and dark side by side.
     pair: bool,
     pub(crate) clicks: usize,
     toast: Option<(String, usize)>,
@@ -115,9 +115,9 @@ impl Gallery {
             e
         };
         let inputs = Inputs {
-            name: field("请输入标题", "", cx), search: field("查找或创建选项", "", cx), area: field("", "IF([Pages] > 300, \"long\", \"short\")", cx),
-            menu_search: field("查找或创建选项", "", cx), title: field("字段名称", "Status", cx), value: field("值", "300", cx), find: field("搜索", "body", cx),
-            pages: field("", "336", cx), links: field("搜索记录", "", cx), option: field("选项名称", "Reading", cx), rename: field("文档标题", "周报 · 第 47 周", cx),
+            name: field("Enter a title", "", cx), search: field("Find or create an option", "", cx), area: field("", "IF([Pages] > 300, \"long\", \"short\")", cx),
+            menu_search: field("Find or create an option", "", cx), title: field("Status", "Status", cx), value: field("Value", "300", cx), find: field("Search", "body", cx),
+            pages: field("", "336", cx), links: field("Search records", "", cx), option: field("Option name", "Reading", cx), rename: field("Document title", "Weekly report · week 47", cx),
         };
         inputs.area.update(cx, |t, _| { t.multiline = true; t.wrap = true; });
         let on = [("chk", 1), ("sw", 1), ("own", 0), ("lk", 0), ("lk", 2), ("fl", 1), ("fl", 2), ("fl", 4), ("rowchk", 0), ("sort", 0), ("sort", 3)].into_iter().collect();
@@ -151,7 +151,7 @@ pub(crate) fn tap<E: 'static>(cx: &mut Context<Gallery>, f: impl Fn(&mut Gallery
 }
 /// A click handler that only says what was clicked.
 pub(crate) fn says<E: 'static>(cx: &mut Context<Gallery>, msg: &'static str) -> impl Fn(&E, &mut Window, &mut App) + 'static {
-    cx.listener(move |g, _: &E, _, cx| g.say(format!("点了「{msg}」"), cx))
+    cx.listener(move |g, _: &E, _, cx| g.say(format!("Clicked “{msg}”"), cx))
 }
 
 pub(crate) fn t(s: &str) -> Div { div().text_size(px(text_sm())).text_color(color::foreground()).whitespace_nowrap().child(s.to_string()) }
@@ -162,13 +162,13 @@ pub(crate) fn item(caption: &str, el: impl IntoElement) -> Div {
     div().flex().flex_col().items_start().gap(px(8.)).child(el).child(div().text_size(px(11.)).text_color(color::muted_foreground()).child(caption.to_string()))
 }
 pub(crate) fn row() -> Div { div().flex().flex_wrap().items_start().gap(px(24.)) }
-/// A group of a page: 可操作 or 状态对照, then its pieces.
+/// A group of a page: can Actions or states, then its pieces.
 pub(crate) fn group(name: &str, body: Div) -> Div {
     div().flex().flex_col().gap(px(14.)).child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(name.to_string())).child(body)
 }
 
 thread_local! {
-    /// Drawing 浅深对照's second copy: an input draws in one place only, so there it shows its text.
+    /// Drawing light and dark side by side's second copy: an input draws in one place only, so there it shows its text.
     static MIRROR: Cell<bool> = const { Cell::new(false) };
 }
 
@@ -233,12 +233,12 @@ impl Render for Gallery {
         let seg = |id: &'static str, s: &'static str, i: usize| Segment::new(id, s).selected(look == i);
         let bar = div().flex_none().h(px(52.)).pl(px(84.)).pr(px(16.)).flex().items_center().justify_between().border_b_1().border_color(color::border())
             .child(div().flex().items_baseline().gap(px(10.))
-                .child(div().text_size(px(15.)).text_color(color::foreground()).child("组件库"))
-                .child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(format!("点了 {} 次", self.clicks))))
+                .child(div().text_size(px(15.)).text_color(color::foreground()).child("Components"))
+                .child(div().text_size(px(12.)).text_color(color::muted_foreground()).child(format!("{} clicks", self.clicks))))
             .child(Segmented::new("gallery-look")
-                .child(seg("light", "浅色", 0).on_click(cx.listener(|g, _, window, cx| { g.pair = false; crate::theme::set_dark(false); refresh(window, cx); })))
-                .child(seg("dark", "深色", 1).on_click(cx.listener(|g, _, window, cx| { g.pair = false; crate::theme::set_dark(true); refresh(window, cx); })))
-                .child(seg("pair", "浅深对照", 2).on_click(cx.listener(|g, _, window, cx| { g.pair = true; refresh(window, cx); }))));
+                .child(seg("light", "Light", 0).on_click(cx.listener(|g, _, window, cx| { g.pair = false; crate::theme::set_dark(false); refresh(window, cx); })))
+                .child(seg("dark", "Dark", 1).on_click(cx.listener(|g, _, window, cx| { g.pair = false; crate::theme::set_dark(true); refresh(window, cx); })))
+                .child(seg("pair", "Light and dark", 2).on_click(cx.listener(|g, _, window, cx| { g.pair = true; refresh(window, cx); }))));
         let mut nav = div().id("nav").w(px(200.)).flex_none().h_full().overflow_y_scroll().py(px(12.)).px(px(8.)).flex().flex_col().gap(px(2.)).border_r_1().border_color(color::border());
         for (i, (name, _, _)) in PAGES.iter().enumerate() {
             nav = nav.child(Button::ghost(("page", i)).sized(ButtonSize::Sm).w_full().justify_start().label(*name).selected(i == self.page)
@@ -249,7 +249,7 @@ impl Render for Gallery {
             let col = |g: &mut Gallery, dark: bool, window: &mut Window, cx: &mut Context<Gallery>| {
                 MIRROR.with(|m| m.set(dark));
                 let c = crate::theme::with_dark(dark, || div().id(if dark { "dark-col" } else { "light-col" }).flex_1().min_w_0().p(px(24.)).bg(color::background()).flex().flex_col().gap(px(16.))
-                    .child(div().text_size(px(13.)).text_color(color::muted_foreground()).child(if dark { "深色" } else { "浅色" }))
+                    .child(div().text_size(px(13.)).text_color(color::muted_foreground()).child(if dark { "Dark" } else { "Light" }))
                     .child(page(g, window, cx)).into_any_element());
                 MIRROR.with(|m| m.set(false));
                 Scheme { dark, child: c }

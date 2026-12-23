@@ -71,37 +71,37 @@ pub(crate) enum Pending {
     /// sibling `before` (None: last); `placed`: a place was asked for.
     Move { id: String, top: String, folder: Option<String>, before: Option<String>, placed: bool },
     Trash { id: String },
-    /// 添加到「置顶」/ 从「置顶」移除: the index only, the file stays.
+    /// Add to“Pinned”/ from“Pinned”Take it away: the index only, the file stays.
     Pin { id: String, on: bool },
-    /// 锁定 / 解锁 a document or folder (`top`: the top-level folder `id` names as a whole).
+    /// Lock / Unlock a document or folder (`top`: the top-level folder `id` names as a whole).
     Lock { id: String, top: bool, on: bool },
-    /// 创建副本: beside it, under `title`.
+    /// Duplicate: beside it, under `title`.
     Duplicate { id: String, title: String },
     Untrash { top: String, id: String, title: String },
     Import { top: String, path: PathBuf, folder: Option<String> },
-    /// 导入最新的开始指南: this build's guides as a new folder at `top`'s top.
-    ImportGuides { top: String, chinese: bool },
+    /// Import latest Getting started: this build's guides as a new folder at `top`'s top.
+    ImportGuides { top: String },
     RestoreTable { id: String, version: String },
-    /// 彻底删除 from the 回收站 of `top`.
+    /// Delete permanently from the Trash of `top`.
     Purge { top: String, id: String, title: String },
-    /// Settings › 文档库 of top-level folder `top`.
+    /// Settings › document library of top-level folder `top`.
     Settings { top: String, trash_days: Option<u64>, history_limit: Option<u32> },
-    /// Settings › 编辑 (and the like): fields of the app's preferences.json, `moonnotes settings --set`.
+    /// Settings › Edit (and the like): fields of the app's preferences.json, `moonnotes settings --set`.
     Prefs(Vec<(&'static str, Value)>),
     Version { id: String, what: VersionOp },
-    /// 清理未使用的资源 of `top`: these files out of its `.assets/`.
+    /// Clean up unused files of `top`: these files out of its `.assets/`.
     CleanAssets { top: String, names: Vec<String> },
-    /// What the index keeps of a document's look: 页宽, 阅读模式, 引用列表, 目录, 文档信息 row.
+    /// What the index keeps of a document's look: page width, Reading mode, Quote List, Outline, Document information row.
     Props { id: String, width: Option<fdl_core::store::PageWidth>, reading: Option<bool>, refs: Option<bool>, outline: Option<bool>, info: Option<fdl_core::store::InfoRow> },
-    /// 转换为 Markdown (`markdown`) / 转换为 MoonNotes 文档.
+    /// Turn into Markdown (`markdown`) / Turn into MoonNotes document.
     Convert { id: String, markdown: bool },
-    /// 从模板新建: template `id` copied into `folder` of `top`, placeholders filled; renamed `title` if given.
+    /// From Template: template `id` copied into `folder` of `top`, placeholders filled; renamed `title` if given.
     FromTemplate { id: String, top: String, folder: Option<String>, title: Option<String> },
-    /// 存为模板: a copy of `id` in its top-level folder's templates folder.
+    /// Save as Template: a copy of `id` in its top-level folder's templates folder.
     SaveTemplate { id: String },
 }
 
-/// What a `Pending::Version` does to a document's 版本历史.
+/// What a `Pending::Version` does to a document's Version history.
 pub(crate) enum VersionOp { Save(Option<String>), Label(String, Option<String>), Delete(String), Copy(String, String) }
 
 pub(crate) fn date_ms(ms: u64) -> String { date(ms / 1000) }
@@ -155,7 +155,7 @@ pub(crate) fn open_top(e: &TopFolderEntry) -> anyhow::Result<Store> {
     Store::open_for_tools_as(e.path.clone(), &e.key)
 }
 
-/// Top-level folder `key`'s library, made the one image and 数据表 paths resolve
+/// Top-level folder `key`'s library, made the one image and database paths resolve
 /// against (as the app does for the document in front).
 fn lib_in<'a>(tops: &'a mut TopFolders, key: &str) -> R<&'a mut Store> {
     let r = tops.folders.iter_mut().find(|r| r.key == key).ok_or_else(|| fail("no_folder", "that folder is no longer open"))?;
@@ -189,7 +189,7 @@ impl Session {
             None => TopFolders::open_with(TopFolders::entries().0, true, open_top),
         };
         if tops.folders.is_empty() {
-            return Err(fail("no_library", "MoonNotes has no folders open on this computer")).map_err(|f| f.hint("`moonnotes folders add PATH` adds the folder your notes are in (as 添加文件夹 in MoonNotes does), or pass --library DIR"));
+            return Err(fail("no_library", "MoonNotes has no folders open on this computer")).map_err(|f| f.hint("`moonnotes folders add PATH` adds the folder your notes are in (as Add Folder in MoonNotes does), or pass --library DIR"));
         }
         let mut s = Session { tops, entries: vec![], all: vec![], docs: vec![], tables: vec![], pending: vec![], assets: vec![], sandbox: false, alone: library.is_some() };
         s.refresh();
@@ -319,16 +319,16 @@ impl Session {
 
     pub(crate) fn entry_by_id(&self, id: &str) -> Option<&Entry> { self.entries.iter().find(|e| e.id == id) }
 
-    /// A document by path (`工作/周报.xml`, with or without the extension) or title.
+    /// A document by path (`Work/Weekly report.xml`, with or without the extension) or title.
     pub(crate) fn find_entry(&self, spec: &str) -> R<String> {
-        // A path copied on Windows (复制相对路径 there writes backslashes).
+        // A path copied on Windows (Copy Relative Path there writes backslashes).
         let spec = &slashes(spec);
-        // `ls`'s folder form (`工作/周报/`) too: a path names the same thing with or without its last `/`.
+        // `ls`'s folder form (`Work/Weekly report/`) too: a path names the same thing with or without its last `/`.
         let folder = spec.trim().ends_with('/');
         let s = spec.trim().trim_start_matches("./").trim_start_matches('/').trim_end_matches('/');
         let spec = &spec.trim().trim_end_matches('/').to_string();
-        // A folder holding a document of its own name (its 正文): that document, so the folder and the
-        // page that introduces it are one thing to name (`审核/周报/` that folder's, before a `审核/周报.xml`).
+        // A folder holding a document of its own name (its body text): that document, so the folder and the
+        // page that introduces it are one thing to name (`review/Weekly report/` that folder's, before a `review/Weekly report.xml`).
         let own = |me: &Self| s.rsplit('/').next().filter(|n| !n.is_empty() && !s.ends_with(&format!("{n}/{n}"))).and_then(|n| me.find_entry(&format!("{s}/{n}")).ok());
         if folder && let Some(id) = own(self) { return Ok(id); }
         // An id finds its document in whichever top-level folder it is (W14).
@@ -618,8 +618,8 @@ impl Session {
     }
 
     /// `moonnotes path`: where a document, folder or top-level folder is on disk, as MoonNotes's
-    /// 复制路径 copies it (#549): a document's own file (a folder with a 正文: that file),
-    /// a folder itself; and its path from its top-level folder (复制相对路径).
+    /// Copy Path copies it (#549): a document's own file (a folder with a body text: that file),
+    /// a folder itself; and its path from its top-level folder (Copy Relative Path).
     fn disk_path(&mut self, a: &Value) -> R<Value> {
         let spec = need(a, "doc")?;
         let (top, id) = match self.find_entry(spec) {
@@ -680,8 +680,8 @@ impl Session {
             }
             "modified" => out.sort_by(|a, b| b.meta.modified.cmp(&a.meta.modified).then_with(|| a.meta.rel.cmp(&b.meta.rel))),
             "created" => out.sort_by(|a, b| b.meta.created.cmp(&a.meta.created).then_with(|| a.meta.rel.cmp(&b.meta.rel))),
-            // As a folder page sorted by 标题 lists them: folders first (文件夹优先, on unless turned
-            // off), then the Finder's order in MoonNotes's language (拼音 in 简体中文).
+            // As a folder page sorted by Title lists them: folders first (Folders first, on unless turned
+            // off), then the Finder's order in MoonNotes's language (pinyin in Simplified Chinese).
             "title" => {
                 let first = self.tops.folders.iter().filter_map(|r| r.store.as_ref()).all(|s| s.settings().page_folders_first != Some(false));
                 out.sort_by(|a, b| (first && a.meta.folder.is_none()).cmp(&(first && b.meta.folder.is_none())).then_with(|| fdl_core::natural::cmp(&a.title, &b.title)).then_with(|| a.meta.rel.cmp(&b.meta.rel)))
@@ -930,7 +930,7 @@ impl Session {
         Ok(json!({ "path": self.docs[i].path, "moved": self.refs(i, &ids) }))
     }
 
-    /// 查找和替换 › 全部替换: every hit in the title and text lines, one step.
+    /// Find and replace › Replace all: every hit in the title and text lines, one step.
     fn replace_text(&mut self, a: &Value) -> R<Value> {
         let i = self.doc_arg(a)?;
         let (q, with, regex) = (need(a, "find")?.to_string(), arg(a, "with").unwrap_or("").to_string(), flag(a, "regex"));
@@ -938,7 +938,7 @@ impl Session {
         if self.docs[i].kind == "board" || self.docs[i].kind == "table" { return Err(fail("bad_kind", format!("{} is a {}: replace text in a document", self.docs[i].path, self.docs[i].kind))); }
         let n = self.edit(i, |core| fdl_core::find::replace_all(core, &q, &with, regex).map_err(|e| fail("bad_args", format!("{q:?} is no regular expression: {e}"))))?;
         if n > 0 { return Ok(json!({ "path": self.docs[i].path, "replaced": n })); }
-        // Text is matched as it reads: `**粗**`, `_斜_`, `` `代码` ``, `[文字](链接)` are their text, styles kept.
+        // Text is matched as it reads: `**Bold**`, `_ italic _`, `` `Code` ``, `[text](Link)` are their text, styles kept.
         let plain = blocks::inline_text(&q, false).text;
         if !regex && plain != q && !plain.trim().is_empty() {
             let n = self.edit(i, |core| Ok(fdl_core::find::replace_all(core, &plain, &with, false).unwrap_or(0)))?;
@@ -964,7 +964,7 @@ impl Session {
             Some(v) => return Err(fail("bad_args", format!("seq_auto takes true or false, not {v}"))),
         };
         let kind = match arg(a, "kind") { Some(k) => Some(blocks::parse_kind(k).ok_or_else(|| fail("bad_args", format!("kind {k:?}: use text, h1…h9, bullet, ordered, todo, quote, code")))?), None => None };
-        // 块菜单's 对齐 and 颜色: the block's fill, its text's color and highlight.
+        // Block menu's Align and Colour: the block's fill, its text's color and highlight.
         let align = match arg(a, "align") { None => None, Some("left") => Some(Align::Left), Some("center" | "centre") => Some(Align::Center), Some("right") => Some(Align::Right), Some(x) => return Err(fail("bad_args", format!("align {x:?}: left, center or right"))) };
         let color = |k: &str, from: &[Option<&str>]| -> R<Option<Option<ColorName>>> {
             match arg(a, k) {
@@ -976,7 +976,7 @@ impl Session {
         };
         let fonts: Vec<Option<&str>> = fdl_core::palette::FONT_COLORS.iter().map(|(n, _)| *n).collect();
         let (bg, fg, mark) = (color("bg", &fdl_core::palette::CELL_BG_COLORS)?, color("color", &fonts)?, color("highlight", &fdl_core::palette::BG_COLORS)?);
-        // a table's 自动换行: --wrap / --nowrap COLS (numbers from 1, or all)
+        // a table's Wrap lines: --wrap / --nowrap COLS (numbers from 1, or all)
         // (None inside: all of them)
         let wrap_cols = |k: &str| -> R<Option<Option<Vec<usize>>>> {
             let s = match a.get(k) { None => return Ok(None), Some(Value::Array(l)) => l.iter().map(crate::tables::cell_text).collect::<Vec<_>>().join(","), Some(v) => crate::tables::cell_text(v) };
@@ -1054,7 +1054,7 @@ impl Session {
         };
         // A folder made earlier in this run exists only by its path until commit.
         let made = self.pending.iter().find_map(|p| match p { Pending::Mkdir { top, name, folder: f } if folder.as_deref().map(|s| s.trim_matches('/')) == Some(&self.full_path(top, &join(&self.folder_rel(f.as_deref()), name))) => Some((top.clone(), join(&self.folder_rel(f.as_deref()), name))), _ => None });
-        // 新建子文档: under a document (or a folder with a 正文); it lands in that folder, made at commit.
+        // New child page: under a document (or a folder with a body text); it lands in that folder, made at commit.
         let child_of = match arg(a, "child_of") {
             Some(_) if folder.is_some() => return Err(fail("usage", "--child-of and --in both say where; pass one")),
             Some(_) if kind != "doc" => return Err(fail("bad_args", "a child page is a MoonNotes document (not --kind md, board or table)")),
@@ -1075,7 +1075,7 @@ impl Session {
                 (Some(c), _) => c.to_string(),
                 (None, Some(Value::Array(l))) => l.iter().filter_map(Value::as_str).map(|f| if f.contains([',', '"']) { format!("{:?}", f) } else { f.to_string() }).collect::<Vec<_>>().join(",") + "\n",
                 (None, Some(Value::String(f))) => format!("{f}\n"),
-                _ => return Err(fail("bad_args", "a new 数据库 needs its columns: csv (with a header row) or fields")),
+                _ => return Err(fail("bad_args", "a new database needs its columns: csv (with a header row) or fields")),
             };
             self.pending.push(Pending::CreateTable { top, title, folder, csv });
             return Ok(json!({ "path": path, "kind": "table", "new": true }));
@@ -1280,7 +1280,7 @@ impl Session {
                 }
                 Pending::Pin { id, on } => {
                     let path = self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default();
-                    // on top of 置顶, as the app pins (`fdl_core::pins`)
+                    // on top of Pinned, as the app pins (`fdl_core::pins`)
                     let pin = on.then(|| Some(fdl_core::pins::top_key(&fdl_core::pins::sorted(&self.entries))));
                     self.lib_of(&id)?.set_pin(&id, pin).map_err(crate::fail::Fail::from)?;
                     self.refresh();
@@ -1304,7 +1304,7 @@ impl Session {
                 }
                 Pending::SaveTemplate { id } => {
                     let from = self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default();
-                    let name = if std::env::var("LANG").is_ok_and(|l| l.starts_with("zh")) { "模板" } else { "Templates" };
+                    let name = "Templates";
                     let made = self.lib_of(&id)?.save_as_template(&id, name).map_err(crate::fail::Fail::from)?;
                     self.refresh();
                     report.push(json!({ "path": self.entry_by_id(&made).map(|e| self.label(e)).unwrap_or_default(), "action": "saved as template", "source": from }));
@@ -1332,9 +1332,9 @@ impl Session {
                     if let (Some(r), Some(m)) = (r.as_object_mut(), more.as_object()) { r.extend(m.clone()); }
                     report.push(r);
                 }
-                Pending::ImportGuides { top, chinese } => {
-                    let files: Vec<_> = fdl_core::guides::files(chinese).into_iter().map(|(n, b)| (n, std::borrow::Cow::Borrowed(b))).collect();
-                    let id = self.lib(&top)?.import_guides(&files, fdl_core::guides::folder_name(chinese)).map_err(crate::fail::Fail::from)?;
+                Pending::ImportGuides { top } => {
+                    let files: Vec<_> = fdl_core::guides::files().into_iter().map(|(n, b)| (n, std::borrow::Cow::Borrowed(b))).collect();
+                    let id = self.lib(&top)?.import_guides(&files, fdl_core::guides::FOLDER).map_err(crate::fail::Fail::from)?;
                     self.refresh();
                     report.push(json!({ "path": self.entry_by_id(&id).map(|e| self.label(e)).unwrap_or_default(), "action": "imported the guide" }));
                 }
@@ -1369,7 +1369,7 @@ impl Session {
                         VersionOp::Label(name, label) => { store.set_version_label(&id, &name, label.as_deref()).map_err(io)?; report.push(json!({ "path": path, "action": "version named", "to": format!("{name} “{}”", label.unwrap_or_default()) })); }
                         VersionOp::Delete(name) => { store.delete_version(&id, &name).map_err(io)?; report.push(json!({ "path": path, "action": "version deleted", "to": name })); }
                         VersionOp::Copy(name, title) => {
-                            // 另存副本: a 数据库's snapshot beside it; a document's at its top-level folder's top, as the app does.
+                            // Save as copy: a Database's snapshot beside it; a document's at its top-level folder's top, as the app does.
                             let made = if store.kind(&id).is_file() { store.copy_table_version(&id, &name, &title).map_err(io)? } else {
                                 let mut doc = store.version_document(&id, &name).map_err(io)?;
                                 doc.title = RichText::plain(&title);
@@ -1430,7 +1430,7 @@ impl Session {
         let rel = |id: &str| self.entry_by_id(id).map(|e| self.label(e)).unwrap_or_default();
         Some(match p {
             Pending::Create { .. } => return None,
-            Pending::CreateTable { top, title, folder, .. } => json!({ "path": self.full_path(top, &join(folder.as_deref().unwrap_or(""), title)), "action": "would create 数据库" }),
+            Pending::CreateTable { top, title, folder, .. } => json!({ "path": self.full_path(top, &join(folder.as_deref().unwrap_or(""), title)), "action": "would create database" }),
             Pending::Mkdir { top, name, folder } => json!({ "path": self.full_path(top, &join(&self.folder_rel(folder.as_deref()), name)), "action": "would create folder" }),
             Pending::Rename { id, title } => json!({ "path": rel(id), "action": "would rename", "to": title }),
             Pending::Move { id, top, folder, before, .. } => {
@@ -1446,7 +1446,7 @@ impl Session {
             Pending::FromTemplate { id, top, folder, title } => json!({ "path": rel(id), "action": "would make from template", "to": self.full_path(top, folder.as_deref().unwrap_or("")), "title": title }),
             Pending::SaveTemplate { id } => json!({ "path": rel(id), "action": "would save as template" }),
             Pending::Import { top, path, folder } => json!({ "path": path.display().to_string(), "action": "would import", "to": self.full_path(top, folder.as_deref().unwrap_or("")) }),
-            Pending::ImportGuides { top, chinese } => json!({ "path": self.full_path(top, fdl_core::guides::folder_name(*chinese)), "action": "would import the guide" }),
+            Pending::ImportGuides { top } => json!({ "path": self.full_path(top, fdl_core::guides::FOLDER), "action": "would import the guide" }),
             Pending::RestoreTable { id, version } => json!({ "path": rel(id), "action": "would restore version", "to": version }),
             Pending::Purge { top, title, .. } => json!({ "path": self.full_path(top, title), "action": "would delete for good" }),
             Pending::Prefs(set) => json!({ "path": "preferences", "action": "would save settings", "changes": set.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>() }),
@@ -1465,7 +1465,7 @@ impl Session {
 }
 
 /// Paths a name at a time, each as MoonNotes lists names (`fdl_core::natural`): a folder before what
-/// is in it, `第2章` before `第10章`, 拼音 in 简体中文.
+/// is in it, `no.2 chapter` before `no.10 chapter`, pinyin in Simplified Chinese.
 fn path_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     let (x, y) = (a.trim_end_matches('/'), b.trim_end_matches('/'));
     x.split('/').zip(y.split('/')).map(|(p, q)| fdl_core::natural::cmp(p, q)).find(|o| o.is_ne())

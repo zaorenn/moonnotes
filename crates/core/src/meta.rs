@@ -1,4 +1,4 @@
-//! FORMAT 5 (sync.md 3.3): what the files cannot say, split by device. Each
+//! FORMAT 5: what the files cannot say, split by device. Each
 //! device writes only its own files in `.moonnotes/meta/`: FORMAT 5 one,
 //! `<device id>.json`; FORMAT 6 a folder, `<device id>/`, of `device.json`
 //! and 64 shards `00.json` … `3f.json`, each item in the one `shard_of` its
@@ -13,7 +13,7 @@ use super::*;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-/// How long a 彻底删除 tombstone (`purged`) stays in its device's file; in
+/// How long a Delete permanently tombstone (`purged`) stays in its device's file; in
 /// FORMAT 6's shards also a `gone` one, and an item whose file never came.
 pub(super) const PURGED_KEPT_MS: u64 = 30 * DAY_MS;
 /// A device that wrote nothing for this long no longer holds a tombstone back.
@@ -254,7 +254,7 @@ pub(super) fn written(p: &Path, m: Option<&crate::vfs::Metadata>, dataless: bool
 }
 
 /// `merged` read again unless no device file was added, removed or changed
-/// (`unchanged`) since it was read (sync.md 3.3). When only shards changed,
+/// (`unchanged`) since it was read. When only shards changed,
 /// only those shards are read again, every device's; any other change reads
 /// everything. Whether it was read again.
 pub(super) fn refresh(root: &Path, me: &str, merged: &mut Merged, warnings: &mut Vec<String>) -> bool {
@@ -385,7 +385,7 @@ impl Merged {
         }).collect()
     }
 
-    /// FORMAT 6's 回收站: what is trashed (and not purged), by id, as written.
+    /// FORMAT 6's Trash: what is trashed (and not purged), by id, as written.
     pub fn trash(&self) -> BTreeMap<String, Value> {
         self.items.iter().filter(|(_, f)| !f.get("purged").is_some_and(|w| !w.v.is_null()))
             .filter_map(|(id, f)| Some((id.clone(), f.get("trashed").map(|w| &w.v).filter(|v| !v.is_null())?.clone()))).collect()
@@ -393,7 +393,7 @@ impl Merged {
 
     /// The pages deleted outside the app (`gone` their tombstone) since
     /// `since` (a stamp), by the path each was at (its `from`); the latest
-    /// for a path. Not one in the 回收站.
+    /// for a path. Not one in the Trash.
     pub fn gone_from(&self, since: u64) -> HashMap<String, String> {
         let mut out: HashMap<String, (u64, String)> = HashMap::new();
         for (id, f) in &self.items {
@@ -414,7 +414,7 @@ impl Merged {
     }
 }
 
-/// The tombstone that has item `fields` deleted: the later of `purged` (彻底删除)
+/// The tombstone that has item `fields` deleted: the later of `purged` (Delete permanently)
 /// and `gone` (deleted outside the app), when the latest `path` is earlier
 /// or `null` (`gone` comes with one). A `path` written after it brings the
 /// item back.
@@ -433,7 +433,7 @@ fn place_field(path: &str) -> (&'static str, &'static str) {
 pub(super) fn parent_of(path: &str) -> &str { path.trim_end_matches('/').rsplit_once('/').map_or("", |p| p.0) }
 
 /// FORMAT 6 keeps a page's place among its siblings as a fractional index
-/// ("a0V", sync.md 3.3), so a move writes the moved page only; the store
+/// ("a0V"), so a move writes the moved page only; the store
 /// works with ranks (1, 2 …) as before. Keys become ranks per folder, equal
 /// keys in id order so every device sees one order. Numbers (FORMAT 5 and
 /// before) stay as they are.
@@ -577,7 +577,7 @@ pub(super) fn load(root: &Path, me: &str, warnings: &mut Vec<String>) -> Merged 
                 let f: DeviceFile = if stem == me {
                     // Recovered from its backup: put back, or the next read finds nothing.
                     let n = warnings.len();
-                    let f = load_json(&p, "文档索引", warnings);
+                    let f = load_json(&p, "document index", warnings);
                     if warnings.len() > n && !p.fs_exists() { let _ = save_json(&p, &f); }
                     if !crate::vfs::is_dataless(&p) { unhold(&p); }
                     f
@@ -605,7 +605,7 @@ fn read_shard(root: &Path, me: &str, rel: &str, merged: &mut Merged, warnings: &
     let f: ShardFile = if dev == me {
         // Recovered from its backup: put back, as a whole file is.
         let n = warnings.len();
-        let f = load_json(&p, "文档索引", warnings);
+        let f = load_json(&p, "document index", warnings);
         if warnings.len() > n && !p.fs_exists() && let Ok(b) = serde_json::to_vec_pretty(&f) { let _ = put_shard(&p, &b); }
         // Read (it came down from iCloud since): written from what it holds.
         if !crate::vfs::is_dataless(&p) { unhold(&p); }
@@ -640,8 +640,8 @@ pub(super) fn commit(root: &Path, me: &Device, clock: &std::cell::Cell<u64>, cha
 /// still as it read them. Not written: `merged` holds changes the disk does
 /// not, so the next look reads everything again.
 pub(super) fn commit_over(root: &Path, me: &Device, clock: &std::cell::Cell<u64>, merged: &mut Merged, changes: Vec<(String, String, Value)>, warnings: &mut Vec<String>) -> Result<()> {
-    // This device's own files that iCloud moved to the cloud (优化 Mac
-    // 储存空间) hold fields no other device has: brought down and read
+    // This device's own files that iCloud moved to the cloud (optimise Mac
+    // storage Storage) hold fields no other device has: brought down and read
     // before they are written over. Those that don't come are not written.
     let away = own_in_cloud(root, &me.id);
     if !away.is_empty() && fetch(&away) { merged.files = None; }
@@ -797,12 +797,12 @@ fn write_whole(root: &Path, me: &Device, merged: &mut Merged) -> Result<()> {
 /// any field not `null`.
 pub(super) fn has_user_data(fields: &BTreeMap<String, Value>) -> bool { fields.values().any(|v| !v.is_null()) }
 
-/// FORMAT 6's clean-up of device `me`'s fields in `shards` (sync.md 3.3).
+/// FORMAT 6's clean-up of device `me`'s fields in `shards`.
 /// An item deleted (`tomb`) 30 days ago goes once every device that wrote
 /// in the last 90 days has written since (has seen it go); so does one
 /// left with nothing (`has_user_data`, every field `null`), by its latest
 /// field. One with neither goes when nothing about it changed in 30 days
-/// and its file is not here (it never came), unless it is in the 回收站.
+/// and its file is not here (it never came), unless it is in the Trash.
 /// Each device drops only its own fields, the others theirs.
 fn clean(root: &Path, me: &str, merged: &mut Merged, shards: &BTreeSet<u8>) {
     let now = now_ms();
@@ -874,7 +874,7 @@ pub(super) fn to_shards(root: &Path, me: &Device, warnings: &mut Vec<String>) ->
     let Ok(bytes) = crate::vfs::read(&whole) else { return Ok(false) };
     let keep = d.join(format!("{}.json.single", me.id));
     if crate::vfs::read(&keep).ok().as_deref() != Some(&bytes[..]) { write_atomic(&keep, &bytes)?; }
-    let f: DeviceFile = load_json(&whole, "文档索引", warnings);
+    let f: DeviceFile = load_json(&whole, "document index", warnings);
     let mut shards: BTreeMap<u8, BTreeMap<String, Fields>> = BTreeMap::new();
     for (item, fields) in f.items { shards.entry(shard_of(&item)).or_default().insert(item, fields); }
     crate::vfs::create_dir_all(&tmp)?;
@@ -903,7 +903,7 @@ pub(super) fn tend_single(root: &Path, me: &str, here: &mut Here) -> Result<()> 
 
 /// What this computer keeps about a top-level folder's metadata, outside it
 /// and never synced: where it last saw each item's file (only a file seen
-/// here can be found gone, sync.md 3.3) and when it last cleaned its shards.
+/// here can be found gone) and when it last cleaned its shards.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub(super) struct Here {
     /// Item id → the path its file was at.
@@ -929,13 +929,13 @@ impl Here {
 }
 
 /// The device each item of top-level folder `root` first appeared on (the one that stamped its
-/// `created`): only that device makes its Feishu node (feishu-sync.md §4.6).
+/// `created`): only that device makes its Feishu node.
 pub fn origins(root: &Path) -> HashMap<String, String> {
     load(root, &device().id, &mut vec![]).items.iter().filter_map(|(id, f)| Some((id.clone(), f.get("created")?.dev.clone()))).collect()
 }
 
 /// This computer's id, made once and kept with its other local data; the
-/// same for every top-level folder (sync.md 3.6).
+/// same for every top-level folder.
 pub fn device() -> Device {
     static DEVICE: std::sync::OnceLock<Device> = std::sync::OnceLock::new();
     let mut d = DEVICE.get_or_init(|| {
@@ -968,8 +968,8 @@ static PLATFORM: std::sync::RwLock<String> = std::sync::RwLock::new(String::new(
 pub fn set_device_name(name: &str) { *NAME.write().unwrap_or_else(|e| e.into_inner()) = name.trim().to_string(); }
 static NAME: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
 
-/// A name for this computer, for 移除已停用的设备 later and the cloud's list of
-/// devices: the same for the app and `moonnotes` (one device). macOS's 电脑名称
+/// A name for this computer, for Take it away Devices turned off later and the cloud's list of
+/// devices: the same for the app and `moonnotes` (one device). macOS's computer Name
 /// ("Sida's MacBook Pro"), Windows' computer name, else the host name.
 fn whoami_host() -> String {
     let env = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_default();
@@ -995,7 +995,7 @@ impl Device {
     }
 }
 
-/// A device with a file in `.moonnotes/meta/`, for 移除已停用的设备.
+/// A device with a file in `.moonnotes/meta/`, for Take it away Devices turned off.
 #[derive(Clone, Debug)]
 pub struct DeviceInfo {
     pub device: Device,
@@ -1042,15 +1042,15 @@ fn device_files(root: &Path) -> Vec<(PathBuf, DeviceFile)> {
     out
 }
 
-/// 移除已停用的设备: what device `gone` still wins becomes `me`'s, with the
+/// Take it away Devices turned off: what device `gone` still wins becomes `me`'s, with the
 /// same stamp, and its files go. The merged view stays as it was; only when
 /// a third device holds a field at the very same stamp, and would now win
 /// the tie, is the stamp moved on by one to keep the old winner.
 pub(super) fn retire(root: &Path, me: &Device, gone: &str, warnings: &mut Vec<String>) -> Result<Merged> {
-    anyhow::ensure!(gone != me.id, "不能移除当前设备");
+    anyhow::ensure!(gone != me.id, "This device can't be removed");
     let all = load(root, &me.id, warnings);
     let files = device_files(root);
-    anyhow::ensure!(files.iter().any(|(_, f)| f.device.id == gone), "没有这台设备");
+    anyhow::ensure!(files.iter().any(|(_, f)| f.device.id == gone), "There is no such device");
     // Every file but `gone`'s, as `load` reads them (this device's own may come from its `.bak`).
     let mine = own_items(root, &me.id, warnings);
     let mut rest = Merged { last: all.last.iter().filter(|(_, (d, _))| d != gone).map(|(k, v)| (k.clone(), v.clone())).collect(), ..Default::default() };
@@ -1084,11 +1084,11 @@ fn is_own(root: &Path, me: &str, p: &Path) -> bool { *p == dir(root).join(me) ||
 /// whole file (either may come from its `.bak`).
 fn own_items(root: &Path, me: &str, warnings: &mut Vec<String>) -> BTreeMap<String, Fields> {
     let own = dir(root).join(me);
-    if !own.fs_is_dir() { return load_json::<DeviceFile>(&dir(root).join(format!("{me}.json")), "文档索引", warnings).items }
+    if !own.fs_is_dir() { return load_json::<DeviceFile>(&dir(root).join(format!("{me}.json")), "document index", warnings).items }
     let mut items = BTreeMap::new();
     for n in 0..SHARDS {
         let p = own.join(shard_name(n));
-        if p.fs_exists() { items.extend(load_json::<ShardFile>(&p, "文档索引", warnings).items); }
+        if p.fs_exists() { items.extend(load_json::<ShardFile>(&p, "document index", warnings).items); }
     }
     items
 }
@@ -1110,7 +1110,7 @@ pub(super) fn path_id(key: &str) -> String {
 /// The marker is written last, so a crash midway redoes it.
 pub(super) fn upgrade(root: &Path, me: &Device, warnings: &mut Vec<String>) -> Result<()> {
     let internal = root.join(INTERNAL);
-    let disk: DiskIndex = load_json(&internal.join("index.json"), "文档索引", warnings);
+    let disk: DiskIndex = load_json(&internal.join("index.json"), "document index", warnings);
     let mut changes = vec![];
     let mut ids = HashSet::new();
     for (key, a) in &disk {
@@ -1136,10 +1136,10 @@ pub(super) fn upgrade(root: &Path, me: &Device, warnings: &mut Vec<String>) -> R
     Ok(())
 }
 
-/// A 回收站 record as FORMAT 6's `trashed` field: where it was (`from`,
+/// A Trash record as FORMAT 6's `trashed` field: where it was (`from`,
 /// a folder's ending in `/`), when (`at`, seconds), the folder it was in
 /// (`parent`) and the page it went with (`root`), and what the index knew
-/// about it (`meta`; nothing of this computer's own, like 最近打开).
+/// about it (`meta`; nothing of this computer's own, like Recent Open).
 pub(super) fn trashed_value(t: &Trashed) -> Value {
     let folder = t.meta.folder.is_some();
     let mut fields = fields_of("", &Attached::of("", &t.meta));
@@ -1166,7 +1166,7 @@ pub(super) fn trashed_of(v: &Value) -> Option<Trashed> {
     Some(Trashed { meta, deleted: v.get("at")?.as_u64()?, root: v.get("root").and_then(Value::as_str).map(str::to_string) })
 }
 
-/// FORMAT 5 → 6 (sync.md 3.3): the 回收站's `trash/index.json` becomes this
+/// FORMAT 5 → 6: the Trash's `trash/index.json` becomes this
 /// device's `trashed` fields, and the hand order (`order`, `top_order`)
 /// fractional indices in the order it had. This device's file is written
 /// first, the marker next and `trash/index.json` is kept as
@@ -1187,7 +1187,7 @@ pub(super) fn upgrade6(root: &Path, me: &Device, warnings: &mut Vec<String>) -> 
         }
     }
     let index = internal.join("trash").join("index.json");
-    let trash: HashMap<String, Trashed> = load_json(&index, "回收站索引", warnings);
+    let trash: HashMap<String, Trashed> = load_json(&index, "Trash index", warnings);
     for (id, t) in &trash {
         let v = trashed_value(t);
         if raw.get(id).and_then(|r| r.get("trashed")) != Some(&v) { changes.push((id.clone(), "trashed".into(), v)); }

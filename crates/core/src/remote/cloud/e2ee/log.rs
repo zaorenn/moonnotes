@@ -1,4 +1,4 @@
-//! The device log (cloud-e2ee.md §5.3): who may hold the account's keys, append-only,
+//! The device log: who may hold the account's keys, append-only,
 //! each entry signed by a device already on it (or by the recovery key) and naming the
 //! previous one's hash. The service stores it and checks only that an append follows the
 //! last entry; every device checks the signatures and remembers the last entry it has
@@ -102,7 +102,7 @@ impl Record {
 }
 
 /// What the log says of a root key: HKDF of it, so it tells nothing of the key, and a key the
-/// service sealed to a device in place of the real one doesn't match (cloud-e2ee.md §5.3).
+/// service sealed to a device in place of the real one doesn't match.
 pub fn ark_check(ark: &[u8; 32], epoch: u32) -> String { hex(&*super::hkdf::<16>(ark, b"", format!("quiet/e2ee/1/ark-check/{epoch}").as_bytes())) }
 
 impl Members {

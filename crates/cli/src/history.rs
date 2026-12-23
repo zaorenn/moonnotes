@@ -1,4 +1,4 @@
-//! A folder's history as Git (docs/design/history-and-sync.md §6):
+//! A folder's history as Git:
 //! `moonnotes export --git DEST [--in FOLDER]`. A synced folder exports the cloud's
 //! history (the whole of it the service keeps); local history for folders that
 //! don't sync comes with §5. Run again on the same DEST, it appends what is new.
@@ -38,7 +38,7 @@ fn own_repo(login: &str, repo: &str) -> R<(String, String)> {
 
 fn bad_repo(full: &str) -> crate::fail::Fail { fail("bad_args", format!("not a repository: {full:?}")).hint("--repo OWNER/NAME, or a bare NAME under your own account") }
 
-/// A folder's history ("cloud"): the cloud's, for now the only one (a local one for unsynced folders comes with history-and-sync.md §5).
+/// A folder's history ("cloud"): the cloud's, for now the only one (a local one for unsynced folders comes later).
 fn source_for(home: &Home, key: &str, path: &Path) -> R<(&'static str, Box<dyn Source>)> {
     let Some(l) = home.load().folders.into_iter().find(|l| l.key == key) else {
         return Err(fail("no_history", format!("{} keeps no history yet: it doesn't sync", name_of(path))).hint("`moonnotes sync on FOLDER` syncs it; its history starts then"))
@@ -205,7 +205,7 @@ pub fn export_git(a: &Args, out: &mut String) -> R<()> {
 }
 
 // ------------------------------------------------------------ log, show, diff, blame, revert, restore --at
-// docs/design/history-and-sync.md §4: the work is fdl_core::history_ops's (the 版本历史 drawer's too); here
+// The work is fdl_core::history_ops's (the Version history drawer's too); here
 // the arguments, the printing and the sync after a change. A synced folder's cloud history for now.
 
 use fdl_core::file_diff::{FileDiff, Status};

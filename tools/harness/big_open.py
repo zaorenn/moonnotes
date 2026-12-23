@@ -97,7 +97,7 @@ if "external" in cases:
     text = (lib / "Big.md").read_text()
     check(text.endswith(extra.rstrip("\n") + "\n") or extra.strip() in text, "external: the outside change is kept")
     check(text.count("ww") == 1, "external: the edit after it is saved on top of it")
-    check("保存失败" not in log and "Saving failed" not in log, "external: no save conflict")
+    check("Save failed" not in log and "Saving failed" not in log, "external: no save conflict")
 
 if "quit" in cases:
     lib, log = run("quit", START + "row Big\nwait 50\n")

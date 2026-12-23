@@ -1,4 +1,4 @@
-//! Sign in with Apple on iOS (App Review 4.8; docs/mobile/RELEASE-DECISIONS.md): the system's
+//! Sign in with Apple on iOS (App Review 4.8): the system's
 //! sheet (ASAuthorizationController with an Apple ID request for the name and email), the
 //! request carrying the SHA-256 of a nonce made for it (`signin::apple_nonce`). What the sheet
 //! gives (the identity token, the authorization code, the name the first time) waits here for

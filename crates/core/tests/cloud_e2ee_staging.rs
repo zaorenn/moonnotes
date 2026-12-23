@@ -1,6 +1,6 @@
 //! End-to-end encryption against a deployed service (staging, `E2EE=opt-in`), through the app's own
 //! path (`remote::cloud::local`): the keys set up with nothing asked, a second device restored with
-//! the recovery words, a third let in by 允许, a removed device reading nothing written since, a
+//! the recovery words, a third let in by Allow, a removed device reading nothing written since, a
 //! plaintext folder encrypted; then everything the service hands back for those libraries (every
 //! stored object, the log, the library list) searched for the contents, names and device names.
 //! Ignored by default; run with
@@ -106,7 +106,7 @@ fn encrypted_sync_end_to_end() {
     let email = format!("{}@test.moonnotes.invalid", unique("e2ee-"));
     let (secret_text, secret_name, secret_dir, folder_name) = (unique("绝密正文"), unique("秘密文件"), unique("计划"), unique("机密库"));
     let (later_text, plain_text) = (unique("撤销后写的"), unique("明文迁移"));
-    // The device's name: in its sign-in session (shown for signing it out, cloud-e2ee.md §4), never in a library.
+    // The device's name: in its sign-in session (shown for signing it out), never in a library.
     let mac_name = fdl_core::store::device().label();
     if let Ok(p) = std::env::var("MOONNOTES_E2E_MARKERS") {
         std::fs::write(p, [&secret_text, &secret_name, &secret_dir, &folder_name, &later_text, &plain_text].map(|s| s.as_str()).join("\n")).unwrap();
@@ -129,7 +129,7 @@ fn encrypted_sync_end_to_end() {
     assert_eq!(b.home.ensure_keys(&b.api(), &dev(&b)).unwrap(), Keys::NeedsDevice, "no escrow in a test: another device or the words");
     b.on("k", &lib.id);
     assert!(matches!(b.sync("k"), Err(Error::Locked(_))), "locked until it has the keys");
-    // 导出恢复码 on A: a new code, shown once.
+    // Export Recovery code on A: a new code, shown once.
     let rk = RecoveryKey::parse(&a.home.new_recovery_code(&a.api()).unwrap()).unwrap();
     let ub = acc::recover(&b.api(), &rk, DeviceKeys::generate(&dev(&b).id), "PC").unwrap();
     b.home.keep_unlocked(ub);
@@ -137,7 +137,7 @@ fn encrypted_sync_end_to_end() {
     assert_eq!(a.files(), b.files(), "restored with the recovery key");
     eprintln!("recovery-key restore: ok");
 
-    // C: let in by 允许 on A, the same four digits on both.
+    // C: let in by Allow on A, the same four digits on both.
     let c = Pc::new(&email, "iPad");
     assert_eq!(c.home.ensure_keys(&c.api(), &dev(&c)).unwrap(), Keys::NeedsDevice);
     let (capi, cid) = (c.api(), dev(&c).id);

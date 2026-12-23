@@ -44,7 +44,7 @@ def guide_assets():
 
 def round_trips(profile, pkgs):
     # pkgs: the same set as the tests before, or cargo resolves other features and builds core again.
-    for library in ["shared-mock/library", "shared-mock/library-zh"]:
+    for library in ["shared-mock/library"]:
         cargo("test", *profile, "--locked", "--no-fail-fast", *pkgs, "library_round_trips", "--", "--ignored",
               env={**os.environ, "FDL_ROUNDTRIP_DIR": str(Path(library).resolve())})
 

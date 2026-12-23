@@ -1,9 +1,9 @@
-//! 数据表 from the CLI: a table file, or the 数据表 block a document shows.
+//! database from the CLI: a table file, or the database block a document shows.
 //! Rows have ids that last (`r12`); values are text, read as the app shows
 //! them and written as if pasted (a number column parses numbers, a select
-//! gains the options it lacks, a 关联 cell takes the other table's titles).
+//! gains the options it lacks, a Relation cell takes the other table's titles).
 //! Reading goes through the engine's own query (`query::run`): a view's
-//! 筛选 / 排序 / 分组, with conditions given here laid over it. Edits are held
+//! Filter / Sort / Group, with conditions given here laid over it. Edits are held
 //! until commit and written in one SQLite transaction; a file changed
 //! meanwhile stops the commit. Fields, views and tables: `table_schema.rs`.
 
@@ -76,38 +76,38 @@ pub(crate) fn view_of<'a>(t: &'a Table, name: &str) -> R<&'a View> {
     t.views.iter().find(|v| v.name == name.trim()).ok_or_else(|| fail("not_found", format!("no view {name:?} in {}", t.name)).hint(format!("views: {}", t.views.iter().map(|v| v.name.as_str()).collect::<Vec<_>>().join(", "))))
 }
 
-/// A field type by its key (`single_select`) or the app's name for it (`单选`).
+/// A field type by its key (`single_select`) or the app's name for it (`Single select`).
 pub(crate) fn field_type(s: &str) -> R<FieldType> {
     FieldType::ALL.iter().copied().find(|t| loose(t.key()) == loose(s) || loose(t.label()) == loose(s))
         .ok_or_else(|| fail("bad_args", format!("type {s:?}: use one of {}", FieldType::ALL.iter().map(|t| format!("{} ({})", t.key(), t.label())).collect::<Vec<_>>().join(", "))))
 }
 
 pub(crate) fn view_kind(s: &str) -> R<ViewKind> {
-    let alias = match loose(s).as_str() { "table" => "grid", "board" => "kanban", x => return ViewKind::ALL.iter().copied().find(|k| loose(&key_of(*k)) == x || loose(k.label()) == x || loose(k.short()) == x).ok_or_else(|| fail("bad_args", format!("view kind {s:?}: use grid, kanban, calendar, gantt or form (表格, 看板, 日历, 甘特图, 表单)"))) };
+    let alias = match loose(s).as_str() { "table" => "grid", "board" => "kanban", x => return ViewKind::ALL.iter().copied().find(|k| loose(&key_of(*k)) == x || loose(k.label()) == x || loose(k.short()) == x).ok_or_else(|| fail("bad_args", format!("view kind {s:?}: use grid, kanban, calendar, gantt or form"))) };
     view_kind(alias)
 }
 
-/// 筛选 operators as typed: the first name of each is how conditions are written back.
+/// Filter operators as typed: the first name of each is how conditions are written back.
 const OPS: &[(FilterOp, &[&str])] = &[
-    (FilterOp::Is, &["=", "==", "is", "eq", "等于"]),
-    (FilterOp::IsNot, &["!=", "<>", "is_not", "isnot", "ne", "不等于"]),
-    (FilterOp::Contains, &["~", "contains", "has", "包含"]),
-    (FilterOp::NotContains, &["!~", "not_contains", "notcontains", "不包含"]),
-    (FilterOp::Gt, &[">", "gt", "大于"]),
-    (FilterOp::Ge, &[">=", "≥", "ge", "大于等于"]),
-    (FilterOp::Lt, &["<", "lt", "小于"]),
-    (FilterOp::Le, &["<=", "≤", "le", "小于等于"]),
-    (FilterOp::Empty, &["empty", "is_empty", "为空"]),
-    (FilterOp::NotEmpty, &["notempty", "not_empty", "!empty", "不为空"]),
-    (FilterOp::Before, &["before", "早于"]),
-    (FilterOp::After, &["after", "晚于"]),
+    (FilterOp::Is, &["=", "==", "is", "eq"]),
+    (FilterOp::IsNot, &["!=", "<>", "is_not", "isnot", "ne"]),
+    (FilterOp::Contains, &["~", "contains", "has"]),
+    (FilterOp::NotContains, &["!~", "not_contains", "notcontains"]),
+    (FilterOp::Gt, &[">", "gt"]),
+    (FilterOp::Ge, &[">=", "≥", "ge"]),
+    (FilterOp::Lt, &["<", "lt"]),
+    (FilterOp::Le, &["<=", "≤", "le"]),
+    (FilterOp::Empty, &["empty", "is_empty"]),
+    (FilterOp::NotEmpty, &["notempty", "not_empty", "!empty"]),
+    (FilterOp::Before, &["before"]),
+    (FilterOp::After, &["after"]),
 ];
 
 pub(crate) fn op_text(op: FilterOp) -> &'static str { OPS.iter().find(|(o, _)| *o == op).map_or("?", |(_, n)| n[0]) }
 
 fn op_named(s: &str) -> Option<FilterOp> { OPS.iter().find(|(_, names)| names.iter().any(|n| n.eq_ignore_ascii_case(s.trim()))).map(|(o, _)| *o) }
 
-const DATE_HINT: &str = "a day (2026-11-26) or one relative to today: today, tomorrow, yesterday, this_week, last_week, next_week, this_month, last_month, next_month, past_7, next_7, past_30, next_30, any other number of days likewise: past_14 (or 今天, 本周, 过去 7 天内 …)";
+const DATE_HINT: &str = "a day (2026-11-26) or one relative to today: today, tomorrow, yesterday, this_week, last_week, next_week, this_month, last_month, next_month, past_7, next_7, past_30, next_30, any other number of days likewise: past_14";
 
 /// `past7` as typed: `past_7`.
 pub(crate) fn ref_key(d: DateRef) -> String {
@@ -117,11 +117,11 @@ pub(crate) fn ref_key(d: DateRef) -> String {
 
 fn date_ref(s: &str) -> Option<DateRef> { DateRef::ALL.iter().copied().filter(|d| *d != DateRef::Exact).find(|d| loose(&ref_key(*d)) == loose(s) || loose(d.label()) == loose(s)) }
 
-/// `past_14`, `next 14`, `过去 14 天内`: any number of days.
+/// `past_14`, `next 14`, `past 14 d within`: any number of days.
 fn days_ref(s: &str) -> Option<(DateRef, u16)> {
     let s: String = s.trim().to_lowercase().chars().filter(|c| !matches!(c, ' ' | '_' | '-')).collect();
-    let (d, rest) = [("past", DateRef::Past7), ("过去", DateRef::Past7), ("next", DateRef::Next7), ("未来", DateRef::Next7)].into_iter().find_map(|(p, d)| Some((d, s.strip_prefix(p)?)))?;
-    let n = rest.trim_end_matches("days").trim_end_matches('内').trim_end_matches('天');
+    let (d, rest) = [("past", DateRef::Past7), ("next", DateRef::Next7)].into_iter().find_map(|(p, d)| Some((d, s.strip_prefix(p)?)))?;
+    let n = rest.trim_end_matches("days");
     n.parse().ok().map(|n| (d, n))
 }
 
@@ -133,7 +133,7 @@ pub(crate) fn stat_named(s: &str) -> Option<Stat> {
 
 /// `FIELD OP VALUE` as typed: the first operator after the field's name (the
 /// longest there), a word operator only between spaces. The name may be
-/// quoted or braced when it holds one: `{评 分} > 3`.
+/// quoted or braced when it holds one: `{comment min} > 3`.
 fn split_cond(s: &str) -> Option<(String, FilterOp, String)> {
     let s = s.trim();
     let (lead, from) = match s.chars().next() {
@@ -164,10 +164,10 @@ fn split_cond(s: &str) -> Option<(String, FilterOp, String)> {
 }
 
 fn bool_word(s: &str) -> Option<bool> {
-    match s.trim().to_lowercase().as_str() { "true" | "yes" | "y" | "1" | "checked" | "✓" | "是" | "已勾选" => Some(true), "false" | "no" | "n" | "0" | "unchecked" | "否" | "未勾选" => Some(false), _ => None }
+    match s.trim().to_lowercase().as_str() { "true" | "yes" | "y" | "1" | "checked" | "✓" => Some(true), "false" | "no" | "n" | "0" | "unchecked" => Some(false), _ => None }
 }
 
-/// One 筛选 condition, checked against the field it names: the operator
+/// One Filter condition, checked against the field it names: the operator
 /// applies to its type, the value reads as one of it.
 pub(crate) fn make_cond(t: &Table, name: &str, op: FilterOp, value: &str) -> R<Cond> {
     let f = field_of(t, name)?;
@@ -198,11 +198,11 @@ pub(crate) fn make_cond(t: &Table, name: &str, op: FilterOp, value: &str) -> R<C
     Ok(c)
 }
 
-/// A condition from a command line (`状态 = 想读`) or a script (`{field, op, value}`).
+/// A condition from a command line (`Status = To read`) or a script (`{field, op, value}`).
 pub(crate) fn cond_arg(t: &Table, w: &Value) -> R<Cond> {
     match w {
         Value::String(s) => {
-            let (name, op, v) = split_cond(s).ok_or_else(|| fail("bad_args", format!("where {s:?}: write FIELD OP VALUE, e.g. '状态 = 想读'")).hint("operators: = != ~ (contains) !~ > >= < <= empty notempty before after, or 等于 不等于 包含 不包含 为空 不为空 早于 晚于"))?;
+            let (name, op, v) = split_cond(s).ok_or_else(|| fail("bad_args", format!("where {s:?}: write FIELD OP VALUE, e.g. 'Status = To read'")).hint("operators: = != ~ (contains) !~ > >= < <= empty notempty before after"))?;
             make_cond(t, &name, op, &v)
         }
         Value::Object(o) => {
@@ -214,26 +214,26 @@ pub(crate) fn cond_arg(t: &Table, w: &Value) -> R<Cond> {
     }
 }
 
-/// How a condition reads: `状态 = 想读`, `截止 = this_week`.
+/// How a condition reads: `Status = To read`, `due = this_week`.
 pub(crate) fn cond_text(t: &Table, c: &Cond) -> String {
     let name = t.field(c.field).map_or("?", |f| f.name.as_str());
     let v = match c.days() { Some(n) => ref_key(c.date).replace('7', n), None if c.date != DateRef::Exact => ref_key(c.date), None => c.value.clone() };
     if c.op.needs_value() { format!("{name} {} {v}", op_text(c.op)) } else { format!("{name} {}", op_text(c.op)) }
 }
 
-/// A 筛选 as it reads: `状态 = 在读 or 评分 >= 9.5`; `pre` (a view's own, applied first) in brackets before.
+/// A Filter as it reads: `Status = Reading or Rating >= 9.5`; `pre` (a view's own, applied first) in brackets before.
 pub(crate) fn filter_text(t: &Table, pre: Option<&Filter>, f: &Filter) -> String {
     let one = |f: &Filter| f.conds.iter().map(|c| cond_text(t, c)).collect::<Vec<_>>().join(if f.all { " and " } else { " or " });
     match pre { Some(p) => format!("({}) and {}{}{}", one(p), if f.conds.len() > 1 { "(" } else { "" }, one(f), if f.conds.len() > 1 { ")" } else { "" }), None => one(f) }
 }
 
-/// `评分`, `评分:desc`, or `{field, desc}`.
+/// `Rating`, `Rating:desc`, or `{field, desc}`.
 pub(crate) fn sort_arg(t: &Table, v: &Value) -> R<SortBy> {
     let (name, desc) = match v {
         Value::Object(o) => (o.get("field").and_then(Value::as_str).unwrap_or("").to_string(), o.get("desc").and_then(Value::as_bool).unwrap_or(false)),
         Value::String(s) if t.field_named(s.trim()).is_some() => (s.trim().to_string(), false),
         Value::String(s) => match s.rsplit_once(':') {
-            Some((n, d)) if matches!(d.trim(), "desc" | "asc" | "降序" | "升序") => (n.trim().to_string(), matches!(d.trim(), "desc" | "降序")),
+            Some((n, d)) if matches!(d.trim(), "desc" | "asc") => (n.trim().to_string(), d.trim() == "desc"),
             _ => (s.trim().to_string(), false),
         },
         x => return Err(fail("bad_args", format!("sort by FIELD or FIELD:desc, not {x}"))),
@@ -244,7 +244,7 @@ pub(crate) fn sort_arg(t: &Table, v: &Value) -> R<SortBy> {
 pub(crate) fn sort_text(t: &Table, s: &SortBy) -> String { format!("{}{}", t.field(s.field).map_or("?", |f| f.name.as_str()), if s.desc { ":desc" } else { "" }) }
 
 /// What `moonnotes table` shows: a view (or the whole table) with the
-/// conditions, sorts and groups given laid over it. `pre`: a view's own 筛选
+/// conditions, sorts and groups given laid over it. `pre`: a view's own Filter
 /// that can't be joined with the one given (or with and), applied first.
 pub(crate) struct Query {
     pub(crate) view: View,
@@ -344,7 +344,7 @@ fn format_of(f: &Field) -> serde_json::Map<String, Value> {
     m
 }
 
-/// The 统计 `--stats` gives a field with none asked for: numbers' sum,
+/// The Summary `--stats` gives a field with none asked for: numbers' sum,
 /// average, min, max; dates' earliest and latest; checkboxes' counts; else
 /// how many are filled and how many differ.
 fn default_stats(t: &Table, f: &Field, records: &[usize]) -> Vec<Stat> {
@@ -352,10 +352,10 @@ fn default_stats(t: &Table, f: &Field, records: &[usize]) -> Vec<Stat> {
     if f.ty == FieldType::Checkbox { vec![Stat::Checked, Stat::Unchecked] } else if f.ty.is_date() { vec![Stat::Earliest, Stat::Latest] } else if numbers { vec![Stat::Sum, Stat::Average, Stat::Min, Stat::Max] } else { vec![Stat::Filled, Stat::Unique] }
 }
 
-/// The 统计 in the order the footer menu has them (JSON objects sort their keys).
+/// The Summary in the order the footer menu has them (JSON objects sort their keys).
 pub(crate) const STATS: &[&str] = &["count", "filled", "empty", "unique", "percent_filled", "percent_empty", "sum", "average", "min", "max", "earliest", "latest", "checked", "unchecked"];
 
-/// `stats: true` (each field's default, or the view's own 统计), or the ones named.
+/// `stats: true` (each field's default, or the view's own Summary), or the ones named.
 fn stats_of(base: &Base, t: &Table, fields: &[&Field], view: &View, records: &[usize], want: &Value) -> R<Value> {
     let asked: Option<Vec<Stat>> = match want {
         Value::Bool(_) => None,
@@ -396,15 +396,15 @@ fn group_tree(t: &Table, rows: &[Row], at: &mut usize, level: usize, row: &dyn F
 }
 
 impl Session {
-    /// The 数据库 a document is or shows: `at` a datatable block, else its first one.
+    /// The Database a document is or shows: `at` a datatable block, else its first one.
     fn table_ref(&mut self, a: &Value) -> R<TableRef> {
         let i = self.doc_arg(a)?;
         let d = &self.docs[i];
         Ok(match arg(a, "at") {
-            Some(x) => { let id = blocks::resolve(&d.doc, x)?; match &blocks::find(&d.doc, id).unwrap().kind { BlockKind::DataTable(t) => t.clone(), k => return Err(fail("bad_kind", format!("{x} is a {} block, not a 数据库", blocks::kind_name(k)))) } }
+            Some(x) => { let id = blocks::resolve(&d.doc, x)?; match &blocks::find(&d.doc, id).unwrap().kind { BlockKind::DataTable(t) => t.clone(), k => return Err(fail("bad_kind", format!("{x} is a {} block, not a database", blocks::kind_name(k)))) } }
             None => match d.doc.blocks.iter().find_map(|b| if let BlockKind::DataTable(t) = &b.kind { Some(t.clone()) } else { None }) {
                 Some(t) => t,
-                None => return Err(fail("bad_kind", format!("{} holds no 数据库", d.path)).hint("pass --at <ref> of a datatable block")),
+                None => return Err(fail("bad_kind", format!("{} holds no database", d.path)).hint("pass --at <ref> of a datatable block")),
             },
         })
     }
@@ -437,7 +437,7 @@ impl Session {
 
     /// Rows as text by field name, with their ids: a view's or the whole
     /// table's, filtered, sorted and grouped as asked; `limit` / `offset`
-    /// page through; `stats` adds 统计; `as: csv|md` gives the grid as text.
+    /// page through; `stats` adds Summary; `as: csv|md` gives the grid as text.
     pub(crate) fn table(&mut self, a: &Value) -> R<Value> {
         let (k, tid) = self.open_table(a)?;
         let base = &self.tables[k].doc.base;
@@ -499,7 +499,7 @@ impl Session {
         Ok(res.records.iter().map(|i| t.records[*i].id).collect())
     }
 
-    /// A cell to write as text a paste takes: a 关联's records by their
+    /// A cell to write as text a paste takes: a Relation's records by their
     /// titles (the other table's primary field) or ids, made ids.
     pub(crate) fn write_text(&self, k: usize, f: &Field, v: &Value) -> R<String> {
         let text = cell_text(v);
@@ -512,7 +512,7 @@ impl Session {
             let hits: Vec<RecId> = other.records.iter().filter(|r| other.title(r).trim() == p.trim()).map(|r| r.id).collect();
             match hits[..] {
                 [id] => Ok(id.to_string()),
-                [] => Err(fail("not_found", format!("{}: no row {p:?} in {}", f.name, other.name)).hint(format!("a 关联 cell takes rows of {} by their {} or their id (r12)", other.name, other.primary().map_or("title", |f| f.name.as_str())))),
+                [] => Err(fail("not_found", format!("{}: no row {p:?} in {}", f.name, other.name)).hint(format!("a link cell takes rows of {} by their {} or their id (r12)", other.name, other.primary().map_or("title", |f| f.name.as_str())))),
                 _ => Err(fail("ambiguous", format!("{}: {} rows of {} are called {p:?}: {}", f.name, hits.len(), other.name, hits.iter().map(|id| format!("r{id}")).collect::<Vec<_>>().join(" "))).hint("write the one you mean by its id")),
             }
         }).collect::<R<Vec<_>>>()?;
@@ -525,7 +525,7 @@ impl Session {
         cells.iter().filter(|(name, _)| name.as_str() != "_id").map(|(name, v)| {
             let f = field_of(t, name)?;
             if f.ty.computed() { return Err(fail("read_only", format!("{name:?} is a {} field, computed by the table", f.ty.key()))); }
-            if f.ty == FieldType::Note { return Err(fail("read_only", format!("{name:?} is a 笔记 field: its notes are made in the app"))); }
+            if f.ty == FieldType::Note { return Err(fail("read_only", format!("{name:?} is a note field: its notes are made in the app"))); }
             Ok((f.id, self.write_text(k, f, v)?))
         }).collect()
     }
@@ -558,7 +558,7 @@ impl Session {
         Ok(json!({ "src": t.src, "added": made.iter().map(|id| format!("r{id}")).collect::<Vec<_>>() }))
     }
 
-    /// `r12 三体`: a row as a log line names it.
+    /// `r12 Wed body`: a row as a log line names it.
     fn row_label(&self, k: usize, tid: TableId, id: RecId) -> String {
         let t = self.tab(k, tid);
         match t.record(id).map(|r| t.title(r)).filter(|s| !s.is_empty()) { Some(s) => format!("r{id} {}", blocks::clip(&s, 40)), None => format!("r{id}") }
@@ -618,7 +618,7 @@ impl Session {
         Ok(ids)
     }
 
-    /// 创建副本 on rows: each copy right below its row.
+    /// Duplicate on rows: each copy right below its row.
     pub(crate) fn table_duplicate(&mut self, a: &Value) -> R<Value> {
         let (k, tid) = self.open_table(a)?;
         let ids = self.rows_named(k, tid, a)?;

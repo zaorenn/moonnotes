@@ -1,4 +1,4 @@
-// One Durable Object per account (docs/design/cloud-sync.md §5.1): the
+// One Durable Object per account: the
 // account's object index and its small objects. Blobs live in R2; trees,
 // commits and chunk lists live here, in the object's SQLite, so checking a
 // commit before its head moves and comparing two trees read no network.
@@ -41,7 +41,7 @@ export const BIG_REMOVAL = 8 * 1024 * 1024;
 
 /**
  * Blobs up to this size (most notes) are kept in the account's SQLite rather than R2: a row
- * written instead of an R2 write, and no R2 read to send them (docs/design/history-and-sync.md §1.3).
+ * written instead of an R2 write, and no R2 read to send them.
  */
 export const INLINE_BLOB = 64 * 1024;
 
@@ -193,7 +193,7 @@ export class Account extends DurableObject<Env> {
 
   /**
    * The ids a stored object of an encrypted library names (its envelope's refs): `[]` for a leaf
-   * (a blob, here or in R2), null when it isn't stored (cloud-e2ee.md §7).
+   * (a blob, here or in R2), null when it isn't stored.
    */
   refsOf(sha: string): string[] | null {
     const r = this.sql.exec("SELECT bytes FROM objects WHERE sha = ? AND state = 1", sha).toArray()[0];
@@ -203,7 +203,7 @@ export class Account extends DurableObject<Env> {
     return isSealed(b) ? parseEnvelope(b).refs : [];
   }
 
-  /** Whether commit `sha` is stored encrypted (cloud-e2ee.md). */
+  /** Whether commit `sha` is stored encrypted. */
   sealedCommit(sha: string): boolean {
     const b = this.small(sha, "commit");
     return !!b && isSealed(b);
@@ -272,7 +272,7 @@ export class Account extends DurableObject<Env> {
       let bytes = 0, files = 0;
       for (const [, before, after] of d) { bytes += (after?.size ?? 0) - (before?.size ?? 0); files += (after ? 1 : 0) - (before ? 1 : 0); }
       if (this.get("dirty") !== 1) this.set("dirty", 1);   // a read, not a row written, on every commit after the first
-      // A lot removed (a folder's pictures, the 回收站 emptied): current files and history show it within minutes.
+      // A lot removed (a folder's pictures, the Trash emptied): current files and history show it within minutes.
       if (user && bytes < -BIG_REMOVAL) await this.scheduleGc(user, 10 * 60_000);
       return { ok: true, time: c.time, device_name: c.device_name, message: c.message, parent: c.parent, changes, bytes, files };
     } catch (e) {
@@ -283,7 +283,7 @@ export class Account extends DurableObject<Env> {
 
   /**
    * `verify` of each of `commits` in turn, each the next's parent, the first's `expect` (an encrypted
-   * library's copied history, cloud-e2ee.md §8), in one call: one call a commit took about 90 ms
+   * library's copied history), in one call: one call a commit took about 90 ms
    * between the two Durable Objects, so a library of 700 commits went past the app's 60 s.
    * Their times (the service's), or the first one that doesn't pass.
    */
@@ -397,7 +397,7 @@ export class Account extends DurableObject<Env> {
   async restoreCommit(target: string, parent: string | null, device: string, deviceName: string): Promise<{ ok: true; sha: string | null } | { ok: false; code: "not_found" | "bad_object"; message: string }> {
     const tb = this.small(target, "commit");
     if (!tb) return { ok: false, code: "not_found", message: "that version isn't stored" };
-    // An encrypted library's commits are written and signed by a device: it restores itself (cloud-e2ee.md §9).
+    // An encrypted library's commits are written and signed by a device: it restores itself.
     if (isSealed(tb)) return { ok: false, code: "bad_object", message: "an encrypted library is restored by a device" };
     try {
       const t = decodeCommit(tb);
@@ -420,7 +420,7 @@ export class Account extends DurableObject<Env> {
    * A token bucket per account: holds `capacity`, refills `capacity` every
    * `periodMs`. False when `name` is spent for now. Kept in memory and written to `meta` at most
    * once a minute: every request takes from one, and a row per request was the most a commit
-   * wrote (history-and-sync.md §1.3). An object put away after a quiet spell picks up the
+   * wrote. An object put away after a quiet spell picks up the
    * written state, so a restart gives back at most a minute's worth.
    */
   take(name: string, cost: number, capacity: number, periodMs: number): boolean {
@@ -476,7 +476,7 @@ export class Account extends DurableObject<Env> {
    * `release`: what the person let go of (history cleared, a folder deleted for good) goes now,
    * not after the week's grace: objects once reached and reached no more are removed as soon as
    * they are found. A run under way already does it next, right after.
-   * `pending`: what no commit ever reached (未完成的上传: an upload cut short, a first upload that never finished)
+   * `pending`: what no commit ever reached (Unfinished uploads: an upload cut short, a first upload that never finished)
    * goes too, once 10 minutes old, rather than after the week: a folder deleted, or the person asking to clear it.
    */
   async scheduleGc(user: string, delayMs = 0, dirty = false, release = false, pending = false) {
@@ -493,7 +493,7 @@ export class Account extends DurableObject<Env> {
   }
 
   /**
-   * The space said no to an upload: a collection soon (at most hourly), which lets go of 未完成的上传 if they are what
+   * The space said no to an upload: a collection soon (at most hourly), which lets go of Unfinished uploads if they are what
    * fills it (jobs.ts, `stuck`) — so an account a cut-short upload filled frees itself as soon as anything tries again.
    */
   async refused(user: string) {

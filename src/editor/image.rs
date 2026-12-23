@@ -36,7 +36,7 @@ const FORMATS: [&str; 6] = ["jpeg", "jpg", "png", "gif", "webp", "bmp"];
 /// What a picture block can be made of: `FORMATS`, and SVG, kept as a PNG drawn from it (#648).
 fn takes(ext: &str) -> bool { FORMATS.contains(&ext) || is_svg_ext(ext) }
 
-/// The extensions 插入图片's picker offers: `FORMATS` and SVG.
+/// The extensions Insert image's picker offers: `FORMATS` and SVG.
 pub(super) const PICKABLE: [&str; 7] = ["jpeg", "jpg", "png", "gif", "webp", "bmp", "svg"];
 
 fn is_svg_ext(ext: &str) -> bool { matches!(ext, "svg" | "svg+xml") }
@@ -46,7 +46,7 @@ fn is_image_name(p: &Path) -> bool {
     p.extension().and_then(|s| s.to_str()).is_some_and(|e| takes(&e.to_ascii_lowercase()))
 }
 
-/// Text that is one SVG document and nothing else (ChatGPT's 复制 on an SVG code block).
+/// Text that is one SVG document and nothing else (ChatGPT's Copy on an SVG code block).
 pub(super) fn is_svg_text(t: &str) -> bool {
     let t = t.trim();
     let body = t.strip_prefix("<?xml").and_then(|r| r.split_once("?>")).map_or(t, |(_, r)| r.trim_start());
@@ -101,9 +101,9 @@ fn svg_to_png(bytes: &[u8]) -> Result<Vec<u8>, &'static str> {
     Ok(png.into_inner())
 }
 const MAX_BYTES: u64 = 20 * 1024 * 1024;
-pub(super) const BAD_FORMAT: &str = "图片格式仅支持 jpeg、jpg、png、gif、webp、bmp";
-const BAD_DIMS: &str = "识别图片宽高失败";
-const TOO_BIG: &str = "上传图片大小不能超过 20 MB";
+pub(super) const BAD_FORMAT: &str = "Supported image formats: JPEG, JPG, PNG, GIF, WebP and BMP";
+const BAD_DIMS: &str = "Could not read image dimensions";
+const TOO_BIG: &str = "Images must be 20 MB or smaller";
 const FULL: [f32; 4] = [0., 0., 1., 1.];
 const FADE: f32 = 0.2;
 /// Media in the page stays crisp: image corners round at 5 (an image
@@ -151,13 +151,13 @@ enum Remote {
 /// Where an image's pixels come from this frame.
 enum Src {
     Local(PathBuf),
-    /// A local path that doesn't exist (`文件不存在`).
+    /// A local path that doesn't exist (`File not found`).
     Missing,
     /// A remote image still downloading.
     Pending,
     /// A remote image that couldn't be fetched, or a cloud token.
     Failed,
-    /// A remote image not fetched: 设置 turned downloads off.
+    /// A remote image not fetched: Settings turned downloads off.
     Blocked,
 }
 
@@ -205,7 +205,7 @@ struct Lightbox {
     need_fit: bool,
     /// Quarter turns counter-clockwise.
     rot: u8,
-    /// The last toggle went to 原始尺寸.
+    /// The last toggle went to Actual size.
     orig: bool,
     opened: Instant,
     closing: Option<Instant>,
@@ -228,7 +228,7 @@ struct Lightbox {
     /// The note had the keyboard's focus when the viewer opened, and takes it back.
     refocus: bool,
     /// A Mermaid block's diagram shown instead of the images (`ids` is that block
-    /// alone): no turning, no other pictures, 下载 saves the SVG.
+    /// alone): no turning, no other pictures, Downloads saves the SVG.
     diagram: Option<crate::mermaid::Diagram>,
 }
 
@@ -313,7 +313,7 @@ thread_local! {
 static DECODERS: std::sync::LazyLock<async_lock::Semaphore> = std::sync::LazyLock::new(|| {
     async_lock::Semaphore::new(std::thread::available_parallelism().map_or(2, |n| n.get() / 2).clamp(2, 4))
 });
-/// More decoders while a 瀑布流 is on screen (`boost_decoders`): the cores but two, 10 at
+/// More decoders while a masonry is on screen (`boost_decoders`): the cores but two, 10 at
 /// most in all. A PNG shrinks row by row as it decodes, so each holds little.
 static EXTRA: std::sync::LazyLock<async_lock::Semaphore> = std::sync::LazyLock::new(|| {
     let n = std::thread::available_parallelism().map_or(2, |n| n.get());
@@ -336,7 +336,7 @@ static TINY: std::sync::Mutex<Option<HashMap<Arc<Path>, (Arc<RenderImage>, Hsla,
 const TINY_MAX: usize = 4000;
 const TINY_SIDE: u32 = 24;
 /// A tiny picture not drawn for this long leaves the atlases (its pixels stay here). Tiles a few
-/// pixels a side, one per picture a 瀑布流 showed, sat beside the big ones in every texture and
+/// pixels a side, one per picture a masonry showed, sat beside the big ones in every texture and
 /// kept each from being freed when its big picture went: 2 GB of textures after scrolling
 /// through 3,000 pictures, against under 300 MB without them.
 const TINY_IN_ATLAS: Duration = Duration::from_secs(2);
@@ -442,7 +442,7 @@ pub fn picture(path: &Path, long: f32) -> Img {
     match PICTURES.with(|p| p.get().cloned()) { Some(e) => im.image_cache(&e).load_visible_only(), None => im }
 }
 
-/// `picture`, loaded whenever it is laid out, on screen or not: a 瀑布流's cards just past the
+/// `picture`, loaded whenever it is laid out, on screen or not: a masonry's cards just past the
 /// view decode before they come into it.
 pub fn picture_eager(path: &Path, long: f32) -> Img {
     let cap = cap(long * SCALE.with(|s| s.get()));
@@ -464,10 +464,10 @@ pub fn board_picture(path: &Path, long: f32, window: &mut Window, cx: &mut App) 
     e.update(cx, |c, cx| c.load(&Resource::Uri(uri), window, cx))?.ok()
 }
 
-/// The extra decoders run for the next second: a 瀑布流 asks each frame it is drawn.
+/// The extra decoders run for the next second: a masonry asks each frame it is drawn.
 pub fn boost_decoders() { BOOST.store(ms() + 1000, Ordering::Relaxed); }
 
-/// Which pictures a view wants first, lowest first (a 瀑布流: those on screen, nearest the
+/// Which pictures a view wants first, lowest first (a masonry: those on screen, nearest the
 /// middle, then those coming). Replaces the last ranking.
 pub fn rank_pictures(ranks: HashMap<Arc<Path>, u32>) { *RANKS.lock().unwrap() = Some(ranks); }
 
@@ -790,7 +790,7 @@ impl DocImages {
                     continue
                 }
                 // What it holds in the atlas, by its size: a hollowed picture has no pixels left
-                // here, and counted as nothing it never pushed the cache past its cap (a 瀑布流
+                // here, and counted as nothing it never pushed the cache past its cap (a masonry
                 // scrolled through 3,000 pictures kept 2 GB of textures).
                 let size = match &s.image {
                     Some(Ok(im)) => (0..im.frame_count().max(1)).map(|i| { let z = im.size(i); z.width.0.max(0) as usize * z.height.0.max(0) as usize * 4 }).sum(),
@@ -972,7 +972,7 @@ impl ImageUi {
             if self.dims.borrow().contains_key(&p) || p.fs_exists() {
                 return Src::Local(p);
             }
-            // 设置 › 网络与隐私: with downloads off, only an image the user
+            // Settings › Network & Privacy: with downloads off, only an image the user
             // retried is fetched.
             if !crate::settings::prefs().remote_images && !self.retried.contains_key(src) {
                 return Src::Blocked;
@@ -1036,7 +1036,7 @@ fn cut_middle(s: &str, keep: usize) -> String {
     out
 }
 
-/// The nearest folder of `p` that is there: what 在访达中显示 opens for an
+/// The nearest folder of `p` that is there: what Show in Finder opens for an
 /// image that is missing.
 fn nearest_dir(p: &Path) -> Option<PathBuf> {
     p.ancestors().skip(1).find(|d| !d.as_os_str().is_empty() && d.fs_is_dir()).map(Path::to_path_buf)
@@ -1071,7 +1071,7 @@ fn geometry(width: Option<f32>, height: Option<f32>, crop: Option<[f32; 4]>, sha
         (_, _, Some((nw, nh))) if nw > 0. && nh > 0. => (nw * frw, nh * frh),
         _ => FALLBACK,
     };
-    // A share short of the whole column ends where 分栏's columns do (#737), not a gap's width past them.
+    // A share short of the whole column ends where Columns's columns do (#737), not a gap's width past them.
     let share = share.map(|s| if !in_row && s > 0. && s < 1. && container > 0. { (super::grid::column_span(s, container) / container).max(s * 0.5) } else { s });
     let dw = fdl_core::picture::shown_width(Some(w), share, None, container, in_row).unwrap_or(w);
     let dh = h * dw / w;
@@ -1116,8 +1116,8 @@ fn loading_el() -> AnyElement {
 }
 
 /// The error box: its content depends on the box size. A moonnotes fill in a
-/// hairline, crisp corners, 13pt secondary text and a link-coloured 点击重试.
-/// `missing`: the file a missing image was looked for at, shown under 文件不存在
+/// hairline, crisp corners, 13pt secondary text and a link-coloured click Retry.
+/// `missing`: the file a missing image was looked for at, shown under File not found
 /// when there is room (#544).
 fn error_el(w: f32, h: f32, missing: Option<&Path>, blocked: bool, border: Hsla, retry: Option<Rc<dyn Fn(&mut App)>>) -> AnyElement {
     let text = |s: &'static str| div().text_size(px(13.)).line_height(px(24.)).my(px(4.)).child(s);
@@ -1140,13 +1140,13 @@ fn error_el(w: f32, h: f32, missing: Option<&Path>, blocked: bool, border: Hsla,
         div().text_size(px(12.)).line_height(px(16.)).whitespace_nowrap().child(cut_middle(&crate::copy_path::shown(p), ((w - 30.) / 7.) as usize))
     });
     let body = if missing.is_some() {
-        (w > 58. && h > 58.).then(|| text(crate::settings::text("文件不存在")).into_any_element())
+        (w > 58. && h > 58.).then(|| text(crate::settings::text("File not found")).into_any_element())
     } else if blocked && w > 220. && h > 58. {
-        Some(text("").flex().child(crate::settings::tr("未自动下载网络图片，", "Web image not downloaded. ")).child(link(crate::settings::tr("点击加载", "Load"))).into_any_element())
+        Some(text("").flex().child(crate::settings::tr("Web image not downloaded. ")).child(link(crate::settings::tr("Load"))).into_any_element())
     } else if w > 162. && h > 58. {
-        Some(text("").flex().child(crate::settings::text("加载失败，")).child(link(crate::settings::text("点击重试"))).into_any_element())
+        Some(text("").flex().child(crate::settings::text("Could not load. ")).child(link(crate::settings::text("Retry"))).into_any_element())
     } else if w > 58. && h > 58. {
-        Some(text("").child(link(crate::settings::text("点击重试"))).into_any_element())
+        Some(text("").child(link(crate::settings::text("Retry"))).into_any_element())
     } else {
         None
     };
@@ -1695,7 +1695,7 @@ impl Editor {
         }
     }
 
-    /// 重置图片: back to the whole image at the same zoom.
+    /// Reset image: back to the whole image at the same zoom.
     fn reset_crop(&mut self, id: BlockId, cx: &mut Context<Self>) {
         self.img.crop = None;
         let Some(BlockKind::Image { crop, .. }) = self.core.kind_of(id) else { return };
@@ -1822,7 +1822,7 @@ impl Editor {
 
     // ---- toolbar
 
-    /// 裁剪 · 重置图片 | 添加描述 | 左 · 中 · 右 | 复制 above the selected image.
+    /// Crop · Reset image | Add caption | left · in · right | Copy above the selected image.
     pub(super) fn image_toolbar(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let focused = self.focus.is_focused(window);
         let id = match &self.img.crop {
@@ -1877,12 +1877,12 @@ impl Editor {
                 Toggle::tool("itb-crop")
                     .editor_icon("crop")
                     .disabled(true)
-                    .tip_above(crate::settings::text("图片过小，请放大后重试"), None)
+                    .tip_above(crate::settings::text("Image too small. Enlarge it and try again."), None)
             } else {
                 Toggle::tool("itb-crop")
                     .editor_icon("crop")
                     .pressed(cropping)
-                    .tip_above(if cropping { crate::settings::text("保存裁剪") } else { crate::settings::text("裁剪") }, None)
+                    .tip_above(if cropping { crate::settings::text("Save crop") } else { crate::settings::text("Crop") }, None)
                     .on_mouse_down(
                         MouseButton::Left,
                         act(|e, id, window, cx| {
@@ -1899,7 +1899,7 @@ impl Editor {
             if reset {
                 bar = bar.child(
                     btn("itb-reset", "image-reset")
-                        .tip_above(crate::settings::text("重置图片"), None)
+                        .tip_above(crate::settings::text("Reset image"), None)
                         .on_mouse_down(MouseButton::Left, act(|e, id, _, cx| e.reset_crop(id, cx))),
                 );
                 widths.push(tw::BUTTON);
@@ -1909,7 +1909,7 @@ impl Editor {
         }
         bar = bar.child(
             btn("itb-caption", "caption")
-                .tip_above(if has_caption { crate::settings::text("编辑描述") } else { crate::settings::text("添加描述") }, None)
+                .tip_above(if has_caption { crate::settings::text("Edit caption") } else { crate::settings::text("Add caption") }, None)
                 .on_mouse_down(MouseButton::Left, act(|e, id, window, cx| e.edit_caption(id, window, cx))),
         );
         widths.push(tw::BUTTON);
@@ -1920,12 +1920,12 @@ impl Editor {
             widths.push(tw::SEPARATOR);
         }
         let sides = [
-            ("itb-left", "align-left", crate::settings::text("左对齐"), Align::Left),
-            ("itb-center", "align-center", crate::settings::text("居中对齐"), Align::Center),
-            ("itb-right", "align-right", crate::settings::text("右对齐"), Align::Right),
+            ("itb-left", "align-left", crate::settings::text("Align left"), Align::Left),
+            ("itb-center", "align-center", crate::settings::text("Align center"), Align::Center),
+            ("itb-right", "align-right", crate::settings::text("Align right"), Align::Right),
         ];
         // A phone held upright has no room for all three beside the sizes: one button showing the side
-        // it is on, each press the next (左 → 中 → 右); the sizes leave out 25%, and 在文件中显示 goes.
+        // it is on, each press the next (left → in → right); the sizes leave out 25%, and in File in View goes.
         let tight = !row && !cropping && f32::from(viewport.size.width) < 480.;
         if tight {
             let at = sides.iter().position(|s| s.3 == align).unwrap_or(1);
@@ -1978,7 +1978,7 @@ impl Editor {
                 let on = now.is_some_and(|f| (f * 100. - pct as f32).abs() < 0.5);
                 bar = bar.child(
                     Toggle::tool(key).label(text).pressed(on)
-                        .tip_above(match pct { 25 => crate::settings::tr("页宽的 25%", "25% of the page"), 50 => crate::settings::tr("页宽的 50%", "50% of the page"), 75 => crate::settings::tr("页宽的 75%", "75% of the page"), _ => crate::settings::tr("页宽的 100%", "100% of the page") }, None)
+                        .tip_above(match pct { 25 => crate::settings::tr("25% of the page"), 50 => crate::settings::tr("50% of the page"), 75 => crate::settings::tr("75% of the page"), _ => crate::settings::tr("100% of the page") }, None)
                         .on_mouse_down(MouseButton::Left, cx.listener(move |e, _, window, cx| {
                             cx.stop_propagation();
                             window.prevent_default();
@@ -1991,17 +1991,17 @@ impl Editor {
         if !cropping {
             bar = bar.child(sep()).child(
                 btn("itb-copy", "copy")
-                    .tip_above(crate::settings::text("复制"), None)
+                    .tip_above(crate::settings::text("Copy"), None)
                     .on_mouse_down(MouseButton::Left, act(|e, id, _, cx| {
-                        if e.copy_image(id, cx) { e.toast_kind(ToastKind::Success, crate::settings::text("已复制图片"), cx); }
+                        if e.copy_image(id, cx) { e.toast_kind(ToastKind::Success, crate::settings::text("Image copied"), cx); }
                     })),
             );
             widths.extend([tw::SEPARATOR, tw::BUTTON]);
         }
-        // #544: where the file is — 复制图片路径 (the whole path in its tip, a press copies it) and
-        // 在访达中显示, two icons (晚茶与夏: the path written out was the widest thing on the bar for
+        // #544: where the file is — Copy Image Path (the whole path in its tip, a press copies it) and
+        // Show in Finder, two icons (Evening tea: the path written out was the widest thing on the bar for
         // an action seldom used); for a missing image, where it was looked for and the nearest
-        // folder that is there. A web picture: 复制链接 only.
+        // folder that is there. A web picture: Copy Link only.
         let copy_btn = |id: &'static str, text: String, tip: String, done: &'static str| {
             btn(id, "link").tip_label(tip, crate::ui::TipSide::Above)
                 .on_mouse_down(MouseButton::Left, cx.listener(move |e, _, window, cx| {
@@ -2030,7 +2030,7 @@ impl Editor {
             shown
         };
         if (src.starts_with("http://") || src.starts_with("https://")) && !cropping {
-            bar = bar.child(sep()).child(copy_btn("itb-link", src.to_string(), format!("{}\n{}", fit(src), crate::settings::tr("复制链接", "Copy Link")), crate::settings::tr("已复制链接", "Link copied")));
+            bar = bar.child(sep()).child(copy_btn("itb-link", src.to_string(), format!("{}\n{}", fit(src), crate::settings::tr("Copy Link")), crate::settings::tr("Link copied")));
             widths.extend([tw::SEPARATOR, tw::BUTTON]);
         } else if let Some((path, there)) = self.img.on_disk(src).filter(|_| !cropping) {
             let target = if there { Some(path.clone()) } else { nearest_dir(&path) };
@@ -2044,7 +2044,7 @@ impl Editor {
             }
             if shows {
                 let abs = crate::copy_path::shown(&path);
-                bar = bar.child(copy_btn("itb-path", abs.clone(), format!("{}\n{}", fit(&abs), crate::settings::tr("复制图片路径", "Copy Image Path")), crate::settings::tr("已复制", "Copied")));
+                bar = bar.child(copy_btn("itb-path", abs.clone(), format!("{}\n{}", fit(&abs), crate::settings::tr("Copy Image Path")), crate::settings::tr("Copied")));
                 widths.push(tw::BUTTON);
             }
             if let Some(target) = target {
@@ -2072,7 +2072,7 @@ impl Editor {
         Some(at(self.rel(point(px(x), px(y))), Anchor::TopLeft, bar))
     }
 
-    /// 添加描述 / 编辑描述: shows the description and puts the caret in it.
+    /// Add caption / Edit caption: shows the description and puts the caret in it.
     pub(super) fn edit_caption(&mut self, id: BlockId, window: &mut Window, cx: &mut Context<Self>) {
         if self.img.crop.is_some() {
             self.save_crop(false, window, cx);
@@ -2351,7 +2351,7 @@ impl Editor {
         }));
     }
 
-    /// 下载: saves the shown (cropped) image.
+    /// Downloads: saves the shown (cropped) image.
     fn lb_download(&mut self, cx: &mut Context<Self>) {
         let Some(lb) = &self.img.lightbox else { return };
         if let Some(d) = &lb.diagram {
@@ -2640,22 +2640,22 @@ impl Editor {
             .on_mouse_up(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             // A diagram is one picture, not turned.
             .when(lb.diagram.is_none(), |d| {
-                d.child(tool("lb-prev", "chevron-left", crate::settings::text("上一张"), lb.ix > 0, |e, _, cx| e.lb_go(-1, cx)))
+                d.child(tool("lb-prev", "chevron-left", crate::settings::text("Previous image"), lb.ix > 0, |e, _, cx| e.lb_go(-1, cx)))
                     .child(label(format!("{}/{}", lb.ix + 1, n), 0.))
-                    .child(tool("lb-next", "chevron-right", crate::settings::text("下一张"), lb.ix + 1 < n, |e, _, cx| e.lb_go(1, cx)))
+                    .child(tool("lb-next", "chevron-right", crate::settings::text("Next image"), lb.ix + 1 < n, |e, _, cx| e.lb_go(1, cx)))
                     .child(sep())
             })
-            .child(tool("lb-out", "zoom-out", crate::settings::text("缩小"), lb.scale > 0.1 + 1e-4, |e, _, cx| e.lb_zoom(1. / 1.15, cx)))
+            .child(tool("lb-out", "zoom-out", crate::settings::text("Zoom out"), lb.scale > 0.1 + 1e-4, |e, _, cx| e.lb_zoom(1. / 1.15, cx)))
             .child(label(format!("{}%", (lb.scale * 100.).round() as i32), 40.))
-            .child(tool("lb-in", "zoom-in", crate::settings::text("放大"), lb.scale < 5. - 1e-4, |e, _, cx| e.lb_zoom(1.15, cx)))
+            .child(tool("lb-in", "zoom-in", crate::settings::text("Zoom in"), lb.scale < 5. - 1e-4, |e, _, cx| e.lb_zoom(1.15, cx)))
             .child(if fitted {
-                tool("lb-size", "fit-page", crate::settings::text("适应页面"), true, |e, _, cx| e.lb_toggle(cx))
+                tool("lb-size", "fit-page", crate::settings::text("Fit to page"), true, |e, _, cx| e.lb_toggle(cx))
             } else {
-                tool("lb-size", "one-to-one", crate::settings::text("原始尺寸"), true, |e, _, cx| e.lb_toggle(cx))
+                tool("lb-size", "one-to-one", crate::settings::text("Actual size"), true, |e, _, cx| e.lb_toggle(cx))
             })
             .child(sep())
-            .when(lb.diagram.is_none(), |d| d.child(tool("lb-rotate", "rotate-ccw-square", crate::settings::text("旋转"), true, |e, _, cx| e.lb_rotate(cx))))
-            .child(tool("lb-download", "download", crate::settings::text("下载"), true, |e, _, cx| e.lb_download(cx)));
+            .when(lb.diagram.is_none(), |d| d.child(tool("lb-rotate", "rotate-ccw-square", crate::settings::text("Rotate"), true, |e, _, cx| e.lb_rotate(cx))))
+            .child(tool("lb-download", "download", crate::settings::text("Download"), true, |e, _, cx| e.lb_download(cx)));
         // Touch: fingers zoom; the pill keeps to pointers.
         let pill = div().absolute().bottom(px(20.)).left_0().w(px(vw)).flex().justify_center().opacity(if touch { 0. } else { chrome }).when(!touch, |d| d.child(pill));
 
@@ -2820,11 +2820,11 @@ impl Editor {
         self.insert_files(paths, target, side, window, cx);
     }
 
-    /// A new picture (dropped, pasted or picked) takes 设置 › 编辑 › 插入图片的默认宽度: its own
-    /// size (no wider than the page), or 25 / 50 / 75 / 100% of the page's width; and 插入图片的对齐方式.
+    /// A new picture (dropped, pasted or picked) takes Settings › Edit › Width of new pictures: its own
+    /// size (no wider than the page), or 25 / 50 / 75 / 100% of the page's width; and Alignment of new pictures.
     pub(super) fn size_new_image(&self, b: &mut Block) {
         if !matches!(b.kind, BlockKind::Image { .. }) { return }
-        // 插入图片的对齐方式 (#606): centred unless set to the left.
+        // Alignment of new pictures (#606): centred unless set to the left.
         if crate::settings::prefs().image_align == "left" { b.align = Align::Left }
         let BlockKind::Image { width, share, .. } = &mut b.kind else { return };
         let page = self.content_width();
@@ -2967,7 +2967,7 @@ pub(super) fn note_pasted_page(urls: &[String], page: Option<String>) {
 }
 
 /// The Referers a picture is fetched with, in turn (#626): the page it was copied from, else its own
-/// site (`https://host/`: WordPress and 公众号-style hotlink guards take their own site), then none
+/// site (`https://host/`: WordPress and WeChat articles-style hotlink guards take their own site), then none
 /// (hosts that take only an empty one).
 fn referers(url: &str) -> Vec<Option<String>> {
     let page = PAGES.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(u, _)| u == url).map(|(_, p)| p.clone());
@@ -2985,7 +2985,7 @@ fn referers(url: &str) -> Vec<Option<String>> {
 
 impl Editor {
     /// Queues pasted web images for download now (not only once scrolled
-    /// to) and adopts any already cached. With 网络图片 turned off they stay
+    /// to) and adopts any already cached. With network Pictures turned off they stay
     /// links; a failed download too.
     pub(super) fn adopt_pasted(&mut self, urls: Vec<String>, cx: &mut Context<Self>) {
         if urls.is_empty() || !crate::settings::prefs().remote_images { return }
@@ -3074,7 +3074,7 @@ fn adopt_file(cached: &Path) -> Option<PathBuf> {
     store_image(&bytes, ext).ok()
 }
 
-/// Some image hosts refuse requests that don't look like a browser — 知乎's
+/// Some image hosts refuse requests that don't look like a browser — Zhihu's
 /// zhimg.com answers `curl/8.x` with 403 before it even looks at the path — so
 /// the fetch goes out with a browser's User-Agent.
 /// Remote pictures fetched at once; the others wait their turn.
@@ -3084,7 +3084,7 @@ const BROWSER_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleW
 
 /// The longest one picture takes, every Referer and retry together (#683): each try had a minute of its own, and
 /// curl waits as long as a busy host's Retry-After says, so a few pictures spun on and the rest waited behind them.
-/// Past it a picture is 加载失败, with its 重试.
+/// Past it a picture is Load failed, with its Retry.
 const FETCH_FOR: std::time::Duration = std::time::Duration::from_secs(90);
 
 /// `url` into `dest`, with each of `refs` in turn until one works or `within` is over.
@@ -3541,7 +3541,7 @@ mod tests {
         assert_eq!(super::referers("http://a.b:8080?x=1"), [Some("http://a.b:8080/".to_string()), None]);
     }
 
-    /// A missing picture's long path keeps its two ends; 在访达中显示 finds the nearest folder there (#544).
+    /// A missing picture's long path keeps its two ends; Show in Finder finds the nearest folder there (#544).
     #[test]
     fn image_path_cut_in_the_middle() {
         assert_eq!(super::cut_middle("abcdef", 6), "abcdef");

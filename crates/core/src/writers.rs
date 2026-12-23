@@ -1,5 +1,5 @@
 //! Who wrote each file of a library since it last went to the cloud
-//! (docs/design/history-and-sync.md §4): the commit's `MoonNotes-By:` trailer names
+//!: the commit's `MoonNotes-By:` trailer names
 //! them, and a page open in MoonNotes whose save merges an agent's change names who
 //! made it. `vfs`'s writes, renames and removals report here (`saw`); a
 //! library's are held in memory while its write lock is held and kept, a batch
@@ -24,9 +24,9 @@ use serde::{Deserialize, Serialize};
 pub const MAX: usize = 20_000;
 pub const TRAILER: &str = "MoonNotes-By: ";
 /// MoonNotes's own saves, as `provenance::Actor::writer_name` names them.
-pub const YOU: &str = "你";
-/// The person a commit from this computer is by (`set_person`: 你的资料's name), one line under the
-/// `MoonNotes-By:` lines; the version history names them where it named the device alone or 你.
+pub const YOU: &str = "You";
+/// The person a commit from this computer is by (`set_person`: Profile's name), one line under the
+/// `MoonNotes-By:` lines; the version history names them where it named the device alone or You.
 pub const PERSON: &str = "MoonNotes-Person: ";
 
 static PERSON_NAME: Mutex<Option<String>> = Mutex::new(None);
@@ -274,7 +274,7 @@ pub fn note_for<'a>(notes: &'a Notes, path: &str) -> Option<&'a Note> {
 
 /// The trailer for a commit of `paths`: a `MoonNotes-By: <who>\t<batch>\t<path>…`
 /// line for each writer and batch, the one with most files first; a noted
-/// file saved in MoonNotes since is named under 你 too; paths nobody noted (yours,
+/// file saved in MoonNotes since is named under You too; paths nobody noted (yours,
 /// another program's) aren't named. Tabs part them, as names and paths may hold spaces.
 pub fn trailer(notes: &Notes, paths: &[String]) -> String {
     let mut by: BTreeMap<(String, String), Vec<&str>> = BTreeMap::new();

@@ -1,5 +1,5 @@
 // What changed from one commit to another, with the new commit, its new trees
-// and the small contents along (docs/design/cloud-sync.md §6.3): the answer to
+// and the small contents along: the answer to
 // `/changes`, and what the live feed sends with a head to a device that takes it.
 
 import { encodeFramed, type Changes, type Head } from "../../shared/api";
@@ -41,7 +41,7 @@ export async function pull(env: Env, user: string, account: AccountStub, head: H
 }
 
 /**
- * `/changes` to an encrypted library's commit (cloud-e2ee.md §7): no files to name (`changes`
+ * `/changes` to an encrypted library's commit: no files to name (`changes`
  * null, the device compares the trees), the commit and the trees and chunk lists it adds, then
  * its new blobs, smallest first, up to `budget` and as many R2 reads as a request may make.
  */

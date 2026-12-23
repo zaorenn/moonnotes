@@ -1,13 +1,13 @@
 //! [`FakeCloud`]: the service's API in memory, as an [`Http`], so the client,
 //! the desktop runtime and the interface can be built and tested without
-//! Cloudflare (cloud-sync.md §14, L7). It keeps the service's rules that
+//! Cloudflare. It keeps the service's rules that
 //! sync depends on — sign-in, per-account objects checked against their ids,
 //! the head moved only from where the mover expects and only once what it
 //! needs is stored, the space limit — and can play the network going away,
 //! errors, and another device moving the head first.
 //!
 //! Sign in with `id_token` `fake:<email>`. [`FakeCloud::self_hosted`] plays a
-//! server on someone's own Cloudflare (cloud-self-host.md): no Google, one
+//! server on someone's own Cloudflare: no Google, one
 //! user, devices paired with its key or a one-time code.
 
 use super::api::{self, ChangedFile, Changes, ChangesFrom, ErrorBody, Head, Libraries, Library, Log, LogEntry, Me, MoveHead, NewLibrary, Push, RenameLibrary, Shas, SignedIn, User};
@@ -53,7 +53,7 @@ struct Inner {
     codes: Vec<String>,
     /// Lists every library as plaintext (a service lying to a device joining an encrypted one).
     hide_enc: bool,
-    /// End-to-end encryption's keys (cloud-e2ee.md §7): each account's device log and root key
+    /// End-to-end encryption's keys: each account's device log and root key
     /// boxes, each library's key boxes, the pairing mailboxes (id → account, messages).
     key_log: HashMap<String, Vec<String>>,
     key_boxes: HashMap<String, BTreeMap<(u32, String), String>>,
@@ -133,7 +133,7 @@ impl FakeCloud {
     }
 
     /// Everything the service keeps, as one run of bytes (objects, library names, logs): what a
-    /// test searches for plaintext (cloud-e2ee.md §12).
+    /// test searches for plaintext.
     pub fn stored(&self) -> Vec<u8> {
         let i = self.inner.lock().unwrap();
         let mut out = vec![];
@@ -486,7 +486,7 @@ impl Inner {
         let c = get(&commit, Kind::Commit).ok_or((409, "missing_objects", "commit".into()))?;
         // An encrypted library takes only encrypted commits, a plaintext one only plaintext.
         if c.starts_with(e2ee::keys::MAGIC) != l.enc.is_some() { return Err((400, "bad_object", "the library's encryption and the commit's differ".into())) }
-        // An encrypted commit can't be read: complete when everything its refs reach is stored (cloud-e2ee.md §7).
+        // An encrypted commit can't be read: complete when everything its refs reach is stored.
         if c.starts_with(e2ee::keys::MAGIC) {
             let (_, missing) = self.closure(user, &commit);
             if !missing.is_empty() { return Err((409, "missing_objects", missing.join(","))) }

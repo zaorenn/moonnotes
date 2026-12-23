@@ -1,6 +1,6 @@
-//! 文件夹表: a change to a column (renamed, made another type, its options changed, deleted from
+//! folder table: a change to a column (renamed, made another type, its options changed, deleted from
 //! every page) rewrites the pages that have the property. It is tried on a copy first; when it
-//! would rewrite any page, a question says how many, and 确定 makes it one undo step.
+//! would rewrite any page, a question says how many, and OK makes it one undo step.
 
 use super::*;
 use crate::settings::tr;
@@ -17,7 +17,7 @@ pub(crate) struct PagesAsk {
 }
 
 impl TableView {
-    /// Run `run` on the document as one undo step; on a 文件夹表, asked first when it rewrites pages.
+    /// Run `run` on the document as one undo step; on a folder table, asked first when it rewrites pages.
     pub(crate) fn edit_pages(&mut self, title: &'static str, delete: bool, cx: &mut Context<Self>, run: impl Fn(&mut Doc) + 'static) {
         let n = {
             let st = self.state.read(cx);
@@ -39,14 +39,14 @@ impl TableView {
     }
 }
 
-/// The question, over the window, as 删除字段/列 asks (Radix's AlertDialog: its buttons and Esc only).
+/// The question, over the window, as Delete field/Columns asks (Radix's AlertDialog: its buttons and Esc only).
 pub(crate) fn render(v: &TableView, window: &mut Window, cx: &Context<TableView>) -> Option<AnyElement> {
     let a = v.pages_ask.as_ref()?;
-    let body = a.body.clone().unwrap_or_else(|| crate::localized_format!("会修改 {} 篇文档。每篇改动前的样子留在它的版本历史里，撤销可以一次改回。", "This changes {} documents. Each keeps how it was in its version history, and undo puts them all back at once.", a.n));
+    let body = a.body.clone().unwrap_or_else(|| crate::localized_format!("This changes {} documents. Each keeps how it was in its version history, and undo puts them all back at once.", a.n));
     let run = a.run.clone();
-    let ok = if a.delete { crate::design::Button::destructive("tb-pages-ok").label(tr("删除", "Delete")) } else { crate::design::Button::primary("tb-pages-ok").label(tr("确定", "OK")) };
+    let ok = if a.delete { crate::design::Button::destructive("tb-pages-ok").label(tr("Delete")) } else { crate::design::Button::primary("tb-pages-ok").label(tr("OK")) };
     let buttons = div().flex().items_center().justify_end().gap(px(8.))
-        .child(crate::design::Button::outline("tb-pages-cancel").label(tr("取消", "Cancel")).on_click(cx.listener(|v, _, _, cx| { v.pages_ask = None; cx.notify(); })))
+        .child(crate::design::Button::outline("tb-pages-cancel").label(tr("Cancel")).on_click(cx.listener(|v, _, _, cx| { v.pages_ask = None; cx.notify(); })))
         .child(ok.on_click(cx.listener(move |v, _, window, cx| {
             v.pages_ask = None;
             let run = run.clone();

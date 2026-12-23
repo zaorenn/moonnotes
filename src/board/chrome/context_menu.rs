@@ -25,14 +25,14 @@ fn row(label: &'static str, k: Option<&str>, a: BoardAction) -> Item { Item::Row
 /// `actionCopyAsPng`, `actionCopyAsSvg`, then `copyText` when the selection
 /// (labels included) has text.
 fn pictures(text: bool) -> Vec<Item> {
-    let mut v = vec![row(tr("复制为 PNG 到剪贴板", "Copy to clipboard as PNG"), Some("Shift+Alt+C"), BoardAction::CopyAsPng), row(tr("复制为 SVG 到剪贴板", "Copy to clipboard as SVG"), None, BoardAction::CopyAsSvg)];
-    if text { v.push(row(tr("复制文本到剪贴板", "Copy to clipboard as text"), None, BoardAction::CopyText)); }
+    let mut v = vec![row(tr("Copy to clipboard as PNG"), Some("Shift+Alt+C"), BoardAction::CopyAsPng), row(tr("Copy to clipboard as SVG"), None, BoardAction::CopyAsSvg)];
+    if text { v.push(row(tr("Copy to clipboard as text"), None, BoardAction::CopyText)); }
     v
 }
 
 /// `labels.link.*`, as `getContextMenuLabel` picks.
 pub(crate) fn link_label(l: LinkLabel) -> &'static str {
-    match l { LinkLabel::Create => tr("添加链接", "Add link"), LinkLabel::Edit => tr("编辑链接", "Edit link"), LinkLabel::EditEmbed => tr("编辑嵌入链接", "Edit embeddable link") }
+    match l { LinkLabel::Create => tr("Add link"), LinkLabel::Edit => tr("Edit link"), LinkLabel::EditEmbed => tr("Edit embeddable link") }
 }
 
 pub(crate) fn render(me: &BoardView, _window: &mut Window, cx: &mut Context<BoardView>) -> Option<AnyElement> {
@@ -43,82 +43,82 @@ pub(crate) fn render(me: &BoardView, _window: &mut Window, cx: &mut Context<Boar
     let has_text = get_selected_elements(elements, &a.selected_element_ids, SelectedOpts { include_bound_text_element: true, ..Default::default() }).iter().any(|e| e.is_text());
     // the switches at the canvas menu's end (`actionToggleZenMode`, `actionToggleViewMode`, `actionToggleStats`)
     let modes = || [
-        Item::Row(tr("禅模式", "Zen mode"), Some(shortcut("Alt+Z")), BoardAction::ToggleZenMode, a.zen_mode_enabled),
-        Item::Row(tr("查看模式", "View mode"), Some(shortcut("Alt+R")), BoardAction::ToggleViewMode, a.view_mode_enabled),
-        Item::Row(tr("画布与形状属性", "Canvas & Shape properties"), Some(shortcut("Alt+/")), BoardAction::ToggleStats, a.stats.open)];
-    let grid = || Item::Row(tr("切换网格显示", "Toggle grid"), Some(shortcut("CtrlOrCmd+'")), BoardAction::ToggleGrid, a.grid_mode_enabled);
+        Item::Row(tr("Zen mode"), Some(shortcut("Alt+Z")), BoardAction::ToggleZenMode, a.zen_mode_enabled),
+        Item::Row(tr("View mode"), Some(shortcut("Alt+R")), BoardAction::ToggleViewMode, a.view_mode_enabled),
+        Item::Row(tr("Canvas & Shape properties"), Some(shortcut("Alt+/")), BoardAction::ToggleStats, a.stats.open)];
+    let grid = || Item::Row(tr("Toggle grid"), Some(shortcut("CtrlOrCmd+'")), BoardAction::ToggleGrid, a.grid_mode_enabled);
     let items: Vec<Item> = if a.view_mode_enabled {
         // view mode: the copies, and on the canvas the view's switches
         let mut v = vec![];
-        if on_element { v.push(row(tr("拷贝", "Copy"), Some("CtrlOrCmd+C"), BoardAction::Copy)); }
+        if on_element { v.push(row(tr("Copy"), Some("CtrlOrCmd+C"), BoardAction::Copy)); }
         if on_element || elements.iter().any(|e| !e.is_deleted) { v.extend(pictures(on_element && has_text)); }
         if !on_element { v.push(grid()); v.extend(modes()); }
         v
     } else if !on_element {
-        let mut v = vec![row(tr("粘贴", "Paste"), Some("CtrlOrCmd+V"), BoardAction::Paste), Item::Sep];
+        let mut v = vec![row(tr("Paste"), Some("CtrlOrCmd+V"), BoardAction::Paste), Item::Sep];
         if elements.iter().any(|e| !e.is_deleted) { v.extend(pictures(has_text)); }
-        v.extend([Item::Sep, row(tr("全部选中", "Select all"), Some("CtrlOrCmd+A"), BoardAction::SelectAll)]);
-        if can_unlock_all_elements(elements, a) { v.push(row(tr("全部解锁", "Unlock all"), None, BoardAction::UnlockAll)); }
+        v.extend([Item::Sep, row(tr("Select all"), Some("CtrlOrCmd+A"), BoardAction::SelectAll)]);
+        if can_unlock_all_elements(elements, a) { v.push(row(tr("Unlock all"), None, BoardAction::UnlockAll)); }
         v.extend([Item::Sep, grid(),
-            Item::Row(tr("吸附至对象", "Snap to objects"), Some(shortcut("Alt+S")), BoardAction::ToggleSnap, a.objects_snap_mode_enabled),
-            Item::Row(tr("箭头绑定", "Arrow binding"), None, BoardAction::ToggleArrowBinding, a.binding_preference),
-            Item::Row(tr("吸附到中点", "Snap to midpoints"), None, BoardAction::ToggleMidpointSnapping, a.is_midpoint_snapping_enabled)]);
+            Item::Row(tr("Snap to objects"), Some(shortcut("Alt+S")), BoardAction::ToggleSnap, a.objects_snap_mode_enabled),
+            Item::Row(tr("Arrow binding"), None, BoardAction::ToggleArrowBinding, a.binding_preference),
+            Item::Row(tr("Snap to midpoints"), None, BoardAction::ToggleMidpointSnapping, a.is_midpoint_snapping_enabled)]);
         v.extend(modes());
         v
     } else {
         let single_linear = selected.len() == 1 && selected[0].is_linear() && !selected[0].is_elbow_arrow();
         let editing_line = a.selected_linear_element.as_ref().is_some_and(|l| l.is_editing);
-        let line_label = if selected.first().is_some_and(|e| e.is_arrow()) { tr("编辑箭头", "Edit arrow") } else { tr("编辑线条", "Edit line") };
+        let line_label = if selected.first().is_some_and(|e| e.is_arrow()) { tr("Edit arrow") } else { tr("Edit line") };
         let lock = should_lock(&selected);
         let mut v = vec![Item::Sep,
-            row(tr("剪切", "Cut"), Some("CtrlOrCmd+X"), BoardAction::Cut),
-            row(tr("拷贝", "Copy"), Some("CtrlOrCmd+C"), BoardAction::Copy),
-            row(tr("粘贴", "Paste"), Some("CtrlOrCmd+V"), BoardAction::Paste),
+            row(tr("Cut"), Some("CtrlOrCmd+X"), BoardAction::Cut),
+            row(tr("Copy"), Some("CtrlOrCmd+C"), BoardAction::Copy),
+            row(tr("Paste"), Some("CtrlOrCmd+V"), BoardAction::Paste),
             Item::Sep];
         if is_single_frame_selected(elements, a) {
-            v.push(row(tr("选择画框中的所有元素", "Select all elements in frame"), None, BoardAction::SelectAllInFrame));
-            v.push(row(tr("分离出画框中的所有元素", "Remove all elements from frame"), None, BoardAction::RemoveFromFrame));
+            v.push(row(tr("Select all elements in frame"), None, BoardAction::SelectAllInFrame));
+            v.push(row(tr("Remove all elements from frame"), None, BoardAction::RemoveFromFrame));
         }
         if can_wrap_selection_in_frame(elements, a) {
             // all of a frame's children: the action unwraps (`labels.removeFrame`)
-            let label = if wrap_selection_removes_frame(elements, a) { tr("移除画框", "Remove frame") } else { tr("用选中的元素创建画框", "Wrap selection in frame") };
+            let label = if wrap_selection_removes_frame(elements, a) { tr("Remove frame") } else { tr("Wrap selection in frame") };
             v.push(row(label, None, BoardAction::FrameFromSelection));
         }
         v.push(Item::Sep);
-        if a.cropping_element_id.is_none() && selected.len() == 1 && selected[0].is_image() { v.push(row(tr("裁剪图片", "Crop image"), None, BoardAction::ToggleCrop)); }
+        if a.cropping_element_id.is_none() && selected.len() == 1 && selected[0].is_image() { v.push(row(tr("Crop image"), None, BoardAction::ToggleCrop)); }
         v.push(Item::Sep);
         v.extend(pictures(has_text));
         v.extend([Item::Sep,
-            row(tr("拷贝样式", "Copy styles"), Some("CtrlOrCmd+Alt+C"), BoardAction::CopyStyles),
-            row(tr("粘贴样式", "Paste styles"), Some("CtrlOrCmd+Alt+V"), BoardAction::PasteStyles),
+            row(tr("Copy styles"), Some("CtrlOrCmd+Alt+C"), BoardAction::CopyStyles),
+            row(tr("Paste styles"), Some("CtrlOrCmd+Alt+V"), BoardAction::PasteStyles),
             Item::Sep]);
-        if can_group(elements, a) { v.push(row(tr("编组", "Group selection"), Some("CtrlOrCmd+G"), BoardAction::Group)); }
+        if can_group(elements, a) { v.push(row(tr("Group selection"), Some("CtrlOrCmd+G"), BoardAction::Group)); }
         // `actionTextAutoResize`, `actionUnbindText`, `actionBindText`, `actionWrapTextInContainer`
-        if let [t] = selected.as_slice() && t.text().is_some_and(|d| !d.auto_resize) { v.push(row(tr("启用文本自动缩放", "Enable text auto-resizing"), None, BoardAction::TextAutoResize)); }
-        if can_unbind_text(&selected) { v.push(row(tr("取消文本绑定", "Unbind text"), None, BoardAction::UnbindText)); }
-        if can_bind_text(&selected, &me.scene) { v.push(row(tr("将文本绑定到容器", "Bind text to the container"), None, BoardAction::BindText)); }
-        if !selected.is_empty() && can_wrap_text_in_container(&selected) { v.push(row(tr("将文本包围在容器中", "Wrap text in a container"), None, BoardAction::WrapTextInContainer)); }
-        if can_ungroup(a) { v.push(row(tr("解除编组", "Ungroup selection"), Some("CtrlOrCmd+Shift+G"), BoardAction::Ungroup)); }
+        if let [t] = selected.as_slice() && t.text().is_some_and(|d| !d.auto_resize) { v.push(row(tr("Enable text auto-resizing"), None, BoardAction::TextAutoResize)); }
+        if can_unbind_text(&selected) { v.push(row(tr("Unbind text"), None, BoardAction::UnbindText)); }
+        if can_bind_text(&selected, &me.scene) { v.push(row(tr("Bind text to the container"), None, BoardAction::BindText)); }
+        if !selected.is_empty() && can_wrap_text_in_container(&selected) { v.push(row(tr("Wrap text in a container"), None, BoardAction::WrapTextInContainer)); }
+        if can_ungroup(a) { v.push(row(tr("Ungroup selection"), Some("CtrlOrCmd+Shift+G"), BoardAction::Ungroup)); }
         // `actionAddToLibrary` (no predicate: refused with a toast for images and embeds)
-        v.extend([Item::Sep, row(tr("添加到素材库", "Add to library"), None, BoardAction::AddToLibrary)]);
+        v.extend([Item::Sep, row(tr("Add to library"), None, BoardAction::AddToLibrary)]);
         v.extend([
-            row(tr("下移一层", "Send backward"), Some("CtrlOrCmd+["), BoardAction::Layer(Layer::Backward)),
-            row(tr("上移一层", "Bring forward"), Some("CtrlOrCmd+]"), BoardAction::Layer(Layer::Forward)),
-            row(tr("置于底层", "Send to back"), Some(if mac { "CtrlOrCmd+Alt+[" } else { "CtrlOrCmd+Shift+[" }), BoardAction::Layer(Layer::Back)),
-            row(tr("置于顶层", "Bring to front"), Some(if mac { "CtrlOrCmd+Alt+]" } else { "CtrlOrCmd+Shift+]" }), BoardAction::Layer(Layer::Front)),
+            row(tr("Send backward"), Some("CtrlOrCmd+["), BoardAction::Layer(Layer::Backward)),
+            row(tr("Bring forward"), Some("CtrlOrCmd+]"), BoardAction::Layer(Layer::Forward)),
+            row(tr("Send to back"), Some(if mac { "CtrlOrCmd+Alt+[" } else { "CtrlOrCmd+Shift+[" }), BoardAction::Layer(Layer::Back)),
+            row(tr("Bring to front"), Some(if mac { "CtrlOrCmd+Alt+]" } else { "CtrlOrCmd+Shift+]" }), BoardAction::Layer(Layer::Front)),
             Item::Sep,
-            row(tr("水平翻转", "Flip horizontal"), Some("Shift+H"), BoardAction::FlipHorizontal),
-            row(tr("垂直翻转", "Flip vertical"), Some("Shift+V"), BoardAction::FlipVertical),
+            row(tr("Flip horizontal"), Some("Shift+H"), BoardAction::FlipHorizontal),
+            row(tr("Flip vertical"), Some("Shift+V"), BoardAction::FlipVertical),
             Item::Sep]);
         // `actionToggleLinearEditor`'s predicate: not while editing
         if single_linear && !editing_line { v.push(row(line_label, None, BoardAction::ToggleLinearEditor)); }
         // `actionLink` (its label as `getContextMenuLabel`), `actionCopyElementLink`
         v.push(Item::Sep);
         if can_edit_link(&selected) { v.push(row(link_label(get_context_menu_label(&selected)), Some("CtrlOrCmd+K"), BoardAction::Link)); }
-        if can_create_link_from_elements(&selected) { v.push(row(tr("复制此对象的链接", "Copy link to object"), None, BoardAction::CopyElementLink)); }
-        v.extend([Item::Sep, row(tr("创建副本", "Duplicate"), Some("CtrlOrCmd+D"), BoardAction::Duplicate)]);
-        if can_toggle_element_lock(elements, a) { v.push(row(if lock { tr("锁定", "Lock") } else { tr("解除锁定", "Unlock") }, Some("CtrlOrCmd+Shift+L"), BoardAction::ToggleLock)); }
-        v.extend([Item::Sep, row(tr("删除", "Delete"), Some("Delete"), BoardAction::Delete)]);
+        if can_create_link_from_elements(&selected) { v.push(row(tr("Copy link to object"), None, BoardAction::CopyElementLink)); }
+        v.extend([Item::Sep, row(tr("Duplicate"), Some("CtrlOrCmd+D"), BoardAction::Duplicate)]);
+        if can_toggle_element_lock(elements, a) { v.push(row(if lock { tr("Lock") } else { tr("Unlock") }, Some("CtrlOrCmd+Shift+L"), BoardAction::ToggleLock)); }
+        v.extend([Item::Sep, row(tr("Delete"), Some("Delete"), BoardAction::Delete)]);
         v
     };
 

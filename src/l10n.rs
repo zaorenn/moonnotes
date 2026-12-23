@@ -1,17 +1,16 @@
-//! Interface languages beyond Chinese and English. Each table maps the
-//! Chinese string — the key `tr`, `text` and `localized_format!` already
-//! carry — to its translation; anything missing shows in English.
+//! Interface languages beyond English. Each table maps the English string — the key `tr`, `text`
+//! and `localized_format!` already carry — to its translation; anything missing shows in English.
 //! A count that changes the wording is written `{n|one:# ملف|two:ملفان|other:# ملف}`:
 //! the CLDR plural category of the value picks a form (`other` when none
 //! fits), and `#` stands for the value.
 use crate::settings::Lang;
 
 /// `localized_format!` for a count `n`: English takes `one` when `n` is 1;
-/// other languages keep using the Chinese template's translation.
+/// other languages have one template for every count.
 #[macro_export]
 macro_rules! localized_count {
-    ($n:expr, $zh:literal, $one:literal, $other:literal $(, $arg:expr)* $(,)?) => {
-        if $n == 1 { $crate::localized_format!($zh, $one $(, $arg)*) } else { $crate::localized_format!($zh, $other $(, $arg)*) }
+    ($n:expr, $one:literal, $other:literal $(, $arg:expr)* $(,)?) => {
+        if $n == 1 && $crate::settings::lang() == $crate::settings::Lang::En { format!($one $(, $arg)*) } else { $crate::localized_format!($other $(, $arg)*) }
     };
 }
 use std::collections::HashMap;
@@ -31,18 +30,25 @@ mod ko;
 #[cfg(not(target_family = "wasm"))]
 mod tr;
 #[cfg(not(target_family = "wasm"))]
+mod zh;
+#[cfg(not(target_family = "wasm"))]
 mod zh_tw;
 #[cfg(not(target_family = "wasm"))]
 mod vi;
 
 #[cfg(not(target_family = "wasm"))]
 fn strings(lang: Lang) -> &'static [(&'static str, &'static str)] {
-    match lang { Lang::ZhTw => zh_tw::STRINGS, Lang::Ja => ja::STRINGS, Lang::Ko => ko::STRINGS, Lang::Fr => fr::STRINGS, Lang::Es => es::STRINGS, Lang::Ar => ar::STRINGS, Lang::Tr => tr::STRINGS, Lang::Vi => vi::STRINGS, Lang::Zh | Lang::En => &[] }
+    match lang { Lang::Zh => zh::STRINGS, Lang::ZhTw => zh_tw::STRINGS, Lang::Ja => ja::STRINGS, Lang::Ko => ko::STRINGS, Lang::Fr => fr::STRINGS, Lang::Es => es::STRINGS, Lang::Ar => ar::STRINGS, Lang::Tr => tr::STRINGS, Lang::Vi => vi::STRINGS, Lang::En => &[] }
 }
 
+/// A key without its note: one English word may stand for two things that other languages tell apart,
+/// so `Open@@hand` is "Open" said of a hand.
+pub fn bare(key: &str) -> &str { key.rsplit_once("@@").map_or(key, |(word, _)| word) }
+
 #[cfg(not(target_family = "wasm"))]
-pub fn get(lang: Lang, zh: &str) -> Option<&'static str> {
+pub fn get(lang: Lang, en: &str) -> Option<&'static str> {
     type Table = LazyLock<HashMap<&'static str, &'static str>>;
+    static ZH: Table = LazyLock::new(|| zh::STRINGS.iter().copied().collect());
     static ZH_TW: Table = LazyLock::new(|| zh_tw::STRINGS.iter().copied().collect());
     static JA: Table = LazyLock::new(|| ja::STRINGS.iter().copied().collect());
     static KO: Table = LazyLock::new(|| ko::STRINGS.iter().copied().collect());
@@ -51,12 +57,12 @@ pub fn get(lang: Lang, zh: &str) -> Option<&'static str> {
     static FR: Table = LazyLock::new(|| fr::STRINGS.iter().copied().collect());
     static TR: Table = LazyLock::new(|| tr::STRINGS.iter().copied().collect());
     static VI: Table = LazyLock::new(|| vi::STRINGS.iter().copied().collect());
-    match lang { Lang::ZhTw => &ZH_TW, Lang::Ja => &JA, Lang::Ko => &KO, Lang::Fr => &FR, Lang::Es => &ES, Lang::Ar => &AR, Lang::Tr => &TR, Lang::Vi => &VI, Lang::Zh | Lang::En => return None }.get(zh).copied()
+    match lang { Lang::Zh => &ZH, Lang::ZhTw => &ZH_TW, Lang::Ja => &JA, Lang::Ko => &KO, Lang::Fr => &FR, Lang::Es => &ES, Lang::Ar => &AR, Lang::Tr => &TR, Lang::Vi => &VI, Lang::En => return None }.get(en).copied()
 }
 
 /// Whether `lang`'s strings are here: always, but on the web, once its file came (`load`).
 #[cfg(target_family = "wasm")]
-pub fn ready(lang: Lang) -> bool { matches!(lang, Lang::Zh | Lang::En) || web::table(lang).is_some() }
+pub fn ready(lang: Lang) -> bool { lang == Lang::En || web::table(lang).is_some() }
 #[cfg(not(target_family = "wasm"))]
 pub fn ready(_: Lang) -> bool { true }
 /// Brings `lang`'s strings (on the web, its file; nothing elsewhere). False if they couldn't come.
@@ -68,7 +74,7 @@ pub async fn load(lang: Lang) -> bool {
 
 /// On the web each language is a file of its own beside the page (build.rs writes `l10n-<code>.bin`:
 /// `[u32 key length][key][u32 length][translation]…`, little-endian), fetched for the language in use
-/// before the window opens, or when Settings switches to it; the other eight stay out of the wasm.
+/// before the window opens, or when Settings switches to it; the others stay out of the wasm.
 #[cfg(target_family = "wasm")]
 mod web {
     use super::*;
@@ -114,9 +120,9 @@ mod web {
 #[cfg(target_family = "wasm")]
 fn strings(lang: Lang) -> &'static [(&'static str, &'static str)] { web::table(lang).map_or(&[], |t| t.list.as_slice()) }
 #[cfg(target_family = "wasm")]
-pub fn get(lang: Lang, zh: &str) -> Option<&'static str> { web::table(lang)?.map.get(zh).copied() }
+pub fn get(lang: Lang, en: &str) -> Option<&'static str> { web::table(lang)?.map.get(en).copied() }
 
-/// `text` was formatted from the Chinese `template`: read its values back
+/// `text` was formatted from the English `template`: read its values back
 /// out and put them into `lang`'s version of the template. A translation
 /// names a placeholder as the template does — `{n}`, or `{}` / `{0}` `{1}` …
 /// for the unnamed ones in order; format specs only apply in the template.
@@ -125,9 +131,11 @@ pub fn refill(lang: Lang, template: &str, text: &str) -> Option<String> {
     fill(lang, target, &read_back(template, text)?)
 }
 
+/// Whether a template has words enough of its own to tell a message by.
+fn says(template: &str) -> bool { pieces(template).is_some_and(|p| p.iter().map(|p| match p { Piece::Lit(s) => s.chars().filter(|c| c.is_alphabetic()).count(), _ => 0 }).sum::<usize>() >= 8) }
 /// `refill` against every template of `lang` (core diagnostics arrive already formatted).
 pub fn refill_any(lang: Lang, text: &str) -> Option<String> {
-    strings(lang).iter().filter(|(zh, _)| zh.contains('{')).find_map(|(zh, _)| refill(lang, zh, text))
+    strings(lang).iter().filter(|(en, _)| en.contains('{') && says(en)).find_map(|(en, _)| refill(lang, en, text))
 }
 
 #[derive(Debug, PartialEq)]
@@ -217,15 +225,15 @@ mod tests {
 
     #[test]
     fn values_are_read_back_into_the_translation() {
-        let values = read_back("{vy}年 {vm}月", "2026年 11月").unwrap();
+        let values = read_back("{vm}/{vy}", "11/2026").unwrap();
         assert_eq!(fill(Lang::Ko, "{vy}년 {vm}월", &values).as_deref(), Some("2026년 11월"));
-        let values = read_back("无法清理过期回收站文档 {}：{}", "无法清理过期回收站文档 笔记：甲.xml：Permission denied").unwrap();
-        assert_eq!(fill(Lang::Ko, "{1} — {0}", &values).as_deref(), Some("甲.xml：Permission denied — 笔记"), "middle literals split at their first match");
-        let values = read_back("已删除「{}」", "已删除「a」b」").unwrap();
-        assert_eq!(values["0"], "a」b", "the last literal is matched from the end");
+        let values = read_back("Could not remove {}: {}", "Could not remove Notes: a.xml: Permission denied").unwrap();
+        assert_eq!(fill(Lang::Ko, "{1} — {0}", &values).as_deref(), Some("a.xml: Permission denied — Notes"), "middle literals split at their first match");
+        let values = read_back("Deleted “{}”", "Deleted “a”b”").unwrap();
+        assert_eq!(values["0"], "a”b", "the last literal is matched from the end");
         assert_eq!(read_back("{h:02}:{mi:02}", "09:05").unwrap()["mi"], "05");
         assert!(read_back("{a}{b}", "12").is_none(), "adjacent placeholders are ambiguous");
-        assert!(read_back("已选 {n} 项", "Selected: 3").is_none());
+        assert!(read_back("{n} selected", "Selected: 3").is_none());
         assert!(fill(Lang::Ko, "{missing}", &values).is_none());
         assert_eq!(pieces("{{x}} {}").unwrap(), vec![Piece::Lit("{x} ".into()), Piece::Arg("0".into())]);
     }
@@ -238,12 +246,12 @@ mod tests {
             ["ملف واحد", "ملفان", "3 ملفات", "10 ملفات", "11 ملفًا", "99 ملفًا", "100 ملف", "102 ملف", "103 ملفات"]);
         assert_eq!(say("0"), "0 ملف", "no zero form: other");
         assert_eq!(say("x"), "x ملف", "not a number: other");
-        assert_eq!(refill(Lang::Ar, "{} 分钟前", "2 分钟前").as_deref(), Some("قبل دقيقتين"));
-        assert_eq!(refill(Lang::Ar, "文件夹里有 {} 个文件，一次最多导入 {} 个", "文件夹里有 5 个文件，一次最多导入 500 个").as_deref(),
+        assert_eq!(refill(Lang::Ar, "{} min ago", "2 min ago").as_deref(), Some("قبل دقيقتين"));
+        assert_eq!(refill(Lang::Ar, "The folder has {} files; up to {} can be imported at once", "The folder has 5 files; up to 500 can be imported at once").as_deref(),
             Some("يحتوي المجلد على 5 ملفات، ويمكن استيراد 500 كحد أقصى في المرة الواحدة"), "positions count past a plural");
-        assert_eq!(refill(Lang::Ar, "已选 {n} 条记录", "已选 2 条记录").as_deref(), Some("سجلان محددان"), "a named count");
-        // The filter's 所有/任一 box sits where the sentence's placeholder falls (src/table/panels.rs).
-        assert_eq!(refill(Lang::Ko, "符合以下{}条件", "符合以下\u{1}条件").as_deref(), Some("다음 조건을 \u{1} 충족"));
+        assert_eq!(refill(Lang::Ar, "{n} records selected", "2 records selected").as_deref(), Some("سجلان محددان"), "a named count");
+        // The filter's all/any box sits where the sentence's placeholder falls (src/table/panels.rs).
+        assert_eq!(refill(Lang::Ko, "Match {} of the following conditions", "Match \u{1} of the following conditions").as_deref(), Some("다음 조건을 \u{1} 충족"));
     }
 
     /// Plural forms name real CLDR categories and always have `other`.
@@ -261,20 +269,20 @@ mod tests {
         }
     }
 
-    /// A placeholder the Chinese template doesn't have would make the
+    /// A placeholder the English template doesn't have would make the
     /// translation fall back to English every time.
     #[test]
     fn translations_only_use_their_templates_placeholders() {
         for lang in Lang::ALL {
-            for (zh, tr) in strings(lang) {
+            for (en, tr) in strings(lang) {
                 let keys = |s: &str| -> Vec<String> { pieces(s).unwrap_or_else(|| panic!("bad template {s:?}")).into_iter().filter_map(|p| match p { Piece::Arg(k) | Piece::Plural(k, _) => Some(k), Piece::Lit(_) => None }).collect() };
-                let have = keys(zh);
-                for key in keys(tr) { assert!(have.contains(&key), "{lang:?} {tr:?} uses {{{key}}}, which {zh:?} lacks"); }
+                let have = keys(en);
+                for key in keys(tr) { assert!(have.contains(&key), "{lang:?} {tr:?} uses {{{key}}}, which {en:?} lacks"); }
             }
         }
     }
 
-    /// Every key must still be a Chinese string somewhere in the source;
+    /// Every key must still be a string somewhere in the source;
     /// a typo or an upstream rewording would otherwise go unnoticed.
     #[test]
     fn every_key_is_in_the_source() {
@@ -289,13 +297,26 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         walk(&root.join("src"), &mut source);
         walk(&root.join("crates/core/src"), &mut source);
+        // (a message made in the core: which index, set or clear; its names differ from the table's)
+        fn bare_args(s: &str) -> String {
+            let (mut out, mut rest) = (String::new(), s);
+            while let Some(i) = rest.find('{') {
+                out.push_str(&rest[..=i]);
+                rest = &rest[i + 1..];
+                let n = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(rest.len());
+                if rest[n..].starts_with('}') { rest = &rest[n..] }
+            }
+            out + rest
+        }
+        let source = bare_args(&source);
+        let made = |en: &str| [("The document index", "The {}"), ("The Trash index", "The {}"), ("Could not read the document index", "Could not read the {}"), ("Could not read the Trash index", "Could not read the {}"), ("Could not set the", "Could not {} the"), ("Could not clear the", "Could not {} the")].iter().any(|(a, b)| en.starts_with(a) && source.contains(&en.replacen(a, b, 1)));
         for lang in Lang::ALL {
-            let stale: Vec<_> = strings(lang).iter().map(|(zh, _)| *zh).filter(|zh| !source.contains(&format!("\"{}\"", zh.escape_debug()))).collect();
+            let stale: Vec<_> = strings(lang).iter().map(|(en, _)| *en).filter(|en| !source.contains(&bare_args(&format!("{en:?}"))) && !made(en)).collect();
             assert!(stale.is_empty(), "{lang:?} keys not found in the source: {stale:#?}");
         }
         for lang in Lang::ALL {
             let mut seen = std::collections::HashSet::new();
-            for (zh, _) in strings(lang) { assert!(seen.insert(zh), "{lang:?} has {zh:?} twice"); }
+            for (en, _) in strings(lang) { assert!(seen.insert(en), "{lang:?} has {en:?} twice"); }
         }
     }
 }
