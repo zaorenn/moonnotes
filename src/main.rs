@@ -159,6 +159,8 @@ mod editor_theme;
 mod editor_ui;
 mod theme;
 mod foolmoon;
+#[cfg(not(target_family = "wasm"))]
+mod foolmoon_sheet;
 mod transfer;
 mod trash;
 mod tree;
@@ -436,6 +438,8 @@ fn main() {
         init_app(cx);
         hotpatch::watch(cx);
         foolmoon::watch(cx);
+        #[cfg(not(target_family = "wasm"))]
+        foolmoon_sheet::start(cx);
         // `moonnotes window`: the CLI's own channel to the windows
         #[cfg(any(target_os = "macos", target_os = "linux", windows))]
         window_control::listen(cx);

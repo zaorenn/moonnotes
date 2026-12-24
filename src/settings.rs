@@ -584,6 +584,8 @@ fn apply(p: Preferences) {
     themes::set_code_font(&p.code_family);
     theme::set_ui_family(&p.ui_family);
     *PREFS.write().unwrap() = Some(p);
+    #[cfg(not(target_family = "wasm"))]
+    crate::foolmoon_sheet::changed();
 }
 
 /// Startup and each new window: with a font chosen, read the installed
@@ -755,6 +757,34 @@ pub(crate) fn reread(this: &mut Workspace, cx: &mut Context<Workspace>) {
     if (p.spell_check, p.grammar_check, &p.spell_lang) != (old.spell_check, old.grammar_check, &old.spell_lang) { crate::spelling::bump(); }
     if p.typewriter != old.typewriter && let Some(ed) = &this.editor { ed.update(cx, |e, cx| e.typewriter_changed(cx)); }
     refresh_all(this, cx);
+}
+
+/// What a changed preference does apart from any window.
+fn whole_app(old: &Preferences, p: &Preferences, cx: &mut App) {
+    // Anonymous usage statistics off: forget the app's id and waiting days.
+    if old.usage_stats() && !p.usage_stats() { crate::usage::forget(); }
+    if p.follow_foolmoon != old.follow_foolmoon {
+        crate::foolmoon::set_follow(p.follow_foolmoon);
+        apply_appearance(&p.appearance);
+        sync_dark(cx);
+        cx.refresh_windows();
+    }
+    if p.appearance != old.appearance { apply_appearance(&p.appearance); }
+    if p.close_to_tray != old.close_to_tray { crate::tray::sync(); }
+}
+
+/// `set_pref` for a change that comes from outside MoonNotes: through a window when there is one, else
+/// (in the tray) by itself. What the command line wrote meanwhile is read first.
+pub(crate) fn set_from_outside(windows: &[WindowHandle<Workspace>], f: impl Fn(&mut Preferences), cx: &mut App) {
+    if windows.iter().any(|w| w.update(cx, |w, _, cx| { reread(w, cx); w.set_pref(&f, cx) }).is_ok()) { return }
+    if stamp().is_some_and(|s| *STAMP.lock().unwrap() != Some(s)) { load(); }
+    let old = prefs();
+    let mut p = old.clone();
+    f(&mut p);
+    match save(&p) {
+        Ok(()) => whole_app(&old, &p, cx),
+        Err(e) => crate::logging::write(&format!("preferences: {e}")),
+    }
 }
 
 /// Redraw every window's document after the theme or language changed.
@@ -1902,16 +1932,7 @@ impl Workspace {
             self.show_toast_kind(ui::ToastKind::Error, &format!("{}: {e}", tr("Saving settings failed")), cx);
             return;
         }
-        // Anonymous usage statistics off: forget the app's id and waiting days.
-        if old.usage_stats() && !p.usage_stats() { crate::usage::forget(); }
-        if p.follow_foolmoon != old.follow_foolmoon {
-            crate::foolmoon::set_follow(p.follow_foolmoon);
-            apply_appearance(&p.appearance);
-            sync_dark(cx);
-            cx.refresh_windows();
-        }
-        if p.appearance != old.appearance { apply_appearance(&p.appearance); }
-        if p.close_to_tray != old.close_to_tray { crate::tray::sync(); }
+        whole_app(&old, &p, cx);
         if p.doc_family != old.doc_family { crate::fonts::probe(&p.doc_family, cx); }
         if p.ui_family != old.ui_family { crate::fonts::probe(&p.ui_family, cx); }
         if p.code_family != old.code_family { crate::fonts::probe(&p.code_family, cx); }
@@ -2196,6 +2217,8 @@ impl Workspace {
                         if let Err(e) = crate::autostart::set(!crate::autostart::enabled()) {
                             w.show_toast_kind(crate::ui::ToastKind::Error, &crate::localized_format!("Couldn't change opening at login: {}", e), cx);
                         }
+                        #[cfg(not(target_family = "wasm"))]
+                        crate::foolmoon_sheet::changed();
                         cx.notify();
                     }))).into_any_element()),
             ].into_iter().flatten().collect()))

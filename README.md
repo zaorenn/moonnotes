@@ -27,7 +27,7 @@ Written in Rust, drawn on the graphics card. Part of FoolMoon. <a href="#türkç
 
 ## With the other FoolMoon apps
 
-MoonNotes wears the look chosen in FoolMoon, and takes what MoonBrowser and MoonTerm send it: a page, a selection, a few lines of code.
+MoonNotes wears the look chosen in FoolMoon, and takes what MoonBrowser and MoonTerm send it: a page, a selection, a few lines of code. Its settings can be changed from FoolMoon's Settings too.
 It is installed and updated from [FoolMoon](https://github.com/zaorenn/foolmoon-launcher) → Apps, and works the same without FoolMoon.
 
 ## Build
@@ -61,6 +61,6 @@ katmanlı çizim.
 - **Yaz, taşı:** tablolar, kod, matematik, resimler; Obsidian, Logseq ve başka uygulamalardan içe alma.
 - **Geri dön:** her not eski hallerini saklar.
 - **Eşitleme** istersen kendi sunucunla.
-- FoolMoon'da seçtiğin görünümü giyer; MoonBrowser ve MoonTerm'den gönderdiklerini alır.
+- FoolMoon'da seçtiğin görünümü giyer; MoonBrowser ve MoonTerm'den gönderdiklerini alır; ayarları FoolMoon'un Ayarlar'ından da değişir.
 
 **Kurulum:** FoolMoon → Uygulamalar. **Lisans:** MIT; s1dashu'nun [Quiet](https://github.com/s1dashu/quiet-md) projesi üzerine kuruludur.

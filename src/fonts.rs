@@ -19,7 +19,7 @@ pub fn families(cx: &App) -> Arc<Vec<String>> {
     list
 }
 
-fn tidy(mut list: Vec<String>) -> Vec<String> {
+pub(crate) fn tidy(mut list: Vec<String>) -> Vec<String> {
     list.retain(|name| !name.trim().is_empty() && !name.starts_with('.'));
     list.sort_by_cached_key(|f| f.to_lowercase());
     list.dedup_by(|a, b| a.eq_ignore_ascii_case(b));

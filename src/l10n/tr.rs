@@ -3606,4 +3606,10 @@ pub(super) const STRINGS: &[(&str, &str)] = &[
     ("Paint@@filters", "Boya"),
     ("Blur and sharpen", "Bulanıklık ve keskinlik"),
     ("Distort", "Bozma"),
+    ("Follow FoolMoon appearance", "FoolMoon görünümünü izle"),
+    ("Live-follows the color and material picked in FoolMoon Launcher.", "FoolMoon'da seçtiğin renge ve malzemeye anında uyar."),
+    ("Emoji style", "Emoji stili"),
+    ("Fluent: the most used emoji look the same on macOS, Windows and Linux; the rest stay the system's.", "Fluent: en çok kullanılan emojiler macOS, Windows ve Linux'ta aynı görünür; kalanlar sistemin emojileridir."),
+    ("Document properties", "Belge özellikleri"),
+    ("Shows a note's properties under its title; add them from Add property by the title. Off, they stay in the file.", "Notun özelliklerini başlığının altında gösterir; başlığın yanındaki Özellik ekle ile eklenir. Kapalıyken dosyada kalırlar."),
 ];

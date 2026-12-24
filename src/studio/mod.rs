@@ -314,6 +314,8 @@ impl StudioView {
         self.prefs.recent.insert(0, c);
         self.prefs.recent.truncate(18);
     }
+    /// Its options changed from outside (FoolMoon's Settings).
+    pub fn set_prefs(&mut self, f: impl FnOnce(&mut StudioPrefs), cx: &mut Context<Self>) { f(&mut self.prefs); self.show(cx); }
     fn keep_prefs(&self) { let mut p = crate::settings::prefs(); if p.studio != self.prefs { p.studio = self.prefs.clone(); let _ = crate::settings::save(&p); } }
 
     // ------------------------------------------------------------ the page
