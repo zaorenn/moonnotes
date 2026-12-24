@@ -23,6 +23,7 @@ for s in 48 64 128 256 512; do
   "$resize" assets/branding/app-icon.png -resize "${s}x$s" "$root/usr/share/icons/hicolor/${s}x$s/apps/com.foolmoon.moonnotes.png"
 done
 install -Dm644 LICENSE "$root/usr/share/doc/moonnotes/copyright"
+install -Dm644 NOTICE "$root/usr/share/doc/moonnotes/NOTICE"
 install -Dm644 THIRD_PARTY.md "$root/usr/share/doc/moonnotes/THIRD_PARTY.md"
 # The libraries the programs link, as packages (dpkg-shlibdeps wants a debian/control beside them),
 # and those GPUI opens itself: Vulkan, xkbcommon for X11, Wayland's client and cursor.

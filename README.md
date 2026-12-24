@@ -40,7 +40,11 @@ The repository keeps parts of the original for macOS, Linux and phones; MoonNote
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). MoonNotes is made from [Quiet](https://github.com/s1dashu/quiet-md) by s1dashu, MIT; the copyright of that work stays
+[AGPL-3.0-or-later](LICENSE), with the additional terms in [NOTICE](NOTICE): use it, change it and pass it on, also for money, but give the
+source of what you pass on or run for others under the same licence, say in it that it is based on MoonNotes by zaorenn, mark what you changed,
+and give it a name and a logo of your own. Versions up to 0.2.15 stay MIT.
+
+MoonNotes is made from [Quiet](https://github.com/s1dashu/quiet-md) by s1dashu, MIT; the copyright of that work stays
 with its author. [NOTICE](NOTICE) says what was changed and left out, [THIRD_PARTY.md](THIRD_PARTY.md) what it carries from others.
 
 ---
@@ -63,4 +67,6 @@ katmanlı çizim.
 - **Eşitleme** istersen kendi sunucunla.
 - FoolMoon'da seçtiğin görünümü giyer; MoonBrowser ve MoonTerm'den gönderdiklerini alır; ayarları FoolMoon'un Ayarlar'ından da değişir.
 
-**Kurulum:** FoolMoon → Uygulamalar. **Lisans:** MIT; s1dashu'nun [Quiet](https://github.com/s1dashu/quiet-md) projesi üzerine kuruludur.
+**Kurulum:** FoolMoon → Uygulamalar. **Lisans:** AGPL-3.0-or-later ve [NOTICE](NOTICE) dosyasındaki ek şartlar: kullanabilir, değiştirebilir ve dağıtabilirsin; dağıttığının
+kaynağını aynı lisansla verir, MoonNotes üzerine kurulu olduğunu yazar, değiştirdiğini belirtir ve kendi adını ve logonu kullanırsın.
+s1dashu'nun [Quiet](https://github.com/s1dashu/quiet-md) projesi üzerine kuruludur.

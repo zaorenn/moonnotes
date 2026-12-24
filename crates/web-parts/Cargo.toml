@@ -6,7 +6,7 @@
 name = "moonnotes_web_parts"
 version = "0.2.9"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 publish = false
 
 [lib]

@@ -1,6 +1,6 @@
 # Third-party components and assets
 
-MoonNotes is distributed under the [MIT license](LICENSE). The following third-party code and assets ship with the application.
+MoonNotes is distributed under the [GNU AGPL, version 3 or later](LICENSE), with the additional terms in [NOTICE](NOTICE). The following third-party code and assets ship with the application.
 
 ## Rust dependencies
 

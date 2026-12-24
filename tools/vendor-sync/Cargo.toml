@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 description = "Snapshot the GPUI crates into vendor/gpui and apply the local patch series"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 
 # Kept out of the app's workspace: `cargo run --manifest-path tools/vendor-sync/Cargo.toml`.
 [workspace]

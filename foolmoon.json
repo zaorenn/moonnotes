@@ -1,1 +1,1 @@
-{ "id": "moonnotes", "name": "MoonNotes", "dir": "MoonNotes", "exe": "moonnotes-app.exe", "repo": "https://github.com/zaorenn/moonnotes", "license": "MIT", "showLicense": false, "restart": [["moonnotes-app.exe", "--background"]] }
+{ "id": "moonnotes", "name": "MoonNotes", "dir": "MoonNotes", "exe": "moonnotes-app.exe", "repo": "https://github.com/zaorenn/moonnotes", "license": "AGPL-3.0-or-later", "showLicense": false, "restart": [["moonnotes-app.exe", "--background"]] }

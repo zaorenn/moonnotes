@@ -5,7 +5,7 @@
 [package]
 name = "moonnotes_cli_shim"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 publish = false
 # No version of its own: the three in the release checklist stay three.
 

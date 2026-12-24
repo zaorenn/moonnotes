@@ -7,7 +7,7 @@ name = "moonnotes_cli"
 version = "0.2.12"
 edition = "2024"
 description = "The MoonNotes library from the command line: read, search, edit and script it"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 readme = "../../README.md"
 authors = ["s1dashu"]
 

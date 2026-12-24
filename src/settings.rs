@@ -2715,6 +2715,7 @@ impl Workspace {
             .child(img(about_icon()).size(px(88.)))
             .child(div().text_size(px(20.)).line_height(px(26.)).font_weight(FontWeight::SEMIBOLD).child("MoonNotes"))
             .child(div().text_size(px(theme::ui_font())).line_height(px(theme::ui_font() + 5.)).text_color(Theme::text_caption()).child(format!("{} {}", tr("Version"), env!("CARGO_PKG_VERSION"))))
+            .child(div().text_size(px(theme::ui_font_small())).line_height(px(theme::ui_font_small() + 6.)).text_color(Theme::text_caption()).child("© 2026 zaorenn · AGPL-3.0-or-later"))
             .child(div().text_size(px(theme::ui_font())).line_height(px(theme::ui_font() + 7.)).text_color(Theme::text_caption()).child(if cfg!(target_os = "macos") { tr("Local-first notes: no account, your documents are files on your Mac.") }
                 // a phone signs in to sync: no "no account" there
                 else if cfg!(mobile) { tr("Local-first notes: your documents are files on your device.") }

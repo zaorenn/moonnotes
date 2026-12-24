@@ -17,7 +17,7 @@ install -m755 "${CARGO_TARGET_DIR:-target}/dist/moonnotes" "$stage/$name/bin/moo
 install -m755 "${CARGO_TARGET_DIR:-target}/dist/moonnotes" "$stage/$name/bin/moonnotes"
 install -m644 packaging/linux/com.foolmoon.moonnotes.desktop "$stage/$name/share/applications/"
 "$resize" assets/branding/app-icon.png -resize 512x512 "$stage/$name/share/icons/hicolor/512x512/apps/com.foolmoon.moonnotes.png"
-install -m644 LICENSE "$stage/$name/"
+install -m644 LICENSE NOTICE "$stage/$name/"
 ldd "$stage/$name/bin/moonnotes" > "$stage/$name/runtime-libraries.txt"
 if grep -q 'not found' "$stage/$name/runtime-libraries.txt"; then cat "$stage/$name/runtime-libraries.txt" >&2; exit 1; fi
 tar -C "$stage" -czf "dist/linux/$name.tar.gz" "$name"

@@ -1,12 +1,73 @@
+MoonNotes, one of the FoolMoon apps
+Copyright (C) 2026 zaorenn
+https://github.com/zaorenn/moonnotes
+
+MoonNotes is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed in the hope
+that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+PURPOSE. The licence is in LICENSE.
+
+
+ADDITIONAL TERMS
+
+Under section 7 of the GNU Affero General Public License, for the material whose copyright zaorenn holds:
+
+1. Say where it comes from (section 7, b). Copyright notices and this file are kept. A version of MoonNotes, changed or not, that is passed
+   on or offered over a network says so where its user can read it, in its About page or, if it has none, in its settings and its readme:
+
+       Based on MoonNotes by zaorenn, https://github.com/zaorenn/moonnotes
+
+2. Do not pass it off as something else (section 7, c). Its origin is not misrepresented, and a changed version is plainly marked, in the
+   same place, as changed and as different from the original.
+
+3. The names and logos are not licensed (section 7, e). No right is granted to use the names or logos of FoolMoon and of its apps
+   (MoonFiles, MoonBrowser, MoonTask, MoonGet, MoonTerm, MoonNotes, MoonCall) as the name or logo of a changed version, or in a way that
+   suggests it comes from or is endorsed by zaorenn. Saying what a work is based on, as in 1, is welcome.
+
+As an additional permission under section 7, MoonNotes may be combined with, and passed on together with, the Microsoft Visual C++ runtime,
+which stays under its own licence.
+
+Versions published before this change stay under the licence they were published with (MIT).
+
+
+THE WORK OF OTHERS
+
 MoonNotes, the notes of the FoolMoon apps, is made from Quiet (https://github.com/s1dashu/quiet-md, commit 6e794fd),
-MIT, Copyright (c) 2026 s1dashu. Its licence is kept whole in LICENSE; THIRD_PARTY.md lists what Quiet itself carries from others.
+MIT, Copyright (c) 2026 s1dashu. Its licence is kept whole below; THIRD_PARTY.md lists what Quiet itself carries from others.
 
 Not taken from Quiet: its 119 Nucleo icons (assets/icons, assets/editor-icons, its phone packaging). They were under Quiet's own
 commercial Nucleo licence and excluded from its MIT licence. MoonNotes draws with Lucide icons in their place (ISC,
-assets/icons/LICENSE-lucide; scripts/icons.mjs) and four of its own (MIT).
+assets/icons/LICENSE-lucide; scripts/icons.mjs) and a few of its own (files that say MIT in them stay MIT).
 
 Left out as well: Quiet's site, its usage-statistics service, its update signing key, its phone packaging and agent integrations.
 MoonNotes sends nothing to Quiet's servers: no usage counts, crash reports, update checks or font downloads, and sync is with a
 server of the person's own (cloud/selfhost) unless a build names a service.
 
 What changed is in this repository's history from commit 46b70db; scripts/rebrand.mjs made the renaming.
+
+It also carries foolmoon-core (crates/foolmoon-core, MIT, zaorenn), copied whole from the FoolMoon launcher. Vendored crates (vendor/) keep
+their own licences in their folders.
+
+----------------------------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 s1dashu (Quiet, which MoonNotes is made from)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

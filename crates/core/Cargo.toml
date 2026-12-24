@@ -5,7 +5,7 @@ name = "fdl_core"
 version = "0.2.12"
 edition = "2024"
 description = "The document engine behind MoonNotes: model, DocxXML, editing core, library"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 readme = "../../README.md"
 authors = ["s1dashu"]
 

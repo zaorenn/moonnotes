@@ -21,7 +21,7 @@ echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  $tool" |
 chmod +x "$tool"
 appdir="$stage/MoonNotes.AppDir"
 mkdir -p "$appdir/usr/share/doc/moonnotes"
-cp LICENSE THIRD_PARTY.md "$appdir/usr/share/doc/moonnotes/"
+cp LICENSE NOTICE THIRD_PARTY.md "$appdir/usr/share/doc/moonnotes/"
 mkdir -p "$appdir/usr/share/X11"
 cp -a /usr/share/X11/locale "$appdir/usr/share/X11/"
 # License notices for bundled shared libraries and their Compose data.

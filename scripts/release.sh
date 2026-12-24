@@ -62,7 +62,7 @@ ln -s moonnotes "$app/Contents/MacOS/moonnotes"
 # Kept beside the package, not in it: resolves the addresses a panic logs
 # (`atos -o <dSYM> -l <base> <addresses>`) and crash reports, matched by UUID.
 ditto -c -k --norsrc --noextattr --noqtn --keepParent "$binary.dSYM/" "$out/dSYM-moonnotes-$version-macos-$arch.zip"
-cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
+cp LICENSE NOTICE THIRD_PARTY.md "$app/Contents/Resources/"
 # No web build in the app (0.2.11–0.2.12 carried one, ~9 MB of the DMG): MoonNotes in an agent's side panel
 # fetches it once from moonnotes.invalid, published apart (scripts/publish-web-panel.sh, integrations/codex/PANEL.md).
 icons="$out/AppIcon.iconset"

@@ -3,7 +3,7 @@ name = "moon_draw"
 version = "0.1.0"
 edition = "2024"
 description = "MoonNotes' drawing engine: layered pixels, brushes, layer effects, posable 3D figures and the .ora file, without a window"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 publish = false
 
 [dependencies]
