@@ -35,6 +35,17 @@ impl Mirror {
     }
 }
 
+/// How heavily the pen moves, over the brush's own calm: whatever the brush.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Weight {
+    /// How long the line takes to follow, ms.
+    pub lag: f32,
+    /// The pen is drawn on a string this long (canvas pixels): what the hand does inside of it is not seen.
+    pub string: f32,
+    /// How long the pressure takes to follow, ms.
+    pub press: f32,
+}
+
 /// What the stroke goes onto and how.
 #[derive(Clone)]
 pub struct Paint { pub color: [u8; 3], pub lock_alpha: bool, pub selection: Option<Mask>, pub mirror: Mirror }
@@ -48,6 +59,7 @@ struct Bar { a: (f32, f32, f32, f32), b: (f32, f32, f32, f32) }
 pub struct Stroke {
     pub brush: Brush,
     pub paint: Paint,
+    pub weight: Weight,
     before: Pixels,
     /// The mask being painted instead of a layer's pixels.
     before_mask: Option<Mask>,
@@ -55,7 +67,9 @@ pub struct Stroke {
     /// The calmed samples so far.
     path: Vec<Sample>,
     calm: Option<(Sample, [f32; 2])>,
+    /// The hand itself, and the end of the string it pulls.
     last: Option<Sample>,
+    towed: Option<Sample>,
     /// Points of `path` already walked.
     walked: usize,
     /// How far along the stroke the next dab is due, and the length walked.
@@ -80,7 +94,7 @@ pub type Touched = FxHashMap<Key, Rect>;
 impl Stroke {
     pub fn new(brush: Brush, paint: Paint, before: &Pixels, seed: u32) -> Stroke {
         let n = paint.mirror.copies();
-        Stroke { brush, paint, before: before.clone(), before_mask: None, gathered: FxHashMap::default(), path: vec![], calm: None, last: None, walked: 0, due: 0., long: 0., dir: 0., dabs: 0, seed, total: None, carried: vec![None; n], picked: vec![None; n], bent: FxHashMap::default(), dabbed: vec![None; n] }
+        Stroke { brush, paint, weight: Weight::default(), before: before.clone(), before_mask: None, gathered: FxHashMap::default(), path: vec![], calm: None, last: None, towed: None, walked: 0, due: 0., long: 0., dir: 0., dabs: 0, seed, total: None, carried: vec![None; n], picked: vec![None; n], bent: FxHashMap::default(), dabbed: vec![None; n] }
     }
     pub fn on_mask(brush: Brush, paint: Paint, before: &Mask, seed: u32) -> Stroke { Stroke { before_mask: Some(before.clone()), ..Stroke::new(brush, paint, &Pixels::default(), seed) } }
 
@@ -89,14 +103,16 @@ impl Stroke {
     /// Time passed with the pen still: a calmed line catches up.
     pub fn wait(&mut self, t: f64, px: &mut Pixels) -> Touched {
         let Some(l) = self.last else { return Touched::default() };
-        if self.brush.smooth <= 0. || t <= l.t { return Touched::default() }
+        if (self.lag() < 1. && self.weight.press < 1.) || t <= l.t { return Touched::default() }
         self.add(Sample { t, ..l }, px)
     }
     /// The pen was lifted.
     pub fn end(&mut self, px: &mut Pixels) -> Touched {
         if let Some(l) = self.last {
             let mut t = l.t;
-            for _ in 0..200 {
+            // the line ends where the hand did
+            self.weight.string = 0.;
+            for _ in 0..300 {
                 let Some((c, _)) = self.calm else { break };
                 if (c.x - l.x).hypot(c.y - l.y) < 0.3 { break }
                 t += 6.;
@@ -143,14 +159,31 @@ impl Stroke {
         Some(m)
     }
 
+    fn lag(&self) -> f32 { self.brush.smooth.clamp(0., 1.).powf(1.5) * 90. + self.weight.lag.max(0.) }
+    /// Where the string's end is once the hand is at `s`.
+    fn tow(&self, s: Sample) -> Sample {
+        let (Some(t), l) = (self.towed, self.weight.string) else { return s };
+        if l <= 0. { return s }
+        let d = (s.x - t.x).hypot(s.y - t.y);
+        let k = if d > l { 1. - l / d } else { 0. };
+        Sample { x: t.x + (s.x - t.x) * k, y: t.y + (s.y - t.y) * k, ..s }
+    }
     /// A damped spring between the hand and the line: the same at any rate of samples.
     fn calmed(&mut self, s: Sample) {
-        let tau = self.brush.smooth.clamp(0., 1.).powf(1.5) * 90.;
-        let prev = self.last.replace(s);
+        let (tau, press) = (self.lag(), self.weight.press.max(0.));
+        self.last = Some(s);
+        let s = self.tow(s);
+        let prev = self.towed.replace(s);
         let Some((mut c, mut v)) = self.calm else { self.calm = Some((s, [0.; 2])); self.path.push(s); return };
-        if tau < 1. { self.calm = Some((s, [0.; 2])); if (s.x, s.y) != (c.x, c.y) { self.path.push(s); } return }
+        let dt = prev.map_or(0.5, |p| (s.t - p.t).clamp(0.5, 200.) as f32);
+        if tau < 1. {
+            let p = if press < 1. { s.p } else { c.p + (s.p - c.p) * (1. - (-dt / press).exp()) };
+            let s2 = Sample { p, ..s };
+            self.calm = Some((s2, [0.; 2]));
+            if (s.x, s.y) != (c.x, c.y) { self.path.push(s2); }
+            return
+        }
         let prev = prev.unwrap_or(s);
-        let dt = (s.t - prev.t).clamp(0.5, 200.) as f32;
         let n = (dt / 4.).ceil().max(1.);
         let (h, w) = (dt / n, 2. / tau);
         for i in 1..=n as usize {
@@ -162,7 +195,8 @@ impl Stroke {
             go(&mut c.x, tx, &mut v[0]);
             go(&mut c.y, ty, &mut v[1]);
             let j = 1. - e;
-            c.p += (prev.p + (s.p - prev.p) * k - c.p) * j;
+            let jp = if press > tau / 2. { 1. - (-h / press).exp() } else { j };
+            c.p += (prev.p + (s.p - prev.p) * k - c.p) * jp;
             c.lean += (s.lean - c.lean) * j;
         }
         (c.dir, c.t) = (s.dir, s.t);
@@ -329,7 +363,10 @@ impl Stroke {
                     if a <= 0. { t.0[i] = u; continue }
                     // a soft brush is dithered: eight bits would show steps
                     let d = if soft { noise::hash(x, y, 5) } else { 0.5 };
-                    t.0[i] = if b.act == Act::Erase {
+                    t.0[i] = if b.mode != Blend::Normal && b.act == Act::Paint {
+                        let s = c.map(|v| (v * a + 0.5) as u8);
+                        if self.paint.lock_alpha { blend::inside(b.mode, u, s) } else { blend::px(b.mode, u, s) }
+                    } else if b.act == Act::Erase {
                         if self.paint.lock_alpha { u } else { u.map(|v| (v as f32 * (1. - a) + 0.5) as u8) }
                     } else if self.paint.lock_alpha {
                         let s = c.map(|v| (v * a + 0.5) as u8);
@@ -475,9 +512,11 @@ fn sel_at(sel: &Option<(Option<std::sync::Arc<crate::tile::Tile<u8>>>, u8)>, i: 
 fn rim(m: f32, k: f32) -> f32 { let bump = 4. * m * (1. - m); m * (1. - 0.5 * k) + bump * bump * 0.6 * k }
 
 fn grain_at(b: &Brush, x: f32, y: f32, c: f32) -> f32 {
-    let s = match b.grain { Grain::None => return c, Grain::Paper => noise::paper(), Grain::Canvas => noise::canvas(), Grain::Rough => noise::rough() };
+    let s = match b.grain { Grain::None => return c, Grain::Paper => noise::paper(), Grain::Canvas => noise::canvas(), Grain::Rough => noise::rough(), Grain::Dots => noise::dots(), Grain::Lines => noise::lines(), Grain::Speckle => noise::speckle(), Grain::Wood => noise::wood() };
     let k = b.grain_scale.max(0.05);
     let g = if k > 1. { noise::soft(s, x / k, y / k) } else { noise::at(s, x / k, y / k) };
+    // print is there or not, larger where there is more of it
+    if matches!(b.grain, Grain::Dots | Grain::Lines) { return ((c * 1.02 - g * b.grain_strength) * 6. * k.max(0.6) + 0.5).clamp(0., 1.) * (c * 8.).min(1.) }
     // the hills take colour first; more of it reaches into the valleys, never quite all of them
     let k = b.grain_strength;
     ((c - g * k) / (1. - k * 0.75)).clamp(0., 1.).min(c * 1.6)
@@ -499,11 +538,12 @@ fn shape(b: &Brush, d: &Dab, c: &Rect, tr: &Rect, mut put: impl FnMut(usize, f32
         return
     }
     let h = b.hardness.clamp(0., 1.);
+    let figure = Figure::of(b, d.seed);
     for y in c.y0..c.y1 {
         for x in c.x0..c.x1 {
             let (dx, dy) = (x as f32 + 0.5 - d.x, y as f32 + 0.5 - d.y);
             let (u, v) = (dx * co - dy * s, dx * s + dy * co);
-            let cov = if b.tip == Tip::Flat { ((r - u.abs() + 0.5).clamp(0., 1.)) * ((ry - v.abs() + 0.5).clamp(0., 1.)) } else {
+            let cov = if let Some(f) = &figure { let (nu, nv) = (u / r, v / ry); if nu.abs() > 1. || nv.abs() > 1. { 0. } else { f.at(nu, nv, r, h) } } else if b.tip == Tip::Flat { ((r - u.abs() + 0.5).clamp(0., 1.)) * ((ry - v.abs() + 0.5).clamp(0., 1.)) } else {
                 let (nu, nv) = (u / r, v / ry);
                 let e = (nu * nu + nv * nv).sqrt();
                 // pixels to the rim, for its one soft pixel
@@ -520,6 +560,63 @@ fn shape(b: &Brush, d: &Dab, c: &Rect, tr: &Rect, mut put: impl FnMut(usize, f32
             // paint that isn't gathered first takes the paper dab by dab
             if b.direct() { cov = grain_at(b, x as f32, y as f32, cov); }
             if cov > 0. { put(((y - tr.y0) * w + x - tr.x0) as usize, cov); }
+        }
+    }
+}
+
+/// The tips that are little pictures: how much of the place (−1…1 each way) is covered, `r` pixels to the unit.
+struct Figure { tip: Tip, by: [f32; 6], picture: Option<std::sync::Arc<crate::stamp::Stamp>> }
+impl Figure {
+    fn of(b: &Brush, seed: u32) -> Option<Figure> {
+        let tip = b.tip;
+        let picture = if tip == Tip::Picture { Some(crate::stamp::get(&b.picture)?) } else { None };
+        if matches!(tip, Tip::Round | Tip::Flat | Tip::Bristle | Tip::Pixel) { return None }
+        Some(Figure { tip, picture, by: std::array::from_fn(|i| noise::hash(seed as i32, 40 + i as i32, 3)) })
+    }
+    fn at(&self, x: f32, y: f32, r: f32, hard: f32) -> f32 {
+        // how far inside, in units → one soft pixel
+        let cut = |inside: f32| (inside * r + 0.5).clamp(0., 1.);
+        let e = x.hypot(y);
+        let turn = y.atan2(x);
+        let b = &self.by;
+        match self.tip {
+            Tip::Blob => {
+                let rim = 0.74 + 0.11 * (2. * turn + b[0] * 6.28).sin() + 0.07 * (3. * turn + b[1] * 6.28).sin() + 0.05 * (5. * turn + b[2] * 6.28).sin() + 0.03 * (9. * turn + b[3] * 6.28).sin();
+                if hard >= 0.95 { cut(rim - e) } else { ((rim - e) / (1. - hard).max(0.02) / rim + 0.02).clamp(0., 1.) }
+            }
+            Tip::Cloud => {
+                let s = noise::paper();
+                let n = |k: f32, o: usize| noise::soft(s, x * k + b[o] * 512., y * k + b[o + 1] * 512.);
+                let t = (1. - e).clamp(0., 1.);
+                let puff = t.powf(0.8) * 1.5 + (n(9., 0) - 0.5) * 0.9 + (n(4., 2) - 0.5) * 1.1 - 0.42;
+                let puff = puff.clamp(0., 1.) * (t * 6.).min(1.);
+                if hard > 0.8 { ((puff - 0.4) * 6.).clamp(0., 1.) } else { puff * puff * (3. - 2. * puff) }
+            }
+            Tip::Leaf => { let half = 0.4 * (1. - x * x) * (1. - 0.25 * x); let vein = if x > -0.85 { (0.018 - y.abs()) * r } else { 0. }; cut(half - y.abs()) * (1. - vein.clamp(0., 0.55)) }
+            Tip::Star => { let k = std::f32::consts::TAU / 5.; let a = ((turn + std::f32::consts::FRAC_PI_2).rem_euclid(k) - k / 2.).abs() / (k / 2.); // 0 between the points, 1 on them
+                let (o, i) = (1f32, 0.42f32); let g = k / 2.; let (px, py) = (o, 0f32); let (qx, qy) = (i * g.cos(), i * g.sin()); let t = (1. - a) * g; let (c, s) = (t.cos(), t.sin());
+                let n = (py - qy, qx - px); let lim = (px * n.0 + py * n.1) / (c * n.0 + s * n.1); cut((lim - e) * 0.8) }
+            Tip::Ring => { let ring = cut(0.055 - (e - 0.9).abs()); let shine = cut(0.09 - ((x + 0.4) * 0.8 + (y + 0.4) * 0.8).hypot((x + 0.4) * 1.4 - (y + 0.4) * 1.4)); ring.max(shine * 0.9).max(cut(0.9 - e) * 0.14) }
+            Tip::Snow => { let k = std::f32::consts::PI / 3.; let a = (turn.rem_euclid(k) - k / 2.).abs(); let a = k / 2. - a; // from the nearest arm
+                let (u, v) = (e * a.cos(), e * a.sin()); let w = 0.055; let arm = if u < 0.96 { w - v } else { 0.96 - u };
+                let twig = |at: f32, long: f32| { let (dx, dy) = (u - at, v); let (p, q) = (dx * 0.5 + dy * 0.866, dy * 0.5 - dx * 0.866); if p < 0. { -1. } else { (w * 0.8 - q.abs()).min(long - p) } };
+                cut(arm.max(twig(0.42, 0.3)).max(twig(0.68, 0.22))) }
+            Tip::Grass => {
+                let up = (1. - y) / 2.;
+                let mut best = -1f32;
+                for i in 0..6 {
+                    let tall = 0.55 + 0.45 * b[i];
+                    let t = up / tall;
+                    if !(0. ..=1.).contains(&t) { continue }
+                    let root = (i as f32 - 2.5) * 0.13;
+                    let lean = (b[(i + 3) % 6] - 0.5) * 1.1;
+                    best = best.max(0.075 * (1. - t) - (x - root - lean * t * t).abs());
+                }
+                cut(best)
+            }
+            Tip::Heart => { let (x, y) = (x * 1.2, -y * 1.2 + 0.12); let q = x * x + y * y - 1.; let f = q * q * q - x * x * y * y * y; cut(-f * 0.35) }
+            Tip::Hatch => { if e > 1. { return 0. } let t = ((y * 2.5).rem_euclid(1.) - 0.5).abs(); let thin = 0.17 * (1. - x * x).max(0.).sqrt(); cut((thin - t) / 2.5) }
+            _ => self.picture.as_ref().map_or(0., |p| p.at(x, y, r)),
         }
     }
 }
@@ -551,6 +648,47 @@ fn bar(l: &Bar, c: &Rect, tr: &Rect, g: &mut [f32]) {
 mod tests {
     use super::*;
     use crate::tile::Tile;
+    #[test]
+    fn a_heavy_pen_draws_a_shaky_hand_straight_and_ends_with_it() {
+        let shake = |w: Weight| {
+            let mut px = Pixels::default();
+            let mut st = Stroke::new(Brush { smooth: 0., ..Brush::named("tech-pen").unwrap() }, paint(), &px, 1);
+            st.weight = w;
+            for i in 0..=120 { st.add(s(i as f32 * 4., 100. + if i % 4 < 2 { 6. } else { -6. }, 1., i as f64 * 8.), &mut px); }
+            st.end(&mut px);
+            let off = st.path.iter().filter(|p| p.x > 60. && p.x < 400.).map(|p| (p.y - 100.).abs()).fold(0., f32::max);
+            let l = st.path.last().unwrap();
+            assert!((l.x - 480.).abs() < 1. && (l.y - 106.).abs() < 1., "{l:?}");
+            off
+        };
+        let (light, heavy) = (shake(Weight::default()), shake(Weight { lag: 120., string: 20., press: 60. }));
+        assert!(light > 5. && heavy < 1.2, "{light} {heavy}");
+    }
+    /// Every brush leaves something. `SHEET=<folder>`: a picture of all.
+    #[test]
+    fn every_brush_draws() {
+        let all: Vec<(&str, Vec<Brush>)> = Brush::builtin();
+        for (set, v) in all {
+            let (w, h) = (900, 90 * v.len() as i32);
+            let mut sheet = Pixels::default();
+            sheet.write(&Rect::new(0, 0, w, h), &vec![[255; 4]; (w * h) as usize]);
+            for (i, b) in v.iter().enumerate() {
+                let y = 45. + 90. * i as f32;
+                let mut px = Pixels::default();
+                if b.act != Act::Paint { let r = Rect::new(0, y as i32 - 40, w, y as i32 + 40); px.write(&r, &(0..w * 80).map(|i| if (i % w) / 30 % 2 == 0 { [120, 60, 220, 255] } else { [0, 160, 200, 255] }).collect::<Vec<_>>()); }
+                let was = px.clone();
+                let b = Brush { size: if b.tip == Tip::Pixel { 4. } else { b.size.clamp(6., 60.) }, ..b.clone() };
+                let mut st = Stroke::new(b.clone(), Paint { color: [30, 40, 90], ..paint() }, &px, 5);
+                for i in 0..=100 { let t = i as f32 / 100.; st.add(s(60. + t * 780., y + (t * 6.283).sin() * 18., (t * 3.1416).sin().max(0.1), i as f64 * 8.), &mut px); }
+                st.end(&mut px);
+                assert!(!px.same(&was), "{}", b.id);
+                let r = Rect::new(0, y as i32 - 45, w, y as i32 + 45);
+                let (a, o) = (sheet.read(&r), px.read(&r));
+                sheet.write(&r, &a.iter().zip(&o).map(|(a, o)| blend::over(*a, *o)).collect::<Vec<_>>());
+            }
+            if let Ok(d) = std::env::var("SHEET") { std::fs::write(format!("{d}/{set}.png"), crate::ora::png_of(w as u32, h as u32, &sheet.read(&Rect::new(0, 0, w, h))).unwrap()).unwrap(); }
+        }
+    }
     fn paint() -> Paint { Paint { color: [200, 30, 60], lock_alpha: false, selection: None, mirror: Mirror::Off } }
     fn s(x: f32, y: f32, p: f32, t: f64) -> Sample { Sample { x, y, p, t, ..Default::default() } }
     fn line(b: Brush, p: Paint, on: &Pixels) -> Pixels {

@@ -46,6 +46,10 @@ pub struct Studio {
     pub color: [u8; 3],
     pub mirror: Mirror,
     pub guide: Guide,
+    /// How heavily the pen moves.
+    pub weight: crate::stroke::Weight,
+    /// No other has it, for as long as the program runs.
+    pub own: u64,
     undo: Vec<Step>,
     redo: Vec<Step>,
     stroke: Option<(Stroke, Id, Step)>,
@@ -64,7 +68,7 @@ pub enum No { Hidden, Locked, NotPaint, Nothing }
 impl Studio {
     pub fn new(doc: Doc) -> Studio {
         let active = doc.first_paint().unwrap_or(0);
-        Studio { doc, active, selection: None, on_mask: false, color: [20, 20, 28], mirror: Mirror::Off, guide: Guide::default(), undo: vec![], redo: vec![], stroke: None, lifted: None, joined: None, version: 0, seed: 1 }
+        Studio { doc, active, selection: None, on_mask: false, color: [20, 20, 28], mirror: Mirror::Off, guide: Guide::default(), weight: Default::default(), own: crate::doc::new_id(), undo: vec![], redo: vec![], stroke: None, lifted: None, joined: None, version: 0, seed: 1 }
     }
     pub fn layer(&self) -> Option<&Arc<Layer>> { self.doc.get(self.active) }
 
@@ -157,6 +161,7 @@ impl Studio {
         let Some(l) = self.doc.edit(id) else { return Err(No::Nothing) };
         let paint = Paint { color: self.color, lock_alpha: l.lock_alpha, selection: self.selection.clone(), mirror: self.mirror };
         let mut st = match (&l.mask, self.on_mask) { (Some(m), true) => Stroke::on_mask(brush, paint, m, self.seed), _ => Stroke::new(brush, paint, &l.pixels, self.seed) };
+        st.weight = self.weight;
         st.add(s, &mut l.pixels);
         self.stroke = Some((st, id, before));
         self.version += 1;

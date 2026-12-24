@@ -10,7 +10,7 @@ impl StudioView {
     /// Asks where, then writes it there.
     pub(super) fn export(&mut self, d: Do, window: &mut Window, cx: &mut Context<Self>) {
         let ext = match d { Do::ExportJpg => "jpg", Do::ExportPdf => "pdf", Do::ExportOra => "ora", _ => "png" };
-        let base: String = self.title.chars().map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() { '_' } else { c }).collect();
+        let base = self.file_name();
         let n = self.pages.len();
         let name = if n > 1 && matches!(ext, "png" | "jpg") { format!("{base} {}.{ext}", self.at + 1) } else { format!("{base}.{ext}") };
         let picked = crate::devtools::take_pick().and_then(|p| p.into_iter().next());

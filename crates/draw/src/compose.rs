@@ -162,10 +162,16 @@ pub fn alone(doc: &Doc, l: &Layer) -> crate::tile::Pixels {
     crate::tile::Pixels { tiles: keys.into_par_iter().filter_map(|k| Some((k, cx.source(l, k)?))).filter(|(_, t)| !t.all([0; 4])).collect(), blank: [0; 4] }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Composer { seen: Option<Doc>, fx: FxTiles, levels: [FxHashMap<Key, Arc<PxTile>>; LEVELS] }
 
 impl Composer {
+    /// Whether showing `doc` next takes so long that it is better made aside, with a copy of this one: a large
+    /// drawing whose layer effects are others than before.
+    pub fn slow(&self, doc: &Doc) -> bool {
+        let Some(old) = &self.seen else { return false };
+        (old.w, old.h) == (doc.w, doc.h) && doc.w as i64 * doc.h as i64 > 3_000_000 && doc.rows(true).iter().any(|(l, _)| l.has_effects() && old.get(l.id).is_some_and(|o| o.effects != l.effects || o.visible != l.visible))
+    }
     /// Takes the state to show; says what looks different.
     pub fn update(&mut self, doc: &Doc) -> Damage {
         let Some(old) = self.seen.replace(doc.clone()) else { return Damage::All };

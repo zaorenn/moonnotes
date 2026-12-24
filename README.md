@@ -10,11 +10,14 @@ Written in Rust, drawn on the graphics card. Part of FoolMoon. <a href="#türkç
 - **Your notes are files** in folders you choose. No account is needed, and MoonNotes sends no usage counts and no crash reports.
 - **Write.** Type `#`, `-`, `[]` or `>` and Markdown formats itself: lists, to-dos, tables, code, maths, pictures, links between notes.
 - **Sketch.** A whiteboard inside a note, or as an `.excalidraw` file that excalidraw.com opens.
-- **Draw.** Layers with blend modes, masks and live effects, brushes that follow the pen's pressure and tilt, pictures to draw after, and PDF pages
-  to draw on. Strokes are smoothed; hold still at the end of one and it becomes a clean line, circle or box. Hold M to select, let go, and
-  Ctrl+T moves, turns, sets in perspective or warps it. Liquify brushes, symmetry, and grid, isometric or perspective lines that strokes can follow. Kept as `.ora`, which Krita and GIMP open.
+- **Draw.** A studio of its own, the whole window for the canvas: over a hundred brushes, each with a studio to change it, Photoshop brushes (`.abr`),
+  layers with masks and 39 live effects, a colour disc with harmonies and palettes. The pen can be given weight, so lines come out calm; hold still
+  at the end of one and it becomes a clean shape. Space moves the page, Ctrl+Space turns it, Shift+Space zooms; a tool's key held is that tool only
+  while it is held. Ctrl+T moves, sets in perspective or warps; symmetry and perspective lines to draw by; PDF pages to draw on. Kept as `.ora`, which Krita and GIMP open.
+- **Animate.** Pages as frames, with onion skin, holds and a background frame; out as GIF, moving PNG, MP4 or pictures (MP4 with ffmpeg on the computer).
 - **Pose.** Put a mannequin or a 3D model of your own (PMX, PMD, VRM, glTF, FBX, OBJ, or the zip it came in) on the canvas and pull it into a pose
-  right there, then draw over it. MoonNotes brings no characters; what you may do with a model is up to its maker, whose note is shown on import.
+  right there, then draw over it. Models and poses stay on a shelf, to be dragged onto the canvas. A `.blend` file opens through your own Blender and
+  changes here when you save it there. MoonNotes brings no characters; what you may do with a model is up to its maker, whose note is shown on import.
 - **Bring your notes** from Obsidian, Logseq, SiYuan, iA Writer, Typora or any folder of Markdown; the originals are left alone.
 - **Go back.** Every note keeps its earlier versions.
 - **Sync, if you want it**, through a server of your own: see [cloud/selfhost](cloud/selfhost/README.md).
@@ -48,10 +51,12 @@ Bilgisayarında duran hızlı ve sade notlar: gerçek klasörler, yazarken kendi
 katmanlı çizim.
 
 - **Notların dosyadır**, seçtiğin klasörlerde durur. Hesap gerekmez; kullanım sayısı ya da hata raporu gönderilmez.
-- **Çiz:** katmanlar, katman efektleri, kalem basıncı, üzerinden çizmek için resim ve PDF sayfaları. Çizgi yumuşatılır; sonunda basılı
-  bekleyince düzgün çizgi, daire ya da kutu olur. M'ye basılı tutup seç, Ctrl+T ile oynat, döndür, perspektif ver ya da bük. Sıvılaştırma fırçaları,
-  simetri ve çizginin izleyebildiği kare, izometrik, perspektif kılavuzları. Dosya `.ora`; Krita ve GIMP de açar.
+- **Çiz:** bütün pencere tuval. Yüzden fazla fırça ve her birini değiştiren fırça stüdyosu, Photoshop fırçaları (`.abr`), maskeli katmanlar, 39 canlı
+  efekt, renk diski ve paletler. Kaleme ağırlık verilir, çizgi sakin çıkar; sonunda basılı bekleyince düzgün şekil olur. Boşluk kaydırır,
+  Ctrl+Boşluk döndürür, Shift+Boşluk yakınlaştırır; basılı tutulan araç tuşu bırakınca öncekine döner. Ctrl+T ile oynat, perspektif ver ya da bük. Dosya `.ora`; Krita ve GIMP de açar.
+- **Canlandır:** sayfalar kare olur; soğan zarı, kare süresi, arka plan karesi. GIF, hareketli PNG, MP4 ya da resim olarak verilir (MP4 için bilgisayarda ffmpeg gerekir).
 - **Poz ver:** hazır mankeni ya da kendi 3D modelini (PMX, PMD, VRM, glTF, FBX, OBJ veya zip'i) tuvale koy, elinden tutup çek, üstüne çiz.
+  Modeller ve pozlar kitaplıkta durur, tuvale sürüklenir. `.blend` dosyası kendi Blender'ınla açılır, orada kaydedince burada da değişir.
   MoonNotes karakter getirmez; modelle ne yapabileceğini yapımcısı belirler, notu içe alırken gösterilir.
 - **Yaz, taşı:** tablolar, kod, matematik, resimler; Obsidian, Logseq ve başka uygulamalardan içe alma.
 - **Geri dön:** her not eski hallerini saklar.

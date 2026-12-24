@@ -1,6 +1,6 @@
 //! A layer's effects: what can be set of each, and the tab where it is.
 
-use super::pieces::{Span, px_color};
+use super::pieces::Span;
 use super::*;
 use crate::design::{self, color};
 use moon_draw::effects::{Dots, Effect, Fx, Side as Rim};
@@ -45,6 +45,23 @@ fn each<'a>(fx: &'a mut Fx) -> Vec<(&'static str, Slot<'a>)> {
         Fx::Pixelate { size: s } => vec![(size, N(s, Span::new(2., 200., " px").fine(2.)))],
         Fx::Shift { far: f, angle: a } => vec![(far, N(f, LEN)), (angle, N(a, TURN))],
         Fx::Noise { amount: a } => vec![(amount, N(a, p))],
+        Fx::ColorTone { size: s, angle: a } => vec![(size, N(s, Span::new(3., 60., " px").fine(1.5).digits(1))), (angle, N(a, TURN))],
+        Fx::Neon { size: s, color: c } => vec![(size, N(s, LEN)), (colour, C(c))],
+        Fx::LongShadow { far: f, angle: a, color: c } => vec![(far, N(f, Span::new(0., 600., " px").fine(2.))), (angle, N(a, TURN)), (colour, C(c))],
+        Fx::Emboss { far: f, angle: a, strength: k } => vec![(strength, N(k, p)), (far, N(f, Span::new(0.5, 20., " px").fine(1.5).digits(1))), (angle, N(a, TURN))],
+        Fx::Bloom { size: s, amount: a, at } => vec![(amount, N(a, p)), (size, N(s, LEN)), (tr("Limit"), N(at, p))],
+        Fx::Sharpen { amount: a, radius } => vec![(amount, N(a, p)), (tr("Radius"), N(radius, Span::new(0.5, 20., " px").fine(1.5).digits(1)))],
+        Fx::Glitch { far: f, size: s, part } => vec![(far, N(f, LEN)), (tr("Band height"), N(s, Span::new(2., 200., " px").fine(2.))), (tr("Colours part"), N(part, Span::new(0., 60., " px").fine(1.6).digits(1)))],
+        Fx::Scanlines { size: s, strength: k } => vec![(strength, N(k, p)), (size, N(s, Span::new(2., 60., " px").fine(1.6).digits(1)))],
+        Fx::OilPaint { radius } => vec![(tr("Stroke size"), N(radius, Span::new(1., 16., " px")))],
+        Fx::Crystal { size: s } => vec![(size, N(s, Span::new(4., 200., " px").fine(1.8)))],
+        Fx::Vignette { strength: k, color: c } => vec![(strength, N(k, p)), (colour, C(c))],
+        Fx::Dither { levels, size: s } => vec![(tr("Levels"), N(levels, Span::new(2., 12., ""))), (size, N(s, Span::new(1., 16., " px")))],
+        Fx::Balance { red, green, blue, dark, light } => vec![(tr("Red"), N(red, both)), (tr("Green"), N(green, both)), (tr("Blue"), N(blue, both)), (tr("Darks"), N(dark, both)), (tr("Lights"), N(light, both))],
+        Fx::Curves { dark, mid, light } => vec![(tr("Midtones"), N(mid, p)), (tr("Darks"), N(dark, p)), (tr("Lights"), N(light, p))],
+        Fx::GradientMap { dark, mid, light } => vec![(tr("Darks"), C(dark)), (tr("Middle@@tones"), C(mid)), (tr("Lights"), C(light))],
+        Fx::Ripple { far: f, size: s, angle: a } => vec![(far, N(f, LEN)), (tr("Wave length"), N(s, Span::new(4., 600., " px").fine(2.))), (angle, N(a, TURN))],
+        Fx::Rainbow { size: s, angle: a, strength: k } => vec![(strength, N(k, p)), (size, N(s, Span::new(20., 2000., " px").fine(2.))), (angle, N(a, TURN))],
     }
 }
 pub fn fields(fx: &Fx) -> Vec<Set1> {
@@ -62,11 +79,13 @@ pub fn set(fx: &mut Fx, field: usize, v: Value) {
     }
 }
 /// The menu's groups.
-const GROUPS: [(&str, &[&str]); 4] = [
-    ("Edges and light", &["outline", "shadow", "glow", "inner-shadow", "inner-glow", "bevel"]),
-    ("Colour", &["layer-color", "overlay", "gradient-overlay", "adjust", "posterize", "threshold", "invert"]),
-    ("Drawing", &["tone", "lines", "water-edge", "paper"]),
-    ("Filters", &["blur", "motion-blur", "pixelate", "shift", "noise"]),
+pub const GROUPS: [(&str, &[&str]); 6] = [
+    ("Colour", &["adjust", "balance", "curves", "gradient-map", "layer-color", "overlay", "gradient-overlay", "rainbow", "posterize", "threshold", "invert"]),
+    ("Edges and light", &["outline", "shadow", "long-shadow", "glow", "neon", "bloom", "inner-shadow", "inner-glow", "bevel", "emboss"]),
+    ("Print and paper", &["tone", "color-tone", "lines", "dither", "paper", "noise", "scanlines"]),
+    ("Paint@@filters", &["water-edge", "oil-paint", "crystal", "pixelate"]),
+    ("Blur and sharpen", &["blur", "motion-blur", "sharpen"]),
+    ("Distort", &["glitch", "shift", "ripple", "vignette"]),
 ];
 
 impl StudioView {
@@ -75,22 +94,12 @@ impl StudioView {
         // a white outline on white paper would look as if nothing had come: the colour in hand then
         if let (Fx::Outline { color, .. }, Some(p)) = (&mut fx, self.s().doc.paper) && p.iter().all(|c| *c > 230) { let c = self.prefs.color; if c.iter().any(|c| *c < 200) { *color = [c[0], c[1], c[2], 255]; } }
         self.pop = None;
-        self.tab = panel::Tab::Effects;
-        self.fx_at = self.edit(cx, |s| { s.set(id, "effect", false, |l| l.effects.push(Effect { fx, on: true })); s.doc.get(id).map_or(0, |l| l.effects.len() - 1) });
+        let before = self.s().doc.get(id).map_or(0, |l| l.effects.len());
+        self.edit(cx, |s| s.set(id, "effect", false, |l| l.effects.push(Effect { fx, on: true })));
+        if self.s().doc.get(id).is_some_and(|l| l.effects.len() == before + 1) { self.fx_at = before; if self.base != Some(room::Base::Effects) { (self.base, self.adjusting) = (None, Some((id, before))); } }
         self.show(cx);
     }
-    pub(super) fn effects_menu(&self, id: Id, cx: &mut Context<Self>) -> AnyElement {
-        let adjust = self.s().doc.get(id).is_some_and(|l| matches!(l.kind, Kind::Adjust));
-        let all = Fx::all();
-        self.popup("studio-effects", 372., cx).padded().children(GROUPS.iter().map(|(title, names)| {
-            let names: Vec<&&str> = names.iter().filter(|n| !adjust || all.iter().any(|f| f.name() == **n && f.adjusts())).collect();
-            div().flex().flex_col().gap(px(6.)).when(names.is_empty(), |d| d.hidden()).child(heading(tr(title))).child(div().flex().flex_wrap().gap(px(6.)).children(names.into_iter().map(|n| {
-                let n: &'static str = n;
-                div().id(n).h(px(28.)).px(px(10.)).rounded(px(8.)).bg(design::alpha(color::foreground(), 0.06)).hover(|s| s.bg(design::alpha(color::primary(), 0.2))).flex().items_center().text_size(px(12.)).cursor_control().child(names::effect(n))
-                    .on_click(cx.listener(move |me, _, _, cx| me.add_effect(id, n, cx)))
-            })))
-        })).into_any_element()
-    }
+    pub(super) fn effects_menu(&mut self, id: Id, cx: &mut Context<Self>) -> AnyElement { let cards = self.effect_cards(id, 82., cx); self.popup("studio-effects", 388., cx).padded().fit(560.).child(cards).into_any_element() }
     /// The tab: the layer's effects, the open one's settings under it.
     pub(super) fn effects_tab(&mut self, cx: &mut Context<Self>) -> Div {
         let Some(l) = self.s().layer().cloned() else { return div() };
@@ -109,16 +118,7 @@ impl StudioView {
             let mut card = div().rounded(px(9.)).bg(design::alpha(color::foreground(), 0.035)).border_1().border_color(color::border()).child(head);
             if open {
                 let mut body = div().px(px(8.)).pb(px(8.)).flex().flex_col().gap(px(5.));
-                for (k, f) in fields(&e.fx).into_iter().enumerate() {
-                    body = match f.value {
-                        Value::Number(v, span) => body.child(self.bar(format!("studio-fx-{i}-{k}"), f.name, v, span, cx, move |me, v, done, cx| { me.edit(cx, |s| { s.set(id, "effect", true, |l| if let Some(e) = l.effects.get_mut(i) { set(&mut e.fx, k, Value::Number(v, span)); }); if done { s.settle(); } }); })),
-                        Value::Color(c) => body.child(div().id(("studio-fx-colour", k)).h(px(28.)).px(px(8.)).flex().items_center().justify_between().rounded(px(7.)).bg(design::alpha(color::foreground(), 0.06)).text_size(px(12.)).cursor_control().relative().child(f.name)
-                            .child(div().w(px(44.)).h(px(18.)).rounded(px(5.)).border_1().border_color(color::border()).bg(px_color(moon_draw::tile::premul(c))))
-                            .child(self.mark(format!("fx-{i}-{k}")))
-                            .on_click(cx.listener(move |me, _, _, cx| { me.pop_from = format!("fx-{i}-{k}").into(); me.ask_colour(picker::Target::Effect { layer: id, at: i, field: k }, cx); }))),
-                        Value::Choice(at, names) => { let items: Vec<(&str, &str)> = names.iter().map(|name| ("", tr(name))).collect(); body.child(self.choose("studio-fx-choice", &items, at, cx, move |me, to, cx| { me.edit(cx, |s| s.set(id, "effect", false, |l| if let Some(e) = l.effects.get_mut(i) { set(&mut e.fx, k, Value::Choice(to, names)); })); })) }
-                    };
-                }
+                for (k, f) in fields(&e.fx).into_iter().enumerate() { body = body.child(self.fx_field(id, i, k, f.value, f.name, cx)); }
                 card = card.child(body);
             }
             list = list.child(card);

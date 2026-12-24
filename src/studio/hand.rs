@@ -7,6 +7,8 @@ use moon_draw::geom::Affine;
 use moon_draw::guide::{Guide, Net};
 use moon_draw::select::{self, Near};
 use moon_draw::shape;
+use super::room::Drop3;
+use super::pieces::Span;
 use moon_draw::stroke::Sample;
 
 /// A finger on the canvas: where it is and where it went down.
@@ -32,13 +34,16 @@ pub enum Gesture {
         raw: Vec<Sample>,
         /// Where the hand came to rest, and when.
         rest: (f32, f32, f64),
-        /// What the line became there: its points and the canvas point the hand held then.
-        meant: Option<(Vec<Sample>, (f32, f32))>,
+        /// What the line became there: its points, the canvas point the hand held then, and as it was pulled since.
+        meant: Option<(Vec<Sample>, (f32, f32), Vec<Sample>)>,
         /// Another brush than the tool's (the pen's other end).
         snaps: bool,
         lead: Lead,
     },
+    /// A straight line on from the last stroke's end.
     Shape { a: (f32, f32), form: Form, tool: Tool, points: Vec<Sample>, p: f32 },
+    /// Pulled sideways, the effect being set grows or shrinks.
+    Amount { from: f32, id: Id, at: usize, field: usize, start: f32, span: Span },
     Region { a: (f32, f32), b: (f32, f32), points: Vec<(f32, f32)>, how: Join, held: bool },
     Carry { grip: Grip, from: (f32, f32), start: Affine, bend: Option<Bend> },
     /// A guide's vanishing point.
@@ -84,6 +89,8 @@ pub fn listeners(d: Stateful<Div>, cx: &mut Context<StudioView>) -> Stateful<Div
             cx.notify();
         }))
         .on_pinch(cx.listener(|me, ev: &PinchEvent, _, cx| { let (x, y) = me.local(ev.position); me.view.zoom_at(x, y, (1. + ev.delta).max(0.1)); cx.notify(); }))
+        .on_drop(cx.listener(|me, c: &Drop3, window, cx| { let p = me.canvas_point(me.local(window.mouse_position())); me.set_color(c.0, cx); me.pour(p, cx); }))
+        .on_drop(cx.listener(|me, b: &models::Bring, window, cx| { let p = me.canvas_point(me.local(window.mouse_position())); me.base = None; me.bring(b.clone(), Some(p), cx); }))
         .on_drop(cx.listener(|me, f: &ExternalPaths, _, cx| { let f = f.paths().to_vec(); me.take_files(f, cx); }))
 }
 
@@ -91,6 +98,8 @@ pub fn listeners(d: Stateful<Div>, cx: &mut Context<StudioView>) -> Stateful<Div
 pub fn cursor(me: &StudioView) -> CursorStyle {
     if !me.ready() { return CursorStyle::Arrow }
     match &me.gesture { Some(Gesture::Pan { .. } | Gesture::Pose(_)) => return CursorStyle::ClosedHand, Some(Gesture::Pick { .. } | Gesture::Size { .. }) => return CursorStyle::None, _ => {} }
+    if me.turning.is_some() || (me.space && me.mods.control) || matches!(me.gesture, Some(Gesture::Turn { .. })) { return CursorStyle::ResizeUpDown }
+    if (me.space && me.mods.shift) || matches!(me.gesture, Some(Gesture::Zoom { .. } | Gesture::Amount { .. })) || (me.adjusting.is_some() && !me.space) { return CursorStyle::ResizeLeftRight }
     if me.space { return CursorStyle::OpenHand }
     match me.held_tool(me.mods) {
         Tool::Brush | Tool::Eraser | Tool::Blend => CursorStyle::None,
@@ -126,7 +135,7 @@ impl StudioView {
     }
     /// The tool the keys held down make of the chosen one.
     pub(super) fn held_tool(&self, m: Modifiers) -> Tool {
-        let paints = matches!(self.tool, Tool::Brush | Tool::Eraser | Tool::Blend | Tool::Bucket | Tool::Shape);
+        let paints = matches!(self.tool, Tool::Brush | Tool::Eraser | Tool::Blend | Tool::Bucket);
         if paints && m.alt && !m.control { return Tool::Picker }
         if paints && (m.control || m.platform) && !m.alt { return Tool::Move }
         self.tool
@@ -135,11 +144,18 @@ impl StudioView {
     fn press(&mut self, h: Hit, with: With, m: Modifiers, clicks: usize, cx: &mut Context<Self>) {
         self.pointer = Some((h.x, h.y));
         self.end_typing(true, cx);
-        if self.pop.take().is_some() { self.show(cx); if with == With::Mouse { return } }
+        // a mouse's press only shuts what is open; a pen's draws on at once
+        let shut = self.pop.take().is_some() | self.base.take().is_some() | self.shut_base.as_ref().is_some_and(|s| s.1.elapsed() < Duration::from_millis(60));
+        if shut { self.shut_base = None; self.show(cx); if with == With::Mouse { return } }
+        if self.shaped.take().is_some() | self.poured.take().is_some() { self.show(cx); }
+        if self.anim.playing() { self.play(cx); return }
         if !self.ready() || self.gesture.is_some() { return }
         let at = (h.x, h.y);
         let c = self.canvas_point(at);
-        if self.space { self.start_view(at, m); cx.notify(); return }
+        if let Some(used) = &mut self.turning { *used = true; self.gesture = Some(Gesture::Turn { last: at, angle: self.view.angle }); cx.notify(); return }
+        if self.space { self.space_from = None; self.start_view(at, m); cx.notify(); return }
+        if with != With::Barrel && let Some((id, i, field, start, span)) = self.amount() { self.gesture = Some(Gesture::Amount { from: at.0, id, at: i, field, start, span }); return }
+        self.adjusting = None;
         if let Some(s) = &mut self.spring { s.used = true; }
         let tool = match with { _ if self.tool == Tool::Pose => Tool::Pose, With::Barrel => Tool::Picker, With::Eraser => Tool::Eraser, _ => self.held_tool(m) };
         if tool == Tool::Hand && let Some(i) = self.vanish_at(at) { self.gesture = Some(Gesture::Vanish(i)); return }
@@ -156,28 +172,16 @@ impl StudioView {
                     return
                 }
                 let s = self.sample(&h);
-                let brush = self.brush_of(tool).clone();
+                let brush = self.brush_as(tool);
                 let lead = if self.s().guide.leads && self.s().guide.net != Net::Off && !brush.act.bends() { Lead::Asked } else { Lead::Free };
                 let snaps = self.prefs.snap && !brush.direct() && tool != Tool::Eraser && lead == Lead::Free;
                 if !self.start_stroke(brush, s, cx) { return }
                 self.gesture = Some(Gesture::Stroke { raw: vec![s], rest: (h.x, h.y, h.t), meant: None, snaps, lead });
                 cx.notify();
             }
-            Tool::Bucket => {
-                let (x, y) = (c.0.floor() as i32, c.1.floor() as i32);
-                if !self.s().doc.rect().has(x, y) { return }
-                let (near, all) = (self.near(), self.prefs.all_layers);
-                self.used_color();
-                let color = self.prefs.color;
-                let r = { let s = self.sm(); s.color = color; s.bucket(x, y, &near, all, 1.) };
-                match r { Ok(()) => self.changed(cx), Err(no) => self.refused(no, cx) }
-            }
-            Tool::Shape => {
-                if let Err(no) = self.s().may_draw() { self.refused(no, cx); return }
-                self.gesture = Some(Gesture::Shape { a: c, form: self.prefs.form, tool: Tool::Brush, points: vec![], p: if with == With::Mouse { 1. } else { 0.7 } });
-            }
+            Tool::Bucket => self.pour(c, cx),
             Tool::Select => {
-                let how = if m.shift && m.alt { Join::Both } else if m.shift { Join::Add } else if m.alt { Join::Cut } else { Join::New };
+                let how = if m.shift && m.alt { Join::Both } else if m.shift { Join::Add } else if m.alt { Join::Cut } else { self.joins };
                 if self.prefs.marquee == Marquee::Wand {
                     let (x, y) = (c.0.floor() as i32, c.1.floor() as i32);
                     if !self.s().doc.rect().has(x, y) { return }
@@ -205,15 +209,15 @@ impl StudioView {
     /// The stroke starts, in the colour; false when the layer doesn't take it.
     fn start_stroke(&mut self, brush: Brush, s: Sample, cx: &mut Context<Self>) -> bool {
         if brush.act == moon_draw::brush::Act::Paint { self.used_color(); }
-        let color = self.prefs.color;
+        let (color, weight) = (self.prefs.color, self.prefs.heavy(self.scale / self.view.zoom));
         let st = self.sm();
-        st.color = color;
+        (st.color, st.weight) = (color, weight);
         if let Err(no) = st.pen_down(brush, s) { self.refused(no, cx); return false }
         true
     }
     fn near(&self) -> Near { let p = &self.prefs; Near { tolerance: p.tolerance, gap: p.gap as i32, grow: p.grow as i32, touching: p.touching } }
     fn start_view(&mut self, at: (f32, f32), m: Modifiers) {
-        self.gesture = Some(if m.shift { Gesture::Turn { last: at, angle: self.view.angle } } else if m.control || m.platform { Gesture::Zoom { from: at, last: at.0 } } else { Gesture::Pan { last: at } });
+        self.gesture = Some(if m.control || m.platform { Gesture::Turn { last: at, angle: self.view.angle } } else if m.shift { Gesture::Zoom { from: at, last: at.0 - at.1 } } else { Gesture::Pan { last: at } });
     }
     fn pick_at(&mut self, c: (f32, f32), cx: &mut Context<Self>) {
         let (x, y) = (c.0.floor() as i32, c.1.floor() as i32);
@@ -230,10 +234,11 @@ impl StudioView {
         let Some(mut g) = self.gesture.take() else { return };
         match &mut g {
             Gesture::Stroke { raw, rest, meant, lead, .. } => {
-                if let Some((points, held)) = meant {
+                if let Some((points, held, shown)) = meant {
                     let v = pulled(points, *held, c);
                     let v = if m.shift { shape::even(&v) } else { v };
                     self.sm().pen_shape(&v);
+                    *shown = v;
                 } else {
                     for h in hits {
                         let mut s = self.sample(h);
@@ -283,7 +288,12 @@ impl StudioView {
                 let to = if (*angle - near).abs() < 0.05 { near } else { *angle };
                 self.view.turn_at(o.0, o.1, to - self.view.angle);
             }
-            Gesture::Zoom { from, last } => { self.view.zoom_at(from.0, from.1, 1.008f32.powf((at.0 - *last) / self.scale)); *last = at.0; }
+            Gesture::Zoom { from, last } => { self.view.zoom_at(from.0, from.1, 1.006f32.powf((at.0 - at.1 - *last) / self.scale)); *last = at.0 - at.1; }
+            Gesture::Amount { from, id, at: i, field, start, span } => {
+                let (id, i, field, span) = (*id, *i, *field, *span);
+                let v = span.round(span.v(span.t(*start) + (at.0 - *from) / (420. * self.scale)));
+                self.edit(cx, |s| s.set(id, "effect", true, |l| if let Some(e) = l.effects.get_mut(i) { fx::set(&mut e.fx, field, fx::Value::Number(v, span)); }));
+            }
             Gesture::Pick { .. } => self.pick_at(c, cx),
             Gesture::Pose(d) => self.pose_to(d, at, m, cx),
             Gesture::Size { from, size, hard } => {
@@ -308,7 +318,7 @@ impl StudioView {
         for s in &mut v { s.p = *p; }
         let (first, tool) = (points.is_empty(), *tool);
         *points = v.clone();
-        let brush = self.brush_of(tool).clone();
+        let brush = self.brush_as(tool);
         // a brush laid straight on the pixels starts anew each time
         if first || brush.direct() { if !first { self.sm().cancel(); } if !self.start_stroke(brush, v[0], cx) { self.gesture = None; return } }
         self.sm().pen_shape(&v);
@@ -324,14 +334,13 @@ impl StudioView {
         match g {
             Gesture::Stroke { raw, meant, .. } => {
                 let end = raw.last().map(|s| (s.x, s.y));
-                if meant.is_some() { self.sm().pen_shape_up(); } else { self.sm().pen_up(); }
                 self.last_end = end;
+                if let Some((_, _, v)) = meant { self.sm().pen_shape_up(); self.last_end = v.last().map(|s| (s.x, s.y)); if self.brush_tool() == Tool::Brush { self.shaped = Some(Shaped { form: None, filled: false, tool: Tool::Brush, points: v }); } } else { self.sm().pen_up(); }
                 self.changed(cx);
             }
-            Gesture::Shape { form, points, tool, .. } => {
+            Gesture::Shape { points, .. } => {
                 if points.is_empty() { cx.notify(); return }
                 self.sm().pen_shape_up();
-                if tool == Tool::Brush && self.prefs.filled && self.tool == Tool::Shape && !matches!(form, Form::Line | Form::Arrow) { let v: Vec<(f32, f32)> = points.iter().map(|s| (s.x, s.y)).collect(); let _ = self.sm().fill_shape(&v, true); }
                 self.last_end = points.last().map(|s| (s.x, s.y));
                 self.changed(cx);
             }
@@ -343,7 +352,8 @@ impl StudioView {
                 self.edit(cx, |s| s.select(m, how));
             }
             Gesture::Carry { .. } => self.changed(cx),
-            Gesture::Pick { .. } => { self.used_color(); self.show(cx); }
+            Gesture::Pick { .. } => { self.used_color(); if self.tool == Tool::Picker && self.spring.is_none() { self.tool = self.before_pick; } self.show(cx); }
+            Gesture::Amount { .. } => { self.sm().settle(); self.changed(cx); }
             Gesture::Pose(d) => self.pose_release(*d, h.map(|h| (h.x, h.y)), cx),
             Gesture::Size { .. } => self.show(cx),
             Gesture::Pan { .. } | Gesture::Turn { .. } | Gesture::Zoom { .. } | Gesture::Vanish(_) => cx.notify(),
@@ -357,6 +367,7 @@ impl StudioView {
             Gesture::Carry { bend: Some(b), .. } => self.sm().bend(b),
             Gesture::Carry { start, .. } => self.sm().carry(start),
             Gesture::Pick { was } => self.set_color(was, cx),
+            Gesture::Amount { id, at, field, start, span, .. } => { let s = self.sm(); s.set(id, "effect", true, |l| if let Some(e) = l.effects.get_mut(at) { fx::set(&mut e.fx, field, fx::Value::Number(start, span)); }); s.settle(); }
             Gesture::Pose(d) => self.pose_abandon(*d),
             _ => {}
         }
@@ -371,10 +382,53 @@ impl StudioView {
         if meant.is_some() { return }
         if *snaps && now - rest.2 > 550. && raw.len() > 6 && let Some(v) = shape::meant(raw) {
             let held = raw.last().map_or((0., 0.), |s| (s.x, s.y));
-            *meant = Some((v.clone(), held));
+            *meant = Some((v.clone(), held, v.clone()));
             self.sm().pen_shape(&v);
         } else { self.sm().pen_wait(now); }
         let _ = cx;
+    }
+
+    /// Fills from a point outwards with the colour in hand; how far can still be pulled afterwards.
+    fn pour(&mut self, c: (f32, f32), cx: &mut Context<Self>) {
+        let (x, y) = (c.0.floor() as i32, c.1.floor() as i32);
+        if self.read_only || !self.s().doc.rect().has(x, y) { return }
+        let (near, all) = (self.near(), self.prefs.all_layers);
+        self.used_color();
+        let color = self.prefs.color;
+        self.sm().finish();
+        let r = { let s = self.sm(); s.color = color; s.bucket(x, y, &near, all, 1.) };
+        match r { Ok(()) => { (self.poured, self.shaped) = (Some((x, y)), None); self.changed(cx) } Err(no) => self.refused(no, cx) }
+    }
+    pub(super) fn pour_again(&mut self, at: (i32, i32), cx: &mut Context<Self>) { self.sm().undo(); self.pour((at.0 as f32 + 0.5, at.1 as f32 + 0.5), cx); }
+    /// The shape just drawn as another one (none: as it was drawn), in the same place.
+    pub(super) fn shape_as(&mut self, form: Option<(Form, bool)>, cx: &mut Context<Self>) {
+        let Some(mut s) = self.shaped.take() else { return };
+        let (Some(first), Some(last)) = (s.points.first().copied(), s.points.last().copied()) else { return };
+        let (mut a, mut b) = ((f32::MAX, f32::MAX), (f32::MIN, f32::MIN));
+        for p in &s.points { a = (a.0.min(p.x), a.1.min(p.y)); b = (b.0.max(p.x), b.1.max(p.y)); }
+        let open = (first.x - last.x).hypot(first.y - last.y) > 0.35 * (b.0 - a.0).hypot(b.1 - a.1);
+        let v = match form {
+            None => s.points.clone(),
+            Some((f @ (Form::Line | Form::Arrow), even)) => { let (p, q) = if open { ((first.x, first.y), (last.x, last.y)) } else { (a, b) }; shape::outline(f, p, q, even, false, 0.) }
+            Some((f, even)) => {
+                // about the same middle; a line has no height of its own
+                let (o, mut r) = (((a.0 + b.0) / 2., (a.1 + b.1) / 2.), ((b.0 - a.0) / 2., (b.1 - a.1) / 2.));
+                if open || r.0.min(r.1) < 0.08 * r.0.max(r.1) { let l = r.0.max(r.1); r = (l, l * 0.7); }
+                if even { let l = (r.0 + r.1) / 2.; r = (l, l); }
+                shape::outline(f, (o.0 - r.0, o.1 - r.1), (o.0 + r.0, o.1 + r.1), false, false, 0.)
+            }
+        };
+        let press = s.points.iter().map(|p| p.p).sum::<f32>() / s.points.len() as f32;
+        let v: Vec<Sample> = v.into_iter().map(|p| Sample { p: if form.is_some() { press } else { p.p }, ..p }).collect();
+        self.sm().undo();
+        let brush = self.brush_as(s.tool);
+        if v.is_empty() || !self.start_stroke(brush, v[0], cx) { return }
+        self.sm().pen_shape(&v);
+        self.sm().pen_shape_up();
+        if s.filled && !matches!(form, Some((Form::Line | Form::Arrow, _))) { let p: Vec<(f32, f32)> = v.iter().map(|s| (s.x, s.y)).collect(); let _ = self.sm().fill_shape(&p, true); }
+        s.form = form;
+        self.shaped = Some(s);
+        self.changed(cx);
     }
 
     // ------------------------------------------------------------ moving pixels
@@ -446,6 +500,16 @@ impl StudioView {
         let o = at.at(l.bounds.w() as f32 / 2., l.bounds.h() as f32 / 2.);
         let to = Affine::shift(o.0, o.1).of(&m).of(&Affine::shift(-o.0, -o.1)).of(&at);
         self.sm().carry(to);
+        self.changed(cx);
+    }
+
+    /// What is lifted, as large as the canvas takes it whole.
+    pub(super) fn fit_lifted(&mut self, cx: &mut Context<Self>) {
+        self.set_pulls(Pulls::Whole, cx);
+        let Some(b) = self.s().lifted.as_ref().map(|l| l.bounds) else { return };
+        let (w, h) = (self.s().doc.w as f32, self.s().doc.h as f32);
+        let k = (w / b.w() as f32).min(h / b.h() as f32);
+        self.sm().carry(Affine::shift((w - b.w() as f32 * k) / 2., (h - b.h() as f32 * k) / 2.).of(&Affine::scale(k, k)));
         self.changed(cx);
     }
 
@@ -540,7 +604,7 @@ impl StudioView {
                 self.fingers.push(Finger { id: t.id, at, from: at });
                 let n = self.fingers.len();
                 if let Some(f) = &mut self.fingers_from { f.1 = f.1.max(n); }
-                if n == 1 { let m = self.mods; if draws { let h = self.touch_hit(&t); self.press(Hit { p: 0.6, ..h }, With::Pen, m, 1, cx); } else { self.pop = None; self.start_view(at, Modifiers::default()); } }
+                if n == 1 { let m = self.mods; if draws { let h = self.touch_hit(&t); self.press(Hit { p: 0.6, ..h }, With::Pen, m, 1, cx); } else { (self.pop, self.base) = (None, None); self.start_view(at, Modifiers::default()); } }
                 // the second one makes it a move of the page: what the first began never was
                 else if n == 2 { self.abandon(cx); }
             }

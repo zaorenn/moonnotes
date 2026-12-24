@@ -104,11 +104,9 @@ impl StudioView {
         if id != self.posing.on {
             if id.is_some() {
                 if self.tool != Tool::Pose && self.s().lifted.is_none() { self.posing.before = self.tool; self.tool = Tool::Pose; }
-                self.tab = panel::Tab::Pose;
                 (self.posing.figure, self.posing.bone) = (None, None);
             } else {
                 if self.tool == Tool::Pose { self.tool = self.posing.before; }
-                if self.tab == panel::Tab::Pose { self.tab = panel::Tab::default(); }
             }
             self.posing.on = id;
         }
@@ -522,7 +520,7 @@ impl StudioView {
             s.add(source, kept, name);
             self.new_scene(s, n, cx);
         }
-        if about { self.pop_from = "studio-import".into(); self.pop = Some(Pop::PoseAbout); }
+        if about { self.pop_from = "room-actions".into(); self.pop = Some(Pop::PoseAbout); }
         self.show(cx);
     }
     pub(super) fn ask_model(&mut self, here: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -536,6 +534,7 @@ impl StudioView {
     }
     pub(super) fn take_model(&mut self, path: PathBuf, here: bool, cx: &mut Context<Self>) {
         let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("blend")) { self.take_blend(path, None, cx); return }
         self.model_from(here, stem, cx, move || read_model(&path));
     }
     /// One of a zip's.
@@ -553,8 +552,10 @@ impl StudioView {
                 match got {
                     Ok(Ok(k)) => { let own = k.model.name.trim();
                         // the file's name is the one the user knows; its maker's may be in letters they can't read
-                        let n = if own.is_empty() || (!stem.is_empty() && !own.is_ascii()) { stem } else { own.to_string() }; me.add_figure(Source::File(String::new()), k, n, here, cx); }
-                    Ok(Err(p)) => { me.posing.pack = Some((p, here)); me.pop_from = "studio-import".into(); me.pop = Some(Pop::PosePack); }
+                        let n = if own.is_empty() || (!stem.is_empty() && !own.is_ascii()) { stem } else { own.to_string() }; me.add_figure(Source::File(String::new()), k.clone(), n.clone(), here, cx);
+                        // brought in once, there from now on
+                        let mut s = Scene::default(); s.add(Source::File(String::new()), k, n.clone()); me.keep_model(n, s, false, cx); }
+                    Ok(Err(p)) => { me.posing.pack = Some((p, here)); me.pop_from = "room-actions".into(); me.pop = Some(Pop::PosePack); }
                     Err(e) => me.toast(ToastTone::Error, format!("{}: {}", tr("The 3D model can't be opened"), names::model_error(&e)), cx),
                 }
                 me.show(cx);

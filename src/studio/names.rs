@@ -2,7 +2,7 @@
 
 use crate::settings::tr;
 use moon_draw::blend::Blend;
-use moon_draw::brush::Brush;
+use moon_draw::brush::{Brush, Grain, Tip};
 use moon_draw::three::props::Prop;
 use moon_draw::three::ready::{Hand, Ready};
 use moon_draw::three::rig::Role;
@@ -19,17 +19,34 @@ pub fn term(t: moon_draw::three::terms::Term) -> &'static str {
 pub fn brush(b: &Brush) -> String {
     if !b.name.is_empty() { return b.name.clone() }
     match b.id.as_str() {
-        "g-pen" => tr("G-pen"), "tech-pen" => tr("Technical pen"), "brush-pen" => tr("Brush pen"), "calligraphy" => tr("Calligraphy"), "dry-ink" => tr("Dry ink"), "pixel" => tr("Pixel"),
-        "pencil" => tr("Pencil"), "mech-pencil" => tr("Mechanical pencil"), "soft-pencil" => tr("Soft pencil"), "charcoal" => tr("Charcoal"), "crayon" => tr("Crayon"), "pastel" => tr("Pastel"),
-        "marker" => tr("Marker"), "watercolor" => tr("Watercolour"), "wet" => tr("Wet brush"), "oil" => tr("Oil"), "gouache" => tr("Gouache"), "airbrush" => tr("Airbrush"),
-        "spray" => tr("Spray"), "sparks" => tr("Sparks"), "smudge" => tr("Smudge"), "soften" => tr("Soften"), "blur" => tr("Blur"),
+        "pencil" => tr("Pencil"), "mech-pencil" => tr("Mechanical pencil"), "soft-pencil" => tr("Soft pencil"), "hard-pencil" => tr("Hard pencil"), "blue-pencil" => tr("Blue sketching pencil"), "shader-pencil" => tr("Shading pencil"), "colour-pencil" => tr("Coloured pencil"),
+        "charcoal" => tr("Charcoal"), "willow" => tr("Willow charcoal"), "conte" => tr("Conté"), "crayon" => tr("Crayon"), "pastel" => tr("Pastel"), "oil-pastel" => tr("Oil pastel"), "chalk" => tr("Chalk"),
+        "g-pen" => tr("G-pen"), "tech-pen" => tr("Technical pen"), "brush-pen" => tr("Brush pen"), "studio-pen" => tr("Studio pen"), "fine-liner" => tr("Fineliner"), "gel-pen" => tr("Gel pen"), "ballpoint" => tr("Ballpoint pen"), "syrup" => tr("Syrup"), "dry-ink" => tr("Dry ink"), "rough-ink" => tr("Rough ink"), "ink-bleed" => tr("Bleeding ink"),
+        "calligraphy" => tr("Calligraphy"), "monoline" => tr("Monoline"), "script" => tr("Script"), "broad-nib" => tr("Broad nib"), "blackletter" => tr("Blackletter"), "chalk-letter" => tr("Chalkboard"), "wet-letter" => tr("Wet lettering"),
+        "marker" => tr("Marker"), "copic" => tr("Alcohol marker"), "highlighter" => tr("Highlighter"), "felt-tip" => tr("Felt tip"), "dry-marker" => tr("Dry marker"), "chisel" => tr("Chisel marker"),
+        "watercolor" => tr("Watercolour"), "wet" => tr("Wet brush"), "wash" => tr("Wash"), "water-detail" => tr("Watercolour detail"), "granulated" => tr("Granulating colour"), "water-bloom" => tr("Water bloom"), "water-drops" => tr("Water drops"),
+        "oil" => tr("Oil"), "gouache" => tr("Gouache"), "round-brush" => tr("Round brush"), "flat-brush" => tr("Flat brush"), "acrylic" => tr("Acrylic"), "dry-brush" => tr("Dry brush"), "impasto" => tr("Impasto"), "palette-knife" => tr("Palette knife"), "old-master" => tr("Old master"), "fresco" => tr("Fresco"),
+        "airbrush" => tr("Airbrush"), "soft-brush" => tr("Soft brush"), "medium-air" => tr("Medium airbrush"), "hard-air" => tr("Hard airbrush"), "grain-air" => tr("Grainy airbrush"),
+        "spray" => tr("Spray"), "fine-spray" => tr("Fine spray"), "fat-cap" => tr("Fat cap"), "splatter" => tr("Splatter"), "drips" => tr("Drips"),
+        "concrete" => tr("Concrete"), "wood" => tr("Wood"), "linen" => tr("Linen"), "sponge" => tr("Sponge"), "grit" => tr("Grit"), "fur" => tr("Fur"), "hair" => tr("Hair"),
+        "screentone" => tr("Screentone brush"), "tone-lines" => tr("Tone of lines"), "tone-soft" => tr("Soft tone"), "hatching" => tr("Hatching"), "cross-hatch" => tr("Cross-hatching"), "speed-line" => tr("Speed line"), "pixel" => tr("Pixel"),
+        "clouds" => tr("Clouds"), "smoke" => tr("Smoke"), "leaves" => tr("Leaves"), "foliage" => tr("Foliage"), "grass" => tr("Grass"), "snow" => tr("Snow"), "rain" => tr("Rain"), "bubbles" => tr("Bubbles"),
+        "glow-pen" => tr("Light pen"), "light-soft" => tr("Soft light brush"), "neon" => tr("Neon"), "sparks" => tr("Sparks"), "stars" => tr("Stars"), "hearts" => tr("Hearts"), "bokeh" => tr("Bokeh"),
+        "smudge" => tr("Smudge"), "soften" => tr("Soften"), "bristle-smudge" => tr("Bristle smudge"), "blur" => tr("Blur"),
         "push" => tr("Push"), "swell" => tr("Swell"), "pinch" => tr("Pinch"), "twirl" => tr("Twirl"),
         "eraser" => tr("Eraser"), "soft-eraser" => tr("Soft eraser"), "kneaded" => tr("Kneaded eraser"),
         other => return other.to_string(),
     }.to_string()
 }
 pub fn brush_group(g: &str) -> &'static str {
-    match g { "pens" => tr("Pens"), "pencils" => tr("Pencils"), "paint" => tr("Paint"), "effects" => tr("Effects@@brushes"), "blend" => tr("Blending"), "liquify" => tr("Liquify"), "erasers" => tr("Erasers"), _ => tr("My brushes") }
+    match g { "sketch" => tr("Sketching"), "charcoal" => tr("Charcoal and chalk"), "ink" => tr("Inking"), "letter" => tr("Lettering"), "marker" => tr("Markers"), "water" => tr("Watercolours"), "paint" => tr("Painting"), "air" => tr("Airbrushes"),
+        "spray" => tr("Spray paint"), "texture" => tr("Textures"), "comic" => tr("Comics"), "nature" => tr("Nature"), "light" => tr("Light@@brushes"), "blend" => tr("Blending"), "liquify" => tr("Liquify"), "erasers" => tr("Erasers"), _ => tr("My brushes") }
+}
+pub fn tip(t: Tip) -> &'static str {
+    match t { Tip::Round => tr("Round"), Tip::Flat => tr("Flat@@tip"), Tip::Bristle => tr("Bristles"), Tip::Pixel => tr("Pixel"), Tip::Blob => tr("Uneven"), Tip::Cloud => tr("Puff"), Tip::Leaf => tr("Leaf"), Tip::Star => tr("Star"), Tip::Ring => tr("Bubble"), Tip::Snow => tr("Snowflake"), Tip::Grass => tr("Blade of grass"), Tip::Heart => tr("Heart"), Tip::Hatch => tr("Hatching"), Tip::Picture => tr("Picture@@tip") }
+}
+pub fn grain(g: Grain) -> &'static str {
+    match g { Grain::None => tr("Smooth@@grain"), Grain::Paper => tr("Paper"), Grain::Canvas => tr("Canvas@@grain"), Grain::Rough => tr("Rough"), Grain::Dots => tr("Dots"), Grain::Lines => tr("Lines"), Grain::Speckle => tr("Specks"), Grain::Wood => tr("Wood") }
 }
 pub fn blend(b: Blend) -> &'static str {
     match b {
@@ -44,7 +61,9 @@ pub fn effect(name: &str) -> &'static str {
         "outline" => tr("Outline"), "shadow" => tr("Drop shadow"), "inner-shadow" => tr("Inner shadow"), "glow" => tr("Glow"), "inner-glow" => tr("Inner glow"), "bevel" => tr("Bevel"),
         "layer-color" => tr("Layer colour"), "overlay" => tr("Colour overlay"), "gradient-overlay" => tr("Gradient overlay"), "blur" => tr("Gaussian blur"), "motion-blur" => tr("Motion blur"), "tone" => tr("Screentone"),
         "water-edge" => tr("Watercolour edge"), "paper" => tr("Paper texture"), "lines" => tr("Extract lines"), "adjust" => tr("Colour adjustment"), "posterize" => tr("Posterize"), "invert" => tr("Invert"),
-        "threshold" => tr("Threshold"), "pixelate" => tr("Pixelate"), "shift" => tr("Colour shift"), "noise" => tr("Noise"), _ => tr("Effect"),
+        "threshold" => tr("Threshold"), "pixelate" => tr("Pixelate"), "shift" => tr("Colour shift"), "noise" => tr("Noise"),
+        "color-tone" => tr("Colour halftone"), "neon" => tr("Neon light"), "long-shadow" => tr("Long shadow"), "emboss" => tr("Relief"), "bloom" => tr("Bloom"), "sharpen" => tr("Sharpen"), "glitch" => tr("Glitch"), "scanlines" => tr("Scan lines"), "oil-paint" => tr("Oil painting"),
+        "crystal" => tr("Crystals"), "vignette" => tr("Vignette"), "dither" => tr("Dithering"), "balance" => tr("Colour balance"), "curves" => tr("Curves"), "gradient-map" => tr("Gradient map"), "ripple" => tr("Ripples"), "rainbow" => tr("Rainbow"), _ => tr("Effect"),
     }
 }
 /// What undo would take back.

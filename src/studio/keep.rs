@@ -42,9 +42,11 @@ impl StudioView {
         if self.pages.is_empty() { self.pages.push(Studio::new(Doc::new(1600, 1200))); }
         self.at = f.at.min(self.pages.len() - 1);
         self.pdf = f.pdf;
+        self.anim.took(f.film);
         self.refs = f.references.into_iter().map(refs::RefView::new).collect();
         self.scenes_known();
         self.composer.clear();
+        (self.baking, self.baked) = (None, None);
         self.screen.forget();
         self.fitted = false;
         self.state = State::Ready;
@@ -55,7 +57,7 @@ impl StudioView {
     fn rev(&self) -> u64 { self.pages.iter().map(|p| p.version).sum::<u64>() + self.saver.extra }
     pub fn unsaved(&self) -> bool { self.ready() && self.rev() != self.saver.saved }
     pub(super) fn file(&self) -> ora::File {
-        ora::File { pages: self.pages.iter().map(|p| p.doc.clone()).collect(), active: self.pages.iter().map(|p| p.active).collect(), at: self.at, pdf: self.pdf.clone(), references: self.refs.iter().map(|r| r.kept()).collect() }
+        ora::File { pages: self.pages.iter().map(|p| p.doc.clone()).collect(), active: self.pages.iter().map(|p| p.active).collect(), at: self.at, pdf: self.pdf.clone(), references: self.refs.iter().map(|r| r.kept()).collect(), film: self.anim.film.clone() }
     }
     /// Written `ms` from now, later when something changes again before.
     pub(super) fn save_soon(&mut self, ms: u64, cx: &mut Context<Self>) {

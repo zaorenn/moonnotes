@@ -1,4 +1,4 @@
-//! The right side: colour, brush, effects or pose on top, the layers under it.
+//! The layers, and what stays open at the right: the figure being posed, colours and layers that were pinned.
 
 use super::pieces::Span;
 use super::*;
@@ -10,14 +10,10 @@ use moon_draw::doc::Gradient;
 use moon_draw::tile::Pixels;
 use std::collections::HashMap;
 
-pub const W: f32 = 276.;
-const ROW: f32 = 46.;
-const TOP: f32 = 330.;
+pub const W: f32 = 296.;
+const ROW: f32 = 48.;
 /// The colours a layer can be marked with.
 const TAGS: [u32; 7] = [0, 0xef4444, 0xf59e0b, 0x22c55e, 0x06b6d4, 0x3b82f6, 0xa855f7];
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Tab { #[default] Color, Brush, Effects, Pose }
 
 pub struct Renaming { id: Id, field: Entity<TextField>, _subs: [Subscription; 2] }
 /// Where a layer being dragged would land: in `group`, over the one at `at` (counted without it).
@@ -44,45 +40,32 @@ impl Thumbs {
     }
 }
 
-pub fn render(me: &mut StudioView, window: &mut Window, cx: &mut Context<StudioView>) -> impl IntoElement {
+pub fn dock(me: &mut StudioView, window: &mut Window, cx: &mut Context<StudioView>) -> impl IntoElement + use<> {
     let l = me.s().layer().cloned();
-    let fx = l.as_ref().map_or(0, |l| l.effects.len());
-    let names = [(Tab::Color, "palette", tr("Colour")), (Tab::Brush, "studio/brush", tr("Brush")), (Tab::Effects, "studio/fx", tr("Effects")), (Tab::Pose, "studio/pose", tr("Pose"))];
-    let scene = me.scene().is_some();
-    let tabs = div().flex_none().h(px(40.)).px(px(8.)).flex().items_center().gap(px(2.)).children(names.into_iter().filter(|n| scene || n.0 != Tab::Pose).enumerate().map(|(i, (t, icon, name))| {
-        let on = me.tab == t;
-        div().id(("studio-tab", i)).h(px(28.)).px(px(9.)).rounded(px(8.)).flex().items_center().gap(px(6.)).text_size(px(12.5)).cursor_control()
-            .when(on, |d| d.bg(design::alpha(color::foreground(), 0.08)).font_weight(FontWeight::MEDIUM))
-            .when(!on, |d| d.text_color(color::muted_foreground()).hover(|s| s.text_color(color::foreground())))
-            .child(design::icon(icon, 15., if on { color::primary() } else { color::muted_foreground() }))
-            // with a fourth there is room for the open one's name
-            .map(|d| if on || !scene { d.child(name) } else { d.tip_label(name.to_string(), crate::ui::TipSide::Below) })
-            .when(t == Tab::Effects && fx > 0, |d| d.child(div().px(px(5.)).rounded_full().bg(design::alpha(color::primary(), 0.22)).text_size(px(10.5)).child(fx.to_string())))
-            .on_click(cx.listener(move |me, _, _, cx| { me.tab = t; me.show(cx); }))
-    }));
-    let body = match me.tab { Tab::Color => me.picker(picker::Target::Pen, 178., false, window, cx), Tab::Brush => me.brush_tab(cx), Tab::Effects => me.effects_tab(cx), Tab::Pose => me.pose_tab(cx) };
-    let top = if me.tab == Tab::Pose { 430. } else { TOP };
-    div().id("studio-right").size_full().occlude().flex().flex_col().bg(color::background()).border_l_1().border_color(color::border())
-        .font_family(crate::theme::ui_family()).text_size(px(13.)).text_color(color::foreground())
-        .child(tabs)
-        .child(div().id("studio-top-scroll").flex_none().max_h(px(top)).px(px(12.)).pb(px(12.)).overflow_y_scroll().child(body))
-        .child(div().h(px(1.)).flex_none().bg(color::border()))
-        .child(me.layers(l, window, cx))
+    let (pose, colour, layers) = (me.scene().is_some(), me.prefs.pin_colour, me.prefs.pin_layers);
+    let line = || div().h(px(1.)).flex_none().bg(color::border());
+    let room = f32::from(me.bounds.size.height) - 16.;
+    let mut d = div().id("studio-right").size_full().occlude().flex().flex_col().rounded(px(14.)).overflow_hidden().bg(color::popover()).border_1().border_color(color::border()).font_family(crate::theme::ui_family()).text_size(px(13.)).text_color(color::foreground());
+    if pose { let tab = me.pose_tab(cx); d = d.child(div().id("dock-pose").map(|d| if colour || layers { d.flex_none().max_h(px(room * 0.52)) } else { d.flex_1().min_h_0() }).p(px(12.)).overflow_y_scroll().child(tab)); }
+    if pose && (colour || layers) { d = d.child(line()); }
+    if colour && !pose { let c = me.colour_panel(window, cx); d = d.child(div().id("dock-colour").map(|d| if layers { d.flex_none().max_h(px((room * 0.6).min(room - 200.))) } else { d.flex_1().min_h_0() }).p(px(12.)).overflow_y_scroll().child(me.pin_row(tr("Colours"), false, cx)).child(c)); if layers { d = d.child(line()); } }
+    if layers { d = d.child(me.layers(l, window, cx)); }
+    d
 }
 
 impl StudioView {
-    fn layers(&mut self, active: Option<Arc<Layer>>, window: &mut Window, cx: &mut Context<Self>) -> Div {
+    pub(super) fn layers(&mut self, active: Option<Arc<Layer>>, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let button = |id: &'static str, icon: &str, tip: &str| self.mini(id, icon, tip, false);
         let head = div().flex_none().h(px(40.)).pl(px(12.)).pr(px(6.)).flex().items_center().gap(px(2.))
-            .child(div().flex_1().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).child(tr("Layers")))
+            .child(div().flex_1().font_weight(FontWeight::SEMIBOLD).child(tr("Layers")))
+            .child(self.mini("studio-pin-layers", if self.prefs.pin_layers { "pin-filled" } else { "pin" }, if self.prefs.pin_layers { tr("Let it close") } else { tr("Keep it open at the side") }, self.prefs.pin_layers).on_click(cx.listener(|me, _, _, cx| { me.prefs.pin_layers ^= true; me.base = None; me.show(cx); })))
             .child(button("studio-new", "studio/layer-add", tr("New layer (Ctrl+Shift+N)")).on_click(cx.listener(|me, _, _, cx| me.new_layer(cx))))
             .child(button("studio-new-group", "folder-plus", tr("Put the layer in a group (Ctrl+G)")).on_click(cx.listener(|me, _, window, cx| me.run(keys::Do::Group, window, cx))))
             .child(button("studio-more", "plus", tr("More kinds of layers")).relative().child(self.mark("add-layer")).on_click(cx.listener(|me, _, _, cx| { me.pop_from = "add-layer".into(); me.pop = Some(Pop::AddLayer); me.show(cx); })))
             .child(button("studio-bin", "bin", tr("Delete the layer")).on_click(cx.listener(|me, _, _, cx| { let id = me.s().active; me.edit(cx, |s| s.remove(id)); })));
-        let options = active.map(|l| self.layer_options(&l, cx));
         let rows = self.s().doc.rows(false);
         let mut list = div().flex().flex_col().pb(px(40.));
-        for (i, (l, depth)) in rows.iter().enumerate() { list = list.child(self.row(i, l, *depth, window, cx)); }
+        for (i, (l, depth)) in rows.iter().enumerate() { let on = active.as_ref().is_some_and(|a| a.id == l.id); list = list.child(self.row(i, l, *depth, window, cx)); if on { list = list.child(self.layer_options(l, cx)); } }
         // the paper lies under everything
         let paper = self.s().doc.paper;
         list = list.child(div().id("studio-paper").h(px(34.)).mx(px(6.)).px(px(8.)).rounded(px(8.)).flex().items_center().gap(px(8.)).text_size(px(12.)).text_color(color::muted_foreground())
@@ -90,7 +73,7 @@ impl StudioView {
                 .on_click(cx.listener(|me, _, _, cx| { me.pop_from = "paper".into(); me.ask_colour(picker::Target::Paper, cx); })))
             .child(div().flex_1().child(tr("Paper")))
             .child(self.mini("studio-paper-eye", if paper.is_some() { "eye-open" } else { "studio/eye-off" }, tr("Clear background"), false).on_click(cx.listener(|me, _, _, cx| { me.edit(cx, |s| s.change("crop", |s| { s.doc.paper = if s.doc.paper.is_some() { None } else { Some([255; 3]) }; true })); }))));
-        div().flex_1().min_h_0().flex().flex_col().child(head).children(options)
+        div().flex_1().min_h_0().flex().flex_col().child(head)
             .child(div().id("studio-layers").flex_1().min_h_0().overflow_y_scroll().on_drag_move::<Held>(cx.listener(|me, _: &DragMoveEvent<Held>, _, _| { let _ = me; })).child(list))
     }
 
@@ -99,7 +82,7 @@ impl StudioView {
         let flag = |key: &'static str, icon: &str, tip: &str, on: bool| self.mini(key, icon, tip, on);
         let w = cx.weak_entity();
         let set = |f: fn(&mut Layer)| on(&w, move |me, _: &ClickEvent, _, cx| { me.edit(cx, |s| s.set(id, "layer", false, f)); });
-        div().flex_none().px(px(8.)).pb(px(8.)).flex().flex_col().gap(px(6.))
+        div().flex_none().mx(px(6.)).px(px(6.)).pt(px(6.)).pb(px(8.)).mb(px(4.)).rounded_b(px(10.)).bg(design::alpha(color::primary(), 0.07)).flex().flex_col().gap(px(6.))
             .child(div().flex().gap(px(6.))
                 .child(div().id("studio-blend").relative().h(px(28.)).w(px(112.)).flex_none().px(px(8.)).rounded(px(7.)).bg(design::alpha(color::foreground(), 0.06)).hover(|s| s.bg(design::alpha(color::foreground(), 0.09))).flex().items_center().justify_between().gap(px(4.)).text_size(px(12.)).cursor_control()
                     .child(div().truncate().child(names::blend(l.blend))).child(design::icon("chevron-down", 13., color::muted_foreground())).child(self.mark("blend"))
@@ -178,7 +161,7 @@ impl StudioView {
                     .into_any_element()
             }
         };
-        let fx = l.has_effects().then(|| self.mini(("studio-row-fx", id), "studio/fx", tr("Effects"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.choose_layer(id, cx); me.tab = Tab::Effects; me.show(cx); })));
+        let fx = l.has_effects().then(|| self.mini(("studio-row-fx", id), "studio/fx", tr("Effects"), false).on_click(cx.listener(move |me, _, _, cx| { cx.stop_propagation(); me.choose_layer(id, cx); (me.base, me.pop) = (Some(Base::Effects), None); me.show(cx); })));
         let held = Held { id, name: l.name.clone().into() };
         let _ = window;
         div().id(("studio-row", id)).relative().h(px(ROW)).mx(px(6.)).pl(px(4. + depth as f32 * 14.)).pr(px(4.)).rounded(px(9.)).flex().items_center().gap(px(7.))
@@ -193,7 +176,7 @@ impl StudioView {
             .when(landing == Some(Lands::Into), |d| d.border_2().border_color(color::primary()))
             .when(landing == Some(Lands::Over), |d| d.child(div().absolute().left_0().right_0().top(px(-1.)).h(px(2.)).rounded_full().bg(color::primary())))
             .when(landing == Some(Lands::Under), |d| d.child(div().absolute().left_0().right_0().bottom(px(-1.)).h(px(2.)).rounded_full().bg(color::primary())))
-            .on_click(cx.listener(move |me, ev: &ClickEvent, window, cx| { me.focus(window, cx); if ev.click_count() >= 2 { me.rename(id, window, cx); } else { me.choose_layer(id, cx); } }))
+            .on_click(cx.listener(move |me, ev: &ClickEvent, window, cx| { me.focus(window, cx); if ev.click_count() >= 2 { me.rename(id, window, cx); } else if me.s().active == id && !me.s().on_mask && !me.s().doc.get(id).is_some_and(|l| l.kind.is_group()) && ev.modifiers() == Modifiers::default() { me.pop = Some(Pop::LayerMenu(id, ev.position())); me.show(cx); } else { me.choose_layer(id, cx); } }))
             .on_mouse_down(MouseButton::Right, cx.listener(move |me, ev: &MouseDownEvent, _, cx| { cx.stop_propagation(); me.choose_layer(id, cx); me.pop = Some(Pop::LayerMenu(id, ev.position)); me.show(cx); }))
             .on_drag(held, |h, _, _, cx| { let n = h.name.clone(); cx.new(|_| Ghost(n)) })
             .on_drag_move::<Held>(cx.listener(move |me, ev: &DragMoveEvent<Held>, _, cx| {
@@ -283,7 +266,8 @@ impl StudioView {
                 me.pop = None;
                 let n = me.next_name(tr("Adjustment"));
                 me.add_layer(Kind::Adjust, n, cx, |l| l.effects.push(moon_draw::effects::Effect { fx: moon_draw::effects::Fx::all().into_iter().find(|f| f.name() == "adjust").unwrap(), on: true }));
-                (me.tab, me.fx_at) = (Tab::Effects, 0);
+                me.adjusting = me.s().layer().map(|l| (l.id, 0));
+                me.base = None;
                 me.show(cx);
             })))
             .into_any_element()
@@ -298,7 +282,7 @@ impl StudioView {
         self.popup("studio-layer-menu", 256., cx).menu()
             .child(design::MenuItem::new("lm-rename").icon("pen-line").label(tr("Rename")).on_click(cx.listener(move |me, _, window, cx| { me.pop = None; me.rename(id, window, cx); })))
             .child(act("lm-copy", "copy", tr("Duplicate@@layer"), Some("Ctrl+J"), |me, id, cx| { let n = me.s().doc.get(id).map(|l| l.name.clone()).unwrap_or_default(); let n = me.next_name(&n); me.edit(cx, |s| s.duplicate(id, n)); }))
-            .child(act("lm-fx", "studio/fx", tr("Add an effect…"), None, |me, id, _| { me.tab = Tab::Effects; me.pop_from = format!("layer-{id}").into(); me.pop = Some(Pop::Effects(id)); }))
+            .child(act("lm-fx", "studio/fx", tr("Add an effect…"), None, |me, id, _| { me.pop_from = format!("layer-{id}").into(); me.pop = Some(Pop::Effects(id)); }))
             .child(act("lm-select", "studio/select", tr("Select what it covers"), None, |me, id, cx| { me.edit(cx, |s| s.select_layer(id, Join::New)); }))
             .when(l.mask.is_some(), |m| m
                 .child(act("lm-mask-off", "studio/mask", if l.mask_on { tr("Turn the mask off") } else { tr("Turn the mask on") }, None, |me, id, cx| { me.edit(cx, |s| s.set(id, "mask", false, |l| l.mask_on = !l.mask_on)); }))

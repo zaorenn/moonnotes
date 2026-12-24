@@ -192,6 +192,8 @@ impl StudioView {
             let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
             if PICTURES.contains(&ext.as_str()) { self.take_picture_file(f, Use::Layer, cx); }
             else if ext == "pdf" { self.take_pdf(f, cx); }
+            else if ext == "blend" { self.take_blend(f, None, cx); }
+            else if ext == "abr" { self.take_brushes(f, cx); }
             else if moon_draw::three::pack::KINDS.contains(&ext.as_str()) { let here = self.scene().is_some(); self.take_model(f, here, cx); }
             else { self.toast(ToastTone::Info, tr("This kind of file can't go into a drawing"), cx); }
         }

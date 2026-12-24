@@ -1,9 +1,9 @@
 //! What the studio remembers from one drawing to the next: the brushes as they were set,
 //! the colours, the tools' options. Part of the app's preferences (`settings::Preferences::studio`).
 
+use super::picker::{Accord, Palette, Way};
 use super::{Marquee, slot, Tool};
 use moon_draw::brush::Brush;
-use moon_draw::shape::Form;
 use moon_draw::three::math::{Quat, V3};
 use moon_draw::three::rig::Role;
 use serde::{Deserialize, Serialize};
@@ -37,9 +37,11 @@ pub struct StudioPrefs {
     pub back: [u8; 3],
     pub recent: Vec<[u8; 3]>,
     pub marquee: Marquee,
-    pub form: Form,
-    /// A shape's inside is filled too.
-    pub filled: bool,
+    /// How the colour is chosen, what goes with it, the palettes made and the one shown (own ones first).
+    pub way: Way,
+    pub accord: Accord,
+    pub palettes: Vec<Palette>,
+    pub palette: usize,
     /// The bucket and the wand.
     pub tolerance: f32,
     pub gap: f32,
@@ -49,6 +51,23 @@ pub struct StudioPrefs {
     pub all_layers: bool,
     /// The pen: −1 soft … 1 firm.
     pub feel: f32,
+    /// How heavy it is (0–1): the line follows calmly, a shaky hand draws straight.
+    pub weight: f32,
+    /// How calmly its pressure follows, ms; the pressure it starts at and the one that is all of it.
+    pub press_calm: f32,
+    pub press_from: f32,
+    pub press_to: f32,
+    /// Sizes kept, marked beside the slider.
+    pub sizes: Vec<f32>,
+    /// Brushes used last.
+    pub used: Vec<String>,
+    /// Brushes brought in: a set's name and its brushes.
+    pub sets: Vec<(String, Vec<String>)>,
+    /// The layers and the colour stay open at the right.
+    pub pin_layers: bool,
+    pub pin_colour: bool,
+    /// The sliders stand at the right (for the left hand).
+    pub lefty: bool,
     /// A mouse presses harder the slower it goes.
     pub mouse_pressure: bool,
     /// A line held still at its end becomes the shape it was meant to be.
@@ -69,13 +88,15 @@ pub struct OwnPose { pub name: String, pub parts: Vec<(String, Quat)>, #[serde(d
 impl OwnPose { pub fn roles(&self) -> Vec<(Role, Quat)> { self.parts.iter().filter_map(|(n, q)| Some((Role::of_name(n)?, *q))).collect() } }
 impl Default for StudioPrefs {
     fn default() -> Self {
-        StudioPrefs { kit: Kit::default(), color: [24, 24, 32], back: [255; 3], recent: vec![], marquee: Marquee::default(), form: Form::default(), filled: false, tolerance: 0.12, gap: 2., grow: 1., touching: true, all_layers: true, feel: 0., mouse_pressure: true, snap: true, finger_draws: false, pen_seen: false, pose_feet: true, pose_limits: true, poses: vec![] }
+        StudioPrefs { kit: Kit::default(), color: [24, 24, 32], back: [255; 3], recent: vec![], marquee: Marquee::default(), way: Way::Disc, accord: Accord::Complement, palettes: vec![], palette: 0, tolerance: 0.12, gap: 2., grow: 1., touching: true, all_layers: true, feel: 0., weight: 0.35, press_calm: 25., press_from: 0., press_to: 1., sizes: vec![3., 8., 20., 60.], used: vec![], sets: vec![], pin_layers: false, pin_colour: false, lefty: false, mouse_pressure: true, snap: true, finger_draws: false, pen_seen: false, pose_feet: true, pose_limits: true, poses: vec![] }
     }
 }
 impl StudioPrefs {
     /// The pressure the brush gets for `p` of the pen's.
-    pub fn press(&self, p: f32) -> f32 { p.clamp(0., 1.).powf(2f32.powf(self.feel * 1.6)) }
-    pub fn pick(&mut self, t: Tool, id: &str) { self.kit.picked[slot(t)] = id.into(); }
+    pub fn press(&self, p: f32) -> f32 { if p <= 0. { return 0. } ((p - self.press_from) / (self.press_to - self.press_from).max(0.05)).clamp(0.01, 1.).powf(2f32.powf(self.feel * 1.6)) }
+    pub fn pick(&mut self, t: Tool, id: &str) { self.kit.picked[slot(t)] = id.into(); self.used.retain(|u| u != id); self.used.insert(0, id.into()); self.used.truncate(12); }
+    /// How the pen moves where `px` canvas pixels are one on the screen.
+    pub fn heavy(&self, px: f32) -> moon_draw::stroke::Weight { let w = self.weight.clamp(0., 1.); moon_draw::stroke::Weight { lag: w.powf(1.3) * 140., string: w.powf(1.5) * 36. * px, press: self.press_calm } }
 }
 
 #[cfg(test)]
@@ -94,10 +115,13 @@ mod tests {
         let p = |feel| StudioPrefs { feel, ..Default::default() }.press(0.5);
         assert!(p(1.) < 0.3 && p(-1.) > 0.7 && (p(0.) - 0.5).abs() < 1e-6);
         assert_eq!(StudioPrefs { feel: 1., ..Default::default() }.press(1.), 1.);
+        // a pen that never gives all it could, and rests at a little
+        let q = StudioPrefs { press_from: 0.1, press_to: 0.6, ..Default::default() };
+        assert!(q.press(0.6) == 1. && q.press(0.1) <= 0.01 && q.press(0.) == 0.);
     }
     #[test]
     fn they_are_read_back_as_written() {
-        let p = StudioPrefs { color: [1, 2, 3], form: Form::Star, ..Default::default() };
+        let p = StudioPrefs { color: [1, 2, 3], lefty: true, ..Default::default() };
         let s = serde_json::to_string(&p).unwrap();
         assert!(serde_json::from_str::<StudioPrefs>(&s).unwrap() == p);
         assert!(serde_json::from_str::<StudioPrefs>("{}").unwrap() == StudioPrefs::default());

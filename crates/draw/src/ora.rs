@@ -7,6 +7,7 @@ use crate::blend::Blend;
 use crate::compose::{self, Composer, Opts};
 use crate::doc::{Doc, Gradient, Id, Kind, Layer, Picture, seen_id};
 use crate::effects::Effect;
+use crate::film::Film;
 use crate::geom::{Affine, Rect};
 use crate::tile::{Mask, Pixels, Px, premul, straight};
 use crate::zip;
@@ -36,12 +37,14 @@ pub struct File {
     /// The PDF whose pages `Kind::Page` layers show.
     pub pdf: Option<Arc<Vec<u8>>>,
     pub references: Vec<Reference>,
+    pub film: Film,
 }
 
 const OURS: &str = "moonnotes/drawing.json";
 
 #[derive(Serialize, Deserialize)]
-struct DrawingJson { version: u32, at: usize, pages: Vec<PageJson>, #[serde(default)] pdf: bool, #[serde(default)] references: Vec<RefJson> }
+struct DrawingJson { version: u32, at: usize, pages: Vec<PageJson>, #[serde(default)] pdf: bool, #[serde(default)] references: Vec<RefJson>, #[serde(default, skip_serializing_if = "plain")] film: Film }
+fn plain(f: &Film) -> bool { *f == Film::default() }
 #[derive(Serialize, Deserialize)]
 struct RefJson { src: String, place: Place }
 #[derive(Serialize, Deserialize)]
@@ -181,7 +184,7 @@ pub fn write_kept(f: &File, kept: &mut Kept) -> io::Result<Vec<u8>> {
     let mut parts = Parts::default();
     let pages = f.pages.iter().enumerate().map(|(i, d)| PageJson { w: d.w, h: d.h, dpi: d.dpi, paper: d.paper, active: f.active.get(i).copied().unwrap_or(0), layers: d.layers.iter().map(|l| layer_json(l, &mut parts, i)).collect() }).collect();
     let references = f.references.iter().enumerate().map(|(i, r)| { let src = format!("moonnotes/reference-{i}.png"); parts.png.push((src.clone(), Todo::Whole(r.picture.w, r.picture.h, r.picture.px.clone()))); RefJson { src, place: r.place.clone() } }).collect();
-    let json = serde_json::to_vec(&DrawingJson { version: 1, at: f.at, pages, pdf: f.pdf.is_some(), references })?;
+    let json = serde_json::to_vec(&DrawingJson { version: 1, at: f.at, pages, pdf: f.pdf.is_some(), references, film: f.film.clone() })?;
     let first = f.pages.first().ok_or_else(|| io::Error::other("a drawing has a page"))?;
     let mut xml = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<image version=\"0.0.3\" w=\"{}\" h=\"{}\" xres=\"{}\" yres=\"{}\"><stack>", first.w, first.h, first.dpi, first.dpi);
     stack_xml(first, &first.layers, &mut parts, &mut xml);
@@ -259,7 +262,7 @@ pub fn read(data: &[u8]) -> io::Result<File> {
     }).collect::<io::Result<Vec<_>>>()?;
     if pages.is_empty() { return Err(io::Error::other("the drawing has no page")) }
     let references = j.references.into_iter().filter_map(|r| { let (w, h, px) = png_read(&z.get(&r.src).ok()?).ok()?; Some(Reference { picture: Picture { w, h, px: Arc::new(px), at: Affine::ID }, place: r.place }) }).collect();
-    Ok(File { at: j.at.min(pages.len() - 1), pages, active, pdf, references })
+    Ok(File { at: j.at.min(pages.len() - 1), pages, active, pdf, references, film: j.film })
 }
 /// A canvas's longest side.
 pub const MOST: i32 = 20_000;

@@ -24,6 +24,8 @@ pub struct Screen {
     /// Images no longer shown, let go of a frame later (this frame may still draw them), and their buffers.
     stale: Vec<Arc<RenderImage>>,
     spare: Vec<Vec<u8>>,
+    /// Pictures of the panes', the same way.
+    gone: Vec<Arc<RenderImage>>,
     /// Where the selection's edge runs, and the selection it was worked out for.
     edge: Vec<Key>,
     edged: Option<Mask>,
@@ -88,12 +90,15 @@ impl Screen {
         }
     }
 
+    /// Pictures no longer shown, let go of with the next frame.
+    pub fn retire(&mut self, v: Vec<Arc<RenderImage>>) { self.gone.extend(v); }
     /// Shows them, `at` the pane's corner.
     pub fn paint(&mut self, at: Point<Pixels>, scale: f32, window: &mut Window) {
         for old in std::mem::take(&mut self.stale) {
             let _ = window.drop_image(old.clone());
             if self.spare.len() < 64 && let Some(f) = Arc::into_inner(old).and_then(|i| i.into_frames().into_iter().next()) { self.spare.push(f.into_buffer().into_raw()); }
         }
+        for old in std::mem::take(&mut self.gone) { let _ = window.drop_image(old); }
         for i in 0..self.cells.len() {
             let r = self.rect(i);
             let Some(im) = &self.cells[i].image else { continue };

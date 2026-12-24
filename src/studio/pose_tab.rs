@@ -83,12 +83,15 @@ impl StudioView {
         None
     }
     /// A picture with its name, to choose.
-    fn card(&mut self, k: Shot, name: &str, wide: f32, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn card(&mut self, k: Shot, name: &str, wide: f32, cx: &mut Context<Self>) -> Stateful<Div> {
         let im = self.shot(k.clone(), cx);
+        let (bring, ghost) = (models::Bring::Shot(k.clone()), im.clone());
         div().id(SharedString::from(format!("pose-card-{k:?}"))).w(px(wide)).rounded(px(9.)).py(px(3.)).flex().flex_col().items_center().gap(px(1.)).cursor_control()
             .hover(|s| s.bg(design::alpha(color::foreground(), 0.08))).active(|s| s.bg(design::alpha(color::primary(), 0.2)))
             .child(div().h(px(CARD.1 as f32)).w(px(CARD.0 as f32)).children(im.map(|i| img(ImageSource::Render(i)).size_full().object_fit(ObjectFit::Contain))))
             .child(div().max_w(px(wide - 4.)).truncate().text_size(px(10.5)).text_color(color::muted_foreground()).child(name.to_string()))
+            // dragged onto the canvas (a hand's shape belongs to the figure on hand)
+            .when(!matches!(k, Shot::Hand(_)), |d| d.on_drag(bring, move |_, _, _, cx| { let g = ghost.clone(); cx.new(|_| models::BringGhost(g)) }))
     }
 
     pub(super) fn pose_tab(&mut self, cx: &mut Context<Self>) -> Div {
@@ -350,7 +353,7 @@ impl StudioView {
         (self.posing.loading > 0).then(|| div().absolute().bottom(px(60.)).left_0().right_0().flex().justify_center().child(div().h(px(32.)).px(px(14.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).flex().items_center().gap(px(8.)).text_size(px(12.5)).child(design::icon("studio/cube", 15., color::primary())).child(tr("Opening the 3D model…"))).into_any_element())
     }
     /// Beside the tools, for the pose tool.
-    pub(super) fn pose_options(&self, d: Div, cx: &mut Context<Self>) -> Div {
+    pub(super) fn pose_options(&self, d: Stateful<Div>, cx: &mut Context<Self>) -> Stateful<Div> {
         d.child(div().flex_none().child(self.switch("pose-feet", tr("Feet stay"), self.prefs.pose_feet, cx, |me, on, _| me.prefs.pose_feet = on)))
             .child(div().flex_none().child(self.switch("pose-limits", tr("Joint limits"), self.prefs.pose_limits, cx, |me, on, _| me.prefs.pose_limits = on)))
             .child(div().min_w_0().truncate().text_size(px(12.)).text_color(color::muted_foreground()).child(tr("Pull the body to pose it; drag beside it to walk round; Shift turns this part alone")))

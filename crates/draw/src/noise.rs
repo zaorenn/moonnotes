@@ -67,6 +67,27 @@ pub fn strands() -> &'static Sheet {
     S.get_or_init(|| sheet(|u, v| value(u * 6., v * 90., 90, 11) * 0.7 + value(u * 20., v * 180., 180, 12) * 0.4))
 }
 
+/// Printed dots, high between them: 45°, one each 8 cells.
+pub fn dots() -> &'static Sheet {
+    static S: OnceLock<Sheet> = OnceLock::new();
+    S.get_or_init(|| sheet(|u, v| { let k = std::f32::consts::TAU * 32.; let (a, b) = ((u + v) * k, (u - v) * k); 1. - (a.cos() + b.cos() + 2.) / 4. }))
+}
+/// Printed lines, one each 8 cells.
+pub fn lines() -> &'static Sheet {
+    static S: OnceLock<Sheet> = OnceLock::new();
+    S.get_or_init(|| sheet(|u, v| ((((u + v) * 64.).fract() - 0.5).abs() * 2.).min(1.)))
+}
+/// Specks: single cells and small knots of them.
+pub fn speckle() -> &'static Sheet {
+    static S: OnceLock<Sheet> = OnceLock::new();
+    S.get_or_init(|| sheet(|u, v| { let (x, y) = ((u * N as f32) as i32, (v * N as f32) as i32); value(u * 170., v * 170., 170, 21) * 0.8 + hash(x, y, 22) * 0.35 + value(u * 40., v * 40., 40, 23) * 0.35 }))
+}
+/// Fibres along u, bent a little.
+pub fn wood() -> &'static Sheet {
+    static S: OnceLock<Sheet> = OnceLock::new();
+    S.get_or_init(|| sheet(|u, v| { let w = v + (value(u * 3., v * 4., 4, 31) - 0.5) * 0.0; value(u * 4., w * 60., 60, 32) * 0.8 + value(u * 12., v * 160., 160, 33) * 0.5 }))
+}
+
 /// Between the cells, for a sheet laid out larger.
 pub fn soft(s: &Sheet, x: f32, y: f32) -> f32 {
     let (fx, fy) = (x - x.floor(), y - y.floor());
@@ -83,7 +104,7 @@ mod tests {
     use super::*;
     #[test]
     fn sheets_use_their_range_and_repeat() {
-        for s in [paper(), canvas(), rough(), strands()] {
+        for s in [paper(), canvas(), rough(), strands(), dots(), lines(), speckle(), wood()] {
             assert_eq!(s.len(), N * N);
             let mean = s.iter().sum::<f32>() / s.len() as f32;
             assert!((0.2..0.8).contains(&mean), "{mean}");

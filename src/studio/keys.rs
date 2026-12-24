@@ -9,7 +9,7 @@ use moon_draw::tile::Pixels;
 pub enum Do {
     Undo, Redo, SelectAll, SelectNone, Invert, Grow, Shrink, Feather, Cut, Copy, CopyAll, Paste, Duplicate, Delete, Merge, Stamp, Group, Ungroup, NewLayer, Transform, Mask, Fill, FillBack,
     ZoomIn, ZoomOut, Fit, Real, Flip, Straight, Escape, Enter, Alone, Save, Up, Down, Left, Right, UpFar, DownFar, LeftFar, RightFar, LayerUp, LayerDown, NextPage, PrevPage, NewPage, DeletePage,
-    Trace, Reference, Picture, Pdf, Doll, Model, CanvasSize, PictureSize, Crop, TurnLeft, TurnRight, MirrorCanvas, ExportPng, ExportJpg, ExportPdf, ExportOra,
+    Trace, Reference, Picture, Pdf, Doll, Model, CanvasSize, PictureSize, Crop, TurnLeft, TurnRight, MirrorCanvas, ExportPng, ExportJpg, ExportPdf, ExportOra, ExportGif, ExportApng, ExportMp4, ExportFrames,
 }
 
 #[derive(Clone, PartialEq, Action)]
@@ -36,21 +36,28 @@ pub fn listeners(d: Stateful<Div>, cx: &mut Context<StudioView>) -> Stateful<Div
         .on_key_down(cx.listener(|me, ev: &KeyDownEvent, window, cx| {
             let k = &ev.keystroke;
             if window.context_stack().iter().any(|c| c.contains("TextField") || c.contains("Menu") || c.contains("Dialog")) { return }
-            if k.key == "space" { if !me.space { me.space = true; cx.notify(); } cx.stop_propagation(); return }
+            if k.key == "space" { if !me.space { me.space = true; me.space_from = Some(Instant::now()); cx.notify(); } cx.stop_propagation(); return }
             let c = k.key_char.as_deref().unwrap_or(&k.key).to_lowercase();
             let m = k.modifiers;
             // a key held on is the same press
             if ev.is_held && !matches!(c.as_str(), "[" | "]" | "{" | "}" | "," | ".") { if me.spring.is_some() { cx.stop_propagation(); } return }
             // AltGr writes [ and ] on many keyboards
             if (m.control || m.platform || m.alt) && !matches!(c.as_str(), "[" | "]" | "{" | "}") { return }
+            if c == "r" { me.turning = Some(false); cx.notify(); cx.stop_propagation(); return }
             let before = me.tool;
             if me.letter(&c, window, cx) {
-                if me.tool != before { me.spring = Some(Spring { key: k.key.clone(), before, used: false, over: false }); }
+                if me.tool != before { me.spring = Some(Spring { key: k.key.clone(), before, used: false, over: false, from: Instant::now() }); }
                 cx.stop_propagation();
             }
         }))
-        .on_key_up(cx.listener(|me, ev: &KeyUpEvent, _, cx| {
-            if ev.keystroke.key == "space" { me.space = false; cx.notify(); }
+        .on_key_up(cx.listener(|me, ev: &KeyUpEvent, window, cx| {
+            if ev.keystroke.key == "space" {
+                me.space = false;
+                // a short press by itself plays the animation
+                if me.space_from.take().is_some_and(|t| t.elapsed() < Duration::from_millis(260)) && me.anim.open && me.gesture.is_none() { me.play(cx); }
+                cx.notify();
+            }
+            if ev.keystroke.key == "r" && let Some(used) = me.turning.take() { if !used { me.run(Do::Straight, window, cx); } cx.notify(); }
             if me.spring.as_ref().is_some_and(|s| s.key == ev.keystroke.key) { me.spring_back(cx); }
         }))
 }
@@ -61,12 +68,14 @@ impl StudioView {
         let Some(s) = &mut self.spring else { return };
         if s.used && self.gesture.is_some() { s.over = true; return }
         let Some(s) = self.spring.take() else { return };
-        if s.used && s.before != Tool::Pose { self.set_tool(s.before, cx); }
+        // used, or held as long as one holds a key to use it: only while it was held
+        if (s.used || s.from.elapsed() > Duration::from_millis(300)) && s.before != Tool::Pose && self.s().lifted.is_none() { self.set_tool(s.before, cx); }
     }
     fn letter(&mut self, c: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let t = self.brush_tool();
         match c {
-            "b" => self.set_tool(Tool::Brush, cx), "e" => self.set_tool(Tool::Eraser, cx), "n" => self.set_tool(Tool::Blend, cx), "g" => self.set_tool(Tool::Bucket, cx), "u" => self.set_tool(Tool::Shape, cx),
+            "b" => self.set_tool(Tool::Brush, cx), "e" => self.set_tool(Tool::Eraser, cx), "n" => self.set_tool(Tool::Blend, cx), "g" => self.set_tool(Tool::Bucket, cx), 
+            "c" => self.toggle(Base::Colour, cx), "k" => self.toggle(Base::Layers, cx), "q" => self.toggle(Base::Library, cx),
             "v" => self.set_tool(Tool::Move, cx), "i" | "ı" => self.set_tool(Tool::Picker, cx), "h" => self.set_tool(Tool::Hand, cx),
             // the kind used last; pressed again the next one
             "m" => { self.prefs.marquee = match (self.tool == Tool::Select, self.prefs.marquee) { (_, Marquee::Wand) | (true, Marquee::Lasso) => Marquee::Rect, (true, Marquee::Rect) => Marquee::Ellipse, (true, Marquee::Ellipse) => Marquee::Lasso, (false, m) => m }; self.set_tool(Tool::Select, cx) }
@@ -76,7 +85,8 @@ impl StudioView {
             "f" if self.tool == Tool::Pose => self.pose_frame(cx),
             "x" => self.swap_colours(cx),
             "d" => { self.prefs.back = [255; 3]; self.set_color([24, 24, 32], cx) }
-            "y" => self.run(Do::Flip, window, cx), "r" => self.run(Do::Straight, window, cx),
+            "y" => self.run(Do::Flip, window, cx),
+            "," if self.anim.open => if self.at > 0 { self.turn_to(self.at - 1, cx) }, "." if self.anim.open => self.turn_to(self.at + 1, cx),
             "[" | "," => self.step_size(false, cx), "]" | "." => self.step_size(true, cx),
             "{" | "}" => { let b = self.brush_mut(t); b.hardness = (b.hardness + if c == "}" { 0.1 } else { -0.1 }).clamp(0., 1.); self.show(cx) }
             _ => match c.parse::<u8>() { Ok(n) => { self.brush_mut(t).opacity = if n == 0 { 1. } else { n as f32 / 10. }; self.show(cx) } Err(_) => return false },
@@ -84,7 +94,7 @@ impl StudioView {
         true
     }
 
-    pub fn undo(&mut self, cx: &mut Context<Self>) { if self.gesture.is_some() { self.abandon(cx); return } self.edit(cx, |s| s.undo()); }
+    pub fn undo(&mut self, cx: &mut Context<Self>) { if self.gesture.is_some() { self.abandon(cx); return } (self.shaped, self.poured) = (None, None); self.edit(cx, |s| s.undo()); if self.adjusting.is_some_and(|(id, i)| self.s().doc.get(id).is_none_or(|l| l.effects.len() <= i)) { self.adjusting = None; self.show(cx); } }
     pub fn redo(&mut self, cx: &mut Context<Self>) { self.edit(cx, |s| s.redo()); }
 
     pub fn run(&mut self, d: Do, window: &mut Window, cx: &mut Context<Self>) {
@@ -119,49 +129,32 @@ impl StudioView {
             Do::Flip => { self.view.flip_at(self.view.w / 2., self.view.h / 2.); self.show(cx) }
             Do::Straight => { let a = -self.view.angle; self.view.turn_at(self.view.w / 2., self.view.h / 2., a); self.redraw(cx) }
             Do::Escape => {
-                if self.pop.take().is_some() || self.dialog.take().is_some() { self.show(cx); return }
+                if self.pop.take().is_some() || self.dialog.take().is_some() || self.base.take().is_some() { self.show(cx); return }
                 if self.abandon(cx) { return }
+                if self.anim.playing() { self.play(cx); return }
+                if self.adjusting.is_some() { self.adjust_drop(cx); return }
                 if self.s().lifted.is_some() { self.edit(cx, |s| s.cancel()); self.tool = Tool::Brush; self.show(cx); return }
                 if self.s().selection.is_some() { self.edit(cx, |s| s.select_none()); return }
                 if self.s().on_mask { self.sm().on_mask = false; self.show(cx); return }
                 // never out of the drawing: a hand rests on this key
                 if self.alone { self.alone = false; self.show(cx); }
             }
-            Do::Enter => if self.s().lifted.is_some() { self.edit(cx, |s| s.finish()); self.tool = Tool::Brush; self.show(cx) },
+            Do::Enter => if self.adjusting.take().is_some() || self.poured.take().is_some() || self.shaped.take().is_some() { self.show(cx) } else if self.s().lifted.is_some() { self.edit(cx, |s| s.finish()); self.tool = Tool::Brush; self.show(cx) },
             Do::Alone => { self.alone = !self.alone; self.fitted = false; self.show(cx) }
             Do::Save => { self.save_soon(0, cx); if !self.unsaved() { self.toast(ToastTone::Success, tr("Saved (drawings save themselves)"), cx); } }
             Do::Up => self.nudge(0., -1., cx), Do::Down => self.nudge(0., 1., cx), Do::Left => self.nudge(-1., 0., cx), Do::Right => self.nudge(1., 0., cx),
             Do::UpFar => self.nudge(0., -10., cx), Do::DownFar => self.nudge(0., 10., cx), Do::LeftFar => self.nudge(-10., 0., cx), Do::RightFar => self.nudge(10., 0., cx),
             Do::LayerUp | Do::LayerDown => { let rows = self.s().doc.rows(false); if let Some(i) = rows.iter().position(|r| r.0.id == id) { let to = if d == Do::LayerUp { i.checked_sub(1) } else { Some(i + 1) }; if let Some((l, _)) = to.and_then(|i| rows.get(i)) { self.choose_layer(l.id, cx); } } }
-            Do::NextPage => self.go_to_page(self.at + 1, cx), Do::PrevPage => if self.at > 0 { self.go_to_page(self.at - 1, cx) },
-            Do::NewPage => {
-                if self.read_only { return }
-                let d = &self.s().doc;
-                let mut n = Doc { layers: vec![], ..d.clone() };
-                n.layers.push(Arc::new(Layer::new(format!("{} 1", tr("Layer")), Kind::Paint)));
-                let at = self.at + 1;
-                self.pages.insert(at, Studio::new(n));
-                self.saver.extra += 1;
-                self.go_to_page(at, cx);
-                self.changed(cx);
-            }
-            Do::DeletePage => {
-                if self.read_only || self.pages.len() < 2 { return }
-                let gone = self.pages.remove(self.at);
-                // counted on, so the drawing is known to have changed
-                self.saver.extra += gone.version + 1;
-                self.at = self.at.min(self.pages.len() - 1);
-                self.composer.clear();
-                self.screen.forget();
-                self.fitted = false;
-                self.changed(cx);
-            }
+            Do::NextPage => self.turn_to(self.at + 1, cx), Do::PrevPage => if self.at > 0 { self.turn_to(self.at - 1, cx) },
+            Do::NewPage => self.new_frame(cx),
+            Do::DeletePage => { self.fitted = self.anim.open; self.drop_frame(cx) }
             Do::Crop => { let r = self.s().selection.as_ref().map(|m| m.bounds()).unwrap_or(Rect::EMPTY).and(&self.s().doc.rect()); if self.edit(cx, |s| s.crop(r)) { self.fitted = false; } }
             Do::TurnLeft => { self.edit(cx, |s| s.turn(false)); self.fitted = false; } Do::TurnRight => { self.edit(cx, |s| s.turn(true)); self.fitted = false; } Do::MirrorCanvas => { self.edit(cx, |s| s.mirror_all(false)); }
             Do::CanvasSize => self.dialog = Some(dialogs::Dialog::size(false, w, h, self.s().doc.dpi, window, cx)), Do::PictureSize => self.dialog = Some(dialogs::Dialog::size(true, w, h, self.s().doc.dpi, window, cx)),
             Do::Trace | Do::Reference | Do::Picture => self.ask_picture(d, window, cx), Do::Pdf => self.ask_pdf(window, cx),
             Do::Doll => self.new_doll(moon_draw::three::doll::Build::man(), cx), Do::Model => self.ask_model(false, window, cx),
             Do::ExportPng | Do::ExportJpg | Do::ExportPdf | Do::ExportOra => self.export(d, window, cx),
+            Do::ExportGif | Do::ExportApng | Do::ExportMp4 | Do::ExportFrames => self.export_film(d, window, cx),
         }
         self.show(cx);
     }
@@ -170,7 +163,7 @@ impl StudioView {
         let some = self.posing.figure.is_some();
         let step = |me: &mut Self, x: f32, y: f32, cx: &mut Context<Self>| me.scene_pull(false, cx, |s| s.camera.orbit(x, y));
         match d {
-            Do::Escape => { if self.pop.is_some() || self.dialog.is_some() || self.gesture.is_some() { return false } return self.pose_let_go() }
+            Do::Escape => { if self.pop.is_some() || self.base.is_some() || self.dialog.is_some() || self.gesture.is_some() { return false } return self.pose_let_go() }
             Do::Delete if some => self.pose_remove(cx), Do::Copy if some => self.pose_copy(cx), Do::Paste if some && self.posing.copied.is_some() => self.pose_paste(cx), Do::Duplicate if some => self.pose_twin(cx),
             Do::Left => step(self, 5., 0., cx), Do::Right => step(self, -5., 0., cx), Do::Up => step(self, 0., 5., cx), Do::Down => step(self, 0., -5., cx),
             Do::LeftFar => step(self, 45., 0., cx), Do::RightFar => step(self, -45., 0., cx), Do::UpFar => step(self, 0., 15., cx), Do::DownFar => step(self, 0., -15., cx),
@@ -209,7 +202,7 @@ impl StudioView {
 thread_local! { static COPIED: RefCell<Option<(Pixels, Rect, usize)>> = const { RefCell::new(None) }; }
 
 /// The active layer's pixels inside the selection.
-fn picked_up(s: &Studio) -> Pixels {
+pub(super) fn picked_up(s: &Studio) -> Pixels {
     let Some(l) = s.layer() else { return Pixels::default() };
     let px = if l.kind.paintable() && !l.has_effects() { l.pixels.clone() } else { moon_draw::compose::alone(&s.doc, l) };
     match &s.selection { Some(m) => moon_draw::studio::within(px, m), None => px }

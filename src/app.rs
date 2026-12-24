@@ -2651,7 +2651,8 @@ impl Workspace {
                 .h_full()
                 .flex()
                 .flex_col()
-                .child(if self.focus_mode.on() { self.focus_bar(cx) } else { crate::regions::part(div().flex_none(), &self.parts.header, &self.focus).child(self.top_bar(self.pane_w(window), cx)).into_any_element() })
+                // the drawing studio has a bar of its own, and the whole window
+                .children((!self.studio_whole(window, cx)).then(|| if self.focus_mode.on() { self.focus_bar(cx) } else { crate::regions::part(div().flex_none(), &self.parts.header, &self.focus).child(self.top_bar(self.pane_w(window), cx)).into_any_element() }))
                 .children(self.render_history_banner(cx))
                 .child(
                     div()
@@ -2677,6 +2678,12 @@ impl Workspace {
             View::Trash => self.render_trash(cx),
             View::Settings => self.render_settings(window, cx),
         }
+    }
+
+    /// A drawing is open and gets the window to itself: no sidebar, tabs or header beside it. On a phone, and while
+    /// its versions are looked at, it is a page like any other.
+    pub(crate) fn studio_whole(&self, window: &Window, cx: &App) -> bool {
+        self.view == View::Doc && !self.drawer(window) && self.preview.is_none() && self.history.is_none() && self.editor.as_ref().is_some_and(|e| e.read(cx).drawing_file.is_some())
     }
 
     /// The page's colour: a document sits on its theme's.
@@ -2746,9 +2753,11 @@ impl Workspace {
         }
         // Full screen: the sidebar is solid (`Theme::window`) and the native glass stays hidden.
         crate::theme::set_fullscreen(window.is_fullscreen());
+        let studio = self.studio_whole(window, cx);
+        if let Some(v) = self.editor.as_ref().and_then(|e| e.read(cx).drawing_view()) { v.update(cx, |v, cx| v.set_whole(studio, cx)); }
         // sliding (`sidebar_slide`): how much of it shows
         let slide = self.slide_out(window);
-        self.native_sidebar.sync(if (self.sidebar_open || slide.is_some()) && !crate::theme::fullscreen() { self.sidebar_w(window) * slide.unwrap_or(1.) } else { 0. }, window);
+        self.native_sidebar.sync(if (self.sidebar_open || slide.is_some()) && !studio && !crate::theme::fullscreen() { self.sidebar_w(window) * slide.unwrap_or(1.) } else { 0. }, window);
         // The pane keeps its minimum beside the sidebar: opening the sidebar in
         // a narrow window widens the window rather than squeezing the note, and
         // narrowing the window below that (half-screen snapping) hides the
@@ -2771,7 +2780,7 @@ impl Workspace {
         if self.sidebar_open { self.sidebar_auto_hidden = false; }
         if !window.is_fullscreen() && !cfg!(target_family = "wasm") {
             let need = DOC_MIN_W + self.sidebar_w(window);
-            if self.sidebar_open && vw < need - 0.5 {
+            if self.sidebar_open && !studio && vw < need - 0.5 {
                 if !self.sidebar_was_open {
                     // Snapped to the screen's right edge, or near it, the window stays as it is and the note gives the
                     // room: widened, its right side and its buttons went off the screen (#697).
@@ -2793,7 +2802,7 @@ impl Workspace {
         if !crate::sidebar::drawer_stays(&mut self.drawer_from, drawer && self.sidebar_open, &(self.view, self.current.clone())) && drawer { self.sidebar_open = false; }
         // A phone's drawer is always the documents': Settings lists its sections on its own page.
         let slide = slide.map(|out| crate::sidebar_slide::shift(self.sidebar_open, out, self.sidebar_w(window)));
-        let sidebar = if self.sidebar_open || slide.is_some() { Some(if matches!(self.view, View::Settings | View::Trash) && !drawer { self.render_settings_sidebar(window, cx) } else { self.render_sidebar(window, cx) }) } else { None };
+        let sidebar = if (self.sidebar_open || slide.is_some()) && !studio { Some(if matches!(self.view, View::Settings | View::Trash) && !drawer { self.render_settings_sidebar(window, cx) } else { self.render_sidebar(window, cx) }) } else { None };
         let sidebar = sidebar.map(|s| if inset_top + inset_bottom > 0. { div().flex_none().h_full().pt(px(inset_top)).pb(px(if keyboard > 0. { 0. } else { inset_bottom })).child(s).into_any_element() } else { s });
         // A phone: over the note instead of beside it.
         let (sidebar, drawer_el) = if drawer { (None, sidebar.map(|s| self.render_drawer(s, window, cx))) } else { (sidebar, None) };
@@ -2802,7 +2811,7 @@ impl Workspace {
         if cx.has_global::<crate::cloud::Cloud>() { self.sync_conflicts(cx); }
         let phone_held = self.render_phone_held(window, cx);
         let sort_sheet = self.folder_sort_sheet(window, cx);
-        let resize = (self.sidebar_open && !drawer && slide.is_none()).then(|| self.render_resize_handle(window, cx));
+        let resize = (self.sidebar_open && !studio && !drawer && slide.is_none()).then(|| self.render_resize_handle(window, cx));
         let resize_overlay = self.render_resize_overlay(cx);
         let folder_drag_overlay = self.render_folder_drag_overlay(window, cx);
         let card_drag_overlay = self.render_card_drag_overlay(window, cx);
@@ -2854,7 +2863,7 @@ impl Workspace {
         let tab_menu = self.render_tab_menu(cx);
         let divider_drag = self.render_divider_overlay(cx);
         // the tabs and panes (tabs.rs): the panes behind are drawn first, with their own pages
-        let tiled = !drawer && !self.focus_mode.on();
+        let tiled = !drawer && !studio && !self.focus_mode.on();
         let behind = self.begin_panes(tiled, window, cx);
         let main = self.render_main(window, cx);
         let main = self.end_panes(main, behind, window, cx);

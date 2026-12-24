@@ -53,6 +53,9 @@ pub fn init(cx: &mut App) {
     cx.spawn(async |cx| loop {
         for cmd in picked().await { cx.update(|cx| handle(cmd, cx)); }
     }).detach();
+    // An installer asks before it puts a new version in place: the same quit as the menu's, what is open saved first.
+    #[cfg(windows)]
+    if let Err(e) = foolmoon_core::call::on("moonnotes", "quit", || send(Cmd::Quit)) { crate::logging::write(&format!("tray: can't be asked to quit: {e}")) }
     // Gone with the process, not left as a ghost until the pointer passes over it.
     cx.on_app_quit(|_| { take_down(); async {} }).detach();
     sync();

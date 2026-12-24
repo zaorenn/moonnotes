@@ -56,7 +56,7 @@ pub fn paint(me: &mut StudioView, window: &mut Window, _: &mut Context<StudioVie
                 both(&[c - point(px(0.), px(5.)), c + point(px(0.), px(5.))], false, None, window);
             }
             Some(Gesture::Size { from, .. }) => brush_ring(me, *from, true, window),
-            Some(Gesture::Pan { .. } | Gesture::Turn { .. } | Gesture::Zoom { .. } | Gesture::Carry { .. } | Gesture::Vanish(_)) => {}
+            Some(Gesture::Pan { .. } | Gesture::Turn { .. } | Gesture::Zoom { .. } | Gesture::Carry { .. } | Gesture::Vanish(_) | Gesture::Amount { .. }) => {}
             _ => if let Some(p) = me.pointer && !me.space && matches!(me.held_tool(me.mods), Tool::Brush | Tool::Eraser | Tool::Blend) { brush_ring(me, p, false, window) }
         }
     });
@@ -124,29 +124,13 @@ fn moving(me: &StudioView, window: &mut Window) {
     }
 }
 
-/// Buttons over the canvas for what is in the hand: pixels being moved, a selection.
+/// Over the canvas at the top: how large the brush gets, a figure being posed.
 pub fn hud(me: &StudioView, cx: &mut Context<StudioView>) -> Option<AnyElement> {
-    use keys::Do;
     if let Some(Gesture::Size { .. }) = me.gesture {
         let b = me.brush_of(me.brush_tool());
         let text = format!("{:.0} px · {} {:.0}%", b.size, tr("Hardness"), b.hardness * 100.);
         return Some(div().absolute().top(px(14.)).left_0().right_0().flex().justify_center().child(div().px(px(12.)).h(px(30.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).flex().items_center().text_size(px(12.5)).child(text)).into_any_element())
     }
     if me.read_only || me.gesture.as_ref().is_some_and(|g| !matches!(g, Gesture::Pose(_))) { return None }
-    if let Some(h) = me.pose_hud(cx) { return Some(h) }
-    if me.gesture.is_some() { return None }
-    let pulls = me.s().lifted.is_some().then(|| me.pulls_choice("hud-pulls", cx));
-    let b = |id: &'static str, icon: &str, tip: &str, d: Do| me.mini(id, icon, tip, false).size(px(30.)).on_click(cx.listener(move |me, _, window, cx| me.run(d, window, cx)));
-    let line = || div().w(px(1.)).h(px(16.)).mx(px(3.)).bg(color::border());
-    let bar = eat(div().id("studio-hud")).relative().occlude().h(px(38.)).px(px(5.)).flex().items_center().gap(px(2.)).rounded_full().bg(color::popover()).shadow(design::shadow::popover()).child(me.hole());
-    let bar = if let Some(pulls) = pulls {
-        bar.child(pulls).child(line()).child(b("hud-cancel", "x", tr("Give up (Esc)"), Do::Escape))
-            .child(design::Button::primary("hud-ok").sized(design::ButtonSize::Sm).icon("check").label(tr("Done")).on_click(cx.listener(|me, _, window, cx| me.run(Do::Enter, window, cx))))
-    } else if me.s().selection.is_some() && matches!(me.tool, Tool::Select | Tool::Brush | Tool::Bucket) {
-        bar.child(b("hud-none", "x", tr("Deselect (Ctrl+D)"), Do::SelectNone)).child(b("hud-invert", "studio/swap", tr("The rest instead (Ctrl+Shift+I)"), Do::Invert)).child(line())
-            .child(b("hud-grow", "expand", tr("Wider"), Do::Grow)).child(b("hud-shrink", "chevrons-down-up", tr("Narrower"), Do::Shrink)).child(b("hud-soft", "studio/select-round", tr("Softer edge"), Do::Feather)).child(line())
-            .child(b("hud-fill", "studio/bucket", tr("Fill (Alt+Backspace)"), Do::Fill)).child(b("hud-clear", "eraser", tr("Clear (Delete)"), Do::Delete)).child(b("hud-lift", "studio/move", tr("Move and transform (Ctrl+T)"), Do::Transform))
-            .child(b("hud-layer", "studio/layer-add", tr("To a layer of its own (Ctrl+J)"), Do::Duplicate)).child(b("hud-mask", "studio/mask", tr("Into a mask"), Do::Mask))
-    } else { return None };
-    Some(div().absolute().top(px(12.)).left_0().right_0().flex().justify_center().child(bar).into_any_element())
+    me.pose_hud(cx)
 }

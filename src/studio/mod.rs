@@ -7,20 +7,25 @@
 //! - `pen`: pressure, tilt and fingers, from the system's own messages; `wintab`: from the tablet's driver where Windows Ink is off.
 //! - `hand`: what the pointer does with each tool.
 //! - `overlay`: what is drawn over the canvas (the brush's ring, handles, a shape being pulled).
-//! - `bars`, `panel`, `fx`, `picker`, `pieces`: the tools, the options, colours, layers, effects.
-//! - `refs`, `pdf`, `pose`: references, a PDF under the drawing, 3D figures.
+//! - `room`: the bar on top, the sliders at the side, which panel is open, what stands at the bottom.
+//! - `library`, `picker`, `panel`, `actions`, `fx`, `pieces`: the panels: brushes, colours, layers, all else, effects.
+//! - `anim`: the pages as frames of an animation.
+//! - `refs`, `pdf`, `pose`, `models`: references, a PDF under the drawing, 3D figures, the shelf of them and Blender.
 //! - `keep`: opening, saving on its own, exports.
 //!
 //! The panes beside the canvas are views of their own (`Pane`), drawn again only when what they
 //! show changes (`show`), not with every step of the pen (`redraw`).
 
-mod bars;
+mod actions;
+mod anim;
 mod dialogs;
 mod export;
 mod fx;
 mod hand;
 mod keep;
 mod keys;
+mod library;
+mod models;
 mod names;
 mod overlay;
 mod panel;
@@ -32,6 +37,7 @@ mod pose;
 mod pose_tab;
 pub mod prefs;
 mod refs;
+mod room;
 mod screen;
 #[cfg(windows)]
 mod wintab;
@@ -54,6 +60,7 @@ use moon_draw::studio::{No, Studio};
 use moon_draw::view::{Look, View};
 use pieces::{eat, heading, hue_color, on};
 use prefs::StudioPrefs;
+use room::Base;
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -73,7 +80,7 @@ pub enum StudioEvent {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Tool { #[default] Brush, Eraser, Blend, Bucket, Shape, Select, Move, Picker, Hand, Pose }
+pub enum Tool { #[default] Brush, Eraser, Blend, Bucket, Select, Move, Picker, Hand, Pose }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -84,15 +91,18 @@ pub enum Marquee { #[default] Rect, Ellipse, Lasso, Wand }
 pub enum Pulls { #[default] Whole, Corners, Net }
 
 /// A tool held by its key: the one before comes back when the key is let go of, if it was used meanwhile.
-struct Spring { key: String, before: Tool, used: bool, over: bool }
+struct Spring { key: String, before: Tool, used: bool, over: bool, from: Instant }
+
+/// A line that became a shape: it can be made another one, or filled, until the next stroke.
+struct Shaped { form: Option<(Form, bool)>, filled: bool, tool: Tool, points: Vec<moon_draw::stroke::Sample> }
 
 /// The popup open, one at a time.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Pop { Brushes, Pressure, Mirror, Blend(Id), Effects(Id), AddLayer, LayerMenu(Id, Point<Pixels>), Import, Canvas, Export, Quick(Point<Pixels>), Color(picker::Target), PoseAdd, PosePack, PoseAbout, PoseMenu(Point<Pixels>) }
+pub enum Pop { Blend(Id), Effects(Id), AddLayer, LayerMenu(Id, Point<Pixels>), Brush(String, Point<Pixels>), Quick(Point<Pixels>), Color(picker::Target), PoseAdd, PosePack, PoseAbout, PoseMenu(Point<Pixels>) }
 
 /// Which side of the studio a `Pane` shows.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Side { Top, Tools, Right }
+enum Side { Top, Side, Dock }
 
 /// A part of the studio around the canvas, drawn again only when told.
 struct Pane { studio: WeakEntity<StudioView>, side: Side }
@@ -100,7 +110,7 @@ impl Render for Pane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(s) = self.studio.upgrade() else { return div().into_any_element() };
         let side = self.side;
-        s.update(cx, |me, cx| match side { Side::Top => bars::top(me, window, cx).into_any_element(), Side::Tools => bars::tools(me, cx).into_any_element(), Side::Right => panel::render(me, window, cx).into_any_element() })
+        s.update(cx, |me, cx| match side { Side::Top => room::top(me, window, cx).into_any_element(), Side::Side => room::side(me, window, cx).into_any_element(), Side::Dock => panel::dock(me, window, cx).into_any_element() })
     }
 }
 
@@ -121,6 +131,9 @@ pub struct StudioView {
     read_only: bool,
 
     composer: Composer,
+    /// A picture that takes long, being made while the one before still shows; and one that is ready.
+    baking: Option<Task<()>>,
+    baked: Option<Composer>,
     screen: screen::Screen,
     view: View,
     fitted: bool,
@@ -141,6 +154,10 @@ pub struct StudioView {
     pointer: Option<(f32, f32)>,
     mods: Modifiers,
     space: bool,
+    /// Since when it is held, while nothing was done with it.
+    space_from: Option<Instant>,
+    /// R is held: a pull turns the page; and whether one did.
+    turning: Option<bool>,
     /// Fingers down, and whether a pen has ever been used here: then a finger only moves the page.
     fingers: Vec<hand::Finger>,
     fingers_from: Option<(Instant, usize, bool)>,
@@ -151,6 +168,24 @@ pub struct StudioView {
     start: Instant,
     pen_off: f64,
 
+    /// The panel that is open; the one a press has just shut.
+    base: Option<Base>,
+    shut_base: Option<(Base, Instant)>,
+    /// The studio is the whole window: its bar holds the window's buttons and drags it.
+    pub whole: bool,
+    /// The effect being set right after it was put on.
+    adjusting: Option<(Id, usize)>,
+    before_pick: Tool,
+    /// What a selection does with the one there is.
+    joins: Join,
+    /// Where a colour was let fall: how far it spreads can still be pulled.
+    poured: Option<(i32, i32)>,
+    shaped: Option<Shaped>,
+    anim: anim::Anim,
+    shelf: library::Shelf,
+    shelf3: models::Models,
+    samples: actions::Samples,
+    act_tab: usize,
     pop: Option<Pop>,
     slide: Option<pieces::Slide>,
     typing: Option<pieces::Typing>,
@@ -163,14 +198,13 @@ pub struct StudioView {
     /// The same for another colour being picked, and whose.
     hsv2: (f32, f32, f32),
     hsv_of: picker::Target,
-    tab: panel::Tab,
     /// The effect whose settings are open.
     fx_at: usize,
     renaming: Option<panel::Renaming>,
     drop_at: Option<panel::DropAt>,
     posing: pose::Posing,
     thumbs: panel::Thumbs,
-    shots: bars::Shots,
+    shots: library::Shots,
     dialog: Option<dialogs::Dialog>,
     dialog_focus: Option<crate::design::DialogFocus>,
     /// Only the canvas shows.
@@ -187,22 +221,24 @@ impl Focusable for StudioView { fn focus_handle(&self, _: &App) -> FocusHandle {
 impl StudioView {
     pub fn new(path: PathBuf, title: impl Into<SharedString>, read_only: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let me = cx.weak_entity();
-        let panes = [Side::Top, Side::Tools, Side::Right].map(|side| (side, cx.new(|_| Pane { studio: me.clone(), side }))).to_vec();
+        let panes = [Side::Top, Side::Side, Side::Dock].map(|side| (side, cx.new(|_| Pane { studio: me.clone(), side }))).to_vec();
         let mut prefs = crate::settings::prefs().studio;
         prefs.kit.mend();
         let id = cx.entity_id().as_u64();
         let subs = vec![
             cx.on_release_in(window, move |me, window, _| { pen::leave(id); me.flush(); me.screen.drop_all(window); }),
             cx.on_app_quit(|me, _| { me.flush(); async {} }),
-            cx.observe_window_activation(window, |me, window, cx| if window.is_window_active() { me.look_at_disk(cx); } else { me.space = false; me.spring = None; me.save_soon(0, cx); }),
+            cx.observe_window_activation(window, |me, window, cx| if window.is_window_active() { me.look_at_disk(cx); } else { (me.space, me.space_from, me.turning) = (false, None, None); me.spring = None; me.save_soon(0, cx); }),
         ];
         let mut me = StudioView {
             focus: cx.focus_handle(), path, title: title.into(), state: keep::State::Reading, pages: vec![Studio::new(Doc::new(1, 1))], at: 0, pdf: None, refs: vec![], ref_drag: None, pdf_busy: false, saver: keep::Saver::default(), read_only,
-            composer: Composer::default(), screen: screen::Screen::default(), view: View::new(1., 1.), fitted: false, bounds: Bounds::default(), scale: 1., holes: Rc::default(), panes,
-            tool: Tool::Brush, prefs, gesture: None, spring: None, pulls: Pulls::Whole, pointer: None, mods: Modifiers::default(), space: false, fingers: vec![], fingers_from: None, last_end: None, mouse_p: 0.5, start: Instant::now(), pen_off: 0.,
-            pop: None, slide: None, typing: None, pop_from: SharedString::default(), marks: Rc::default(), picking: Default::default(), hsv: (0., 0., 0.), hsv2: (0., 0., 0.), hsv_of: Default::default(), tab: Default::default(), fx_at: 0, renaming: None, drop_at: None, posing: Default::default(), thumbs: Default::default(), shots: Default::default(), dialog: None, dialog_focus: None, alone: false, ants: 0, crept: false, ant_task: None, _subs: subs,
+            composer: Composer::default(), baking: None, baked: None, screen: screen::Screen::default(), view: View::new(1., 1.), fitted: false, bounds: Bounds::default(), scale: 1., holes: Rc::default(), panes,
+            tool: Tool::Brush, prefs, gesture: None, spring: None, pulls: Pulls::Whole, pointer: None, mods: Modifiers::default(), space: false, space_from: None, turning: None, fingers: vec![], fingers_from: None, last_end: None, mouse_p: 0.5, start: Instant::now(), pen_off: 0.,
+            base: None, shut_base: None, whole: false, adjusting: None, before_pick: Tool::Brush, joins: Join::New, poured: None, shaped: None, anim: Default::default(), shelf: Default::default(), shelf3: Default::default(), samples: Default::default(), act_tab: 0,
+            pop: None, slide: None, typing: None, pop_from: SharedString::default(), marks: Rc::default(), picking: Default::default(), hsv: (0., 0., 0.), hsv2: (0., 0., 0.), hsv_of: Default::default(), fx_at: 0, renaming: None, drop_at: None, posing: Default::default(), thumbs: Default::default(), shots: Default::default(), dialog: None, dialog_focus: None, alone: false, ants: 0, crept: false, ant_task: None, _subs: subs,
         };
         me.set_color(me.prefs.color, cx);
+        me.read_tips(cx);
         me.read(cx);
         me
     }
@@ -214,6 +250,7 @@ impl StudioView {
     pub fn set_title(&mut self, t: impl Into<SharedString>, cx: &mut Context<Self>) { self.title = t.into(); cx.notify(); }
     pub fn set_read_only(&mut self, on: bool, cx: &mut Context<Self>) { self.read_only = on; self.show(cx); }
 
+    pub fn set_whole(&mut self, on: bool, cx: &mut Context<Self>) { if self.whole != on { self.whole = on; self.show(cx); } }
     /// The canvas has changed.
     fn redraw(&mut self, cx: &mut Context<Self>) { cx.notify(); }
     /// So have the panes (a tool, a colour, a layer).
@@ -251,9 +288,11 @@ impl StudioView {
     fn brush_tool(&self) -> Tool { match self.tool { Tool::Eraser | Tool::Blend => self.tool, _ => Tool::Brush } }
     pub fn set_tool(&mut self, t: Tool, cx: &mut Context<Self>) {
         // one draws beside the figures, not on them
-        if matches!(t, Tool::Brush | Tool::Eraser | Tool::Blend | Tool::Bucket | Tool::Shape) && self.scene().is_some() && !self.read_only { self.draw_over(cx); }
+        if matches!(t, Tool::Brush | Tool::Eraser | Tool::Blend | Tool::Bucket) && self.scene().is_some() && !self.read_only { self.draw_over(cx); }
         if self.tool != t && self.s().lifted.is_some() { self.edit(cx, |s| s.finish()); }
+        if t == Tool::Picker && self.tool != Tool::Picker { self.before_pick = self.tool; }
         self.tool = t;
+        (self.shaped, self.poured, self.adjusting) = (None, None, None);
         // what can be moved shows its handles right away
         if t == Tool::Move && !self.read_only && self.ready() && self.gesture.is_none() { let _ = self.take_up(); }
         self.show(cx);
@@ -284,13 +323,22 @@ impl StudioView {
         if let Some(p) = self.pages.get_mut(self.at) { p.finish(); }
         self.settle_scenes();
         self.at = i;
+        self.fitted = false;
+        self.page_shown(cx);
+    }
+    /// Another page is in front than before.
+    fn page_shown(&mut self, cx: &mut Context<Self>) {
+        self.at = self.at.min(self.pages.len() - 1);
         self.composer.clear();
+        (self.baking, self.baked) = (None, None);
         self.screen.forget();
         self.last_end = None;
-        self.fitted = false;
+        (self.shaped, self.poured, self.adjusting) = (None, None, None);
         self.opened(cx);
         self.show(cx);
     }
+    /// The title as a file may be called.
+    fn file_name(&self) -> String { self.title.chars().map(|c| if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() { '_' } else { c }).collect() }
     pub fn fit(&mut self, cx: &mut Context<Self>) { let (w, h) = (self.s().doc.w, self.s().doc.h); self.view.fit(w, h, 28. * self.scale); self.redraw(cx); }
     /// Zoom around the pane's middle (or the pointer).
     fn zoom_by(&mut self, by: f32, cx: &mut Context<Self>) { self.view.zoom_at(self.view.w / 2., self.view.h / 2., by); self.redraw(cx); }
@@ -307,11 +355,27 @@ impl StudioView {
         self.frame(cx);
         self.draw_scenes(cx);
         let look = look();
-        let StudioView { pages, at, composer, screen, view, ants, .. } = self;
+        let doc = self.shown_doc(cx);
+        let mut fresh = false;
+        if let Some(c) = self.baked.take() { (self.composer, fresh) = (c, true); }
+        // never waited for: what shows stays until the slow one is there
+        if self.baking.is_none() && self.composer.slow(&doc) { self.bake(doc.clone(), cx); }
+        let StudioView { pages, at, composer, screen, view, ants, baking, .. } = self;
         let s = &pages[*at];
-        let damage = composer.update(&s.doc);
+        let damage = if baking.is_some() { moon_draw::doc::Damage::None } else { composer.update(&doc) };
+        let damage = if fresh { moon_draw::doc::Damage::All } else { damage };
         screen.refresh(composer, view, &look, &damage, s.selection.as_ref().map(|m| (m, *ants)), std::mem::take(&mut self.crept));
         self.creep(cx);
+    }
+    /// Makes the picture of `doc` aside.
+    fn bake(&mut self, doc: Doc, cx: &mut Context<Self>) {
+        let mut c = self.composer.clone();
+        let (level, rect) = (self.view.level(), moon_draw::geom::Rect::sized(0, 0, self.view.w as i32, self.view.h as i32));
+        let keys = self.view.keys(&rect, &doc.rect());
+        self.baking = Some(cx.spawn(async move |me, cx| {
+            let c = cx.background_executor().spawn(async move { c.update(&doc); c.ready(level, keys); c }).await;
+            let _ = me.update(cx, |me, cx| { (me.baking, me.baked) = (None, Some(c)); cx.notify(); });
+        }));
     }
     /// The selection's dashes creep while there is one.
     fn creep(&mut self, cx: &mut Context<Self>) {
@@ -326,7 +390,7 @@ impl StudioView {
         self.screen.paint(self.bounds.origin, self.scale, window);
         self.watch_pen(window, cx);
         self.follow_drag(window, cx);
-        overlay::paint(self, window, cx);
+        if !self.paint_play(window) { overlay::paint(self, window, cx); }
         if self.gesture.as_ref().is_some_and(|g| g.runs()) { window.request_animation_frame(); }
     }
     /// A window point in the canvas pane's device pixels.
@@ -365,22 +429,30 @@ impl Render for StudioView {
         let bare = self.alone || !self.ready();
         let cursor = hand::cursor(self);
         let refs = refs::render(self, window, cx);
+        let hud = overlay::hud(self, cx);
+        let lower = self.lower(cx);
+        let strip = (self.anim.open && self.ready() && !self.alone).then(|| self.strip(window, cx).into_any_element());
+        let full = StyleRefinement::default().size_full();
+        // what floats says where it is by itself, outside its kept picture
+        let side = (!bare && !self.read_only).then(|| self.side_place().children(pane(Side::Side, full.clone())));
+        let dock = (!bare && self.docked()).then(|| self.dock_place().children(pane(Side::Dock, full)));
+        let popups = room::popups(self, window, cx);
         div().id("studio").key_context("Studio").track_focus(&self.focus).occlude().relative().size_full().flex().flex_col().overflow_hidden()
             .bg(crate::design::color::background()).font_family(crate::theme::ui_family()).text_size(px(13.)).text_color(crate::design::color::foreground())
             .map(|d| keys::listeners(d, cx))
-            .when(!bare, |d| d.children(pane(Side::Top, StyleRefinement::default().flex_none().w_full().h(px(bars::TOP_H)))))
-            .child(div().flex_1().min_h_0().flex()
-                .when(!bare, |d| d.children(pane(Side::Tools, StyleRefinement::default().flex_none().h_full().w(px(bars::TOOLS_W)))))
-                .child(div().id("studio-canvas").relative().flex_1().min_w_0().h_full().overflow_hidden().cursor(cursor)
-                    .map(|d| hand::listeners(d, cx))
-                    .child(surface)
-                    .children(refs)
-                    .children(overlay::hud(self, cx))
-                    .children(self.pose_loading())
-                    .when(self.ready(), |d| d.child(bars::footer(self, cx)))
-                    .children(keep::status(self)))
-                .when(!bare, |d| d.children(pane(Side::Right, StyleRefinement::default().flex_none().h_full().w(px(panel::W))))))
-            .children(bars::popups(self, window, cx))
+            .when(!self.alone, |d| d.children(pane(Side::Top, StyleRefinement::default().flex_none().w_full().h(px(room::TOP_H)))))
+            .child(div().id("studio-canvas").relative().flex_1().min_h_0().w_full().overflow_hidden().cursor(cursor)
+                .map(|d| hand::listeners(d, cx))
+                .child(surface)
+                .children(refs)
+                .children(hud)
+                .children(side).children(dock).children(self.bubble())
+                .children(self.pose_loading())
+                .when(self.ready(), |d| d.child(room::footer(self, cx)))
+                .children(lower)
+                .children(keep::status(self)))
+            .children(strip)
+            .children(popups)
             .children(dialogs::render(self, window, cx))
     }
 }
