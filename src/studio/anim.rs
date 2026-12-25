@@ -29,7 +29,11 @@ pub struct Anim {
     thumbing: bool,
     play: Option<Play>,
     readying: bool,
+    /// Deleted frames, to bring back.
+    pub(super) bin: Vec<Binned>,
 }
+/// A deleted frame: where it stood, how long it stayed, and how far the drawing was then.
+pub(super) struct Binned { rev: u64, at: usize, page: Studio, hold: u32 }
 struct Play { frames: HashMap<usize, Arc<RenderImage>>, order: Vec<(usize, u32)>, from: Instant }
 impl Anim {
     pub fn took(&mut self, f: Film) { *self = Anim { open: f.on, film: f, ..Anim::default() }; }
@@ -125,13 +129,34 @@ impl StudioView {
     }
     pub(super) fn drop_frame(&mut self, cx: &mut Context<Self>) {
         if self.read_only || self.pages.len() < 2 { return }
+        self.sm().finish();
         let gone = self.pages.remove(self.at);
-        self.anim.film.take(self.at);
+        let hold = self.anim.film.take(self.at);
         // counted on, so the drawing is known to have changed
         self.saver.extra += gone.version + 1;
+        let at = self.at;
         self.at = self.at.min(self.pages.len() - 1);
         self.page_shown(cx);
         self.changed(cx);
+        self.anim.bin.push(Binned { rev: self.rev(), at, page: gone, hold });
+        if self.anim.bin.len() > 20 { self.anim.bin.remove(0); }
+        self.toast(ToastTone::Info, tr("Deleted. Ctrl+Z brings it back"), cx);
+    }
+    /// The frame deleted last comes back: as the first thing undone after it, or once the page has nothing else to undo.
+    pub(super) fn frame_back(&mut self, cx: &mut Context<Self>) -> bool {
+        let rev = self.rev();
+        if self.read_only || !self.anim.bin.last().is_some_and(|b| b.rev == rev || self.s().can_undo().is_none()) { return false }
+        let Some(b) = self.anim.bin.pop() else { return false };
+        let at = b.at.min(self.pages.len());
+        self.pages.insert(at, b.page);
+        self.anim.film.put(at, b.hold);
+        self.saver.extra += 1;
+        self.turn_to(at, cx);
+        self.changed(cx);
+        // the one deleted before it is next
+        let rev = self.rev();
+        if let Some(b) = self.anim.bin.last_mut() { b.rev = rev; }
+        true
     }
     fn move_frame(&mut self, from: usize, to: usize, cx: &mut Context<Self>) {
         if self.read_only || from == to || from >= self.pages.len() || to >= self.pages.len() { return }
@@ -323,7 +348,14 @@ fn write_film(docs: &[Doc], film: &Film, d: keys::Do, to: &std::path::Path) -> s
         _ => {
             let (dir, stem) = (to.parent().unwrap_or(std::path::Path::new("")), to.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
             let from = (film.ground && docs.len() > 1) as usize;
-            for i in from..docs.len() { std::fs::write(dir.join(format!("{stem} {:03}.png", i + 1 - from)), ora::png_of(w as u32, h as u32, &paint(i))?)?; }
+            // over nothing that is there: into a folder of their own then
+            let name = |i: usize| format!("{stem} {:03}.png", i + 1 - from);
+            let mut dir = dir.to_path_buf();
+            if (from..docs.len()).any(|i| dir.join(name(i)).exists()) {
+                dir = (1..).map(|n| dir.join(if n == 1 { stem.clone() } else { format!("{stem} {n}") })).find(|d| !d.exists()).unwrap_or(dir);
+                std::fs::create_dir_all(&dir)?;
+            }
+            for i in from..docs.len() { std::fs::write(dir.join(name(i)), ora::png_of(w as u32, h as u32, &paint(i))?)?; }
             Ok(())
         }
     }
@@ -358,6 +390,10 @@ mod tests {
         assert!(g[1].buffer().get_pixel(5, 5)[1] > 240);
         write_film(&docs, &film, keys::Do::ExportFrames, &dir.join("b.png")).unwrap();
         assert!(dir.join("b 003.png").is_file());
+        // a second time: beside, not over them
+        std::fs::write(dir.join("b 001.png"), "mine").unwrap();
+        write_film(&docs, &film, keys::Do::ExportFrames, &dir.join("b.png")).unwrap();
+        assert!(std::fs::read(dir.join("b 001.png")).unwrap() == b"mine" && dir.join("b").join("b 003.png").is_file());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

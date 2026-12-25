@@ -228,6 +228,8 @@ impl gpui::Global for Tick {}
 /// recent attempt failed. Main thread only (elsewhere a no-op).
 pub fn want(id: &str, mode: Mode) {
     if cfg!(target_family = "wasm") || fonts(id).is_some() || entry(id).is_none() { return; }
+    // (MoonNotes) nowhere to fetch it from: what is in the cache is all there is, and nobody is told of a failure
+    if override_url().is_none() && !on_disk(id) { return; }
     let Some(app) = APP.with(|a| a.borrow().clone()) else { return };
     let go = with(id, |s| {
         if s.busy || mode == Mode::Fetch && !s.gate.open(Instant::now()) { return false; }

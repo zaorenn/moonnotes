@@ -85,7 +85,8 @@ fn made(name: String, stamp: Option<Stamp>, size: f32, spacing: f32) -> Found {
     Found { brush: Brush { name, tip, size: size.clamp(1., 1000.), spacing: spacing.clamp(0.01, 3.), size_min: 0.3, smooth: 0.15, ..Brush::default() }, stamp }
 }
 
-pub fn read(data: &[u8], base: &str) -> Result<Vec<Found>, String> {
+pub fn read(data: &[u8], base: &str) -> Result<Vec<Found>, String> { crate::safely(|| found(data, base)) }
+fn found(data: &[u8], base: &str) -> Result<Vec<Found>, String> {
     let mut r = R { d: data, at: 0 };
     let out = match r.u16() {
         Some(1 | 2) => old(data, base),

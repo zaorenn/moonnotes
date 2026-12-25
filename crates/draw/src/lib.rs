@@ -6,6 +6,11 @@
 //! shows, turned, mirrored and zoomed. [`studio`] is the open document: tools,
 //! undo and what has to be drawn again.
 
+/// Reads something from outside: a file so broken that its reader gives up in the middle is an error like any other, not the end of the app.
+pub fn safely<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|_| Err("the file is broken".into()))
+}
+
 pub mod abr;
 pub mod bend;
 pub mod blend;

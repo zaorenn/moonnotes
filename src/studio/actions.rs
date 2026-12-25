@@ -91,6 +91,7 @@ impl StudioView {
             .child(self.act("cv-film", "studio/film", tr("Animation"), tr("The pages as frames, one after another"), cx, |me, _, cx| { me.base = None; me.toggle_film(cx); }).child(design::Switch::new("cv-film-on", self.anim.open)))
             .child(self.act("cv-guide", "studio/symmetry", tr("Symmetry and guide lines"), tr("Mirrors, a grid, perspective"), cx, |me, _, cx| { me.base = Some(Base::Guide); me.show(cx); }))
             .child(line())
+            .when(!self.read_only, |d| d.child(self.act("cv-past", "restore", tr("Earlier versions"), tr("Look at how it was and bring it back"), cx, |me, _, cx| { me.base = None; me.show(cx); cx.emit(StudioEvent::History); })))
             .child(self.act_do("cv-size", "studio/fit", tr("Canvas size…"), &size, Do::CanvasSize, cx)).child(self.act_do("cv-scale", "studio/picture", tr("Picture size…"), "", Do::PictureSize, cx))
             .when(self.s().selection.is_some(), |m| m.child(self.act_do("cv-crop", "studio/select", tr("Crop to the selection"), "", Do::Crop, cx)))
             .child(self.act_do("cv-left", "studio/turn-left", tr("Turn the canvas left"), "", Do::TurnLeft, cx)).child(self.act_do("cv-right", "studio/turn-right", tr("Turn the canvas right"), "", Do::TurnRight, cx))

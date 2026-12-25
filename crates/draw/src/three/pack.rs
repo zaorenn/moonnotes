@@ -94,18 +94,18 @@ mod tests {
         a.add("人形/人形.pmx", &super::super::pmx::sample(), true);
         a.add("人形/TEX/肌.png", b"no picture", false);
         a.add("人形/使用说明.txt", &GBK.encode("禁止二次配布").0, false);
-        let inner = a.end();
+        let inner = a.end().unwrap();
         let mut b = zip::Writer::default();
         b.add("ilk.zip", &inner, false);
         b.add("box.obj", b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", true);
-        let bytes = b.end();
+        let bytes = b.end().unwrap();
         let Ok(Got::Many(p)) = open("a.zip", bytes, &|_| None) else { panic!("two models") };
         assert_eq!(p.models(), ["box.obj", "ilk/人形/人形.pmx"]);
         let m = p.read("ilk/人形/人形.pmx").unwrap();
         assert!(m.rig.is_some() && m.about.contains("禁止二次配布") && m.about.contains("作者"), "{}", m.about);
         // names in the letters of a Chinese or Japanese computer, no mark that they are
         for (e, n) in [(GBK, "漂泊者/纹理.txt"), (SHIFT_JIS, "ミク/テクスチャ.txt")] { assert_eq!(text(&e.encode(n).0), n); }
-        assert!(open("a.zip", zip::Writer::default().end(), &|_| None).is_err());
+        assert!(open("a.zip", zip::Writer::default().end().unwrap(), &|_| None).is_err());
         assert_eq!(plain("a\\.\\b/../C.png"), "a/c.png");
     }
 }

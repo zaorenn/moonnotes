@@ -94,7 +94,7 @@ impl StudioView {
         true
     }
 
-    pub fn undo(&mut self, cx: &mut Context<Self>) { if self.gesture.is_some() { self.abandon(cx); return } (self.shaped, self.poured) = (None, None); self.edit(cx, |s| s.undo()); if self.adjusting.is_some_and(|(id, i)| self.s().doc.get(id).is_none_or(|l| l.effects.len() <= i)) { self.adjusting = None; self.show(cx); } }
+    pub fn undo(&mut self, cx: &mut Context<Self>) { if self.gesture.is_some() { self.abandon(cx); return } (self.shaped, self.poured) = (None, None); if self.frame_back(cx) { return } self.edit(cx, |s| s.undo()); if self.adjusting.is_some_and(|(id, i)| self.s().doc.get(id).is_none_or(|l| l.effects.len() <= i)) { self.adjusting = None; self.show(cx); } }
     pub fn redo(&mut self, cx: &mut Context<Self>) { self.edit(cx, |s| s.redo()); }
 
     pub fn run(&mut self, d: Do, window: &mut Window, cx: &mut Context<Self>) {

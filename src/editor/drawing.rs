@@ -23,6 +23,10 @@ impl Editor {
             let sub = cx.subscribe_in(&view, window, |me, _, ev: &StudioEvent, window, cx| match ev {
                 StudioEvent::Close => cx.emit(EditorEvent::Leave),
                 StudioEvent::Saved => { if let Some(p) = me.drawing_file.clone() { super::image::redrawn(&p, cx); } cx.emit(EditorEvent::DrawingSaved); }
+                StudioEvent::History => {
+                    let ws = window.root::<crate::app::Workspace>().flatten();
+                    window.defer(cx, move |window, cx| { if let Some(ws) = ws { ws.update(cx, |ws, cx| if let Some(id) = ws.current.clone() { ws.open_history(&id, window, cx) }); } });
+                }
                 // the window's toast, once this editor is no longer being updated
                 StudioEvent::Toast(tone, msg) => {
                     let (ws, tone, msg) = (window.root::<crate::app::Workspace>().flatten(), *tone, msg.clone());

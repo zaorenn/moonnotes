@@ -118,7 +118,8 @@ pub struct Model {
 }
 
 /// What kind of file: by its first bytes, then its name.
-pub fn open(name: &str, bytes: &[u8], beside: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Model, String> {
+pub fn open(name: &str, bytes: &[u8], beside: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Model, String> { crate::safely(|| opened(name, bytes, beside)) }
+fn opened(name: &str, bytes: &[u8], beside: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Model, String> {
     let ext = name.rsplit('.').next().unwrap_or("").to_lowercase();
     let mut m = if bytes.starts_with(b"PMX ") || bytes.starts_with(b"Pmd") { super::pmx::read(bytes, beside)? }
         else if bytes.starts_with(b"glTF") || ext == "gltf" || ext == "vrm" || ext == "glb" { super::gltf::read(bytes, beside)? }

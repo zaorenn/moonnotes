@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A picture kept beside the canvas to look at while drawing.
 #[derive(Clone)]
@@ -38,6 +39,8 @@ pub struct File {
     pub pdf: Option<Arc<Vec<u8>>>,
     pub references: Vec<Reference>,
     pub film: Film,
+    /// How many pictures in it could not be read; they are blank here.
+    pub hurt: usize,
 }
 
 const OURS: &str = "moonnotes/drawing.json";
@@ -218,7 +221,7 @@ pub fn write_kept(f: &File, kept: &mut Kept) -> io::Result<Vec<u8>> {
     for (n, d) in &made { z.add(n, d, false); }
     for (n, d) in &parts.plain { z.add(n, d, true); }
     if let Some(p) = &f.pdf { z.add("moonnotes/source.pdf", p, false); }
-    Ok(z.end())
+    z.end()
 }
 /// A page small, smooth.
 pub fn thumbnail(doc: &Doc, side: i32) -> (usize, usize, Vec<Px>) { let mut c = Composer::default(); c.update(doc); c.small(side) }
@@ -231,20 +234,22 @@ fn put(z: &zip::Reader, name: &str, x: i32, y: i32) -> io::Result<Pixels> {
     out.write(&Rect::sized(x, y, w as i32, h as i32), &px);
     Ok(out)
 }
-fn layer_of(j: LayerJson, z: &zip::Reader, w: i32, h: i32) -> io::Result<Arc<Layer>> {
+fn layer_of(j: LayerJson, z: &zip::Reader, w: i32, h: i32, hurt: &AtomicUsize) -> io::Result<Arc<Layer>> {
+    // one broken picture is a blank one, not the end of the drawing
+    let bad = |_: io::Error| { hurt.fetch_add(1, Ordering::Relaxed); };
     seen_id(j.id);
     let kind = match j.kind {
         KindJson::Paint => Kind::Paint, KindJson::Group => Kind::Group, KindJson::Adjust => Kind::Adjust, KindJson::Page { page } => Kind::Page(page), KindJson::Fill { color } => Kind::Fill(color), KindJson::Gradient(g) => Kind::Gradient(g),
-        KindJson::Picture { file, at } => { let (w, h, px) = png_read(&z.get(&file)?)?; Kind::Picture(Picture { w, h, px: Arc::new(px), at }) }
-        KindJson::Scene { scene } => Kind::Scene(Arc::new(crate::three::Scene::from_json(scene, &|n| z.get(n))?)),
+        KindJson::Picture { file, at } => { let (w, h, px) = z.get(&file).and_then(|b| png_read(&b)).map_err(bad).unwrap_or((1, 1, vec![[0; 4]])); Kind::Picture(Picture { w, h, px: Arc::new(px), at }) }
+        KindJson::Scene { scene } => crate::safely(|| crate::three::Scene::from_json(scene, &|n| z.get(n)).map_err(|e| e.to_string())).map_or_else(|e| { bad(io::Error::other(e)); Kind::Paint }, |s| Kind::Scene(Arc::new(s))),
     };
     let mask = j.mask.map(|m| -> io::Result<Mask> {
         let mut out = Mask::new(m.blank);
-        if let Some(s) = m.src { let (w, h, px) = png_read(&z.get(&s)?)?; out.write(&Rect::sized(m.x, m.y, w as i32, h as i32), &px.iter().map(|p| p[0]).collect::<Vec<_>>()); }
+        if let Some((w, h, px)) = m.src.and_then(|s| z.get(&s).and_then(|b| png_read(&b)).map_err(bad).ok()) { out.write(&Rect::sized(m.x, m.y, w as i32, h as i32), &px.iter().map(|p| p[0]).collect::<Vec<_>>()); }
         Ok(out)
     }).transpose()?;
-    let pixels = match &j.src { Some(s) => put(z, s, j.x, j.y)?, None => Pixels::default() };
-    let kids = j.kids.into_par_iter().map(|k| layer_of(k, z, w, h)).collect::<io::Result<Vec<_>>>()?;
+    let pixels = match &j.src { Some(s) => put(z, s, j.x, j.y).map_err(bad).unwrap_or_default(), None => Pixels::default() };
+    let kids = j.kids.into_par_iter().map(|k| layer_of(k, z, w, h, hurt)).collect::<io::Result<Vec<_>>>()?;
     let mut l = Layer { id: j.id, name: j.name, kind, visible: j.visible, opacity: j.opacity, blend: j.blend, clip: j.clip, locked: j.locked, lock_alpha: j.lock_alpha, reference: j.reference, draft: j.draft, tag: j.tag, effects: j.effects, mask, mask_on: j.mask_on, pixels, kids, open: j.open };
     l.redraw(w, h);
     Ok(Arc::new(l))
@@ -256,13 +261,14 @@ pub fn read(data: &[u8]) -> io::Result<File> {
     let j: DrawingJson = serde_json::from_slice(&z.get(OURS)?)?;
     let pdf = j.pdf.then(|| z.get("moonnotes/source.pdf").map(Arc::new)).transpose()?;
     let active = j.pages.iter().map(|p| p.active).collect();
+    let hurt = AtomicUsize::new(0);
     let pages = j.pages.into_par_iter().map(|p| {
         if p.w < 1 || p.h < 1 || p.w > MOST || p.h > MOST { return Err(io::Error::other("the drawing's size is wrong")) }
-        Ok(Doc { w: p.w, h: p.h, dpi: p.dpi, paper: p.paper, layers: p.layers.into_par_iter().map(|l| layer_of(l, &z, p.w, p.h)).collect::<io::Result<_>>()? })
+        Ok(Doc { w: p.w, h: p.h, dpi: p.dpi, paper: p.paper, layers: p.layers.into_par_iter().map(|l| layer_of(l, &z, p.w, p.h, &hurt)).collect::<io::Result<_>>()? })
     }).collect::<io::Result<Vec<_>>>()?;
     if pages.is_empty() { return Err(io::Error::other("the drawing has no page")) }
     let references = j.references.into_iter().filter_map(|r| { let (w, h, px) = png_read(&z.get(&r.src).ok()?).ok()?; Some(Reference { picture: Picture { w, h, px: Arc::new(px), at: Affine::ID }, place: r.place }) }).collect();
-    Ok(File { at: j.at.min(pages.len() - 1), pages, active, pdf, references, film: j.film })
+    Ok(File { at: j.at.min(pages.len() - 1), pages, active, pdf, references, film: j.film, hurt: hurt.into_inner() })
 }
 /// A canvas's longest side.
 pub const MOST: i32 = 20_000;
@@ -379,12 +385,28 @@ mod tests {
         let z = zip::Reader::new(&bytes).unwrap();
         let mut w = zip::Writer::default();
         for n in z.names().filter(|n| !n.starts_with("moonnotes/")) { w.add(n, &z.get(n).unwrap(), false); }
-        let g = read(&w.end()).unwrap();
+        let g = read(&w.end().unwrap()).unwrap();
         let d = &g.pages[0];
         assert_eq!(d.rows(true).iter().map(|(l, _)| l.name.clone()).collect::<Vec<_>>(), ["renk", "resim", "grup", "maske", "Çizgi \"1\" <a>", "Paper"]);
         let (a, b) = (compose::flatten(&f.pages[0], Opts::default()), compose::flatten(d, Opts::default()));
         let worst = a.iter().zip(&b).flat_map(|(p, q)| (0..4).map(move |i| (p[i] as i32 - q[i] as i32).abs())).max().unwrap();
         assert!(worst <= 1, "{worst}");
+    }
+    #[test]
+    fn one_broken_picture_is_not_the_end_of_the_drawing() {
+        let f = drawing();
+        let bytes = write(&f).unwrap();
+        let z = zip::Reader::new(&bytes).unwrap();
+        let pictures: Vec<String> = z.names().filter(|n| n.starts_with("data/layer")).map(String::from).collect();
+        assert!(!pictures.is_empty());
+        for bad in &pictures {
+            let mut w = zip::Writer::default();
+            for n in z.names() { w.add(n, if n == bad { b"broken" } else { &*Box::leak(z.get(n).unwrap().into_boxed_slice()) }, false); }
+            let g = read(&w.end().unwrap()).unwrap();
+            assert_eq!((g.hurt, g.pages.len(), g.pages[0].rows(true).len()), (1, 2, f.pages[0].rows(true).len()), "{bad}");
+            compose::flatten(&g.pages[0], Opts::default());
+        }
+        assert_eq!(read(&bytes).unwrap().hurt, 0);
     }
     #[test]
     fn a_broken_file_is_an_error_not_a_crash() {

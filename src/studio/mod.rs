@@ -75,6 +75,8 @@ pub enum StudioEvent {
     Close,
     /// Written to its file.
     Saved,
+    /// Its earlier versions are asked for.
+    History,
     Toast(crate::design::ToastTone, String),
 }
 

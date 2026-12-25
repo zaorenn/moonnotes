@@ -39,14 +39,14 @@ fn put(dir: &Path, id: &str, name: &str, s: &Scene) -> Result<(), String> {
     let mut parts = BTreeMap::new();
     let scene = s.json(&mut parts);
     std::fs::create_dir_all(dir.join("parts")).map_err(say)?;
-    for (n, b) in parts { let p = dir.join("parts").join(Path::new(&n).file_name().unwrap_or_default()); if !p.exists() { std::fs::write(p, &*b).map_err(say)?; } }
+    for (n, b) in parts { let p = dir.join("parts").join(Path::new(&n).file_name().unwrap_or_default()); if std::fs::metadata(&p).map_or(true, |m| m.len() != b.len() as u64) { fdl_core::store::write_whole(&p, &b).map_err(|e| e.to_string())?; } }
     let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let (w, h) = (CARD.0 * 2, CARD.1 * 2);
     let mut shown = s.clone();
     (shown.style.grid, shown.style.floor, shown.at) = (false, false, None);
     shown.frame(None, CARD.0 as f32 / CARD.1 as f32);
     std::fs::write(dir.join(format!("{id}.png")), ora::png_of(w as u32, h as u32, &shown.draw(w, h, 2)).map_err(say)?).map_err(say)?;
-    std::fs::write(dir.join(format!("{id}.json")), serde_json::to_vec(&Entry { name: name.into(), time, scene }).map_err(|e| e.to_string())?).map_err(say)
+    fdl_core::store::write_whole(&dir.join(format!("{id}.json")), &serde_json::to_vec(&Entry { name: name.into(), time, scene }).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
 fn get(dir: &Path, id: &str) -> Result<(String, Scene), String> {
     let e: Entry = serde_json::from_slice(&std::fs::read(dir.join(format!("{id}.json"))).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
@@ -55,8 +55,9 @@ fn get(dir: &Path, id: &str) -> Result<(String, Scene), String> {
 }
 fn drop_kept(dir: &Path, id: &str) {
     for e in ["json", "png"] { let _ = std::fs::remove_file(dir.join(format!("{id}.{e}"))); }
-    // a model no other entry shows goes too
-    let left: String = std::fs::read_dir(dir).into_iter().flatten().flatten().filter(|f| f.path().extension().is_some_and(|e| e == "json")).filter_map(|f| std::fs::read_to_string(f.path()).ok()).collect();
+    // a model no other entry shows goes too; while one of them can't be read, nobody knows which those are
+    let Ok(list) = std::fs::read_dir(dir) else { return };
+    let Ok(left) = list.map(|f| f.map(|f| f.path())).filter(|p| p.as_ref().map_or(true, |p| p.extension().is_some_and(|e| e == "json"))).map(|p| std::fs::read_to_string(p?)).collect::<std::io::Result<String>>() else { return };
     for f in std::fs::read_dir(dir.join("parts")).into_iter().flatten().flatten() { if !left.contains(&*f.file_name().to_string_lossy()) { let _ = std::fs::remove_file(f.path()); } }
 }
 
@@ -315,6 +316,11 @@ mod tests {
         assert!(t.figures[0].pose.turns.iter().zip(&s.figures[0].pose.turns).all(|(a, b)| (a.x - b.x).abs() < 1e-3 && (a.w - b.w).abs() < 1e-3));
         assert!(dir.join("one.png").is_file() && get(&dir, "two").unwrap().1.figures.len() == 1);
         assert_eq!(std::fs::read_dir(dir.join("parts")).unwrap().count(), 1);
+        // one that can't be read keeps everything
+        std::fs::write(dir.join("x.json"), [0xff, 0xfe]).unwrap();
+        drop_kept(&dir, "two");
+        assert_eq!(std::fs::read_dir(dir.join("parts")).unwrap().count(), 1);
+        std::fs::remove_file(dir.join("x.json")).unwrap();
         drop_kept(&dir, "two");
         assert_eq!(std::fs::read_dir(dir.join("parts")).unwrap().count(), 0);
         assert!(get(&dir, "one").is_ok());

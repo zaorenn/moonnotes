@@ -4240,6 +4240,8 @@ impl Store {
         m.modified = t;
         let m = m.clone();
         self.save_index()?;
+        // a long sitting leaves versions too, not only opening it
+        if self.recording() || self.versions(id).first().is_none_or(|v| crate::time::now_ms().saturating_sub(v.ms) >= crate::versions::MIN_INTERVAL * 1000) { let _ = self.snapshot_table(id, false); }
         Ok(Some(m))
     }
 

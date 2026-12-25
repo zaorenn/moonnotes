@@ -6,7 +6,7 @@ use std::io::{self, Read, Write};
 fn bad(s: &str) -> io::Error { io::Error::new(io::ErrorKind::InvalidData, s.to_string()) }
 
 #[derive(Default)]
-pub struct Writer { out: Vec<u8>, list: Vec<u8>, n: u16 }
+pub struct Writer { out: Vec<u8>, list: Vec<u8>, n: u16, many: bool }
 impl Writer {
     /// `pack`: worth deflating (text; not a PNG).
     pub fn add(&mut self, name: &str, data: &[u8], pack: bool) {
@@ -29,9 +29,11 @@ impl Writer {
         self.list.extend([0; 10]);
         self.list.extend(at.to_le_bytes());
         self.list.extend(name.as_bytes());
-        self.n += 1;
+        (self.n, self.many) = (self.n.wrapping_add(1), self.many || self.n == u16::MAX || self.out.len() > u32::MAX as usize);
     }
-    pub fn end(mut self) -> Vec<u8> {
+    /// Fails where a zip's numbers end (4 GB, 65,535 files): one written past them can't be read again.
+    pub fn end(mut self) -> io::Result<Vec<u8>> {
+        if self.many || self.out.len() + self.list.len() + 22 > u32::MAX as usize { return Err(io::Error::other("the drawing is larger than 4 GB")) }
         let at = self.out.len() as u32;
         self.out.extend(&self.list);
         self.out.extend(b"PK\x05\x06\0\0\0\0");
@@ -40,7 +42,7 @@ impl Writer {
         self.out.extend((self.list.len() as u32).to_le_bytes());
         self.out.extend(at.to_le_bytes());
         self.out.extend([0, 0]);
-        self.out
+        Ok(self.out)
     }
 }
 
@@ -94,7 +96,7 @@ mod tests {
         w.add("mimetype", b"image/openraster", false);
         w.add("klas\u{f6}r/yaz\u{131}.txt", "tekrar ".repeat(100).as_bytes(), true);
         w.add("bos", b"", true);
-        let z = w.end();
+        let z = w.end().unwrap();
         assert_eq!(&z[30..38], b"mimetype");
         let r = Reader::new(&z).unwrap();
         assert_eq!(r.names().count(), 3);
