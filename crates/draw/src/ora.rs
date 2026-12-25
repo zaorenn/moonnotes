@@ -281,7 +281,7 @@ fn foreign(z: &zip::Reader) -> io::Result<File> {
     let (mut w, mut h, mut dpi) = (0, 0, 72);
     let mut open: Vec<Layer> = vec![];
     let mut top: Vec<Arc<Layer>> = vec![];
-    let attr = |e: &quick_xml::events::BytesStart, n: &str| e.attributes().flatten().find(|a| a.key.as_ref() == n.as_bytes()).and_then(|a| a.unescape_value().ok().map(|v| v.into_owned()));
+    let attr = |e: &quick_xml::events::BytesStart, n: &str| e.attributes().with_checks(false).flatten().find(|a| a.key.as_ref() == n.as_bytes()).and_then(|a| a.unescape_value().ok().map(|v| v.into_owned()));
     let look = |l: &mut Layer, e: &quick_xml::events::BytesStart| {
         l.opacity = attr(e, "opacity").and_then(|v| v.parse().ok()).unwrap_or(1f32).clamp(0., 1.);
         l.visible = attr(e, "visibility").as_deref() != Some("hidden");

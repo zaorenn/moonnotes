@@ -306,7 +306,7 @@ fn parse(html: &str) -> Option<El> {
             attrs: vec![],
             kids: vec![],
         };
-        for a in e.attributes().flatten() {
+        for a in e.attributes().with_checks(false).flatten() {
             let k = String::from_utf8_lossy(a.key.as_ref()).into_owned();
             let v = a.unescape_value().map(|v| v.into_owned()).unwrap_or_default();
             match k.as_str() {

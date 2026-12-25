@@ -102,7 +102,7 @@ impl Dom {
         let mut dom = Dom { nodes: vec![Node { tag: "#root".into(), attrs: vec![], children: vec![], parent: None, text: String::new() }] };
         let mut stack = vec![0usize];
         let attrs = |e: &quick_xml::events::BytesStart| -> Vec<(String, String)> {
-            e.attributes().filter_map(Result::ok).map(|a| (String::from_utf8_lossy(a.key.as_ref()).into_owned(), a.unescape_value().map(|v| v.into_owned()).unwrap_or_default())).collect()
+            e.attributes().with_checks(false).filter_map(Result::ok).map(|a| (String::from_utf8_lossy(a.key.as_ref()).into_owned(), a.unescape_value().map(|v| v.into_owned()).unwrap_or_default())).collect()
         };
         loop {
             match r.read_event().ok()? {

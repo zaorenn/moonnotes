@@ -68,7 +68,7 @@ fn name_of(b: &[u8]) -> String {
 
 fn attrs_of(e: &quick_xml::events::BytesStart) -> Result<Vec<(String, String)>> {
     let mut out = vec![];
-    for a in e.attributes() {
+    for a in e.attributes().with_checks(false) {
         let a = a?;
         out.push((name_of(a.key.as_ref()), a.unescape_value()?.into_owned()));
     }
