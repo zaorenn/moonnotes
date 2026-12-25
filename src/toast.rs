@@ -24,7 +24,9 @@ fn register() {
     static DONE: std::sync::Once = std::sync::Once::new();
     DONE.call_once(|| {
         let icon = crate::store::Store::settings_dir().join("toast-icon.png");
-        if !icon.exists() { let _ = std::fs::create_dir_all(icon.parent().unwrap()); let _ = std::fs::write(&icon, include_bytes!("../assets/branding/app-icon.png")); }
+        // (one that an older version left here is replaced: it showed the icon of that time)
+        let ours: &[u8] = include_bytes!("../assets/branding/app-icon.png");
+        if !std::fs::read(&icon).is_ok_and(|b| b == ours) { let _ = std::fs::create_dir_all(icon.parent().unwrap()); let _ = std::fs::write(&icon, ours); }
         let r = windows_registry::CURRENT_USER.create(format!(r"Software\Classes\AppUserModelId\{ID}")).and_then(|k| {
             k.set_string("DisplayName", "MoonNotes")?;
             k.set_string("IconUri", icon.to_string_lossy().as_ref())

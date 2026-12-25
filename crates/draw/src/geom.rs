@@ -8,8 +8,8 @@ impl Rect {
     pub const EMPTY: Rect = Rect { x0: i32::MAX, y0: i32::MAX, x1: i32::MIN, y1: i32::MIN };
     pub fn new(x0: i32, y0: i32, x1: i32, y1: i32) -> Self { Rect { x0, y0, x1, y1 } }
     pub fn sized(x: i32, y: i32, w: i32, h: i32) -> Self { Rect { x0: x, y0: y, x1: x + w, y1: y + h } }
-    pub fn w(&self) -> i32 { (self.x1 - self.x0).max(0) }
-    pub fn h(&self) -> i32 { (self.y1 - self.y0).max(0) }
+    pub fn w(&self) -> i32 { self.x1.saturating_sub(self.x0).max(0) }
+    pub fn h(&self) -> i32 { self.y1.saturating_sub(self.y0).max(0) }
     pub fn is_empty(&self) -> bool { self.x0 >= self.x1 || self.y0 >= self.y1 }
     pub fn and(&self, o: &Rect) -> Rect { Rect { x0: self.x0.max(o.x0), y0: self.y0.max(o.y0), x1: self.x1.min(o.x1), y1: self.y1.min(o.y1) } }
     pub fn or(&self, o: &Rect) -> Rect {

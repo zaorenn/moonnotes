@@ -18,7 +18,7 @@ pub fn rect_of(k: Key) -> Rect { Rect::sized(k.0 * T, k.1 * T, T, T) }
 /// The tiles `r` touches.
 pub fn keys_in(r: &Rect) -> impl Iterator<Item = Key> + use<> {
     let e = r.is_empty();
-    let (a, b) = (key_of(r.x0.max(-(1 << 24)), r.y0.max(-(1 << 24))), key_of((r.x1 - 1).min(1 << 24), (r.y1 - 1).min(1 << 24)));
+    let (a, b) = (key_of(r.x0.max(-(1 << 24)), r.y0.max(-(1 << 24))), key_of(r.x1.saturating_sub(1).min(1 << 24), r.y1.saturating_sub(1).min(1 << 24)));
     let (ys, xs) = if e { (0..0, 0..0) } else { (a.1..b.1 + 1, a.0..b.0 + 1) };
     ys.flat_map(move |y| xs.clone().map(move |x| (x, y)))
 }
